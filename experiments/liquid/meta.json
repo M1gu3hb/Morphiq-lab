@@ -1,0 +1,8 @@
+{
+  "title": "Liquid Animations",
+  "summary": "Vidrio líquido con refracción real en WebGL2: botones, menús, avisos y transiciones que deforman la pantalla entera. Más ideas propias para POS, CRM y apps.",
+  "tags": ["Liquid Glass", "WebGL2", "UX", "React"],
+  "date": "2026-12-09",
+  "number": "002",
+  "cover": "/liquid/assets/cover.webp"
+}

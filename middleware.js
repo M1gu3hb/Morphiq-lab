@@ -12,6 +12,9 @@ export const config = {
     '/', '/index', '/index.html', '/experiments.json',
     '/3d-may-effect', '/3d-may-effect/', '/3d-may-effect/index', '/3d-may-effect/index.html',
     '/3d-may-effect/lab', '/3d-may-effect/lab/', '/3d-may-effect/lab.html',
+    // Liquid Animations: una sola página (SPA) que sirve también /liquid/<sección> (reescritura en vercel.json).
+    // Sólo un segmento: sus archivos (/liquid/js/…, /liquid/css/…, /liquid/assets/…) no pasan por aquí.
+    '/liquid', '/liquid/', '/liquid/index', '/liquid/index.html', '/liquid/:page',
   ],
 };
 

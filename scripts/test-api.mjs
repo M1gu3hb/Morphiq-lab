@@ -132,9 +132,15 @@ const visit = (path, c) => mw.default(new Request('https://lab.test' + path, { h
 assert.match(visit('/').headers.get('x-middleware-rewrite'), /\/gate$/); assert.match(visit('/3d-may-effect/lab').headers.get('x-middleware-rewrite'), /\/gate$/); ok('sin acceso, las páginas privadas muestran la pantalla de acceso');
 assert.equal(visit('/', gc).headers.get('x-middleware-next'), '1'); assert.equal(visit('/3d-may-effect/lab', gc).headers.get('x-middleware-rewrite'), null); ok('con acceso, pasan');
 const M = mw.config.matcher;
-assert.ok(M.every((m) => !/[:*(]/.test(m))); for (const pub of ['/3d-may-effect/demo', '/3d-may-effect/c/demo', '/gate', '/api/gate', '/3d-may-effect/js/share.js', '/api/3d-may-effect/card']) assert.ok(!M.includes(pub), pub);
-for (const priv of ['/', '/experiments.json', '/3d-may-effect', '/3d-may-effect/lab']) assert.ok(M.includes(priv), priv);
-ok('los enlaces compartidos y sus archivos quedan fuera del candado; librería, portada y editor dentro');
+// Rutas exactas, salvo el segmento de las secciones de Liquid Animations (/liquid/:page): una SPA cuyas
+// secciones son todas privadas. Ningún patrón fuera de /liquid/ (los enlaces compartidos deben seguir públicos).
+const toRe = (src) => new RegExp('^' + src.replace(/:[a-z]+/gi, '[^/]+') + '$');
+const gated = (p) => M.some((m) => toRe(m).test(p));
+assert.ok(M.every((m) => !/[*(]/.test(m) && (!m.includes(':') || /^\/liquid\/:[a-z]+$/i.test(m))));
+for (const pub of ['/3d-may-effect/demo', '/3d-may-effect/c/demo', '/gate', '/api/gate', '/3d-may-effect/js/share.js', '/api/3d-may-effect/card', '/liquid/js/app.js', '/liquid/css/app.css', '/liquid/assets/head.js']) assert.ok(!gated(pub), pub);
+for (const priv of ['/', '/experiments.json', '/3d-may-effect', '/3d-may-effect/lab', '/liquid', '/liquid/', '/liquid/pos', '/liquid/toast']) assert.ok(gated(priv), priv);
+ok('los enlaces compartidos y sus archivos quedan fuera del candado; librería, portadas, editor y secciones de /liquid dentro');
+assert.match(visit('/liquid/pos').headers.get('x-middleware-rewrite'), /\/gate$/); assert.equal(visit('/liquid/pos', gc).headers.get('x-middleware-next'), '1'); ok('las secciones de /liquid piden el código y pasan con él');
 delete process.env.GATE_PIN;
 assert.equal((await knock('0000', { ip: '7.7.7.8' })).status, 401); ok('sin GATE_PIN se usa el hash guardado (un código cualquiera no entra)');
 let g; for (let i = 0; i < 9; i++) g = await knock('1111', { ip: '6.6.6.6' });

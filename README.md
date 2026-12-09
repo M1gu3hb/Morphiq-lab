@@ -8,6 +8,8 @@ Laboratorio de componentes, interfaces y animaciones de Morphiq. Cada idea vive 
 | `/3d-may-effect` | Portada del experimento 001 (la carta predeterminada) |
 | `/3d-may-effect/lab` | Editor de cartas |
 | `/3d-may-effect/<nombre>` | Una carta compartida por enlace (el nombre lo eliges al publicar). Pública |
+| `/liquid` | Experimento 002, Liquid Animations: vidrio líquido WebGL2 y efectos de pantalla completa |
+| `/liquid/<sección>` | Sus secciones: `componentes`, cada componente (`/liquid/toast`…), `efectos`, `pos`, `crm`, `patrones`, `labs` y cada laboratorio |
 
 Todo lo demás pide el código de acceso (ver «Acceso privado»).
 
@@ -18,8 +20,10 @@ experiments/<slug>/        un experimento = una carpeta
   meta.json                ficha que aparece en la librería (título, resumen, etiquetas, portada)
   *.html                   páginas → /<slug>/…
   assets/                  estáticos → /<slug>/assets/
-  src/pages/*.js           un módulo por página (ESM, comparten código)
+  src/pages/*.{js,ts,tsx}  un módulo por página (ESM, comparten código y se parten en chunks al importar con import())
   src/standalone/*.js      bundles autónomos (IIFE con todo dentro)
+  src/styles/*.css         hojas de Tailwind v4 → /<slug>/css/ (escanea las clases de la carpeta del experimento)
+  src/banner.txt           aviso que encabeza cada JS (licencias de terceros)
 site/                      librería, estilos base, tipografías y marca (compartido)
 api/<slug>/                funciones de Vercel del experimento
 scripts/build.mjs          construye todo en dist/
@@ -28,6 +32,8 @@ scripts/dev.mjs            servidor local con las mismas URL que producción
 
 **Experimento nuevo:** crea `experiments/<slug>/` con `meta.json` e `index.html`. Al hacer push a `main` aparece en la librería y queda en `/<slug>`. No hay que registrar nada más.
 
+El build entiende JS, TS y TSX (React con JSX automático), importa texto con `?raw` y PNG/WebP como data URL. Para construir un solo experimento: `LAB_ONLY=<slug> npm run build`; para construir en otra carpeta: `LAB_DIST=/ruta npm run build`.
+
 ## Desarrollo
 
 ```
@@ -35,10 +41,21 @@ npm install
 npm run dev        # http://localhost:4321 (reconstruye al guardar)
 npm run build      # genera dist/
 npm run check      # sintaxis de las funciones
+npm run typecheck  # tipos de los experimentos en TypeScript (Liquid Animations)
 npm test           # pruebas de las funciones (sesión, origen, rutas)
 ```
 
 `npm run dev` también ejecuta las funciones de `/api` con las variables de entorno que tenga la terminal. Con `LAB_FAKE_STORE=1 npm run dev` la clave se guarda en memoria, para probar el alta y el acceso sin tocar Vercel. `npm test` comprueba sesión, origen y reglas de rutas sin tocar la red.
+
+## Liquid Animations
+
+Una sola página de React (`experiments/liquid/`) servida en `/liquid` y `/liquid/<sección>` (una reescritura de un segmento en `vercel.json` y el mismo segmento en el `matcher` de `middleware.js`; sus archivos en `/liquid/js|css|assets/` no pasan por el candado).
+
+- `src/components/liquid-glass/` — el kit [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copiado **sin cambios** del commit `7c92b68`: un motor WebGL2 (`engine.ts`), la foto del DOM que dobla el vidrio (`dom-snapshot.ts`), la página que se inclina (`glass-gather.ts`) y el giro de pantalla completa (`glass-sweep.ts`, con Distortion Waves de Jakub Antalik). No se edita: para actualizarlo, se vuelve a copiar.
+- `src/docs/` — catálogo, páginas de cada componente (`pages/*.ts`) y sus demos (`demos/*.tsx`, cargadas con su código fuente vía `?raw`).
+- `src/routes/` — una sección por archivo; se registran en `src/site/routes.ts`. `originals/` son las ideas propias de Morphiq (efectos, POS, CRM, patrones); `labs/` los bancos de prueba del repositorio original.
+- `src/site/` — router, cabecera, tema (el cambio de tema gira la página con `sweepPage`) y piezas del marco.
+- Detrás del vidrio sólo colores planos: la foto del DOM no ve degradados, imágenes de fondo ni filtros.
 
 ## 3D May Effect
 

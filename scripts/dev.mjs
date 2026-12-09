@@ -5,16 +5,17 @@ import { readFile, stat } from 'node:fs/promises';
 import { watch } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildAll } from './build.mjs';
+import { buildAll, dist } from './build.mjs';
 import gate, { config as gateConfig } from '../middleware.js';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dist = path.join(root, 'dist');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.PORT || 4321);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.txt': 'text/plain; charset=utf-8' };
 const vercel = JSON.parse(await readFile(path.join(root, 'vercel.json'), 'utf8'));
 const rewrites = vercel.rewrites || [];
 const headersFor = (p) => Object.fromEntries((vercel.headers || []).filter((h) => new RegExp('^' + h.source + '$').test(p)).flatMap((h) => h.headers.map((x) => [x.key.toLowerCase(), x.value]))); // mismas cabeceras que producción (incluida la CSP)
 const toRe = (src) => new RegExp('^' + src.replace(/:[a-z]+/gi, '[^/]+') + '$');
+const gated = gateConfig.matcher.map(toRe); // mismas rutas que el matcher de Vercel (incluidas las de un segmento, /:page)
 
 // LAB_FAKE_STORE=1: la clave se guarda en memoria en vez de en Vercel Blob, para probar el alta y el acceso sin red.
 if (process.env.LAB_FAKE_STORE) {
@@ -66,7 +67,7 @@ http.createServer(async (req, res) => {
       return false;
     };
     // El candado (middleware.js) corre antes que los archivos, igual que en Vercel.
-    if (gateConfig.matcher.includes(p)) {
+    if (gated.some((re) => re.test(p))) {
       const to = gate(new Request('http://localhost' + req.url, { headers: { cookie: req.headers.cookie || '' } })).headers.get('x-middleware-rewrite');
       if (to) { if (await serve(new URL(to).pathname)) return; }
     }

@@ -1,0 +1,64 @@
+import type { ComponentType } from 'react'
+
+import { BODIES, PAGES } from '../docs/catalog'
+import { DEMOS } from '../docs/demos'
+import { cached } from './load'
+
+// Todas las secciones de /liquid. Cada una es un módulo que se carga al abrirla (un chunk propio).
+// Sección nueva: su archivo en routes/ y una entrada aquí. La clave es el segmento de la URL: /liquid/<clave>.
+
+export type Section = 'inicio' | 'docs' | 'originals' | 'labs' | 'info'
+export type RouteProps = { slug: string }
+export type Route = {
+  title: string
+  section: Section
+  load: () => Promise<{ default: ComponentType<RouteProps> }>
+  /** Lo que conviene tener listo antes de mostrarla (el texto y la demo principal de una página de docs). */
+  preload?: (slug: string) => Promise<unknown>
+}
+
+const doc = (slug: string): Route => ({
+  title: PAGES.find((p) => p.slug === slug)!.title,
+  section: 'docs',
+  load: () => import('../docs/doc-route'),
+  preload: (s) => {
+    const hero = PAGES.find((p) => p.slug === s)?.hero
+    return Promise.all([BODIES[s] && cached(`body:${s}`, BODIES[s]), hero && DEMOS[hero] && cached(`demo:${hero}`, DEMOS[hero])])
+  },
+})
+
+const lab = (title: string, load: Route['load']): Route => ({ title, section: 'labs', load })
+const original = (title: string, load: Route['load']): Route => ({ title, section: 'originals', load })
+
+export const ROUTES: Record<string, Route> = {
+  '': { title: 'Liquid Animations', section: 'inicio', load: () => import('../routes/home') },
+  componentes: { title: 'Componentes', section: 'docs', load: () => import('../routes/catalog') },
+  ...Object.fromEntries(PAGES.map((p) => [p.slug, doc(p.slug)])),
+
+  // Morphiq Originals: ideas propias sobre el mismo motor.
+  efectos: original('Efectos de pantalla', () => import('../routes/originals/efectos')),
+  pos: original('Punto de venta', () => import('../routes/originals/pos')),
+  crm: original('CRM', () => import('../routes/originals/crm')),
+  patrones: original('Patrones de app', () => import('../routes/originals/patrones')),
+
+  // Los laboratorios de afinación del repositorio original.
+  labs: lab('Laboratorios', () => import('../routes/labs/index')),
+  'sweep-lab': lab('Sweep lab', () => import('../routes/labs/sweep-lab')),
+  'toast-lab': lab('Toast lab', () => import('../routes/labs/toast-lab')),
+  'wave-lab': lab('Wave lab', () => import('../routes/labs/wave-lab')),
+  'pull-lab': lab('Pull lab', () => import('../routes/labs/pull-lab')),
+  'card-lab': lab('Card lab', () => import('../routes/labs/card-lab')),
+  'cohesion-lab': lab('Cohesion lab', () => import('../routes/labs/cohesion-lab')),
+  'dialog-lab': lab('Dialog lab', () => import('../routes/labs/dialog-lab')),
+  'light-lab': lab('Light lab', () => import('../routes/labs/light-lab')),
+  'menu-lab': lab('Menu lab', () => import('../routes/labs/menu-lab')),
+  'mirror-lab': lab('Mirror lab', () => import('../routes/labs/mirror-lab')),
+  'popover-lab': lab('Popover lab', () => import('../routes/labs/popover-lab')),
+  'popup-lab': lab('Popup lab', () => import('../routes/labs/popup-lab')),
+  'search-lab': lab('Search lab', () => import('../routes/labs/search-lab')),
+  'select-lab': lab('Select lab', () => import('../routes/labs/select-lab')),
+  tune: lab('Tune', () => import('../routes/labs/tune')),
+
+  creditos: { title: 'Créditos', section: 'info', load: () => import('../routes/creditos') },
+  '404': { title: 'No existe', section: 'info', load: () => import('../routes/not-found') },
+}
