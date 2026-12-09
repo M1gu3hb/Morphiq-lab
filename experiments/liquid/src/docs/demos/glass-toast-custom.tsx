@@ -10,33 +10,34 @@ type Sender = { initials: string; color: string }
 const COLS = 13
 const ROWS = 7
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
 const MESSAGES = [
-  { title: 'Hollis Grant', description: 'Can you review the draft before noon?', data: { initials: 'HG', color: '#2563eb' } },
-  { title: 'Inès Moreau', description: 'The invoice went out this morning.', data: { initials: 'IM', color: '#db2777' } },
-  { title: 'Tomás Rey', description: 'Lunch at one? The usual place.', data: { initials: 'TR', color: '#059669' } },
+  { title: 'Ximena Garza', description: '¿Puedes revisar el borrador antes del mediodía?', data: { initials: 'XG', color: '#2563eb' } },
+  { title: 'Mariana López', description: 'La factura salió esta mañana.', data: { initials: 'ML', color: '#db2777' } },
+  { title: 'Tomás Reyes', description: '¿Comemos a las dos? En el lugar de siempre.', data: { initials: 'TR', color: '#059669' } },
 ]
 
-// A toast of your own: the toaster's children render each toast, and whatever else it needs
-// comes in `data`. Here every message carries its sender, drawn as a disc of flat colour before
-// the text, and the stack stands at the bottom of the screen, in the middle: the page leans in
-// towards it there. Swipe a message down to dismiss it.
-// Behind the button, only the Press demo's fine grid on the page's own colour, centred on it:
-// plain DOM, every cell draws its own top and left line, fainter towards the edge.
+// Un aviso propio: los hijos del contenedor de avisos dibujan cada aviso, y todo lo demás que
+// necesite llega en `data`. Aquí cada mensaje lleva a su remitente, dibujado como un disco de
+// color plano antes del texto, y la pila queda en la parte inferior de la pantalla, al centro:
+// ahí es hacia donde se inclina la página. Desliza un mensaje hacia abajo para descartarlo.
+// Detrás del botón, sólo la cuadrícula fina de la demo de Button sobre el color de la propia
+// página, centrada en él: DOM simple, cada celda dibuja su propia línea superior e izquierda, más
+// tenue hacia el borde.
 export default function Demo() {
   const [toast] = useState(() => createToaster({ duration: 8000 }))
   const [replied, setReplied] = useState('')
   const count = useRef(0)
-  // The toasts leave with the demo.
+  // Los avisos se van con la demo.
   useEffect(() => () => void toast.dismiss(), [toast])
   const receive = () => {
     const message = MESSAGES[count.current++ % MESSAGES.length]
-    toast({ ...message, action: { label: 'Reply', onAction: () => setReplied(message.title) } })
+    toast({ ...message, action: { label: 'Responder', onAction: () => setReplied(message.title) } })
   }
   return (
     <div className="relative isolate flex h-[22rem] w-full max-w-xl flex-col items-center justify-center gap-4">
@@ -49,12 +50,12 @@ export default function Demo() {
         ))}
       </div>
       <GlassButton size="lg" icon={<HugeiconsIcon icon={Mail01Icon} />} iconPosition="start" onClick={receive}>
-        New message
+        Mensaje nuevo
       </GlassButton>
       <p aria-live="polite" className="h-5 text-sm text-neutral-500 dark:text-neutral-400">
-        {replied && `Replying to ${replied}`}
+        {replied && `Respondiendo a ${replied}`}
       </p>
-      <GlassToaster toaster={toast} side="bottom" align="center" aria-label="Messages">
+      <GlassToaster toaster={toast} side="bottom" align="center" aria-label="Mensajes" labels={{ less: 'Mostrar menos', clear: 'Borrar' }}>
         {(item) => {
           const sender = item.data as Sender
           return (

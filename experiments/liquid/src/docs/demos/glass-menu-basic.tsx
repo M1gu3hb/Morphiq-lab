@@ -15,16 +15,18 @@ import {
 const COLS = 13
 const ROWS = 9
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-// Press the three dots: the round button's own glass pours down into the menu and the dots go.
-// Press outside, pick an item or press Escape and it runs the same way back into the button.
-// Behind it, only the Press demo's fine grid on the page's own colour, centred on the button:
-// plain DOM, every cell draws its own top and left line, fainter towards the edge.
+// Presiona los tres puntos: el propio vidrio del botón redondo fluye hacia abajo hasta ser el
+// menú y los puntos se van. Presiona afuera, elige un elemento o presiona Esc y regresa por el
+// mismo camino al botón.
+// Detrás, sólo la cuadrícula fina de la demo de Button sobre el color de la propia página,
+// centrada en el botón: DOM simple, cada celda dibuja su propia línea superior e izquierda, más
+// tenue hacia el borde.
 export default function Demo() {
   return (
     <div className="relative isolate flex h-[26rem] w-full max-w-xl items-center justify-center">
@@ -37,37 +39,37 @@ export default function Demo() {
         ))}
       </div>
       <GlassMenu>
-        <GlassMenuTrigger aria-label="More" className="w-12 px-0">
+        <GlassMenuTrigger aria-label="Más" className="w-12 px-0">
           <HugeiconsIcon icon={EllipsisIcon} />
         </GlassMenuTrigger>
         <GlassMenuContent align="center">
           <GlassMenuItem>
             <HugeiconsIcon icon={HeartIcon} />
-            Save to library
+            Guardar en la biblioteca
           </GlassMenuItem>
           <GlassMenuItem>
             <HugeiconsIcon icon={Share08Icon} />
-            Share
+            Compartir
           </GlassMenuItem>
           <GlassMenuItem>
             <HugeiconsIcon icon={Download01Icon} />
-            Download
+            Descargar
           </GlassMenuItem>
           <GlassMenuSub>
             <GlassMenuSubTrigger>
               <HugeiconsIcon icon={FolderInputIcon} />
-              Move to
+              Mover a
             </GlassMenuSubTrigger>
             <GlassMenuSubContent>
-              <GlassMenuItem>Favourites</GlassMenuItem>
-              <GlassMenuItem>Archive</GlassMenuItem>
-              <GlassMenuItem>New folder…</GlassMenuItem>
+              <GlassMenuItem>Favoritos</GlassMenuItem>
+              <GlassMenuItem>Archivo</GlassMenuItem>
+              <GlassMenuItem>Nueva carpeta…</GlassMenuItem>
             </GlassMenuSubContent>
           </GlassMenuSub>
           <GlassMenuSeparator />
           <GlassMenuItem destructive>
             <HugeiconsIcon icon={Delete02Icon} />
-            Delete
+            Eliminar
           </GlassMenuItem>
         </GlassMenuContent>
       </GlassMenu>

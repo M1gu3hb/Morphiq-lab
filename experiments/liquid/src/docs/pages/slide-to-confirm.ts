@@ -1,19 +1,19 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A slide-to-confirm track. Drag its glass thumb to the end to run one deliberate action; let go early and it springs back.",
+  "description": "Un riel para deslizar y confirmar. Arrastra su perilla de vidrio hasta el final para ejecutar una acción deliberada; si la sueltas antes, regresa como un resorte.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "A routine action a stray tap must not trigger: send money, pay, unlock, start a shift.",
-        "Phone-first surfaces, where a deliberate horizontal gesture replaces a confirm dialog."
+        "Una acción de rutina que un toque accidental no debe disparar: enviar dinero, pagar, desbloquear, iniciar un turno.",
+        "Interfaces pensadas primero para el celular, donde un gesto horizontal deliberado sustituye a un diálogo de confirmación."
       ],
       "avoid": [
-        "Easily undone actions: use GlassButton.",
-        "An async action a single press may start: use GlassActionButton.",
-        "Consequences people must read first: use a dialog."
+        "Acciones que se deshacen fácilmente: usa GlassButton.",
+        "Una acción asíncrona que puede empezar con una sola presión: usa GlassActionButton.",
+        "Consecuencias que hay que leer antes: usa un diálogo."
       ]
     },
     {
@@ -22,49 +22,49 @@ const page: PageBody = {
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { GlassSlideToConfirm } from '@/components/liquid-glass'\n\n<GlassSlideToConfirm\n  pendingLabel=\"Sending\"\n  successLabel=\"Sent\"\n  errorLabel=\"Not sent, slide to retry\"\n  onConfirm={send} // return the promise\n>\n  Slide to send $240\n</GlassSlideToConfirm>"
+      "code": "import { GlassSlideToConfirm } from '@/components/liquid-glass'\n\n<GlassSlideToConfirm\n  pendingLabel=\"Enviando\"\n  successLabel=\"Enviado\"\n  errorLabel=\"No se envió, desliza para reintentar\"\n  onConfirm={send} // devuelve la promesa\n>\n  Desliza para enviar $1,500\n</GlassSlideToConfirm>"
     },
     {
       "type": "h",
-      "text": "The flow"
+      "text": "El flujo"
     },
     {
       "type": "list",
       "items": [
-        "**Idle.** The thumb rests at the start as frosted white glass; the instruction is written in the track, dim, and a band of light keeps crossing it (`shimmer`).",
-        "**Drag.** The thumb turns to clear glass and bends the fill and the label it passes; its chevron stays in place, in the fill's text colour. It stays round while held, and speed stretches it along its travel. The fill trails a moment behind, joined to the thumb by a bridge that thins as they pull apart, and the track and the fill swell around the thumb like a membrane. Pushed against the start the wall gives a little, and the thumb stays round there.",
-        "**Let go early.** Below `threshold` the thumb springs back; the fill's tail follows and is absorbed after it.",
-        "**The end.** A thumb carried to the end confirms there, without waiting for the finger to lift.",
-        "**Pending.** Past the threshold the thumb lands at the end, the track draws in to a ring around it and `pendingLabel` appears beside it while a spinner takes the chevron's place, until the promise from `onConfirm` settles.",
-        "**Success.** The white glass takes the fill's colour and the chevron's stroke bends into a check, beside `successLabel`; the thumb swells and settles as the check appears. It stays confirmed, unless you set `resetAfter`: then the track opens first, `successLabel` leaving with its edge, and the thumb flies home after it, squashing a little as it lands against the start.",
-        "**Error.** If `onConfirm` throws, the track opens again, the thumb returns and `errorLabel` replaces the instruction until the next slide."
+        "**En reposo.** La perilla descansa al inicio como vidrio blanco esmerilado; la instrucción está escrita en el riel, tenue, y una banda de luz la cruza una y otra vez (`shimmer`).",
+        "**Arrastre.** La perilla se vuelve vidrio transparente y dobla el relleno y la etiqueta por donde pasa; su flecha se queda en su lugar, en el color de texto del relleno. Se mantiene redonda mientras la sostienes, y la velocidad la estira en la dirección de su recorrido. El relleno la sigue un instante atrás, unido a la perilla por un puente que se adelgaza conforme se separan, y el riel y el relleno se hinchan alrededor de la perilla como una membrana. Si la empujas contra el inicio, la pared cede un poco, y ahí la perilla se mantiene redonda.",
+        "**Soltar antes de tiempo.** Por debajo de `threshold`, la perilla regresa como un resorte; la cola del relleno la sigue y se absorbe tras ella.",
+        "**El final.** Una perilla llevada hasta el final confirma ahí mismo, sin esperar a que se levante el dedo.",
+        "**En curso.** Pasado el umbral, la perilla llega al final, el riel se recoge en un anillo a su alrededor y `pendingLabel` aparece a su lado mientras un indicador de carga ocupa el lugar de la flecha, hasta que termina la promesa de `onConfirm`.",
+        "**Éxito.** El vidrio blanco toma el color del relleno y el trazo de la flecha se dobla en una palomita, junto a `successLabel`; la perilla se hincha y se asienta mientras aparece la palomita. Se queda confirmado, a menos que definas `resetAfter`: entonces primero se abre el riel, con `successLabel` yéndose junto con su borde, y la perilla vuela de regreso tras él, aplastándose un poco al llegar contra el inicio.",
+        "**Error.** Si `onConfirm` falla, el riel se vuelve a abrir, la perilla regresa y `errorLabel` sustituye la instrucción hasta el siguiente deslizamiento."
       ]
     },
     {
       "type": "h",
-      "text": "Examples"
+      "text": "Ejemplos"
     },
     {
       "type": "demo",
       "id": "glass-slide-to-confirm-compact",
-      "title": "A fill, and an action that takes a moment"
+      "title": "Un relleno, y una acción que tarda un momento"
     },
     {
       "type": "p",
-      "text": "`fill={false}` leaves the track bare: the thumb pulls no fill behind it and bends the label alone, its icon dark on a light page and white on a dark one; `fillClassName` then colours only the success. `mirror` lets the held thumb's rim mirror the page around the track, so a colourful neighbour (the orange button in the preview at the top of this page) lights the rim that faces it, and the icon inside glows. Both are off unless you ask: the thumb mirrors only while it is clear, never at rest."
+      "text": "`fill={false}` deja el riel desnudo: la perilla no arrastra ningún relleno y sólo dobla la etiqueta, con su ícono oscuro en una página clara y blanco en una oscura; entonces `fillClassName` sólo colorea el éxito. `mirror` hace que el borde de la perilla sostenida refleje la página alrededor del riel, así que un vecino colorido (el botón naranja de la vista previa al inicio de esta página) ilumina el borde que tiene enfrente, y el ícono de adentro brilla. Ambos están apagados a menos que los pidas: la perilla sólo refleja mientras es transparente, nunca en reposo."
     },
     {
       "type": "p",
-      "text": "Colour the fill with `fillClassName`: its `bg-*` is the fill, its `text-*` is the label written on it, and the thumb's icon while the glass is clear. At rest the thumb is always frosted white glass with a dark icon (a flat white disc without WebGL2). The control fills its container, so set the width on a parent or with `className`."
+      "text": "Colorea el relleno con `fillClassName`: su `bg-*` es el relleno, y su `text-*` es la etiqueta escrita encima y el ícono de la perilla mientras el vidrio es transparente. En reposo, la perilla siempre es vidrio blanco esmerilado con un ícono oscuro (un disco blanco plano sin WebGL2). El control ocupa todo el ancho de su contenedor, así que define el ancho en un elemento padre o con `className`."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -72,112 +72,112 @@ const page: PageBody = {
         {
           "name": "children",
           "type": "string",
-          "description": "The instruction in the track, and the slider's accessible name."
+          "description": "La instrucción del riel y el nombre accesible del control deslizante."
         },
         {
           "name": "onConfirm",
           "type": "() => unknown",
-          "description": "Required. Runs once the thumb reaches the end; return a promise to stay pending until it settles."
+          "description": "Obligatoria. Se ejecuta cuando la perilla llega al final; devuelve una promesa para seguir en curso hasta que termine."
         },
         {
           "name": "onConfirmError",
           "type": "(error) => void",
-          "description": "Called when `onConfirm` throws; the thumb springs back."
+          "description": "Se llama cuando `onConfirm` falla; la perilla regresa como un resorte."
         },
         {
           "name": "pendingLabel",
           "type": "string",
-          "description": "Written beside the spinner while `onConfirm` runs."
+          "description": "Se escribe junto al indicador de carga mientras corre `onConfirm`."
         },
         {
           "name": "successLabel",
           "type": "string",
-          "description": "Written beside the check after it succeeds."
+          "description": "Se escribe junto a la palomita tras el éxito."
         },
         {
           "name": "errorLabel",
           "type": "string",
-          "description": "Replaces the instruction after a failure, until the next slide."
+          "description": "Sustituye la instrucción tras un fallo, hasta el siguiente deslizamiento."
         },
         {
           "name": "threshold",
           "type": "number",
           "default": "0.9",
-          "description": "Share of the track the thumb must pass before letting go confirms. The end itself confirms without letting go."
+          "description": "Fracción del riel que la perilla debe pasar para que al soltarla se confirme. Llegar al final confirma sin necesidad de soltar."
         },
         {
           "name": "resetAfter",
           "type": "number",
           "default": "0",
-          "description": "Milliseconds after a success before the track opens again. `0` stays confirmed."
+          "description": "Milisegundos tras un éxito antes de que el riel se vuelva a abrir. Con `0` se queda confirmado."
         },
         {
           "name": "hint",
           "type": "boolean",
           "default": "true",
-          "description": "Nudges the thumb every few seconds until it has been touched. Off with reduced motion."
+          "description": "Le da un empujoncito a la perilla cada pocos segundos hasta que alguien la toca. Se apaga con movimiento reducido."
         },
         {
           "name": "shimmer",
           "type": "boolean",
           "default": "true",
-          "description": "The label is dim and a band of light crosses it, at rest and while the thumb is dragged. `false` leaves the label plain. Off with reduced motion."
+          "description": "La etiqueta se ve tenue y una banda de luz la cruza, en reposo y mientras se arrastra la perilla. `false` deja la etiqueta simple. Se apaga con movimiento reducido."
         },
         {
           "name": "icon",
           "type": "ReactNode",
           "default": "chevron",
-          "description": "The thumb's idle icon."
+          "description": "El ícono de la perilla en reposo."
         },
         {
           "name": "size",
           "type": "'sm' | 'md' | 'lg' | 'xl'",
           "default": "'md'",
-          "description": "Track height 40, 48, 56 or 96 px."
+          "description": "Altura del riel de 40, 48, 56 o 96 px."
         },
         {
           "name": "fillClassName",
           "type": "string",
           "default": "'bg-[#3291FF] text-white'",
-          "description": "Classes of the fill: its colour and the colour of the text on it."
+          "description": "Clases del relleno: su color y el color del texto encima de él."
         },
         {
           "name": "fill",
           "type": "boolean",
           "default": "true",
-          "description": "`false` leaves the track bare: no fill behind the thumb; `fillClassName` colours the success alone."
+          "description": "`false` deja el riel desnudo: sin relleno detrás de la perilla; `fillClassName` sólo colorea el éxito."
         },
         {
           "name": "mirror",
           "type": "boolean",
           "default": "false",
-          "description": "The held thumb's rim mirrors the page around the track: a colourful neighbour lights the rim that faces it, and the icon glows."
+          "description": "El borde de la perilla sostenida refleja la página alrededor del riel: un vecino colorido ilumina el borde que tiene enfrente, y el ícono brilla."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Dims the control and ignores pointer and keyboard."
+          "description": "Atenúa el control e ignora el puntero y el teclado."
         },
         {
           "name": "className",
           "type": "string",
-          "description": "Width and position of the track."
+          "description": "Ancho y posición del riel."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "A real `role=\"slider\"` named by its label, with `aria-valuenow` kept in step with the thumb.",
-        "Arrow keys move the thumb in tenths, Page Up and Page Down in quarters, Home returns it and End confirms. Holding Space or Enter glides it to the end; letting go early springs it back.",
-        "A `role=\"status\"` region announces the pending, success and error labels. While pending or confirmed the slider is `aria-disabled`.",
-        "Success is never colour alone: the chevron becomes a check and the label is written beside it.",
-        "Vertical page scroll still works over the control on touch. With reduced motion each state shows at once."
+        "Un `role=\"slider\"` real, nombrado por su etiqueta, con `aria-valuenow` siempre al paso de la perilla.",
+        "Las flechas del teclado mueven la perilla en décimos, Re Pág y Av Pág en cuartos, Inicio la regresa y Fin confirma. Mantener presionado Espacio o Enter la desliza hasta el final; soltar la tecla antes de tiempo la regresa como un resorte.",
+        "Una región con `role=\"status\"` anuncia las etiquetas de en curso, de éxito y de error. Mientras está en curso o confirmado, el control es `aria-disabled`.",
+        "El éxito nunca es sólo color: la flecha se convierte en palomita y la etiqueta se escribe a su lado.",
+        "En pantallas táctiles, el desplazamiento vertical de la página sigue funcionando sobre el control. Con movimiento reducido, cada estado aparece de inmediato."
       ]
     }
   ]

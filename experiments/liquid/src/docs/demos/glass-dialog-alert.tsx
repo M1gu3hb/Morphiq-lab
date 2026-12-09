@@ -9,27 +9,29 @@ import { createConfirm, GlassDialog, GlassDialogClose, GlassDialogContent, Glass
 const COLS = 13
 const ROWS = 7
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-// A question that must be answered before anything is deleted. `alert` makes the dialog an
-// alert dialog: a press outside does not close it, and focus starts on Cancel, the answer that
-// loses nothing. It is asked from code: `ask()` opens the dialog below and resolves `true` only
-// when the Close part with `value="confirm"` closed it; Cancel and Escape resolve `false`.
-// Written as Apple's guidelines ask: the title says what will happen, the message only what it
-// cannot, and the answers are verbs. Emptying the trash is what the visitor set out to do, so the
-// answer that does it is the main action, not a red one. An alert that comes back every time
-// offers to stop asking: once ticked, the next press empties the trash at once.
-// Behind the button, only the Press demo's fine grid on the page's own colour, centred on it:
-// plain DOM, every cell draws its own top and left line, fainter towards the edge.
+// Una pregunta que hay que responder antes de borrar nada. `alert` convierte el diálogo en un
+// diálogo de alerta: presionar afuera no lo cierra, y el foco empieza en Cancelar, la respuesta que
+// no pierde nada. Se pregunta desde el código: `ask()` abre el diálogo de abajo y se resuelve en `true`
+// sólo cuando lo cerró la parte Close con `value="confirm"`; Cancelar y Esc se resuelven en `false`.
+// Escrito como piden las pautas de Apple: el título dice qué va a pasar, el mensaje sólo lo que el
+// título no puede decir, y las respuestas son verbos. Vaciar la papelera es lo que el visitante se
+// propuso hacer, así que la respuesta que lo hace es la acción principal, no una roja. Una alerta que
+// aparece cada vez ofrece dejar de preguntar: con la casilla marcada, la siguiente presión vacía la
+// papelera de inmediato.
+// Detrás del botón, sólo la cuadrícula fina de la demo de Button sobre el color de la propia
+// página, centrada en él: DOM simple, cada celda dibuja su propia línea superior e izquierda, más
+// tenue hacia el borde.
 export default function Demo() {
   const [ask] = useState(() => createConfirm())
   const [emptied, setEmptied] = useState(false)
   const [suppress, setSuppress] = useState(false)
-  // Read once the answer is in: the box is ticked while the question is open.
+  // Se lee cuando ya llegó la respuesta: la casilla se marca mientras la pregunta está abierta.
   const suppressed = useRef(false)
   suppressed.current = suppress
   const [asking, setAsking] = useState(true)
@@ -51,11 +53,11 @@ export default function Demo() {
       </div>
       {emptied ? (
         <GlassButton size="lg" icon={<HugeiconsIcon icon={RotateCcwIcon} />} iconPosition="start" onClick={() => setEmptied(false)}>
-          Put them back
+          Regresarlos
         </GlassButton>
       ) : (
         <GlassButton size="lg" icon={<HugeiconsIcon icon={Delete02Icon} />} iconPosition="start" onClick={() => void empty()}>
-          Empty Trash
+          Vaciar papelera
         </GlassButton>
       )}
       <GlassDialog alert controller={ask.controller}>
@@ -63,16 +65,16 @@ export default function Demo() {
           <GlassDialogIcon>
             <HugeiconsIcon icon={Delete02Icon} />
           </GlassDialogIcon>
-          <GlassDialogTitle>Empty the trash?</GlassDialogTitle>
-          <GlassDialogDescription>Three boards will be deleted for good. You can’t undo this.</GlassDialogDescription>
-          {/* The box sits on the label's line and close to it: 2 px down, 8 px from the words. */}
+          <GlassDialogTitle>¿Vaciar la papelera?</GlassDialogTitle>
+          <GlassDialogDescription>Tres tableros se borrarán para siempre. Esta acción no se puede deshacer.</GlassDialogDescription>
+          {/* La casilla se apoya en la línea de la etiqueta y cerca de ella: 2 px más abajo, a 8 px de las palabras. */}
           <div className="flex [&>div]:gap-2 [&_[role=checkbox]]:translate-y-0.5">
-            <Checkbox label="Don’t ask again" size="sm" checked={suppress} onChange={setSuppress} />
+            <Checkbox label="No volver a preguntar" size="sm" checked={suppress} onChange={setSuppress} />
           </div>
           <GlassDialogFooter>
-            <GlassDialogClose>Cancel</GlassDialogClose>
+            <GlassDialogClose>Cancelar</GlassDialogClose>
             <GlassDialogClose variant="solid" value="confirm">
-              Empty Trash
+              Vaciar papelera
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>

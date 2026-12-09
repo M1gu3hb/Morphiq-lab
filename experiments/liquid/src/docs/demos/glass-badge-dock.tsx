@@ -4,14 +4,14 @@ import { Home01Icon, LibraryIcon, Search01Icon, ShoppingBag01Icon } from '@hugei
 import { GlassBadge } from '@/components/liquid-glass'
 
 const items = [
-  { label: 'Home', icon: Home01Icon, active: true },
-  { label: 'Search', icon: Search01Icon },
-  { label: 'Library', icon: LibraryIcon },
-  { label: 'Store', icon: ShoppingBag01Icon, badge: 'New' },
+  { label: 'Inicio', icon: Home01Icon, active: true },
+  { label: 'Buscar', icon: Search01Icon },
+  { label: 'Biblioteca', icon: LibraryIcon },
+  { label: 'Tienda', icon: ShoppingBag01Icon, badge: 'Nuevo' },
 ]
 
-// An orange badge on one item of a dock. The button is `relative`: the badge hangs off
-// its corner and speeds up when that button is hovered.
+// Una insignia naranja en un elemento de un Dock. El botón es `relative`: la insignia cuelga
+// de su esquina y se acelera cuando pasas el puntero sobre ese botón.
 export default function Demo() {
   return (
     <nav aria-label="Dock" className="flex items-center gap-1.5 rounded-full bg-white p-2 dark:bg-neutral-800">

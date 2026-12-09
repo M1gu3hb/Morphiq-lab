@@ -6,16 +6,16 @@ import { GlassActionButton } from '@/components/liquid-glass'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// The wave in blue: deep, vivid, light and pale, as `colors` reads them.
+// La ola en azul: profundo, vivo, claro y pálido, en el orden en que los lee `colors`.
 const BLUE = ['#0b3fb8', '#0a6cff', '#5aa9ff', '#d6e9ff']
 
-// Press it: the arrow droplet melts into the button and stays merged.
-// "Start over" changes `resetKey`: the droplet splits off again and the label morphs back.
-// Each new label comes in letter by letter.
-// `sweep` is for the one action that changes the whole screen: the page leans in towards the
-// button while the deploy runs, and on the success the wave opens as a ring from the button
-// (`from: 'center'`) with the kit's own settings, only its colours turned blue (`colors`).
-// Give it `change` too to turn the page behind the wave; leave `sweep` out for an ordinary action.
+// Presiónalo: la gota de la flecha se funde con el botón y se queda fundida.
+// «Empezar de nuevo» cambia `resetKey`: la gota se vuelve a separar y la etiqueta regresa a la
+// original. Cada etiqueta nueva entra letra por letra.
+// `sweep` es para la única acción que cambia toda la pantalla: la página se inclina hacia el
+// botón mientras corre el despliegue y, con el éxito, la ola se abre como un anillo desde el botón
+// (`from: 'center'`) con los ajustes propios del kit, sólo con sus colores cambiados a azul (`colors`).
+// Dale también `change` para hacer girar la página detrás de la ola; quita `sweep` para una acción normal.
 export default function Demo() {
   const [run, setRun] = useState(0)
   return (
@@ -25,12 +25,12 @@ export default function Demo() {
         size="lg"
         material="tinted"
         className="bg-[#0a6cff] text-white"
-        pendingLabel="Deploying"
-        successLabel="Deployed"
+        pendingLabel="Desplegando"
+        successLabel="Desplegado"
         onAction={() => wait(1400)}
         sweep={{ from: 'center', colors: BLUE }}
       >
-        Deploy to production
+        Desplegar en producción
       </GlassActionButton>
       <button
         type="button"
@@ -38,7 +38,7 @@ export default function Demo() {
         className="flex cursor-pointer items-center gap-1.5 text-sm text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
       >
         <HugeiconsIcon icon={RotateCcwIcon} className="size-3.5" />
-        Start over
+        Empezar de nuevo
       </button>
     </div>
   )

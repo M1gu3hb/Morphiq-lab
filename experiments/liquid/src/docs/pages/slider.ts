@@ -1,17 +1,17 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A range slider with a glass thumb: a small pill at rest that opens into a wide lens while you hold it.",
+  "description": "Un control deslizante con perilla de vidrio: una píldora pequeña en reposo que se abre en una lente ancha mientras la sostienes.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "Picking a value on a continuous range: volume, brightness, opacity."
+        "Elegir un valor en un rango continuo: volumen, brillo, opacidad."
       ],
       "avoid": [
-        "Exact numbers the user must type: use a number input.",
-        "Confirming one action: that is Slide to Confirm."
+        "Números exactos que el usuario debe escribir: usa un campo numérico.",
+        "Confirmar una acción: para eso está Slide to Confirm."
       ]
     },
     {
@@ -20,37 +20,37 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "Slider, Switch and Checkbox are drawn by their own renderer, in plain WebGL2 with no graphics library, and take their behaviour (keyboard, the label, the input a form reads) from UI SDK: `@ui-sdk/core` and `@ui-sdk/react`. The install command adds both; UI SDK is in beta, so it is added at the exact version this was built on."
+      "text": "Slider, Switch y Checkbox los dibuja su propio renderizador, en WebGL2 puro, sin librería de gráficos, y toman su comportamiento (el teclado, la etiqueta, el campo que lee un formulario) de UI SDK: `@ui-sdk/core` y `@ui-sdk/react`. El comando de instalación agrega ambos; UI SDK está en beta, así que se agrega en la versión exacta con la que se construyó."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'\n\nconst [volume, setVolume] = useState(60)\n\n<RangeSlider label=\"Volume\" value={volume} onChange={setVolume} />"
+      "code": "import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'\n\nconst [volume, setVolume] = useState(60)\n\n<RangeSlider label=\"Volumen\" value={volume} onChange={setVolume} />"
     },
     {
       "type": "p",
-      "text": "Drag the glass, or press the track to bring it there. While held, the pill swells into a clear lens that bends the track and the fill beneath it, and squashes and stretches with its speed; released, it springs back to the small pill."
+      "text": "Arrastra el vidrio, o presiona el riel para llevarlo ahí. Mientras lo sostienes, la píldora se hincha en una lente transparente que dobla el riel y el relleno que tiene debajo, y se aplasta y se estira según su velocidad; al soltarlo, regresa como un resorte a la píldora pequeña."
     },
     {
       "type": "h",
-      "text": "Examples"
+      "text": "Ejemplos"
     },
     {
       "type": "demo",
       "id": "range-slider-colors",
-      "title": "Colours"
+      "title": "Colores"
     },
     {
       "type": "p",
-      "text": "`color` is the filled part of the track; without it the slider is the kit's blue. The thumb stays white at rest and clear glass while held."
+      "text": "`color` es la parte llena del riel; sin él, el control usa el azul del kit. La perilla se queda blanca en reposo y es vidrio transparente mientras la sostienes."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -59,101 +59,101 @@ const page: PageBody = {
           "name": "value",
           "type": "number",
           "default": "50",
-          "description": "Current value."
+          "description": "El valor actual."
         },
         {
           "name": "onChange",
           "type": "(value: number) => void",
-          "description": "Called with the new value."
+          "description": "Se llama con el valor nuevo."
         },
         {
           "name": "min / max / step",
           "type": "number",
           "default": "0 / 100 / 1",
-          "description": "The range and its step."
+          "description": "El rango y su paso."
         },
         {
           "name": "label",
           "type": "string",
           "default": "'Volume'",
-          "description": "Label above the track; an empty string hides it."
+          "description": "Etiqueta sobre el riel; una cadena vacía la oculta."
         },
         {
           "name": "name",
           "type": "string",
-          "description": "Submits the value under this name with the form around it."
+          "description": "Envía el valor con este nombre junto con el formulario que lo contiene."
         },
         {
           "name": "showValue",
           "type": "boolean",
           "default": "true",
-          "description": "Shows the value next to the label."
+          "description": "Muestra el valor junto a la etiqueta."
         },
         {
           "name": "size",
           "type": "'sm' | 'md' | 'lg' | 'xl'",
           "default": "'md'",
-          "description": "Track height 8, 12, 18 or 26 px; the glass scales with it."
+          "description": "Altura del riel: 8, 12, 18 o 26 px; el vidrio escala con ella."
         },
         {
           "name": "startIcon / endIcon",
           "type": "IconName | 'none'",
           "default": "'none'",
-          "description": "Icons at either end of the track."
+          "description": "Íconos en cada extremo del riel."
         },
         {
           "name": "color",
           "type": "string",
           "default": "'#3291FF'",
-          "description": "The filled part of the track: a hex, `rgb()` or named colour, not a CSS variable."
+          "description": "La parte llena del riel: un color hex, `rgb()` o con nombre, no una variable de CSS."
         },
         {
           "name": "theme",
           "type": "'light' | 'dark'",
-          "description": "Overrides the page theme for this slider."
+          "description": "Sustituye el tema de la página para este control."
         },
         {
           "name": "restFrost",
           "type": "number",
           "default": "1",
-          "description": "The thumb at rest: 1 = a white pill, 0 = clear glass. Held, it is always clear glass."
+          "description": "La perilla en reposo: 1 = una píldora blanca, 0 = vidrio transparente. Sostenida, siempre es vidrio transparente."
         },
         {
           "name": "refraction",
           "type": "number",
           "default": "37",
-          "description": "How far the lens bends what lies beneath."
+          "description": "Cuánto dobla la lente lo que tiene debajo."
         },
         {
           "name": "dispersion / rimIntensity / magnification",
           "type": "number",
           "default": "0.12 / 0.55 / 0",
-          "description": "Colour fringing, rim light and zoom of the lens."
+          "description": "Las franjas de color, la luz del borde y el aumento de la lente."
         },
         {
           "name": "motionStretch / motionSmoothing",
           "type": "number",
           "default": "3 / 30",
-          "description": "Squash and stretch with speed; how tightly the glass follows."
+          "description": "Cuánto se aplasta y se estira con la velocidad; qué tan de cerca sigue el vidrio."
         },
         {
           "name": "pressSpeed / pressBounce",
           "type": "number",
           "default": "16 / 0.4",
-          "description": "The spring that opens and closes the lens."
+          "description": "El resorte que abre y cierra la lente."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "A native range input does the work: arrow keys, Home, End and Page Up / Down, and screen readers announce the value.",
-        "The `label` names the input.",
-        "With reduced motion the glass follows without springs."
+        "Un control de rango nativo hace el trabajo: funcionan las flechas, Inicio, Fin, Re Pág y Av Pág, y los lectores de pantalla anuncian el valor.",
+        "`label` le da nombre al control.",
+        "Con movimiento reducido, el vidrio se mueve sin resortes."
       ]
     }
   ]

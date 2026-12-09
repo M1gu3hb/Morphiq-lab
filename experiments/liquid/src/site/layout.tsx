@@ -60,17 +60,17 @@ export function Header() {
   }, [open])
   return (
     <header className="sticky top-0 z-40 border-b border-rail bg-background">
-      <div className={`${column} flex h-16 items-center gap-3 border-x-transparent px-4 sm:px-5`}>
+      <div className={`${column} flex h-16 items-center gap-2 border-x-transparent px-4 sm:gap-3 sm:px-5`}>
         <a href="/" className="press flex shrink-0 items-center gap-2.5 rounded-lg" aria-label="Morphiq Lab — ver la librería">
           <img src="/brand/morphiq-logo-sm.webp" alt="Morphiq" width="750" height="211" className="h-[22px] w-auto dark:brightness-100" />
-          <span className="brand-tag">LAB</span>
+          <span className="brand-tag max-[419px]:hidden">LAB</span>
         </a>
         <span aria-hidden className="text-faint">/</span>
-        <Link to={hrefOf('')} className="flex items-baseline gap-0.5 rounded-md text-[15px] tracking-[-0.01em] text-foreground">
+        <Link to={hrefOf('')} className="flex min-w-0 items-baseline gap-0.5 overflow-hidden rounded-md text-[15px] tracking-[-0.01em] whitespace-nowrap text-foreground">
           <span className="font-light">Liquid</span>
           <span className="font-semibold">Animations</span>
         </Link>
-        <nav aria-label="Secciones" className="ml-auto hidden items-center gap-0.5 md:flex">
+        <nav aria-label="Secciones" className="ml-auto hidden items-center gap-0.5 lg:flex">
           {NAV.map((item) => (
             <Link
               key={item.key}
@@ -85,21 +85,21 @@ export function Header() {
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1 md:ml-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-2">
           <ThemeSwitch />
           <button
             type="button"
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
-            className="press grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground md:hidden"
+            className="press grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
           >
             <HugeiconsIcon icon={open ? Cancel01Icon : Menu01Icon} className="size-[18px]" />
           </button>
         </div>
       </div>
       {open && (
-        <div ref={panel} className="border-t border-rail bg-background md:hidden">
+        <div ref={panel} className="border-t border-rail bg-background lg:hidden">
           <nav aria-label="Secciones" className="flex flex-col p-3">
             {NAV.map((item) => (
               <Link

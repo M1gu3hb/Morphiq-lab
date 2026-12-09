@@ -2,11 +2,11 @@ import { GlassSlideToConfirm } from '@/components/liquid-glass'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// Short and chunky: the `xl` track in a narrow width, with a one-word label.
+// Corto y robusto: el riel `xl` en un ancho angosto, con una etiqueta de una sola palabra.
 export default function Demo() {
   return (
-    <GlassSlideToConfirm className="max-w-64" size="xl" pendingLabel="Sending" successLabel="Sent" resetAfter={2600} onConfirm={() => wait(1400)}>
-      Send
+    <GlassSlideToConfirm className="max-w-64" size="xl" pendingLabel="Enviando" successLabel="Enviado" resetAfter={2600} onConfirm={() => wait(1400)}>
+      Enviar
     </GlassSlideToConfirm>
   )
 }

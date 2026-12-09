@@ -1,20 +1,20 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A search field that looks in several layers at once. Left empty, it lets its layers bud off its end as droplets; typed in, they melt back and the field grows down into its results.",
+  "description": "Un campo de búsqueda que busca en varias capas a la vez. Vacío, deja que sus capas broten de su extremo como gotas; al escribir, se funden de regreso y el campo crece hacia abajo hasta abarcar sus resultados.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "Finding one thing among several kinds of things from a single field: apps, files, people, actions.",
-        "A command palette that lives on the page instead of in a dialog.",
-        "Sources that answer at different speeds: each layer joins the list when it is ready."
+        "Encontrar una cosa entre varios tipos de cosas desde un solo campo: aplicaciones, archivos, personas, acciones.",
+        "Una paleta de comandos que vive en la página en lugar de en un diálogo.",
+        "Fuentes que responden a distintas velocidades: cada capa se suma a la lista cuando está lista."
       ],
       "avoid": [
-        "Picking a value for a form: use Select.",
-        "A handful of known actions: use Menu or Dropdown Menu.",
-        "Filtering one list of one kind of thing: a plain input does it. The layers are the point here."
+        "Elegir un valor para un formulario: usa Select.",
+        "Unas cuantas acciones conocidas: usa Menu o Dropdown Menu.",
+        "Filtrar una lista de un solo tipo de cosa: un campo de texto simple lo hace. Aquí, lo importante son las capas."
       ]
     },
     {
@@ -23,41 +23,41 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "The behaviour (the list, the highlight and arrow keys, Enter, the announcements, ARIA) comes from UI SDK's Command, so Search needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change."
+      "text": "El comportamiento (la lista, el resaltado y las flechas, Enter, los anuncios, ARIA) viene del Command de UI SDK, así que Search necesita `@ui-sdk/core` y `@ui-sdk/react`. El comando de instalación los agrega en la versión exacta con la que se construyó: UI SDK está en beta y su API todavía puede cambiar."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { GlassSearch } from '@/components/liquid-glass/glass-search'\n\n<GlassSearch\n  label=\"Search\"\n  placeholder=\"Search\"\n  className=\"w-full max-w-md\"\n  onAction={(item, layer) => open(layer.value, item.value)}\n  layers={[\n    {\n      value: 'apps',\n      label: 'Apps',\n      icon: <LayoutGrid />,\n      items: [\n        { value: 'notes', label: 'Notes' },\n        { value: 'quran', label: 'Quran' },\n      ],\n    },\n    {\n      value: 'people',\n      label: 'People',\n      icon: <Users />,\n      items: [{ value: 'muadh', label: 'Muadh ibn Jabal', description: 'Teacher of Yemen' }],\n    },\n  ]}\n/>"
+      "code": "import { GlassSearch } from '@/components/liquid-glass/glass-search'\n\n<GlassSearch\n  label=\"Buscar\"\n  placeholder=\"Buscar\"\n  className=\"w-full max-w-md\"\n  onAction={(item, layer) => open(layer.value, item.value)}\n  layers={[\n    {\n      value: 'apps',\n      label: 'Aplicaciones',\n      icon: <LayoutGrid />,\n      items: [\n        { value: 'notes', label: 'Notas' },\n        { value: 'calendar', label: 'Calendario' },\n      ],\n    },\n    {\n      value: 'people',\n      label: 'Personas',\n      icon: <Users />,\n      items: [{ value: 'leona', label: 'Leona Vicario', description: 'Benemérita Madre de la Patria' }],\n    },\n  ]}\n/>"
     },
     {
       "type": "p",
-      "text": "Left empty under focus or the pointer for two seconds, the field pulls its end back and its layers come out of it as one string of droplets: small at first, growing as they spread, the nearest pinching off where it belongs, then each of the others letting go of the next. Their icons ride with them and, in order, fade up, grow from their centre and clear out of a blur as they land. Type, and the droplets melt back in one quick motion, the best match completes what you typed, and the field grows down into its results; empty it and the glass shuts over them from below, softly, on a spring with some weight. It is one body of glass from start to end, shaded for the height it has at rest, with a hairline of dark on its very edge. Its face is frosted and takes only a little of the kit's light; its rim keeps the light, which leans towards the pointer as it moves around the field, and its shadow is Card's. The glass is clear, so it needs something behind it to bend."
+      "text": "Si se queda vacío dos segundos con el foco o el puntero encima, el campo recoge su extremo y sus capas salen de él como una sola hilera de gotas: pequeñas al principio, creciendo a medida que se separan; la más cercana se desprende en su lugar y luego cada una de las demás se suelta de la siguiente. Sus íconos viajan con ellas y, en orden, aparecen, crecen desde su centro y se aclaran desde un desenfoque al aterrizar. Escribe, y las gotas se funden de regreso en un solo movimiento rápido, la mejor coincidencia completa lo que escribiste y el campo crece hacia abajo hasta abarcar sus resultados; vacíalo y el vidrio se cierra sobre ellos desde abajo, con suavidad, con un resorte que tiene algo de peso. Es un solo cuerpo de vidrio de principio a fin, sombreado para la altura que tiene en reposo, con una línea finísima oscura justo en su orilla. Su superficie es esmerilada y toma sólo un poco de la luz del kit; su borde conserva la luz, que se inclina hacia el puntero conforme éste se mueve alrededor del campo, y su sombra es la de Card. El vidrio es transparente, así que necesita algo detrás que doblar."
     },
     {
       "type": "h",
-      "text": "Layers"
+      "text": "Capas"
     },
     {
       "type": "p",
-      "text": "A layer is a kind of thing to look in. Give it `items` when you have them up front: typing ranks them (the start of the label first, then the start of a word, then anywhere, then `keywords`), without case or accents. Give it `search` when the answer takes a while: it is called with what was typed and aborted when that changes, and what it resolves with joins the list when it arrives. Layers that answered line up as chips above the results. Press a droplet or a chip and the field looks in that layer alone; it shows in the field, and Backspace in the empty field lets it go. Up to four layers bud off as droplets, as many as leave the field at least 120px to type in; any others show only as chips."
+      "text": "Una capa es un tipo de cosa en la cual buscar. Dale `items` cuando los tienes de antemano: al escribir se ordenan (primero el inicio de la etiqueta, luego el inicio de una palabra, luego cualquier parte, luego `keywords`), sin importar mayúsculas ni acentos. Dale `search` cuando la respuesta tarda: se llama con lo que se escribió y se aborta cuando eso cambia, y lo que devuelve se suma a la lista cuando llega. Las capas que respondieron se alinean como chips encima de los resultados. Presiona una gota o un chip y el campo busca sólo en esa capa; la capa se muestra en el campo, y Retroceso en el campo vacío la suelta. Hasta cuatro capas brotan como gotas, tantas como le dejen al campo al menos 120px para escribir; las demás sólo aparecen como chips."
     },
     {
       "type": "code",
       "title": "layers.tsx",
-      "code": "const layers: GlassSearchLayer[] = [\n  // Known up front: ranked as you type.\n  { value: 'apps', label: 'Apps', icon: <LayoutGrid />, items: apps },\n  // Takes a while: joins the list when it resolves.\n  {\n    value: 'files',\n    label: 'Files',\n    icon: <Folder />,\n    search: async (query, signal) => {\n      const response = await fetch(`/api/files?q=${encodeURIComponent(query)}`, { signal })\n      return response.json()\n    },\n  },\n]"
+      "code": "const layers: GlassSearchLayer[] = [\n  // Conocidos de antemano: se ordenan conforme escribes.\n  { value: 'apps', label: 'Aplicaciones', icon: <LayoutGrid />, items: apps },\n  // Tarda un poco: se suma a la lista cuando se resuelve.\n  {\n    value: 'files',\n    label: 'Archivos',\n    icon: <Folder />,\n    search: async (query, signal) => {\n      const response = await fetch(`/api/files?q=${encodeURIComponent(query)}`, { signal })\n      return response.json()\n    },\n  },\n]"
     },
     {
       "type": "note",
-      "text": "Speed: the preview above has a Default / Quick switch. Quick plays Emil Kowalski's timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo('quick')`; the prop wins over the page. Nothing extra to install."
+      "text": "Velocidad: la vista previa de arriba tiene un interruptor Normal / Rápido. Rápido usa los tiempos de Emil Kowalski; Normal es la velocidad con la que se hizo el vidrio. Ponla en un solo componente con `tempo`, o para toda la página de una vez con `setGlassTempo('quick')`; la prop manda sobre la página. No hay nada extra que instalar."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -66,115 +66,115 @@ const page: PageBody = {
           "name": "tempo",
           "type": "'default' | 'quick'",
           "default": "'default'",
-          "description": "On `GlassSearch`: `quick`: it opens in 250 ms and closes in 200 (Emil Kowalski's timings), the same motion played faster. Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with."
+          "description": "En `GlassSearch`, con `quick` se abre en 250 ms y se cierra en 200 (los tiempos de Emil Kowalski): el mismo movimiento, más rápido. Si se omite: el tempo de la página (`setGlassTempo`) o, si no hay, `default`, la velocidad con la que se hizo."
         },
         {
           "name": "layers",
           "type": "GlassSearchLayer[]",
-          "description": "What the field looks in, in order: `{ value, label, icon, items?, search? }`."
+          "description": "Dónde busca el campo, en orden: `{ value, label, icon, items?, search? }`."
         },
         {
           "name": "layers[].items",
           "type": "{ value: string; label: string; description?: string; icon?: ReactNode; keywords?: string[]; disabled?: boolean }[]",
-          "description": "Results known up front. Typing ranks them."
+          "description": "Resultados conocidos de antemano. Al escribir se ordenan."
         },
         {
           "name": "layers[].search",
           "type": "(query: string, signal: AbortSignal) => Promise<GlassSearchItem[]>",
-          "description": "Results that take a while. Aborted when the text changes; what it resolves with is ranked, not filtered again."
+          "description": "Resultados que tardan. Se aborta cuando cambia el texto; lo que devuelve se ordena, pero no se vuelve a filtrar."
         },
         {
           "name": "label",
           "type": "string",
-          "description": "The field's accessible name."
+          "description": "El nombre accesible del campo."
         },
         {
           "name": "placeholder",
           "type": "string",
-          "description": "Shown while the field is empty. One too long for the field flows through it without end, as a marquee does."
+          "description": "Se muestra mientras el campo está vacío. Uno demasiado largo para el campo lo recorre sin fin, como una marquesina."
         },
         {
           "name": "onAction",
           "type": "(item, layer) => unknown",
-          "description": "Called when a result is chosen (Enter or a press). Return a promise and the result stays pending until it settles; then the field empties."
+          "description": "Se llama cuando se elige un resultado (con Enter o al presionarlo). Devuelve una promesa y el resultado queda pendiente hasta que termine; luego el campo se vacía."
         },
         {
           "name": "onQueryChange",
           "type": "(query: string) => void",
-          "description": "Called with the text as it changes."
+          "description": "Se llama con el texto conforme cambia."
         },
         {
           "name": "defaultLayer",
           "type": "string | null",
           "default": "null",
-          "description": "The layer the field looks in alone at first. `null` = every layer."
+          "description": "La única capa en la que busca el campo al principio. `null` = todas las capas."
         },
         {
           "name": "onLayerChange",
           "type": "(layer: string | null) => void",
-          "description": "Called when one layer is chosen or let go."
+          "description": "Se llama cuando se elige o se suelta una capa."
         },
         {
           "name": "layersAfter",
           "type": "number",
           "default": "2000",
-          "description": "How long the empty field waits, under focus or the pointer, before its layers bud off (ms)."
+          "description": "Cuánto espera el campo vacío, con el foco o el puntero encima, antes de que broten sus capas (ms)."
         },
         {
           "name": "arrive",
           "type": "boolean",
           "default": "false",
-          "description": "Play the field's arrival when it mounts: it comes in a little large, out of a blur. For a field that is summoned, in a dialog or on a shortcut."
+          "description": "Reproduce la llegada del campo al montarse: entra un poco grande, saliendo de un desenfoque. Para un campo que se invoca, en un diálogo o con un atajo."
         },
         {
           "name": "empty",
           "type": "ReactNode",
           "default": "'No results'",
-          "description": "Shown when nothing matches. Write it in the page's language."
+          "description": "Se muestra cuando nada coincide. Escríbelo en el idioma de la página."
         },
         {
           "name": "limit",
           "type": "number",
           "default": "50",
-          "description": "The most results listed at once."
+          "description": "El máximo de resultados listados a la vez."
         },
         {
           "name": "material",
           "type": "'clear' | 'tinted'",
           "default": "'clear'",
-          "description": "Clear glass frosts and bends what is behind; tinted takes the colour of your own `bg-*` class."
+          "description": "El vidrio transparente esmerila y dobla lo que tiene detrás; el teñido toma el color de tu propia clase `bg-*`."
         },
         {
           "name": "tint",
           "type": "number",
           "default": "0.74",
-          "description": "Clear glass: how much tint covers the backdrop (0–1)."
+          "description": "Vidrio transparente: cuánto tinte cubre el fondo (0–1)."
         },
         {
           "name": "blur",
           "type": "number",
           "default": "3.5",
-          "description": "Clear glass: how much the backdrop is frosted, in px."
+          "description": "Vidrio transparente: cuánto se esmerila el fondo, en px."
         },
         {
           "name": "className",
           "type": "string",
-          "description": "Sizes the field; it is 20rem wide by default and always 48px tall at rest."
+          "description": "Da tamaño al campo; por defecto mide 20rem de ancho y siempre 48px de alto en reposo."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "A `combobox` text field that controls a `listbox` (UI SDK's Command): focus stays in the field while the arrow keys move the highlight, and result counts are announced after typing pauses.",
-        "Enter runs the highlighted result. Tab or the right arrow at the end of the text takes the completion. Escape empties the field, then lets the chosen layer go; Backspace in the empty field does the same.",
-        "Droplets and chips are buttons named by their layer's `label`. The droplets leave the tab order while they are melted in.",
-        "With reduced motion the droplets and the results appear at once, with no budding or growth.",
-        "Without WebGL2 it is a plain frosted field with round buttons at its end."
+        "Un campo de texto `combobox` que controla un `listbox` (el Command de UI SDK): el foco se queda en el campo mientras las flechas mueven el resaltado, y la cantidad de resultados se anuncia cuando haces una pausa al escribir.",
+        "Enter ejecuta el resultado resaltado. Tab o la flecha derecha al final del texto aceptan lo que se completó. Esc vacía el campo y luego suelta la capa elegida; Retroceso en el campo vacío hace lo mismo.",
+        "Las gotas y los chips son botones nombrados por el `label` de su capa. Las gotas salen del orden de tabulación mientras están fundidas.",
+        "Con movimiento reducido, las gotas y los resultados aparecen al instante, sin brotar ni crecer.",
+        "Sin WebGL2 es un campo esmerilado simple con botones redondos al final."
       ]
     }
   ]

@@ -3,13 +3,13 @@ import { FlameIcon, HeadphonesIcon, SmartWatch01Icon, SmartphoneIcon } from '@hu
 
 import { GlassCard } from '@/components/liquid-glass'
 
-// A home screen of widgets over a still wallpaper: bands of colour and three hard-edged discs,
-// all plain CSS, and the rims bend them. Nothing moves behind the cards, so they need no
-// `live`: like every glass in the kit, they repaint only when something changes, and stop
-// drawing at rest.
+// Una pantalla de inicio con widgets sobre un fondo de pantalla quieto: bandas de color y tres discos de
+// orilla nítida, todo con CSS simple, y los bordes los doblan. Nada se mueve detrás de las tarjetas, así
+// que no necesitan `live`: como todo el vidrio del kit, sólo se vuelven a pintar cuando algo cambia, y en
+// reposo dejan de dibujar.
 const wallpaper = 'linear-gradient(155deg, #0a84ff 0 24%, #5e5ce6 24% 46%, #bf5af2 46% 66%, #ff375f 66% 84%, #ff9f0a 84%)'
 
-/** A progress ring in plain CSS: a conic gradient with its middle masked out. */
+/** Un anillo de progreso con CSS simple: un degradado cónico con el centro recortado por una máscara. */
 function Ring({ value, colour }: { value: number; colour: string }) {
   const hole = 'radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px))'
   return (
@@ -28,11 +28,11 @@ function Ring({ value, colour }: { value: number; colour: string }) {
 
 const move = { done: 420, goal: 600 }
 const devices = [
-  { name: 'Phone', level: 82, icon: SmartphoneIcon },
-  { name: 'Earbuds', level: 64, icon: HeadphonesIcon },
-  { name: 'Watch', level: 18, icon: SmartWatch01Icon },
+  { name: 'Celular', level: 82, icon: SmartphoneIcon },
+  { name: 'Audífonos', level: 64, icon: HeadphonesIcon },
+  { name: 'Reloj', level: 18, icon: SmartWatch01Icon },
 ]
-const track = { title: 'Slow Liquid', artist: 'Glasswork', played: 0.38, elapsed: '1:12', left: '-2:04' }
+const track = { title: 'Líquido lento', artist: 'Vitral', played: 0.38, elapsed: '1:12', left: '-2:04' }
 
 export default function Demo() {
   return (
@@ -44,7 +44,7 @@ export default function Demo() {
       </div>
 
       <div className="relative grid w-full max-w-[316px] grid-cols-2 gap-3 sm:max-w-[372px] sm:gap-5">
-        {/* Activity: one ring, one number. */}
+        {/* Actividad: un anillo, una cifra. */}
         <GlassCard className="flex aspect-square flex-col justify-between p-3 sm:p-4">
           <span className="relative w-12 sm:w-[72px]">
             <Ring value={move.done / move.goal} colour="#ff375f" />
@@ -55,17 +55,17 @@ export default function Demo() {
               {move.done}
               <span className="opacity-50">/{move.goal}</span>
             </p>
-            <p className="mt-1 text-[10px] font-semibold tracking-wide whitespace-nowrap text-[#ff375f] uppercase sm:text-[11px]">Move · kcal</p>
+            <p className="mt-1 text-[10px] font-semibold tracking-wide whitespace-nowrap text-[#ff375f] uppercase sm:text-[11px]">Kcal activas</p>
           </div>
         </GlassCard>
 
-        {/* Batteries: a level for each device. */}
+        {/* Baterías: un nivel por dispositivo. */}
         <GlassCard className="flex aspect-square flex-col justify-between p-3 sm:p-4">
           {devices.map(({ name, level, icon }) => (
             <div key={name}>
               <p className="flex items-center gap-1 text-[11px] leading-none font-semibold sm:gap-1.5 sm:text-[12px]">
                 <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" />
-                <span className="flex-1">{name}</span>
+                <span className="min-w-0 flex-1 truncate">{name}</span>
                 <span className="tabular-nums opacity-60">{level}%</span>
               </p>
               <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-current/15">
@@ -75,7 +75,7 @@ export default function Demo() {
           ))}
         </GlassCard>
 
-        {/* Now playing: the cover, the track, and how far in. */}
+        {/* Reproduciendo: la portada, la canción y cuánto lleva. */}
         <GlassCard className="col-span-2 flex items-center gap-3.5 p-3.5 sm:gap-5 sm:p-5">
           <span
             aria-hidden
@@ -83,7 +83,7 @@ export default function Demo() {
             style={{ background: 'radial-gradient(circle at 30% 30%, #ffd60a 0 22%, transparent 23%), linear-gradient(135deg, #ff375f, #5e5ce6)' }}
           />
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold tracking-wide uppercase opacity-60">Now playing</p>
+            <p className="text-[11px] font-semibold tracking-wide uppercase opacity-60">Reproduciendo</p>
             <p className="mt-1 truncate text-[17px] leading-tight font-semibold tracking-[-0.01em]">{track.title}</p>
             <p className="truncate text-[13px] font-medium opacity-60">{track.artist}</p>
             <span className="mt-3 block h-1 overflow-hidden rounded-full bg-current/15">

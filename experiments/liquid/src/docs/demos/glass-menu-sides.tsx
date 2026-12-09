@@ -6,21 +6,21 @@ import { GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuTrigger } from '@/
 const COLS = 13
 const ROWS = 11
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
 const sides = [
-  { side: 'top', label: 'Open above', icon: ArrowUp02Icon, place: 'col-start-2 row-start-1' },
-  { side: 'left', label: 'Open to the left', icon: ArrowLeft02Icon, place: 'col-start-1 row-start-2' },
-  { side: 'right', label: 'Open to the right', icon: ArrowRight02Icon, place: 'col-start-3 row-start-2' },
-  { side: 'bottom', label: 'Open below', icon: ArrowDown02Icon, place: 'col-start-2 row-start-3' },
+  { side: 'top', label: 'Abrir arriba', icon: ArrowUp02Icon, place: 'col-start-2 row-start-1' },
+  { side: 'left', label: 'Abrir a la izquierda', icon: ArrowLeft02Icon, place: 'col-start-1 row-start-2' },
+  { side: 'right', label: 'Abrir a la derecha', icon: ArrowRight02Icon, place: 'col-start-3 row-start-2' },
+  { side: 'bottom', label: 'Abrir abajo', icon: ArrowDown02Icon, place: 'col-start-2 row-start-3' },
 ] as const
 
-// Four buttons, four sides. `side` says where the menu lies and the glass finds its own way
-// there: the edge that faces the menu runs ahead, the rest of the outline follows.
+// Cuatro botones, cuatro lados. `side` indica dónde queda el menú y el vidrio encuentra por sí
+// mismo su camino hasta ahí: el borde que mira hacia el menú se adelanta y el resto del contorno lo sigue.
 export default function Demo() {
   return (
     <div className="relative isolate flex h-[34rem] w-full max-w-xl items-center justify-center">
@@ -40,9 +40,9 @@ export default function Demo() {
                 <HugeiconsIcon icon={icon} />
               </GlassMenuTrigger>
               <GlassMenuContent side={side} align="center">
-                <GlassMenuItem>Rename</GlassMenuItem>
-                <GlassMenuItem>Duplicate</GlassMenuItem>
-                <GlassMenuItem>Archive</GlassMenuItem>
+                <GlassMenuItem>Cambiar nombre</GlassMenuItem>
+                <GlassMenuItem>Duplicar</GlassMenuItem>
+                <GlassMenuItem>Archivar</GlassMenuItem>
               </GlassMenuContent>
             </GlassMenu>
           </div>

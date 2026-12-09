@@ -1,19 +1,19 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A list of glass pills that each open into a card: the pill grows in width and height into a card with its content while the others make room, and up and down buttons step from card to card. A block of tiles that part is its other form.",
+  "description": "Una lista de píldoras de vidrio que se abren, cada una, en una tarjeta: la píldora crece a lo ancho y a lo alto hasta ser una tarjeta con su contenido mientras las demás le hacen espacio, y unos botones de subir y bajar pasan de tarjeta en tarjeta. Su otra forma es un bloque de mosaicos que se separan.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "A short list of things to look at one at a time, each with a few lines to say: the five pillars of Islam, the features of a product on a landing page, the steps of a tour beside a picture.",
-        "Questions and answers, the sections of a settings page, the details of an order: use the tiles (`variant=\"tiles\"`)."
+        "Una lista corta de cosas para ver una a la vez, cada una con unas cuantas líneas que decir: los cinco pilares del islam, las características de un producto en una página de presentación, los pasos de un recorrido junto a una imagen.",
+        "Preguntas y respuestas, las secciones de una página de configuración, los detalles de un pedido: usa los mosaicos (`variant=\"tiles\"`)."
       ],
       "avoid": [
-        "Switching between views of the same thing, where one is always shown: use Tabs.",
-        "Actions, or a value to pick: use Menu, Dropdown Menu or Select.",
-        "Content everyone needs to read: do not hide it behind a press."
+        "Cambiar entre vistas de una misma cosa, cuando siempre se muestra una: usa Tabs.",
+        "Acciones, o un valor para elegir: usa Menu, Dropdown Menu o Select.",
+        "Contenido que todos necesitan leer: no lo escondas detrás de algo que haya que presionar."
       ]
     },
     {
@@ -22,54 +22,54 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "The behaviour (which items are open, the keyboard, the headings, ARIA, find in page) comes from UI SDK, so Accordion needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change."
+      "text": "El comportamiento (qué elementos están abiertos, el teclado, los encabezados, ARIA, la búsqueda en la página) viene de UI SDK, así que Accordion necesita `@ui-sdk/core` y `@ui-sdk/react`. El comando de instalación los agrega en la versión exacta con la que se construyó: UI SDK está en beta y su API todavía puede cambiar."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import {\n  GlassAccordion,\n  GlassAccordionClose,\n  GlassAccordionContent,\n  GlassAccordionItem,\n  GlassAccordionList,\n  GlassAccordionNext,\n  GlassAccordionPrevious,\n  GlassAccordionTrigger,\n} from '@/components/liquid-glass/glass-accordion'\n\n<GlassAccordion>\n  <GlassAccordionPrevious />\n  <GlassAccordionNext />\n\n  <GlassAccordionList>\n    <GlassAccordionItem value=\"salah\">\n      <GlassAccordionTrigger>Salah</GlassAccordionTrigger>\n      <GlassAccordionContent>Five prayers a day, facing the Kaaba.</GlassAccordionContent>\n    </GlassAccordionItem>\n    <GlassAccordionItem value=\"sawm\">\n      <GlassAccordionTrigger>Sawm</GlassAccordionTrigger>\n      <GlassAccordionContent>The fast of Ramadan, from dawn until sunset.</GlassAccordionContent>\n    </GlassAccordionItem>\n  </GlassAccordionList>\n\n  <GlassAccordionClose />\n</GlassAccordion>"
+      "code": "import {\n  GlassAccordion,\n  GlassAccordionClose,\n  GlassAccordionContent,\n  GlassAccordionItem,\n  GlassAccordionList,\n  GlassAccordionNext,\n  GlassAccordionPrevious,\n  GlassAccordionTrigger,\n} from '@/components/liquid-glass/glass-accordion'\n\n<GlassAccordion>\n  <GlassAccordionPrevious />\n  <GlassAccordionNext />\n\n  <GlassAccordionList>\n    <GlassAccordionItem value=\"salah\">\n      <GlassAccordionTrigger>Salah</GlassAccordionTrigger>\n      <GlassAccordionContent>Cinco oraciones al día, de cara a la Kaaba.</GlassAccordionContent>\n    </GlassAccordionItem>\n    <GlassAccordionItem value=\"sawm\">\n      <GlassAccordionTrigger>Sawm</GlassAccordionTrigger>\n      <GlassAccordionContent>El ayuno de Ramadán, del alba a la puesta del sol.</GlassAccordionContent>\n    </GlassAccordionItem>\n  </GlassAccordionList>\n\n  <GlassAccordionClose />\n</GlassAccordion>"
     },
     {
       "type": "p",
-      "text": "Closed, every item is a pill as wide as its label. Press one and it grows into a card over 0.45 s (0.3 s with `tempo=\"quick\"`, shrinking back in 0.25 s), width and height together, while the pills above and below make room. Its label leaves at once; the content arrives once the card has room for it, rising a little. Press another pill and the two change places. The motion is that of Chánh Đại's Apple Accordion (MIT), written on the engine's frame so each pill's glass is drawn at the size the pill has on that frame."
+      "text": "Cerrado, cada elemento es una píldora tan ancha como su etiqueta. Presiona una y crece hasta ser una tarjeta en 0.45 s (0.3 s con `tempo=\"quick\"`, y se encoge de regreso en 0.25 s), a lo ancho y a lo alto a la vez, mientras las píldoras de arriba y de abajo le hacen espacio. Su etiqueta se va de inmediato; el contenido llega, subiendo un poco, en cuanto la tarjeta tiene espacio para él. Presiona otra píldora y las dos cambian de lugar. El movimiento es el del Apple Accordion de Chánh Đại (MIT), escrito sobre el cuadro del motor para que el vidrio de cada píldora se dibuje con el tamaño que la píldora tiene en ese cuadro."
     },
     {
       "type": "p",
-      "text": "A card is closed by Escape, by `GlassAccordionClose`, or by opening another: its own label is gone while it is open. `GlassAccordionPrevious` and `GlassAccordionNext` open the item above or below without closing the card, and skip disabled items. The three buttons show only while a card is open and are yours to place, with classes; leave them out if you do not need them. The items go inside `GlassAccordionList`, and a card is at most 400 px wide and never wider than the accordion less 80 px. `value` and `onValueChange` say which card is open (a list, as UI SDK keeps it), to show something beside the list that goes with it."
+      "text": "Una tarjeta se cierra con Esc, con `GlassAccordionClose` o al abrir otra: su propia etiqueta desaparece mientras está abierta. `GlassAccordionPrevious` y `GlassAccordionNext` abren el elemento de arriba o de abajo sin cerrar la tarjeta, y se saltan los elementos deshabilitados. Los tres botones sólo se muestran mientras hay una tarjeta abierta, y tú los colocas con clases; omítelos si no los necesitas. Los elementos van dentro de `GlassAccordionList`, y una tarjeta mide como máximo 400 px de ancho y nunca más que el acordeón menos 80 px. `value` y `onValueChange` dicen qué tarjeta está abierta (una lista, como la guarda UI SDK), para mostrar junto a la lista algo que le corresponda."
     },
     {
       "type": "p",
-      "text": "The pills wear the glass of everything that opens over the page, Dialog's pane among them: a 60% tint (white, or black on a dark page), a 10 px frost and a rim that bends the page close to the edge. So put the accordion over something: a picture, a coloured section, a page of text. `tint`, `blur` and `optics` on `GlassAccordion` set your own, and the text follows the tone of the glass."
+      "text": "Las píldoras llevan el vidrio de todo lo que se abre sobre la página, incluido el panel de Dialog: un tinte del 60% (blanco, o negro en una página oscura), un esmerilado de 10 px y un borde que dobla la página cerca de la orilla. Así que pon el acordeón sobre algo: una imagen, una sección de color, una página de texto. Con `tint`, `blur` y `optics` en `GlassAccordion` pones los tuyos, y el texto sigue el tono del vidrio."
     },
     {
       "type": "h",
-      "text": "Tiles"
+      "text": "Mosaicos"
     },
     {
       "type": "demo",
       "id": "glass-accordion-tiles",
-      "title": "A block of tiles that part (variant=\"tiles\")"
+      "title": "Un bloque de mosaicos que se separan (variant=\"tiles\")"
     },
     {
       "type": "p",
-      "text": "`variant=\"tiles\"` is the accordion for questions and answers. Its items are the accordion's own children, with no list and no buttons. Closed, the tiles lie against each other as one block: only its outer corners are round. Press a question and its tile steps 10 px away from its neighbours, all four of its corners round, and the corners that face it round with them. Its height opens on a spring that goes about a tenth past its size and settles; closing, it sinks as far under its rest height and comes back. The answer clears from a 2 px blur as it fades in. Pressing the open tile closes it, and `bounce={false}` lets the height settle without going past its size."
+      "text": "`variant=\"tiles\"` es el acordeón para preguntas y respuestas. Sus elementos son hijos directos del acordeón, sin lista y sin botones. Cerrados, los mosaicos quedan pegados unos a otros como un solo bloque: sólo las esquinas exteriores del bloque son redondas. Presiona una pregunta y su mosaico se separa 10 px de sus vecinos, sus cuatro esquinas se redondean y las esquinas que dan hacia él se redondean también. Su altura se abre con un resorte que se pasa cerca de una décima de su tamaño y se asienta; al cerrarse, se hunde lo mismo por debajo de su altura en reposo y regresa. La respuesta se aclara desde un desenfoque de 2 px mientras aparece. Presionar el mosaico abierto lo cierra, y `bounce={false}` deja que la altura se asiente sin pasarse de su tamaño."
     },
     {
       "type": "code",
       "title": "faq.tsx",
-      "code": "<GlassAccordion variant=\"tiles\" defaultValue={['hours']}>\n  <GlassAccordionItem value=\"hours\">\n    <GlassAccordionTrigger>When does the fast begin and end?</GlassAccordionTrigger>\n    <GlassAccordionContent>From dawn until sunset.</GlassAccordionContent>\n  </GlassAccordionItem>\n  <GlassAccordionItem value=\"fitr\">\n    <GlassAccordionTrigger>What is zakat al-fitr?</GlassAccordionTrigger>\n    <GlassAccordionContent>A charity given before the Eid prayer.</GlassAccordionContent>\n  </GlassAccordionItem>\n</GlassAccordion>"
+      "code": "<GlassAccordion variant=\"tiles\" defaultValue={['hours']}>\n  <GlassAccordionItem value=\"hours\">\n    <GlassAccordionTrigger>¿Cuándo empieza y termina el ayuno?</GlassAccordionTrigger>\n    <GlassAccordionContent>Del alba a la puesta del sol.</GlassAccordionContent>\n  </GlassAccordionItem>\n  <GlassAccordionItem value=\"fitr\">\n    <GlassAccordionTrigger>¿Qué es el zakat al-fitr?</GlassAccordionTrigger>\n    <GlassAccordionContent>Una caridad que se da antes de la oración del Eid.</GlassAccordionContent>\n  </GlassAccordionItem>\n</GlassAccordion>"
     },
     {
       "type": "h",
-      "text": "More than one open"
+      "text": "Más de uno abierto"
     },
     {
       "type": "p",
-      "text": "One item is open at a time. `multiple` lets several stay open: each pill is its own card, and each open tile stands apart. `collapsible={false}` keeps one item open at all times. `value` and `onValueChange` control it; the value is always a list of the open items."
+      "text": "Sólo hay un elemento abierto a la vez. `multiple` permite que varios se queden abiertos: cada píldora es su propia tarjeta, y cada mosaico abierto se separa por su cuenta. `collapsible={false}` mantiene un elemento abierto en todo momento. `value` y `onValueChange` lo controlan; el valor siempre es una lista de los elementos abiertos."
     },
     {
       "type": "code",
@@ -78,19 +78,19 @@ const page: PageBody = {
     },
     {
       "type": "h",
-      "text": "Content the page can find"
+      "text": "Contenido que la página puede encontrar"
     },
     {
       "type": "p",
-      "text": "Closed content leaves the page. `keepMounted` keeps it in the HTML, hidden, so a crawler that runs no script still reads it; `hiddenUntilFound` also lets the browser's find in page match its text, and the item opens when it does. Set either on `GlassAccordion` for every item, or on one `GlassAccordionContent`."
+      "text": "El contenido cerrado sale de la página. `keepMounted` lo mantiene en el HTML, oculto, para que un rastreador que no ejecuta scripts lo siga leyendo; `hiddenUntilFound` además deja que la búsqueda en la página del navegador encuentre su texto, y el elemento se abre cuando eso pasa. Pon cualquiera de los dos en `GlassAccordion`, para todos los elementos, o en un solo `GlassAccordionContent`."
     },
     {
       "type": "note",
-      "text": "Speed: the preview above has a Default / Quick switch. Quick plays Emil Kowalski's timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo('quick')`; the prop wins over the page. Nothing extra to install."
+      "text": "Velocidad: la vista previa de arriba tiene un interruptor Normal / Rápido. Rápido usa los tiempos de Emil Kowalski; Normal es la velocidad con la que se hizo el vidrio. Ponla en un solo componente con `tempo`, o para toda la página de una vez con `setGlassTempo('quick')`; la prop manda sobre la página. No hay nada extra que instalar."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -99,99 +99,99 @@ const page: PageBody = {
           "name": "tempo",
           "type": "'default' | 'quick'",
           "default": "'default'",
-          "description": "On `GlassAccordion`: `quick`: a card opens in 0.3 s and closes in 0.25 instead of 0.45, and the tiles move on a stiffer spring (Emil Kowalski's timings). Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with."
+          "description": "En `GlassAccordion`, con `quick` una tarjeta se abre en 0.3 s y se cierra en 0.25 en lugar de 0.45, y los mosaicos se mueven con un resorte más firme (los tiempos de Emil Kowalski). Si se omite: el tempo de la página (`setGlassTempo`) o, si no hay, `default`, la velocidad con la que se hizo."
         },
         {
           "name": "variant",
           "type": "'pills' | 'tiles'",
           "default": "'pills'",
-          "description": "Pills that each open into a card, or a block of tiles that part to let one open."
+          "description": "Píldoras que se abren, cada una, en una tarjeta, o un bloque de mosaicos que se separan para que uno se abra."
         },
         {
           "name": "value / defaultValue / onValueChange",
           "type": "string[] / string[] / (value: string[], details) => void",
-          "description": "On `GlassAccordion`: the values of the open items. Control them yourself, or let the accordion keep its own state."
+          "description": "En `GlassAccordion`: los valores de los elementos abiertos. Contrólalos tú o deja que el acordeón maneje su propio estado."
         },
         {
           "name": "multiple",
           "type": "boolean",
           "default": "false",
-          "description": "Whether several items can be open at once."
+          "description": "Si varios elementos pueden estar abiertos a la vez."
         },
         {
           "name": "collapsible",
           "type": "boolean",
           "default": "true",
-          "description": "Whether the open item can close. `false` keeps one open."
+          "description": "Si el elemento abierto se puede cerrar. `false` mantiene uno abierto."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Stops every item from opening or closing. On `GlassAccordionItem`: that item."
+          "description": "Impide que cualquier elemento se abra o se cierre. En `GlassAccordionItem`: sólo ese elemento."
         },
         {
           "name": "bounce",
           "type": "boolean",
           "default": "true",
-          "description": "Tiles: whether the height goes a little past its size before it settles."
+          "description": "Mosaicos: si la altura se pasa un poco de su tamaño antes de asentarse."
         },
         {
           "name": "tint / blur / optics",
           "type": "number / number / GlassOptics",
           "default": "0.6 / 10.25",
-          "description": "The glass, as on Card: how much tint covers the page, how much it is frosted (px), and the fine-tuning."
+          "description": "El vidrio, como en Card: cuánto tinte cubre la página, cuánto se esmerila (px) y el ajuste fino."
         },
         {
           "name": "keepMounted / hiddenUntilFound",
           "type": "boolean",
           "default": "false",
-          "description": "Keep closed content in the page, hidden; let find in page open it. Also on `GlassAccordionContent`, for one item."
+          "description": "Mantienen el contenido cerrado en la página, oculto; dejan que la búsqueda en la página lo abra. También en `GlassAccordionContent`, para un solo elemento."
         },
         {
           "name": "controller",
           "type": "AccordionController",
-          "description": "From `createAccordionController()`: opens, closes and toggles items from anywhere (`open(value)`, `closeAll()`)."
+          "description": "De `createAccordionController()`: abre, cierra y alterna elementos desde cualquier parte (`open(value)`, `closeAll()`)."
         },
         {
           "name": "GlassAccordionList className",
           "type": "string",
-          "description": "Pills: the column the items stand in (`flex flex-col items-start gap-3`)."
+          "description": "Píldoras: la columna en la que van los elementos (`flex flex-col items-start gap-3`)."
         },
         {
           "name": "GlassAccordionItem value",
           "type": "string",
-          "description": "Names the item in the accordion's `value`; the up and down buttons step only to items that have one. `onOpenChange` runs before it opens or closes."
+          "description": "Nombra el elemento en el `value` del acordeón; los botones de subir y bajar sólo pasan a elementos que lo tienen. `onOpenChange` se ejecuta antes de que se abra o se cierre."
         },
         {
           "name": "GlassAccordionItem className",
           "type": "string",
-          "description": "Classes for the pill (its corners are 28 px; its size belongs to the motion) or for the tile (`px-6` by default; its 18 px corners and the 10 px around an open tile belong to the motion)."
+          "description": "Clases para la píldora (sus esquinas son de 28 px; su tamaño lo define el movimiento) o para el mosaico (`px-6` por defecto; sus esquinas de 18 px y los 10 px alrededor de un mosaico abierto los define el movimiento)."
         },
         {
           "name": "GlassAccordionTrigger / GlassAccordionContent className",
           "type": "string",
-          "description": "Classes for the label (a pill's: `h-14 ps-3.5 pe-8 text-base font-medium`) and for the content (a card's: `p-7 text-base`)."
+          "description": "Clases para la etiqueta (la de una píldora: `h-14 ps-3.5 pe-8 text-base font-medium`) y para el contenido (el de una tarjeta: `p-7 text-base`)."
         },
         {
           "name": "GlassAccordionPrevious / Next / Close",
           "type": "button props",
-          "description": "Pills: the kit's own `GlassButton`, as 36 px discs. `className` places them, `aria-label` names them in your language (default `Previous`, `Next`, `Close`), and `children` replaces the icon."
+          "description": "Píldoras: el propio `GlassButton` del kit, como discos de 36 px. `className` los coloca, `aria-label` los nombra en tu idioma (por defecto `Previous`, `Next`, `Close`) y `children` reemplaza el ícono."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "Every label is a `<button>` inside a heading (`h3`), with `aria-expanded` and `aria-controls`; its content is a `region` named by the label.",
-        "Pills: focus moves into the card as it opens, and Escape or Close returns it to the pill. The up and down buttons keep focus, so pressing one again keeps stepping; at an end they are `aria-disabled`, not removed.",
-        "Tiles: Tab moves from question to question; Enter and Space open and close.",
-        "Closed content is out of the page, or hidden with `keepMounted`, so it is never read or focused while closed.",
-        "With reduced motion a card or a tile takes its size at once and the content only fades. Without WebGL2 the pills and the tiles are plain frosted panels."
+        "Cada etiqueta es un `<button>` dentro de un encabezado (`h3`), con `aria-expanded` y `aria-controls`; su contenido es una `region` nombrada por la etiqueta.",
+        "Píldoras: el foco entra a la tarjeta cuando se abre, y Esc o `GlassAccordionClose` lo devuelven a la píldora. Los botones de subir y bajar conservan el foco, así que presionar uno otra vez sigue avanzando; en un extremo quedan `aria-disabled`, no se quitan.",
+        "Mosaicos: Tab pasa de pregunta en pregunta; Enter y Espacio abren y cierran.",
+        "El contenido cerrado está fuera de la página, u oculto con `keepMounted`, así que nunca se lee ni recibe el foco mientras está cerrado.",
+        "Con movimiento reducido, una tarjeta o un mosaico toma su tamaño de inmediato y el contenido sólo se desvanece. Sin WebGL2, las píldoras y los mosaicos son paneles esmerilados simples."
       ]
     }
   ]

@@ -7,24 +7,25 @@ import { GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuSeparator, GlassMe
 const COLS = 13
 const ROWS = 7
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-// The actions of a message. Some share a body of glass, some stand apart: nested groups, with
-// the outer one only spacing them. The glass is white unless a group brings its own colour,
-// as the back button does. Back and Snooze are icons until the pointer, a finger or the
-// keyboard's focus is on them: then their word comes in beside the icon (`reveal`) and the
-// bodies beside them make room. Archive and Report have their word where the row fits
-// (`--glass-open`) and do the same where it does not (a phone). Snooze stands apart in clear
-// glass (`material="clear"`): it bends the grid, and its rim mirrors the white glass beside it.
-// The three dots stand apart and are a Menu: their glass grows down into the menu and the dots
-// go, and it runs back the same way.
-// Point at a body and it swells; press and it grows. Behind them, the Press demo's fine grid
-// on the page's own colour, centred on the glass: plain DOM, every cell draws its own top
-// and left line, fainter towards the edge.
+// Las acciones de un mensaje. Unas comparten un cuerpo de vidrio y otras van aparte: grupos
+// anidados, y el exterior sólo les da espacio. El vidrio es blanco a menos que un grupo traiga
+// su propio color, como el botón Atrás. Atrás y Posponer son íconos hasta que el puntero, un
+// dedo o el foco del teclado están sobre ellos: entonces su palabra entra junto al ícono
+// (`reveal`) y los cuerpos de al lado le hacen lugar. Archivar y Reportar muestran su palabra
+// donde la fila cabe (`--glass-open`) y hacen lo mismo donde no cabe (un celular). Posponer va
+// aparte, en vidrio transparente (`material="clear"`): dobla la cuadrícula, y su borde refleja el
+// vidrio blanco de al lado.
+// Los tres puntos van aparte y son un Menu: su vidrio crece hacia abajo hasta ser el menú y los
+// puntos se van, y regresa por el mismo camino.
+// Apunta a un cuerpo y se hincha; presiónalo y crece. Detrás de ellos, la cuadrícula fina de la
+// demo de Button sobre el color de la propia página, centrada en el vidrio: DOM simple, cada
+// celda dibuja su propia línea superior e izquierda, más tenue hacia el borde.
 export default function Demo() {
   return (
     <div className="@container relative isolate flex h-72 w-full max-w-xl items-center justify-center">
@@ -36,29 +37,29 @@ export default function Demo() {
           </span>
         ))}
       </div>
-      <GlassButtonGroup aria-label="Message">
+      <GlassButtonGroup aria-label="Mensaje">
         <GlassButtonGroup className="bg-neutral-900 text-white">
-          <GlassButtonGroupItem reveal="Back">
+          <GlassButtonGroupItem reveal="Atrás">
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </GlassButtonGroupItem>
         </GlassButtonGroup>
         <GlassButtonGroup>
-          <GlassButtonGroupItem reveal="Archive" className="@min-[440px]:[--glass-open:1]">
+          <GlassButtonGroupItem reveal="Archivar" className="@min-[440px]:[--glass-open:1]">
             <HugeiconsIcon icon={ArchiveIcon} />
           </GlassButtonGroupItem>
-          <GlassButtonGroupItem reveal="Report" className="@min-[440px]:[--glass-open:1]">
+          <GlassButtonGroupItem reveal="Reportar" className="@min-[440px]:[--glass-open:1]">
             <HugeiconsIcon icon={Flag02Icon} />
           </GlassButtonGroupItem>
         </GlassButtonGroup>
         <GlassButtonGroup material="clear">
-          <GlassButtonGroupItem reveal="Snooze">
+          <GlassButtonGroupItem reveal="Posponer">
             <HugeiconsIcon icon={Clock01Icon} />
           </GlassButtonGroupItem>
         </GlassButtonGroup>
         <GlassMenu>
           <GlassButtonGroup>
             <GlassMenuTrigger asChild>
-              <GlassButtonGroupItem aria-label="More" className="px-0">
+              <GlassButtonGroupItem aria-label="Más" className="px-0">
                 <HugeiconsIcon icon={EllipsisIcon} />
               </GlassButtonGroupItem>
             </GlassMenuTrigger>
@@ -66,20 +67,20 @@ export default function Demo() {
           <GlassMenuContent align="end">
             <GlassMenuItem>
               <HugeiconsIcon icon={MailOpenIcon} />
-              Mark as read
+              Marcar como leído
             </GlassMenuItem>
             <GlassMenuItem>
               <HugeiconsIcon icon={Tag01Icon} />
-              Add label
+              Agregar etiqueta
             </GlassMenuItem>
             <GlassMenuItem>
               <HugeiconsIcon icon={BellOffIcon} />
-              Mute thread
+              Silenciar conversación
             </GlassMenuItem>
             <GlassMenuSeparator />
             <GlassMenuItem destructive>
               <HugeiconsIcon icon={Delete02Icon} />
-              Delete
+              Eliminar
             </GlassMenuItem>
           </GlassMenuContent>
         </GlassMenu>

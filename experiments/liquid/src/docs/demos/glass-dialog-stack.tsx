@@ -8,21 +8,22 @@ import { createAlertDialogController, GlassDialog, GlassDialogClose, GlassDialog
 const COLS = 13
 const ROWS = 7
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-const SAID = { save: 'Saved and closed', discard: 'Closed without saving' } as const
+const SAID = { save: 'Guardado y cerrado', discard: 'Cerrado sin guardar' } as const
 
-// Three answers, so they stack: the main one (Save) on top, Cancel at the bottom, and between
-// them the one that throws the changes away. Closing was what the visitor chose, not losing
-// their work, so that answer is the destructive one: red words, never the main action.
-// They are written in the order of a row, Cancel first; the footer turns them over as it stacks.
-// The answer comes back as the `returnValue` of the controller's Promise.
-// Behind the button, only the Press demo's fine grid on the page's own colour, centred on it:
-// plain DOM, every cell draws its own top and left line, fainter towards the edge.
+// Tres respuestas, así que se apilan: la principal (Guardar) arriba, Cancelar hasta abajo, y entre
+// ellas la que tira los cambios. Lo que el visitante eligió fue cerrar, no perder su trabajo, así
+// que esa respuesta es la destructiva: letras rojas, nunca la acción principal.
+// Se escriben en el orden de una fila, Cancelar primero; el pie invierte su orden al apilarlas.
+// La respuesta regresa como el `returnValue` de la promesa del controlador.
+// Detrás del botón, sólo la cuadrícula fina de la demo de Button sobre el color de la propia
+// página, centrada en él: DOM simple, cada celda dibuja su propia línea superior e izquierda, más
+// tenue hacia el borde.
 export default function Demo() {
   const [close] = useState(() => createAlertDialogController())
   const [said, setSaid] = useState<keyof typeof SAID | null>(null)
@@ -46,20 +47,20 @@ export default function Demo() {
         </GlassButton>
       ) : (
         <GlassButton size="lg" icon={<HugeiconsIcon icon={Cancel01Icon} />} iconPosition="start" onClick={() => void ask()}>
-          Close Draft
+          Cerrar borrador
         </GlassButton>
       )}
       <GlassDialog alert controller={close}>
         <GlassDialogContent>
-          <GlassDialogTitle>Save the changes to “Spring launch”?</GlassDialogTitle>
-          <GlassDialogDescription>If you don’t, they will be lost.</GlassDialogDescription>
+          <GlassDialogTitle>¿Guardar los cambios de “Lanzamiento de primavera”?</GlassDialogTitle>
+          <GlassDialogDescription>Si no lo haces, se perderán.</GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>Cancel</GlassDialogClose>
+            <GlassDialogClose>Cancelar</GlassDialogClose>
             <GlassDialogClose variant="destructive" value="discard">
-              Don’t Save
+              No guardar
             </GlassDialogClose>
             <GlassDialogClose variant="solid" value="save">
-              Save
+              Guardar
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>

@@ -1,28 +1,28 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "Add components with the shadcn CLI, or copy the folder by hand.",
+  "description": "Agrega componentes con la CLI de shadcn o copia la carpeta a mano.",
   "blocks": [
     {
       "type": "h",
-      "text": "Requirements"
+      "text": "Requisitos"
     },
     {
       "type": "list",
       "items": [
         "React 19 (Next.js 15+, Vite, TanStack Start, React Router…)",
         "Tailwind CSS v4",
-        "An `@/` import alias pointing at your source folder (the shadcn default)."
+        "Un alias de importación `@/` que apunte a tu carpeta de código fuente (el valor por defecto de shadcn)."
       ]
     },
     {
       "type": "h",
-      "text": "With the CLI"
+      "text": "Con la CLI"
     },
     {
       "type": "p",
-      "text": "Every component page has its own command. This one installs all of them into `components/liquid-glass/`:"
+      "text": "Cada página de componente tiene su propio comando. Éste los instala todos en `components/liquid-glass/`:"
     },
     {
       "type": "install",
@@ -30,24 +30,24 @@ const page: PageBody = {
     },
     {
       "type": "h",
-      "text": "By hand"
+      "text": "A mano"
     },
     {
       "type": "p",
-      "text": "Copy `src/components/liquid-glass/` from the repository into your project as `components/liquid-glass/`. Nothing else is needed: no npm package, no CSS file (the components inject the few rules they need)."
+      "text": "Copia `src/components/liquid-glass/` del repositorio a tu proyecto como `components/liquid-glass/`. No hace falta nada más: ni paquete de npm ni archivo CSS (los componentes inyectan las pocas reglas que necesitan)."
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { GlassButton } from '@/components/liquid-glass'\n\nexport function Hero() {\n  return <GlassButton material=\"tinted\" className=\"bg-sky-500 text-white\">Get started</GlassButton>\n}"
+      "code": "import { GlassButton } from '@/components/liquid-glass'\n\nexport function Hero() {\n  return <GlassButton material=\"tinted\" className=\"bg-sky-500 text-white\">Comenzar</GlassButton>\n}"
     },
     {
       "type": "h",
-      "text": "Dark mode"
+      "text": "Modo oscuro"
     },
     {
       "type": "p",
-      "text": "The glass reads its colours from your CSS (the nearest opaque background and the element's own colours), so it follows whatever theme system you use. Clear glass picks its text colour from the tone it ends up, so labels stay readable on light and dark backdrops alike."
+      "text": "El vidrio lee sus colores de tu CSS (el fondo opaco más cercano y los colores del propio elemento), así que sigue cualquier sistema de temas que uses. El vidrio transparente elige el color de su texto según el tono que termina teniendo, así que las etiquetas se leen bien tanto sobre fondos claros como oscuros."
     },
     {
       "type": "h",
@@ -55,7 +55,7 @@ const page: PageBody = {
     },
     {
       "type": "p",
-      "text": "The files already start with `\"use client\"`. Import them from server components as usual."
+      "text": "Los archivos ya empiezan con `\"use client\"`. Impórtalos desde componentes de servidor como siempre."
     }
   ]
 }

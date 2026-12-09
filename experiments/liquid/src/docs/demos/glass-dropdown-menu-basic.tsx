@@ -12,16 +12,17 @@ import {
 const COLS = 13
 const ROWS = 7
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-// Open it: the button itself unfolds into the menu, which settles around it.
-// Close it and the menu folds back into the button.
-// Behind it, only the Press demo's fine grid on the page's own colour, centred on the button:
-// plain DOM, every cell draws its own top and left line, fainter towards the edge.
+// Ábrelo: el propio botón se despliega en el menú, que se asienta a su alrededor.
+// Ciérralo y el menú se vuelve a plegar en el botón.
+// Detrás, sólo la cuadrícula fina de la demo de Button sobre el color de la propia página,
+// centrada en el botón: DOM simple, cada celda dibuja su propia línea superior e izquierda, más
+// tenue hacia el borde.
 export default function Demo() {
   return (
     <div className="relative isolate flex h-96 w-full max-w-xl items-center justify-center">
@@ -35,26 +36,26 @@ export default function Demo() {
       </div>
       <GlassDropdownMenu over="center">
         <GlassDropdownMenuTrigger className="h-12 px-6 text-[15px]">
-          Options
+          Opciones
           <HugeiconsIcon icon={ChevronDownIcon} className="opacity-60" />
         </GlassDropdownMenuTrigger>
         <GlassDropdownMenuContent>
           <GlassDropdownMenuItem>
             <HugeiconsIcon icon={PencilIcon} />
-            Rename
+            Cambiar nombre
           </GlassDropdownMenuItem>
           <GlassDropdownMenuItem>
             <HugeiconsIcon icon={CopyIcon} />
-            Duplicate
+            Duplicar
           </GlassDropdownMenuItem>
           <GlassDropdownMenuItem>
             <HugeiconsIcon icon={Share08Icon} />
-            Share
+            Compartir
           </GlassDropdownMenuItem>
           <GlassDropdownMenuSeparator />
           <GlassDropdownMenuItem destructive>
             <HugeiconsIcon icon={Delete02Icon} />
-            Delete
+            Eliminar
           </GlassDropdownMenuItem>
         </GlassDropdownMenuContent>
       </GlassDropdownMenu>

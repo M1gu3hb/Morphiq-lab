@@ -1,19 +1,19 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A button made of glass. Clear glass bends the page behind it; tinted glass takes your background colour.",
+  "description": "Un botón hecho de vidrio. El vidrio transparente dobla la página que tiene detrás; el vidrio teñido toma tu color de fondo.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "One action: a call to action, a toolbar button, a link that looks like a button.",
-        "Clear glass over imagery or colour, where the bend shows."
+        "Una sola acción: un llamado a la acción, un botón de una barra de herramientas, un enlace que parece botón.",
+        "Vidrio transparente sobre imágenes o color, donde se nota cómo dobla lo que tiene detrás."
       ],
       "avoid": [
-        "An async action whose result should show on the button: use GlassActionButton.",
-        "Choosing between options: use GlassTabs.",
-        "Every button of a dense form: keep the glass for the action that matters."
+        "Una acción asíncrona cuyo resultado debe verse en el botón: usa GlassActionButton.",
+        "Elegir entre opciones: usa GlassTabs.",
+        "Todos los botones de un formulario denso: guarda el vidrio para la acción que importa."
       ]
     },
     {
@@ -22,90 +22,90 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "The button underneath is UI SDK's, so Button needs `@ui-sdk/core` and `@ui-sdk/react`. Return a Promise from `onClick` and the button stays pending until it settles: it ignores further presses and says so to screen readers. The install command adds both packages at the exact version this was built on: UI SDK is in beta and its API may still change."
+      "text": "Por dentro, el botón es el de UI SDK, así que Button necesita `@ui-sdk/core` y `@ui-sdk/react`. Si `onClick` devuelve una promesa, el botón queda pendiente hasta que termine: ignora que lo vuelvan a presionar y se lo hace saber a los lectores de pantalla. El comando de instalación agrega los dos paquetes en la versión exacta con la que se construyó: UI SDK está en beta y su API todavía puede cambiar."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { GlassButton } from '@/components/liquid-glass'\n\n<GlassButton>Get started</GlassButton>\n<GlassButton material=\"tinted\" className=\"bg-sky-500 text-white\">Save</GlassButton>\n<GlassButton asChild>\n  <Link href=\"/docs\">Read the docs</Link>\n</GlassButton>"
+      "code": "import { GlassButton } from '@/components/liquid-glass'\n\n<GlassButton>Comenzar</GlassButton>\n<GlassButton material=\"tinted\" className=\"bg-sky-500 text-white\">Guardar</GlassButton>\n<GlassButton asChild>\n  <Link href=\"/docs\">Lee la documentación</Link>\n</GlassButton>"
     },
     {
       "type": "h",
-      "text": "Examples"
+      "text": "Ejemplos"
     },
     {
       "type": "demo",
       "id": "glass-button-props",
-      "title": "Every prop, side by side"
+      "title": "Todas las props, lado a lado"
     },
     {
       "type": "p",
-      "text": "One row per prop, its values next to each other: `material` (clear glass and three colours of tinted glass), `tint` in five steps from 0 to 1 over flat colour, the four of `size`, `icon` with `iconPosition`, and `pull`. The buttons of a row sit 10 px apart: hold one and pull it towards its neighbour, and the two melt into one body."
+      "text": "Una fila por prop, con sus valores uno junto a otro: `material` (vidrio transparente y tres colores de vidrio teñido), `tint` en cinco pasos de 0 a 1 sobre un color plano, los cuatro valores de `size`, `icon` con `iconPosition`, y `pull`. Los botones de una fila están a 10 px: mantén presionado uno y arrástralo hacia su vecino, y los dos se funden en un solo cuerpo."
     },
     {
       "type": "demo",
       "id": "glass-button-tinted",
-      "title": "Tinted colours and sizes"
+      "title": "Colores y tamaños del vidrio teñido"
     },
     {
       "type": "p",
-      "text": "Colour tinted glass with a normal class such as `bg-sky-500`; the glass paints itself in that colour and adds light and shadow. A `border-*` class becomes the glass rim."
+      "text": "Colorea el vidrio teñido con una clase normal, como `bg-sky-500`; el vidrio se pinta de ese color y le agrega luz y sombra. Una clase `border-*` se convierte en el borde del vidrio."
     },
     {
       "type": "demo",
       "id": "glass-button-link",
-      "title": "As a link (asChild)"
+      "title": "Como enlace (asChild)"
     },
     {
       "type": "p",
-      "text": "With `asChild` the glass goes on your single child element instead of a `<button>`: an `<a>`, a Next.js `<Link>`, a TanStack Router `<Link>`. Your element keeps its own props and navigation."
+      "text": "Con `asChild`, el vidrio va en tu único elemento hijo en lugar de en un `<button>`: un `<a>`, un `<Link>` de Next.js, un `<Link>` de TanStack Router. Tu elemento conserva sus propias props y su navegación."
     },
     {
       "type": "demo",
       "id": "glass-button-scrim",
-      "title": "Over colour with a scrim"
+      "title": "Sobre color, con un velo"
     },
     {
       "type": "p",
-      "text": "Clear glass repaints what lies behind it: background colours, gradients and images, `<img>` and `<video>` the way the page crops them (`object-fit`), text, inline SVG icons and backdrop blur, in their stacking order. Shadows, `::before`/`::after` and conic gradients are not painted."
+      "text": "El vidrio transparente vuelve a pintar lo que tiene detrás: colores de fondo, degradados e imágenes, `<img>` y `<video>` tal como los recorta la página (`object-fit`), texto, íconos SVG en línea y el desenfoque de fondo, en su orden de apilamiento. No se pintan las sombras, `::before`/`::after` ni los degradados cónicos."
     },
     {
       "type": "note",
-      "text": "An image from another origin must be served with CORS headers (image CDNs usually send them): the glass requests it again with CORS, and leaves it out if the server refuses."
+      "text": "Una imagen de otro origen tiene que servirse con cabeceras CORS (los CDN de imágenes suelen enviarlas): el vidrio la vuelve a pedir con CORS y la deja fuera si el servidor se niega."
     },
     {
       "type": "demo",
       "id": "glass-button-corners",
-      "title": "Square corners"
+      "title": "Esquinas cuadradas"
     },
     {
       "type": "p",
-      "text": "The glass takes the corners of the element it sits on. Add a `rounded-*` class and the lens, its rim and its shadow follow; the bend stays as deep as on a pill."
+      "text": "El vidrio toma las esquinas del elemento sobre el que está. Agrega una clase `rounded-*` y la lente, su borde y su sombra la siguen; la curvatura queda igual de profunda que en una píldora."
     },
     {
       "type": "demo",
       "id": "glass-button-pull",
-      "title": "Hold and drag (pull)"
+      "title": "Presiona y arrastra (pull)"
     },
     {
       "type": "p",
-      "text": "A pointer that holds the button and drags away pulls it after itself. The button follows a little way through a rubber band (10 px at most on a wide button), stretches along the pull and thins across it, and swings back like gel when you let go. A button up to 72 px follows from the point it was pressed at; a wider one moves only once the pointer is past its edge. On by default (`pull={false}` keeps the button in its place), and still under reduced motion. Let go outside the button and nothing is clicked, as with any button."
+      "text": "Si el puntero mantiene presionado el botón y se aleja, se lo lleva consigo. El botón lo sigue un poco, como sujeto por una liga (10 px como máximo en un botón ancho), se estira a lo largo del arrastre, se adelgaza a lo ancho y regresa como un gel cuando lo sueltas. Un botón de hasta 72 px lo sigue desde el punto donde se presionó; uno más ancho sólo se mueve cuando el puntero ya rebasó su borde. Viene activado por defecto (`pull={false}` deja el botón en su lugar) y sigue activo con movimiento reducido. Si lo sueltas fuera del botón, no se hace clic, como en cualquier botón."
     },
     {
       "type": "p",
-      "text": "Two buttons that come near each other melt into one body, as two drops of liquid do: pull the round button towards the wide one above. Within reach the sides that face each other lean out, nearer still a bridge forms, and it thins and lets go as they part. They begin to melt once the gap between them is under 6 px, and join under half of that (`COHESION` in `engine.ts`). Joined, hold one and part of its light runs on into the other. Every button of the kit does it, Action Button and Button Group included; a card, a menu or a lens never melts."
+      "text": "Dos botones que se acercan se funden en un solo cuerpo, como dos gotas de líquido: arrastra el botón redondo hacia el ancho, en la demo de arriba. Cuando están al alcance, los lados que se dan la cara se inclinan uno hacia el otro; más cerca aún se forma un puente, que se adelgaza y se rompe al separarse. Empiezan a fundirse cuando el espacio entre ellos baja de 6 px y se unen por debajo de la mitad (`COHESION` en `engine.ts`). Ya unidos, mantén presionado uno y parte de su luz pasa al otro. Todos los botones del kit lo hacen, incluidos Action Button y Button Group; una tarjeta, un menú o una lente nunca se funden."
     },
     {
       "type": "note",
-      "text": "Speed: the kit has two, Default and Quick. Quick plays Emil Kowalski's timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo('quick')`; the prop wins over the page. Nothing extra to install."
+      "text": "Velocidad: el kit tiene dos, Normal y Rápido. Rápido usa los tiempos de Emil Kowalski; Normal es la velocidad con la que se hizo el vidrio. Ponla en un solo componente con `tempo`, o para toda la página de una vez con `setGlassTempo('quick')`; la prop manda sobre la página. No hay nada extra que instalar."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -114,66 +114,66 @@ const page: PageBody = {
           "name": "tempo",
           "type": "'default' | 'quick'",
           "default": "'default'",
-          "description": "On `GlassButton`: `quick`: the label changes in 250 ms instead of about 400 (Emil Kowalski's timings). Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with."
+          "description": "En `GlassButton`, con `quick` la etiqueta cambia en 250 ms en lugar de unos 400 (los tiempos de Emil Kowalski). Si se omite: el tempo de la página (`setGlassTempo`) o, si no hay, `default`, la velocidad con la que se hizo."
         },
         {
           "name": "material",
           "type": "'clear' | 'tinted'",
           "default": "'clear'",
-          "description": "Clear bends the page; tinted uses the background colour."
+          "description": "El vidrio transparente dobla la página; el teñido usa el color de fondo."
         },
         {
           "name": "size",
           "type": "'sm' | 'md' | 'lg' | 'xl'",
           "default": "'md'",
-          "description": "Height 32, 40, 48 or 64 px."
+          "description": "Altura de 32, 40, 48 o 64 px."
         },
         {
           "name": "icon",
           "type": "ReactNode",
-          "description": "An icon element (e.g. a Hugeicons icon)."
+          "description": "Un elemento de ícono (por ejemplo, un ícono de Hugeicons)."
         },
         {
           "name": "iconPosition",
           "type": "'start' | 'end'",
           "default": "'end'",
-          "description": "Which side the icon sits on."
+          "description": "De qué lado va el ícono."
         },
         {
           "name": "tint",
           "type": "number",
           "default": "0.6",
-          "description": "Clear glass only: how much tint covers the backdrop (0–1)."
+          "description": "Sólo vidrio transparente: cuánto tinte cubre el fondo (0–1)."
         },
         {
           "name": "asChild",
           "type": "boolean",
           "default": "false",
-          "description": "Put the glass on the single child element instead of a `<button>`."
+          "description": "Pone el vidrio en el único elemento hijo en lugar de un `<button>`."
         },
         {
           "name": "pull",
           "type": "boolean",
           "default": "true",
-          "description": "Hold and drag: the button follows the pointer a little way, stretches along the pull and swings back when let go."
+          "description": "Presiona y arrastra: el botón sigue un poco al puntero, se estira a lo largo del arrastre y regresa al soltarlo."
         },
         {
           "name": "…rest",
-          "type": "button attributes",
-          "description": "Passed to the button: `onClick`, `disabled`, `type`, and UI SDK's `pendingAnnouncement` and `focusableWhenDisabled`."
+          "type": "atributos de <button>",
+          "description": "Se pasan al botón: `onClick`, `disabled`, `type`, y `pendingAnnouncement` y `focusableWhenDisabled` de UI SDK."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "A real `<button>` (or your own element with `asChild`): focus, Enter and Space work as usual.",
-        "The glass canvas is `aria-hidden`; only your label is announced.",
-        "Icon-only buttons need an `aria-label`."
+        "Un `<button>` de verdad (o tu propio elemento con `asChild`): el foco, Enter y Espacio funcionan como siempre.",
+        "El canvas del vidrio es `aria-hidden`; sólo se anuncia tu etiqueta.",
+        "Los botones de sólo ícono necesitan un `aria-label`."
       ]
     }
   ]

@@ -1,20 +1,20 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A page that turns behind a wave of colour: the page leans in towards where the wave will come from while the work runs and is struck further in when it is done, a wave crosses the screen, bending and blurring the page as it passes and leaving its colour on the edges, and the next page is there behind it. You choose where it comes from and what it is coloured with.",
+  "description": "Una página que gira tras una ola de color: mientras corre el trabajo, la página se inclina hacia donde vendrá la ola y, al terminar, un golpe la inclina aún más; una ola cruza la pantalla, doblando y desenfocando la página a su paso y dejando su color en los bordes, y detrás ya está la página siguiente. Tú eliges de dónde viene y de qué color es.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "The one step that changes everything on the screen: signing in, paying, opening the product from its landing page.",
-        "A page that has to wait for something first (a route that loads, a request): the lean is the wait, and the wave leaves when it is over.",
-        "The end of a Slide to Confirm: the page starts leaning in while the thumb is still being pulled (`pullPage`)."
+        "El paso que cambia todo lo que hay en pantalla: iniciar sesión, pagar, abrir el producto desde su página de presentación.",
+        "Una página que primero tiene que esperar algo (una ruta que carga, una petición): la inclinación es la espera, y la ola sale cuando termina.",
+        "El final de un Slide to Confirm: la página empieza a inclinarse mientras la perilla todavía se arrastra (`pullPage`)."
       ],
       "avoid": [
-        "Every link and every tab: it takes the whole screen for two seconds. Ordinary navigation just navigates.",
-        "Something that changes a part of the page: a Dialog, a Popover or an Accordion opens where it is.",
-        "News nobody asked for: that is Toast. Its page leans in the same way, and stays the same page."
+        "Cada enlace y cada pestaña: ocupa toda la pantalla durante dos segundos. La navegación normal simplemente navega.",
+        "Algo que cambia sólo una parte de la página: un Dialog, un Popover o un Accordion se abren donde están.",
+        "Noticias que nadie pidió: eso es Toast. Su página se inclina de la misma manera, y sigue siendo la misma página."
       ]
     },
     {
@@ -23,76 +23,76 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "Sweep needs no package and is not a React component: it is a function you call. The turn is a view transition (the View Transitions API), and the wave and the lean are drawn with WebGL. Where one of them is missing, or with reduced motion on, `sweepPage` plays nothing and returns `false`: turn the page yourself, as the examples do. It brings its own CSS, added to the page on the first sweep."
+      "text": "Sweep no necesita ningún paquete y no es un componente de React: es una función que llamas. El giro es una transición de vista (la API View Transitions), y la ola y la inclinación se dibujan con WebGL. Donde falta alguna de las dos, o con el movimiento reducido activado, `sweepPage` no reproduce nada y devuelve `false`: cambia tú la página, como hacen los ejemplos. Trae su propio CSS, que se agrega a la página en el primer giro."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "open.tsx",
-      "code": "import { GlassButton } from '@/components/liquid-glass'\nimport { sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\nfunction open(button: Element) {\n  const work = router.preloadRoute({ to: '/app' })      // what the page waits on\n  const change = () => router.navigate({ to: '/app' })  // what turns it\n  // false: nothing plays here (reduced motion, no WebGL, no view transitions).\n  if (!sweepPage({ ...sweepFrom(button), work, change })) work.then(change)\n}\n\n<GlassButton onClick={(event) => open(event.currentTarget)}>Open the app</GlassButton>"
+      "code": "import { GlassButton } from '@/components/liquid-glass'\nimport { sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\nfunction open(button: Element) {\n  const work = router.preloadRoute({ to: '/app' })      // lo que espera la página\n  const change = () => router.navigate({ to: '/app' })  // lo que la hace girar\n  // false: aquí no se reproduce nada (movimiento reducido, sin WebGL, sin transiciones de vista).\n  if (!sweepPage({ ...sweepFrom(button), work, change })) work.then(change)\n}\n\n<GlassButton onClick={(event) => open(event.currentTarget)}>Abrir la app</GlassButton>"
     },
     {
       "type": "p",
-      "text": "`sweepFrom(control)` gives the sweep what it needs from the control that was pressed: the point the page leans in towards, which is where the wave will come from (the place on that side of the screen in line with the control, or the control itself for a ring), and the control itself, which is left as it is while the page leans in. `work` is a promise the page waits on. The page leans in for as long as it takes, a second and a half at the least, and is struck further in when it settles. Then `change` runs, inside a view transition: whatever it does (a navigation, a state update flushed with `flushSync`), the new page has to be there when it returns or resolves. The wave crosses, with the old page still ahead of it and the new one behind, and a ripple leaves the control through the old page. The new page takes presses as soon as the wave's front has left the screen, and a press, a scroll or a key ends the turn at once. One sweep plays at a time, and what was pressed takes no second press until the turn is over (it is `inert` for that long). A `work` that fails lets the page go without turning it."
+      "text": "`sweepFrom(control)` le da al giro lo que necesita del control que se presionó: el punto hacia el que se inclina la página, que es de donde vendrá la ola (el lugar de ese lado de la pantalla alineado con el control, o el control mismo para un anillo), y el propio control, que se queda tal cual mientras la página se inclina. `work` es una promesa que la página espera. La página se inclina mientras ésta tarde, un segundo y medio como mínimo, y un golpe la inclina aún más cuando termina. Luego corre `change`, dentro de una transición de vista: haga lo que haga (una navegación, una actualización de estado aplicada con `flushSync`), la página nueva tiene que estar ahí cuando `change` regrese o su promesa se resuelva. La ola cruza, con la página vieja todavía delante y la nueva detrás, y una onda sale del control a través de la página vieja. La página nueva ya se puede presionar en cuanto el frente de la ola sale de la pantalla, y una presión, un desplazamiento o una tecla terminan el giro al instante. Se reproduce un giro a la vez, y lo que se presionó no acepta una segunda presión hasta que termina el giro (queda `inert` mientras tanto). Un `work` que falla suelta la página sin hacerla girar."
     },
     {
       "type": "h",
-      "text": "Where it comes from, and its colours"
+      "text": "De dónde viene y sus colores"
     },
     {
       "type": "p",
-      "text": "`from` is where the wave comes from: `top` (the default), `bottom`, `left` or `right` send a front across the screen from that side; `center` opens a ring from under the control instead: the wave goes around the control, never over it, and the control stays in front until the ring has left it behind. The page leans in towards the same place the wave comes from, so the bend and the light are one thing. `colors` is four colours of your own, as hex; `null` is the kit's own palette (cyan, blue, indigo, purple). The wave runs through the four, read from its back to its front: deep, vivid, light, pale. The pale one rides ahead of the front, and the deep one trails it. Give them to one call, or set them once for the whole app on `SWEEP`, the object every sweep reads its defaults from. Choose below and play it: a set fills the four colours, and each of the four can be changed. What you see is what the call under the button gives you."
+      "text": "`from` es de dónde viene la ola: `top` (el valor por defecto), `bottom`, `left` o `right` mandan un frente a través de la pantalla desde ese lado; `center`, en cambio, abre un anillo desde debajo del control: la ola rodea el control, nunca pasa por encima, y el control se queda al frente hasta que el anillo lo deja atrás. La página se inclina hacia el mismo lugar de donde viene la ola, así que el doblez y la luz son una misma cosa. `colors` son cuatro colores tuyos, en hexadecimal; `null` es la paleta propia del kit (cian, azul, índigo, morado). La ola recorre los cuatro, leídos de su parte trasera a su frente: profundo, vivo, claro, pálido. El pálido va por delante del frente, y el profundo lo sigue detrás. Dáselos a una sola llamada, o defínelos una vez para toda la app en `SWEEP`, el objeto del que cada giro lee sus valores por defecto. Elige abajo y reprodúcelo: un juego llena los cuatro colores, y cada uno de los cuatro se puede cambiar. Lo que ves es lo que te da la llamada que aparece debajo del botón."
     },
     {
       "type": "demo",
       "id": "glass-sweep-options",
-      "title": "Choose a side and four colours, then play it"
+      "title": "Elige un lado y cuatro colores, y luego reprodúcelo"
     },
     {
       "type": "code",
       "title": "sweep.ts",
-      "code": "import { SWEEP, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\n// From the back of the wake to its front: deep, vivid, light, pale.\nconst GREEN = ['#0d4d1e', '#3fae2a', '#86d44a', '#e4f5dc']\n\n// For one call:\nsweepPage({ ...sweepFrom(button, 'left'), colors: GREEN, work, change })\n\n// Or once, for every sweep in the app:\nSWEEP.from = 'left'\nSWEEP.colors = GREEN"
+      "code": "import { SWEEP, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\n// De la parte trasera de la estela a su frente: profundo, vivo, claro, pálido.\nconst GREEN = ['#0d4d1e', '#3fae2a', '#86d44a', '#e4f5dc']\n\n// Para una sola llamada:\nsweepPage({ ...sweepFrom(button, 'left'), colors: GREEN, work, change })\n\n// O una vez, para todos los giros de la app:\nSWEEP.from = 'left'\nSWEEP.colors = GREEN"
     },
     {
       "type": "h",
-      "text": "After a slide"
+      "text": "Después de deslizar"
     },
     {
       "type": "p",
-      "text": "A Slide to Confirm is pulled before it is confirmed, and the page can lean in with the pull: `pullPage(slider)` draws the page in a little as the thumb goes, and takes it back with the thumb when it is let go early. The `sweepPage` that the slide's `onConfirm` calls carries on from where the slide left the page. Give it the slide itself, the element with `role=\"slider\"`. A box around the slide marked `data-sweep-keep` is what the page leans in around, instead of the track alone: a held thumb's shadow falls outside the track, and the picture of the page would cut it off there. Something above the control that moves by itself (a marquee) is marked `data-sweep-above`, and the lean stops short of it."
+      "text": "Un Slide to Confirm se arrastra antes de confirmarse, y la página puede inclinarse con el arrastre: `pullPage(slider)` recoge un poco la página mientras avanza la perilla, y la devuelve junto con la perilla si la sueltas antes de tiempo. El `sweepPage` que llama el `onConfirm` del control continúa desde donde éste dejó la página. Dale el propio control, el elemento con `role=\"slider\"`. Si una caja alrededor del control está marcada con `data-sweep-keep`, la página se inclina alrededor de esa caja en lugar de sólo alrededor del riel: la sombra de la perilla sostenida cae fuera del riel, y la foto de la página la cortaría ahí. Lo que esté arriba del control y se mueva solo (una marquesina) se marca con `data-sweep-above`, y la inclinación se detiene antes de llegar ahí."
     },
     {
       "type": "code",
       "title": "hero.tsx",
-      "code": "import { useEffect, useRef } from 'react'\n\nimport { GlassSlideToConfirm } from '@/components/liquid-glass'\nimport { pullPage, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\nconst slide = useRef<HTMLDivElement>(null)\nconst slider = () => slide.current?.querySelector('[role=\"slider\"]')\n\n// The page leans in as the thumb is pulled. What it returns stops it.\nuseEffect(() => {\n  const control = slider()\n  if (control) return pullPage(control)\n}, [])\n\nconst open = () => {\n  const work = router.preloadRoute({ to: '/app' })\n  const change = () => router.navigate({ to: '/app' })\n  const control = slider()\n  if (!control || !sweepPage({ ...sweepFrom(control), work, change })) work.then(change)\n  return work  // the slide shows its spinner until then\n}\n\n// Room for the thumb's shadow: the page leans in around this box.\n<div ref={slide} data-sweep-keep=\"\" className=\"rounded-[80px] px-8 pt-3 pb-16\">\n  <GlassSlideToConfirm onConfirm={open}>Slide to open</GlassSlideToConfirm>\n</div>"
+      "code": "import { useEffect, useRef } from 'react'\n\nimport { GlassSlideToConfirm } from '@/components/liquid-glass'\nimport { pullPage, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\nconst slide = useRef<HTMLDivElement>(null)\nconst slider = () => slide.current?.querySelector('[role=\"slider\"]')\n\n// La página se inclina mientras se arrastra la perilla. Lo que devuelve la detiene.\nuseEffect(() => {\n  const control = slider()\n  if (control) return pullPage(control)\n}, [])\n\nconst open = () => {\n  const work = router.preloadRoute({ to: '/app' })\n  const change = () => router.navigate({ to: '/app' })\n  const control = slider()\n  if (!control || !sweepPage({ ...sweepFrom(control), work, change })) work.then(change)\n  return work  // el control muestra su indicador de carga hasta entonces\n}\n\n// Espacio para la sombra de la perilla: la página se inclina alrededor de esta caja.\n<div ref={slide} data-sweep-keep=\"\" className=\"rounded-[80px] px-8 pt-3 pb-16\">\n  <GlassSlideToConfirm onConfirm={open}>Desliza para abrir</GlassSlideToConfirm>\n</div>"
     },
     {
       "type": "h",
-      "text": "The numbers"
+      "text": "Los valores"
     },
     {
       "type": "p",
-      "text": "What crosses the screen is a wave (`SWEEP.look`, `'wave'`): it bends and blurs the page along its front, throws particles ahead and leaves its colour on the edges of the screen, and the new page is the page itself right behind it. It is Jakub Antalik's Distortion Waves (libraries.dev/waves, MIT), its two files taken whole into the kit (`glass-wave-model.ts`, `glass-wave-renderer.ts`); its own numbers go in `SWEEP.wave`, over the defaults of its type, and `SWEEP.letGo` is how long the page takes to let go as it leaves. Where there is no WebGL2 the band that came before it plays in its place. Everything else about the turn is a number on `SWEEP`, read as each sweep begins: how long the page leans in (`gather`), how far in it waits and how far the blow takes it (`hold`, `strike`), the ripple that leaves the control (`ripple`, `rippleRun`), how long the page takes to let go and the band to cross (`release`, `run`), how narrow and how curved the band is (`tight`, `curve`), its brightness on a light page and on a dark one (`brightness`, `dim`), the wake a band with colours of its own leaves, the line at its front and the specks of light in it (`wake`, `line`, `dots`; with `wake` at 0 that band is a crest like the palette's, its four colours run into one another), and how far a slide draws the page in (`drag`). Each is described in `glass-sweep.ts`. They are tuned together: change one at a time, and leave them alone if the turn already looks right. The motion is ported from glimm (glimm.dev, MIT); what was taken and what is different is written at the top of the file."
+      "text": "Lo que cruza la pantalla es una ola (`SWEEP.look`, `'wave'`): dobla y desenfoca la página a lo largo de su frente, lanza partículas por delante y deja su color en los bordes de la pantalla, y la página nueva es la propia página justo detrás. Es Distortion Waves de Jakub Antalik (libraries.dev/waves, MIT), con sus dos archivos incorporados completos al kit (`glass-wave-model.ts`, `glass-wave-renderer.ts`); sus propios valores van en `SWEEP.wave`, encima de los valores por defecto de su tipo, y `SWEEP.letGo` es lo que tarda la página en soltarse mientras la ola se va. Donde no hay WebGL2, en su lugar se reproduce la banda que la precedió. Todo lo demás del giro es un número en `SWEEP`, que se lee al empezar cada giro: cuánto tiempo se inclina la página (`gather`), qué tan inclinada espera y hasta dónde la lleva el golpe (`hold`, `strike`), la onda que sale del control (`ripple`, `rippleRun`), lo que tardan la página en soltarse y la banda en cruzar (`release`, `run`), qué tan angosta y qué tan curva es la banda (`tight`, `curve`), su luminosidad en una página clara y en una oscura (`brightness`, `dim`), la estela que deja una banda con colores propios, la línea de su frente y las motas de luz que lleva (`wake`, `line`, `dots`; con `wake` en 0, esa banda es una cresta como la de la paleta, con sus cuatro colores fundidos entre sí), y cuánto recoge la página un Slide to Confirm (`drag`). Cada uno está descrito en `glass-sweep.ts`. Están afinados en conjunto: cambia uno a la vez, y no los toques si el giro ya se ve bien. El movimiento está portado de glimm (glimm.dev, MIT); lo que se tomó de ahí y lo que cambia está escrito al principio del archivo."
     },
     {
       "type": "h",
-      "text": "A turn of its own"
+      "text": "Un giro propio"
     },
     {
       "type": "p",
-      "text": "One turn in an app can differ from the rest without touching `SWEEP`: `tune` takes any of its numbers for that call alone. This site's theme switch is such a turn. It is glimm's \"Toggle the theme\" (glimm.dev/demos/theme, MIT), with that demo's numbers: the page leans in all the way in 620 ms with nothing to wait on, the theme changes, and a narrower band takes 2.7 s to come down, with the new theme behind it. A `hold` that is no less than `strike` leaves nothing for a blow: the page then softens and the band comes up to strength with the lean itself. Two numbers exist for a turn like this one, and are off by default. `soft` lets the old page run into the new one under the band (in half-widths of the band, either side of its crest; 0 cuts the old page along the crest), which a turn between a light page and a dark one needs: a cut shows as a line there. `dusk` darkens the rest of the page a little while it leans in. `palette` is the cosine palette the band reads when `colors` is `null`."
+      "text": "Un giro de una app puede ser distinto de los demás sin tocar `SWEEP`: `tune` acepta cualquiera de sus valores sólo para esa llamada. El cambio de tema de este sitio es un giro así. Es la demo de cambio de tema de glimm (glimm.dev/demos/theme, MIT), con los valores de esa demo: la página se inclina por completo en 620 ms sin nada que esperar, el tema cambia y una banda más angosta tarda 2.7 s en bajar, con el tema nuevo detrás. Un `hold` que no sea menor que `strike` no deja lugar para el golpe: entonces la página se suaviza y la banda alcanza toda su fuerza con la propia inclinación. Hay dos valores para un giro como éste, y vienen apagados por defecto. `soft` deja que la página vieja se funda con la nueva bajo la banda (en medios anchos de la banda, a cada lado de su cresta; 0 corta la página vieja a lo largo de la cresta), algo que necesita un giro entre una página clara y una oscura: ahí un corte se ve como una línea. `dusk` oscurece un poco el resto de la página mientras se inclina. `palette` es la paleta de cosenos que lee la banda cuando `colors` es `null`."
     },
     {
       "type": "code",
       "title": "theme.ts",
-      "code": "import { sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\n// glimm's theme demo: a quick lean with no blow, a narrow band, a soft edge.\nconst TURN = { gather: 620, hold: 1, strike: 1, snap: 440, release: 220, run: 2700, tight: 28, curve: 0.12, alpha: 1.1, brightness: 1.15, dim: 1.15, swell: 0.15, tones: 0, soft: 1.2, dusk: 0.09 }\n\nfunction turnTheme(next: 'light' | 'dark', button: Element) {\n  const change = () => document.documentElement.setAttribute('data-theme', next)\n  if (!sweepPage({ ...sweepFrom(button, 'top'), tune: TURN, work: Promise.resolve(), change })) change()\n}"
+      "code": "import { sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\n// La demo de tema de glimm: una inclinación rápida sin golpe, una banda angosta, un borde suave.\nconst TURN = { gather: 620, hold: 1, strike: 1, snap: 440, release: 220, run: 2700, tight: 28, curve: 0.12, alpha: 1.1, brightness: 1.15, dim: 1.15, swell: 0.15, tones: 0, soft: 1.2, dusk: 0.09 }\n\nfunction turnTheme(next: 'light' | 'dark', button: Element) {\n  const change = () => document.documentElement.setAttribute('data-theme', next)\n  if (!sweepPage({ ...sweepFrom(button, 'top'), tune: TURN, work: Promise.resolve(), change })) change()\n}"
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -100,80 +100,80 @@ const page: PageBody = {
         {
           "name": "sweepPage(options)",
           "type": "(options) => boolean",
-          "description": "Turns the page behind a wave. Returns `false` when nothing plays (reduced motion, no WebGL, no view transitions, a hidden page, or a sweep already on the screen): `change` is not called then."
+          "description": "Hace girar la página tras una ola. Devuelve `false` cuando no se reproduce nada (movimiento reducido, sin WebGL, sin transiciones de vista, una página oculta o un giro que ya está en pantalla): en ese caso `change` no se llama."
         },
         {
           "name": "work",
           "type": "Promise<unknown>",
-          "description": "What the page waits on. It leans in for as long as this takes (`SWEEP.gather` ms at the least), and the wave leaves when it settles. If it rejects, the page is let go and nothing turns."
+          "description": "Lo que espera la página. Se inclina mientras esto tarde (`SWEEP.gather` ms como mínimo), y la ola sale cuando termina. Si se rechaza, la página se suelta y no gira nada."
         },
         {
           "name": "change",
           "type": "() => unknown",
-          "description": "Turns the page. It runs inside the view transition, so what it returns is waited for, 200 ms at most: a page that takes longer is not held under a still picture, and the wave runs over it once it is there."
+          "description": "Hace girar la página. Corre dentro de la transición de vista, así que se espera lo que devuelva, 200 ms como máximo: una página que tarda más no se retiene bajo una imagen fija, y la ola pasa sobre ella en cuanto está ahí."
         },
         {
           "name": "from",
           "type": "'top' | 'bottom' | 'left' | 'right' | 'center'",
           "default": "SWEEP.from (top)",
-          "description": "Where the wave comes from: a side of the screen, or `center`, a ring that opens from `at`, from under the control."
+          "description": "De dónde viene la ola: un lado de la pantalla, o `center`, un anillo que se abre desde `at`, debajo del control."
         },
         {
           "name": "colors",
           "type": "string[] | null",
           "default": "SWEEP.colors (null)",
-          "description": "Four colours of your own (hex), read from the back of the wave to its front: deep, vivid, light, pale. `null` is the kit's palette."
+          "description": "Cuatro colores tuyos (en hexadecimal), leídos de la parte trasera de la ola a su frente: profundo, vivo, claro, pálido. `null` es la paleta del kit."
         },
         {
           "name": "at",
           "type": "{ x: number; y: number }",
-          "description": "The point of the viewport the page leans in towards, in CSS px. `sweepFrom` gives where the wave comes from: the place on that side of the screen in line with the control, or the control's middle for `center`."
+          "description": "El punto del área visible hacia el que se inclina la página, en px de CSS. `sweepFrom` da el punto de donde viene la ola: el lugar de ese lado de la pantalla alineado con el control, o el centro del control con `center`."
         },
         {
           "name": "keep",
           "type": "Element",
-          "description": "The element that was pressed: it is left as it is, live, while the page leans in around it, and takes no press until the turn is over. `sweepFrom` gives the control, or the box around it marked `data-sweep-keep`."
+          "description": "El elemento que se presionó: se queda tal cual, vivo, mientras la página se inclina a su alrededor, y no acepta presiones hasta que termina el giro. `sweepFrom` da el control, o la caja a su alrededor marcada con `data-sweep-keep`."
         },
         {
           "name": "under",
           "type": "Element | null",
           "default": "keep",
-          "description": "What a ring (`center`) comes out from under: the wave goes around it, and it stays in front until the ring has left it behind. `sweepFrom` gives the control itself. `null`: nothing is kept clear, and the ring crosses what was pressed too (for clear glass, which would otherwise be a hole in the wave)."
+          "description": "El elemento debajo del cual sale un anillo (`center`): la ola lo rodea, y se queda al frente hasta que el anillo lo deja atrás. `sweepFrom` da el control mismo. `null`: no se aparta nada, y el anillo también cruza lo que se presionó (para vidrio transparente, que de otro modo sería un hueco en la ola)."
         },
         {
           "name": "span",
           "type": "number",
-          "description": "How far the lean reaches, in CSS px. Default: the shorter side of the screen. `sweepFrom` stops it short of anything above the control marked `data-sweep-above`."
+          "description": "Hasta dónde llega la inclinación, en px de CSS. Por defecto: el lado más corto de la pantalla. `sweepFrom` la detiene antes de cualquier cosa arriba del control marcada con `data-sweep-above`."
         },
         {
           "name": "above",
           "type": "number",
-          "description": "A line of the viewport the lean does not reach above, in CSS px from its top: what runs by itself up there (a marquee) is left alone. `sweepFrom` gives the bottom of anything above the control marked `data-sweep-above`."
+          "description": "Una línea del área visible por encima de la cual no llega la inclinación, en px de CSS desde su borde superior: lo que corre solo ahí arriba (una marquesina) no se toca. `sweepFrom` da la parte inferior de cualquier cosa arriba del control marcada con `data-sweep-above`."
         },
         {
           "name": "tune",
           "type": "Partial<typeof SWEEP>",
-          "description": "Numbers of `SWEEP` for this turn alone (see \"A turn of its own\"). `from` and `colors` win over it."
+          "description": "Valores de `SWEEP` sólo para este giro (ver «Un giro propio»). `from` y `colors` tienen prioridad sobre él."
         },
         {
           "name": "sweepFrom(control, from?)",
           "type": "(Element, from?) => { at, keep, under, span, above, from }",
-          "description": "What a sweep from a control is given, ready to spread into `sweepPage`. The point is where the wave comes from: on a side, the place of that side in line with the control; with `center`, the control's middle, or for a slide the far end of its track, where the slide ended."
+          "description": "Lo que recibe un giro que sale de un control, listo para pasarlo con `...` a `sweepPage`. El punto es de donde viene la ola: en un lado, el lugar de ese lado alineado con el control; con `center`, el centro del control o, en un Slide to Confirm, el extremo de su riel, donde terminó el deslizamiento."
         },
         {
           "name": "pullPage(slider, from?)",
           "type": "(Element, from?) => () => void",
-          "description": "The page leans in as a slide is pulled, before its sweep; `slider` is the element with `role=\"slider\"`. Returns what stops it."
+          "description": "La página se inclina mientras se arrastra un Slide to Confirm, antes de su giro; `slider` es el elemento con `role=\"slider\"`. Devuelve lo que la detiene."
         },
         {
           "name": "warmSweep(control?, from?)",
           "type": "(Element?, from?) => () => void",
-          "description": "Makes what the first sweep needs ahead of it, while the page is idle: the lean's picture of the page and the shaders of the lean and of the wave. Made as they are first needed, they are made in the middle of the gesture, and the first turn drops frames a repeat does not. `pullPage` calls it by itself, `SWEEP.warm` ms after it is called (0: never); call it yourself for a sweep that starts from a button. Returns what stops it."
+          "description": "Prepara por adelantado lo que necesita el primer giro, mientras la página está inactiva: la foto de la página para la inclinación y los sombreadores de la inclinación y de la ola. Si se preparan cuando hacen falta por primera vez, se preparan a mitad del gesto, y el primer giro pierde cuadros que una repetición no pierde. `pullPage` la llama por su cuenta, `SWEEP.warm` ms después de que se llama a `pullPage` (0: nunca); llámala tú para un giro que empieza desde un botón. Devuelve lo que la detiene."
         },
         {
           "name": "SWEEP",
           "type": "object",
-          "description": "The defaults every sweep reads as it begins: `from`, `colors`, and the numbers of the turn (see above)."
+          "description": "Los valores por defecto que lee cada giro al empezar: `from`, `colors` y los números del giro (ver arriba)."
         }
       ]
     }

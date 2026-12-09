@@ -8,32 +8,37 @@ import { createToaster, GlassToaster } from '@/components/liquid-glass/glass-toa
 const COLS = 13
 const ROWS = 7
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
 const NEWS = [
-  { title: 'Event created', description: 'Friday, June 12 at 10:00', action: 'Undo' },
-  { title: 'Message sent', description: 'To the whole design team', action: 'Undo' },
-  { title: 'Hollis joined the board', description: 'They can edit the launch plan', action: 'Open' },
-  { title: 'Invoice sent', description: 'Inès Moreau · $240.00', action: 'View' },
+  { title: 'Evento creado', description: 'Viernes 12 de junio a las 10:00', action: 'Deshacer' },
+  { title: 'Mensaje enviado', description: 'A todo el equipo de diseño', action: 'Deshacer' },
+  { title: 'Ximena se unió al tablero', description: 'Puede editar el plan de lanzamiento', action: 'Abrir' },
+  { title: 'Factura enviada', description: 'Mariana López · $4,250.00', action: 'Ver' },
 ]
 
-// Press it: at the top right of the screen the page leans in, a toast comes up out of it and a
-// ripple runs out as the page lets go. Press again and the toasts pile up behind the newest.
-// Press the pile and it opens into a list under its header: Show less folds it back, and the
-// cross opens into Clear under the pointer. Swipe a toast down, close it from its
-// corner, or wait: each leaves by itself after five seconds.
-// The toaster here is the demo's own (`createToaster`), so its toasts do not mix with the page's.
-// In an app, place `<GlassToaster />` once and call `toast()` from anywhere.
-// Behind the button, only the Press demo's fine grid on the page's own colour, centred on it:
-// plain DOM, every cell draws its own top and left line, fainter towards the edge.
+// Presiónalo: en la esquina superior derecha de la pantalla la página se inclina, un aviso surge
+// de ahí y una onda se expande cuando la página se suelta. Presiónalo otra vez y los avisos se
+// apilan detrás del más reciente. Presiona la pila y se abre en una lista bajo su encabezado:
+// «Mostrar menos» la vuelve a plegar, y la cruz se abre en «Borrar» bajo el puntero. Desliza un
+// aviso hacia arriba o hacia la derecha, ciérralo desde su esquina o espera: cada uno se va solo
+// después de cinco segundos.
+// El contenedor de avisos de aquí es propio de la demo (`createToaster`), así que sus avisos no se
+// mezclan con los de la página. En una app, coloca `<GlassToaster />` una sola vez y llama a
+// `toast()` desde cualquier parte.
+// El kit trae en inglés las palabras de los botones del encabezado y el nombre de la región:
+// `labels` y `aria-label` los ponen en el idioma de la página.
+// Detrás del botón, sólo la cuadrícula fina de la demo de Button sobre el color de la propia
+// página, centrada en él: DOM simple, cada celda dibuja su propia línea superior e izquierda, más
+// tenue hacia el borde.
 export default function Demo() {
   const [toast] = useState(() => createToaster())
   const count = useRef(0)
-  // The toasts leave with the demo.
+  // Los avisos se van con la demo.
   useEffect(() => () => void toast.dismiss(), [toast])
   const notify = () => {
     const news = NEWS[count.current++ % NEWS.length]
@@ -50,9 +55,9 @@ export default function Demo() {
         ))}
       </div>
       <GlassButton size="lg" icon={<HugeiconsIcon icon={Notification01Icon} />} iconPosition="start" onClick={notify}>
-        Notify
+        Notificar
       </GlassButton>
-      <GlassToaster toaster={toast} title="Notifications" />
+      <GlassToaster toaster={toast} title="Notificaciones" aria-label="Notificaciones" labels={{ less: 'Mostrar menos', clear: 'Borrar' }} />
     </div>
   )
 }

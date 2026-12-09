@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 
-// One row per prop, its values side by side. The buttons of a row sit 10 px apart: hold one
-// and pull it towards its neighbour, and under 6 px the two melt into one body.
+// Una fila por prop, con sus valores lado a lado. Los botones de una fila están a 10 px: mantén
+// presionado uno y arrástralo hacia su vecino; a menos de 6 px, los dos se funden en un solo cuerpo.
 function Row({ prop, children }: { prop: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
@@ -18,22 +18,23 @@ function Row({ prop, children }: { prop: string; children: ReactNode }) {
 export default function Demo() {
   return (
     <div className="flex w-full max-w-xl flex-col gap-10">
-      {/* Clear glass bends the page; tinted glass takes the button's own background class. */}
+      {/* El vidrio transparente dobla la página; el teñido toma la clase de fondo del propio botón. */}
       <Row prop="material">
-        <GlassButton size="lg">Clear</GlassButton>
+        <GlassButton size="lg">Transparente</GlassButton>
         <GlassButton size="lg" material="tinted" className="bg-blue-600 text-white">
-          Save
+          Guardar
         </GlassButton>
         <GlassButton size="lg" material="tinted" className="bg-rose-600 text-white">
-          Delete
+          Eliminar
         </GlassButton>
         <GlassButton size="lg" material="tinted" className="border border-black/15 bg-white text-neutral-900">
-          Share
+          Compartir
         </GlassButton>
       </Row>
 
-      {/* Clear glass only: 0 lets what lies behind it through, 1 covers it, and the steps between
-          cover it by that much. A flat disc behind each to see it by, the page at both its ends. */}
+      {/* Sólo vidrio transparente: 0 deja pasar lo que tiene detrás, 1 lo cubre y los pasos intermedios
+          lo cubren en esa medida. Detrás de cada uno, un disco de color plano para verlo; en sus dos
+          extremos, la página. */}
       <Row prop="tint">
         {[0, 0.25, 0.5, 0.75, 1].map((tint) => (
           <span key={tint} className="relative isolate">
@@ -60,26 +61,27 @@ export default function Demo() {
         </GlassButton>
       </Row>
 
-      {/* `icon` with `iconPosition`; an icon alone needs an `aria-label`. */}
+      {/* `icon` con `iconPosition`; un ícono solo necesita un `aria-label`. */}
       <Row prop="icon">
         <GlassButton size="lg" icon={<HugeiconsIcon icon={ArrowLeft02Icon} />} iconPosition="start">
-          Back
+          Atrás
         </GlassButton>
         <GlassButton size="lg" material="tinted" className="bg-violet-600 text-white" icon={<HugeiconsIcon icon={ArrowRight02Icon} />}>
-          Next
+          Siguiente
         </GlassButton>
-        <GlassButton size="lg" material="tinted" aria-label="Add" className="w-12 bg-amber-500 !px-0 text-neutral-950">
+        <GlassButton size="lg" material="tinted" aria-label="Agregar" className="w-12 bg-amber-500 !px-0 text-neutral-950">
           <HugeiconsIcon icon={PlusIcon} />
         </GlassButton>
       </Row>
 
-      {/* Held and dragged, a button follows the pointer a little way; `pull={false}` keeps it in place. */}
+      {/* Un botón que mantienes presionado y arrastras sigue un poco al puntero;
+          `pull={false}` lo deja en su lugar. */}
       <Row prop="pull">
         <GlassButton size="lg" material="tinted" className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
-          Hold and drag
+          Presiona y arrastra
         </GlassButton>
         <GlassButton size="lg" pull={false}>
-          Stays put
+          Se queda quieto
         </GlassButton>
       </Row>
     </div>

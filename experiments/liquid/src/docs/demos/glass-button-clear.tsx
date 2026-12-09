@@ -6,15 +6,16 @@ import { GlassButton } from '@/components/liquid-glass'
 const COLS = 13
 const ROWS = 7
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 cerca del centro de la cuadrícula y baja hasta 0 en su orilla. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-// Clear glass bends whatever sits behind it: here, only a fine grid centred on the glass,
-// on the page's own colour. Watch its lines bend at the rim. The grid is plain DOM: every
-// cell draws its own top and left line, fainter the further it is from the glass.
+// El vidrio transparente dobla lo que tenga detrás: aquí, sólo una cuadrícula fina
+// centrada en el vidrio, sobre el color de la propia página. Mira cómo se doblan sus
+// líneas en el borde. La cuadrícula es DOM simple: cada celda dibuja su propia línea de
+// arriba y de la izquierda, más tenue cuanto más lejos está del vidrio.
 export default function Demo() {
   return (
     <div className="relative isolate flex h-72 w-full max-w-xl items-center justify-center">
@@ -27,7 +28,7 @@ export default function Demo() {
         ))}
       </div>
       <GlassButton size="xl" tint={0} icon={<HugeiconsIcon icon={PlayIcon} />} iconPosition="start">
-        Play
+        Reproducir
       </GlassButton>
     </div>
   )

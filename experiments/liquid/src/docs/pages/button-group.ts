@@ -1,19 +1,19 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "Related actions in one body of glass. The buttons share a single lens: point at any of them and the whole body swells.",
+  "description": "Acciones relacionadas en un solo cuerpo de vidrio. Los botones comparten una sola lente: apunta a cualquiera de ellos y todo el cuerpo se hincha.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "Two to five actions on the same thing: a message toolbar, map controls, a split button.",
-        "A main action with its options next to it, divided by a separator."
+        "De dos a cinco acciones sobre una misma cosa: la barra de herramientas de un mensaje, los controles de un mapa, un botón dividido.",
+        "Una acción principal con sus opciones al lado, divididas por un separador."
       ],
       "avoid": [
-        "Choosing between options, where one stays selected: use Tabs.",
-        "A single action: use Button.",
-        "Unrelated actions: one body says they belong together."
+        "Elegir entre opciones, cuando una queda seleccionada: usa Tabs.",
+        "Una sola acción: usa Button.",
+        "Acciones sin relación entre sí: un solo cuerpo dice que van juntas."
       ]
     },
     {
@@ -22,67 +22,67 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "The group is a toolbar, and its behaviour (one tab stop, the arrow keys between its items, disabled items that stay reachable, ARIA) comes from UI SDK, so Button Group needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change."
+      "text": "El grupo es una barra de herramientas, y su comportamiento (un solo lugar en el orden de tabulación, las flechas entre sus elementos, los elementos deshabilitados que siguen siendo alcanzables, ARIA) viene de UI SDK, así que Button Group necesita `@ui-sdk/core` y `@ui-sdk/react`. El comando de instalación los agrega en la versión exacta con la que se construyó: UI SDK está en beta y su API todavía puede cambiar."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import {\n  GlassButtonGroup,\n  GlassButtonGroupItem,\n  GlassButtonGroupSeparator,\n  GlassButtonGroupText,\n} from '@/components/liquid-glass'\n\n<GlassButtonGroup aria-label=\"Message\">\n  <GlassButtonGroupItem onClick={archive}>Archive</GlassButtonGroupItem>\n  <GlassButtonGroupItem onClick={report}>Report</GlassButtonGroupItem>\n  <GlassButtonGroupSeparator />\n  <GlassButtonGroupItem aria-label=\"More\"><Ellipsis /></GlassButtonGroupItem>\n</GlassButtonGroup>"
+      "code": "import {\n  GlassButtonGroup,\n  GlassButtonGroupItem,\n  GlassButtonGroupSeparator,\n  GlassButtonGroupText,\n} from '@/components/liquid-glass'\n\n<GlassButtonGroup aria-label=\"Mensaje\">\n  <GlassButtonGroupItem onClick={archive}>Archivar</GlassButtonGroupItem>\n  <GlassButtonGroupItem onClick={report}>Reportar</GlassButtonGroupItem>\n  <GlassButtonGroupSeparator />\n  <GlassButtonGroupItem aria-label=\"Más\"><Ellipsis /></GlassButtonGroupItem>\n</GlassButtonGroup>"
     },
     {
       "type": "p",
-      "text": "The group is the glass, and the glass is Button's, with its light and shadow. It is tinted white, on light and dark pages alike, unless you colour it. Its items are plain buttons lying in it, with no glass of their own. Do not put a Button inside: a lens within a lens bends nothing. The items get no background of their own under the pointer: the glass answers for the whole group."
+      "text": "El grupo es el vidrio, y el vidrio es el de Button, con su luz y su sombra. Está teñido de blanco, igual en páginas claras que oscuras, a menos que lo colorees. Sus elementos son botones simples que descansan en él, sin vidrio propio. No pongas un Button adentro: una lente dentro de otra lente no dobla nada. Los elementos no reciben un fondo propio bajo el puntero: el vidrio responde por todo el grupo."
     },
     {
       "type": "h",
-      "text": "Together and apart"
+      "text": "Juntos y separados"
     },
     {
       "type": "p",
-      "text": "Nest groups to keep some actions in one body and others on their own. The outer group draws no glass: it only lays the inner ones out with space between them, and a group with a single item is a button standing apart."
+      "text": "Anida grupos para mantener unas acciones en un solo cuerpo y otras por su cuenta. El grupo exterior no dibuja vidrio: sólo acomoda a los interiores con espacio entre ellos, y un grupo con un solo elemento es un botón aparte."
     },
     {
       "type": "code",
       "title": "toolbar.tsx",
-      "code": "<GlassButtonGroup aria-label=\"Message\">\n  <GlassButtonGroup>\n    <GlassButtonGroupItem aria-label=\"Back\" className=\"px-0\"><ArrowLeft /></GlassButtonGroupItem>\n  </GlassButtonGroup>\n  <GlassButtonGroup>\n    <GlassButtonGroupItem>Archive</GlassButtonGroupItem>\n    <GlassButtonGroupItem>Report</GlassButtonGroupItem>\n  </GlassButtonGroup>\n</GlassButtonGroup>"
+      "code": "<GlassButtonGroup aria-label=\"Mensaje\">\n  <GlassButtonGroup>\n    <GlassButtonGroupItem aria-label=\"Atrás\" className=\"px-0\"><ArrowLeft /></GlassButtonGroupItem>\n  </GlassButtonGroup>\n  <GlassButtonGroup>\n    <GlassButtonGroupItem>Archivar</GlassButtonGroupItem>\n    <GlassButtonGroupItem>Reportar</GlassButtonGroupItem>\n  </GlassButtonGroup>\n</GlassButtonGroup>"
     },
     {
       "type": "h",
-      "text": "An icon that shows its word"
+      "text": "Un ícono que muestra su palabra"
     },
     {
       "type": "p",
-      "text": "Give an icon item its word with `reveal`: under the pointer, or with the keyboard's focus on it, the word comes in beside the icon and goes again after. Under a finger it comes in too, and stays a moment after the finger has lifted. The icon stays where it is; the body grows to make room for the word, in 320 ms that begin as gently as they end, and the bodies beside it move over, their glass with them. The word is the item's `aria-label` too, so it needs no other. The item is square at rest by itself: leave `px-0` out. `--glass-open: 1` on the item keeps the word shown, so a breakpoint class such as `sm:[--glass-open:1]` gives a label where there is room and an icon that shows its word where there is not. In the example above Back and Snooze are always icons, and Archive and Report are on a phone. The change is `GlassReveal` of `glass-layer.tsx` with `keep`; without it the word takes the icon's place, as in the header of a Toast list. Use it, with `GLASS_REVEAL` for the timing and `followGlass` for the glass beside it, for a button of your own."
+      "text": "Dale su palabra a un elemento que es un ícono con `reveal`: bajo el puntero, o con el foco del teclado sobre él, la palabra entra junto al ícono y vuelve a irse después. Bajo un dedo también entra, y se queda un momento después de que el dedo se levanta. El ícono se queda donde está; el cuerpo crece para hacerle lugar a la palabra, en 320 ms que empiezan tan suaves como terminan, y los cuerpos de al lado se recorren, con su vidrio. La palabra también es el `aria-label` del elemento, así que no necesita otro. En reposo, el elemento ya es cuadrado por sí solo: no le pongas `px-0`. `--glass-open: 1` en el elemento mantiene la palabra a la vista, así que una clase de punto de quiebre como `sm:[--glass-open:1]` da una etiqueta donde hay espacio y un ícono que muestra su palabra donde no lo hay. En el ejemplo de arriba, Atrás y Posponer siempre son íconos, y Archivar y Reportar lo son en un celular. El cambio es `GlassReveal` de `glass-layer.tsx` con `keep`; sin él, la palabra toma el lugar del ícono, como en el encabezado de la lista de Toast. Úsalo, con `GLASS_REVEAL` para los tiempos y `followGlass` para el vidrio de al lado, en un botón propio."
     },
     {
       "type": "code",
       "title": "toolbar.tsx",
-      "code": "<GlassButtonGroup aria-label=\"Message\">\n  <GlassButtonGroup>\n    <GlassButtonGroupItem reveal=\"Back\" onClick={back}><ArrowLeft /></GlassButtonGroupItem>\n  </GlassButtonGroup>\n  <GlassButtonGroup>\n    <GlassButtonGroupItem>Archive</GlassButtonGroupItem>\n    <GlassButtonGroupItem>Report</GlassButtonGroupItem>\n  </GlassButtonGroup>\n</GlassButtonGroup>"
+      "code": "<GlassButtonGroup aria-label=\"Mensaje\">\n  <GlassButtonGroup>\n    <GlassButtonGroupItem reveal=\"Atrás\" onClick={back}><ArrowLeft /></GlassButtonGroupItem>\n  </GlassButtonGroup>\n  <GlassButtonGroup>\n    <GlassButtonGroupItem>Archivar</GlassButtonGroupItem>\n    <GlassButtonGroupItem>Reportar</GlassButtonGroupItem>\n  </GlassButtonGroup>\n</GlassButtonGroup>"
     },
     {
       "type": "h",
-      "text": "With a menu"
+      "text": "Con un menú"
     },
     {
       "type": "p",
-      "text": "For the actions that do not fit, wrap one group in a Menu and put its trigger on the three dots with `asChild`: the group's glass grows into the menu and the dots go, and it runs back the same way. The example above does it. A Dropdown Menu works the same way. See Menu and Dropdown Menu."
+      "text": "Para las acciones que no caben, envuelve un grupo en un Menu y pon su disparador en los tres puntos con `asChild`: el vidrio del grupo crece hasta ser el menú y los puntos se van, y regresa por el mismo camino. El ejemplo de arriba lo hace. Un Dropdown Menu funciona igual. Consulta Menu y Dropdown Menu."
     },
     {
       "type": "h",
-      "text": "Examples"
+      "text": "Ejemplos"
     },
     {
       "type": "demo",
       "id": "glass-button-group-split",
-      "title": "Tinted, split, text and sizes"
+      "title": "Teñido, dividido, texto y tamaños"
     },
     {
       "type": "p",
-      "text": "Colour the glass with a normal class on the group, such as `bg-blue-600 text-white`; `material=\"clear\"` makes it clear glass that bends the page. A separator between a main action and a small second item makes a split button. `GlassButtonGroupText` is text that is not a button: a unit, a branch name, a count."
+      "text": "Colorea el vidrio con una clase normal en el grupo, como `bg-blue-600 text-white`; `material=\"clear\"` lo vuelve vidrio transparente que dobla la página. Un separador entre una acción principal y un segundo elemento pequeño forma un botón dividido. `GlassButtonGroupText` es texto que no es un botón: una unidad, el nombre de una rama, un conteo."
     },
     {
       "type": "demo",
@@ -91,15 +91,15 @@ const page: PageBody = {
     },
     {
       "type": "p",
-      "text": "`orientation=\"vertical\"` stacks the items; the separators turn with them and the body takes corners that sit concentric with its items. For icon-only items, add `px-0` to keep them square and give each an `aria-label`."
+      "text": "`orientation=\"vertical\"` apila los elementos; los separadores giran con ellos y el cuerpo toma esquinas concéntricas con las de sus elementos. En elementos que sólo tienen ícono, agrega `px-0` para que sigan cuadrados y dale a cada uno un `aria-label`."
     },
     {
       "type": "note",
-      "text": "Speed: the preview above has a Default / Quick switch. Quick plays Emil Kowalski's timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo('quick')`; the prop wins over the page. Nothing extra to install."
+      "text": "Velocidad: la vista previa de arriba tiene un interruptor Normal / Rápido. Rápido usa los tiempos de Emil Kowalski; Normal es la velocidad con la que se hizo el vidrio. Ponla en un solo componente con `tempo`, o para toda la página de una vez con `setGlassTempo('quick')`; la prop manda sobre la página. No hay nada extra que instalar."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -108,84 +108,84 @@ const page: PageBody = {
           "name": "tempo",
           "type": "'default' | 'quick'",
           "default": "'default'",
-          "description": "On `GlassButtonGroup`: `quick`: the label changes in 250 ms instead of about 400 (Emil Kowalski's timings). Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with."
+          "description": "En `GlassButtonGroup`, con `quick` la etiqueta cambia en 250 ms en lugar de unos 400 (los tiempos de Emil Kowalski). Si se omite: el tempo de la página (`setGlassTempo`) o, si no hay, `default`, la velocidad con la que se hizo."
         },
         {
           "name": "orientation",
           "type": "'horizontal' | 'vertical'",
           "default": "'horizontal'",
-          "description": "Side by side or stacked."
+          "description": "Lado a lado o apilados."
         },
         {
           "name": "size",
           "type": "'sm' | 'md' | 'lg'",
           "default": "'md'",
-          "description": "Height of a horizontal group: 32, 40 or 48 px. The items follow."
+          "description": "Altura de un grupo horizontal: 32, 40 o 48 px. Los elementos la siguen."
         },
         {
           "name": "material",
           "type": "'tinted' | 'clear'",
           "default": "'tinted'",
-          "description": "Tinted is white, or the colour of your own `bg-*` class; clear bends the page."
+          "description": "El teñido es blanco, o del color de tu propia clase `bg-*`; el transparente dobla la página."
         },
         {
           "name": "tint",
           "type": "number",
           "default": "0.6",
-          "description": "Clear glass only: how much tint covers the backdrop (0–1)."
+          "description": "Sólo vidrio transparente: cuánto tinte cubre el fondo (0–1)."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Stops every item from being used. They stay reachable with the arrow keys, so the group keeps its tab stop."
+          "description": "Impide usar todos los elementos. Siguen siendo alcanzables con las flechas, así que el grupo conserva su lugar en el orden de tabulación."
         },
         {
           "name": "loop",
           "type": "boolean",
           "default": "true",
-          "description": "Whether the arrow keys wrap from the last item to the first. Set it on the outermost group."
+          "description": "Si las flechas pasan del último elemento al primero. Defínelo en el grupo más externo."
         },
         {
           "name": "…rest",
           "type": "div attributes",
-          "description": "Passed to the group (`aria-label`, `className`…)."
+          "description": "Se pasan al grupo (`aria-label`, `className`…)."
         },
         {
           "name": "GlassButtonGroupItem asChild",
           "type": "boolean",
           "default": "false",
-          "description": "Render the item on its single child element (a router `<Link>`, which stays a link) instead of a `<button>`. Otherwise it takes button attributes (`onClick`, `disabled`…); a disabled item stays reachable with the arrow keys and does nothing when pressed."
+          "description": "Dibuja el elemento sobre su único hijo (un `<Link>` del router, que sigue siendo un enlace) en lugar de un `<button>`. Si no, acepta atributos de botón (`onClick`, `disabled`…); un elemento deshabilitado sigue siendo alcanzable con las flechas y no hace nada al presionarlo."
         },
         {
           "name": "GlassButtonGroupItem reveal",
           "type": "string",
-          "description": "The word of an item that is an icon: under the pointer or the keyboard's focus it comes in beside the icon, and goes again after; under a finger it stays a moment. It is the item's `aria-label` too, unless you give one. `--glass-open: 1` on the item keeps the word shown (`sm:[--glass-open:1]`). Not with `asChild`."
+          "description": "La palabra de un elemento que es un ícono: bajo el puntero o el foco del teclado entra junto al ícono y vuelve a irse después; bajo un dedo se queda un momento. También es el `aria-label` del elemento, a menos que le des uno. `--glass-open: 1` en el elemento mantiene la palabra a la vista (`sm:[--glass-open:1]`). No funciona con `asChild`."
         },
         {
           "name": "GlassButtonGroupSeparator",
           "type": "className",
-          "description": "A hairline between two items. It turns with the group."
+          "description": "Una línea finísima entre dos elementos. Gira con el grupo."
         },
         {
           "name": "GlassButtonGroupText",
           "type": "span attributes",
-          "description": "Text that is not a button."
+          "description": "Texto que no es un botón."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "The group has `role=\"toolbar\"`: name it with `aria-label` or `aria-labelledby`. A group nested in it is a `group` of the same toolbar.",
-        "Tab stops in the group once, on the item focused last. The arrow keys move between the items (up and down in a vertical group), Home and End go to the first and the last, and Tab leaves.",
-        "Every item is a real `<button>`: Enter and Space press it. A disabled item keeps its place among the arrow keys with `aria-disabled`, so a screen reader still finds it.",
-        "Icon-only items need an `aria-label`. Separators are `role=\"separator\"`.",
-        "Without WebGL2 it keeps its plain CSS colour."
+        "El grupo tiene `role=\"toolbar\"`: nómbralo con `aria-label` o `aria-labelledby`. Un grupo anidado en él es un `group` de la misma barra de herramientas.",
+        "Tab se detiene una sola vez en el grupo, en el último elemento que tuvo el foco. Las flechas se mueven entre los elementos (arriba y abajo en un grupo vertical), Inicio y Fin van al primero y al último, y Tab sale.",
+        "Cada elemento es un `<button>` real: Enter y Espacio lo presionan. Un elemento deshabilitado conserva su lugar entre las flechas con `aria-disabled`, así que un lector de pantalla todavía lo encuentra.",
+        "Los elementos que sólo tienen ícono necesitan un `aria-label`. Los separadores son `role=\"separator\"`.",
+        "Sin WebGL2 conserva su color de CSS simple."
       ]
     }
   ]

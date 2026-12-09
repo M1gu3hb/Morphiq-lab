@@ -1,17 +1,17 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A small glass badge with its text flowing through the lens.",
+  "description": "Una insignia pequeña de vidrio cuyo texto fluye a través de la lente.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "One short word on a card or a tab: New, Beta, Live."
+        "Una palabra corta sobre una tarjeta o una pestaña: Nuevo, Beta, En vivo."
       ],
       "avoid": [
-        "Counts or status that must be read at a glance: the text is moving.",
-        "Several on one screen: the motion competes."
+        "Cifras o estados que se deben leer de un vistazo: el texto está en movimiento.",
+        "Varias en una misma pantalla: el movimiento compite."
       ]
     },
     {
@@ -20,82 +20,82 @@ const page: PageBody = {
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { GlassBadge } from '@/components/liquid-glass'\n\n<div className=\"relative\">\n  <Card />\n  <GlassBadge className=\"absolute -top-2 -right-2\">New</GlassBadge>\n</div>"
+      "code": "import { GlassBadge } from '@/components/liquid-glass'\n\n<div className=\"relative\">\n  <Card />\n  <GlassBadge className=\"absolute -top-2 -right-2\">Nuevo</GlassBadge>\n</div>"
     },
     {
       "type": "h",
-      "text": "Behaviour"
+      "text": "Comportamiento"
     },
     {
       "type": "p",
-      "text": "The text is drawn beneath the glass, so the rim bends the letters as they pass. Whatever sits behind the badge shows through, softly blurred. Hovering the badge's positioned parent speeds the flow up. Colour it with `bg-*` and `text-*`. With `tint` at 0.6 or below the glass counts as clear, and its rim mirrors the colours around it."
+      "text": "El texto se dibuja bajo el vidrio, así que el borde dobla las letras a su paso. Lo que haya detrás de la insignia se ve a través de ella, ligeramente desenfocado. Al pasar el puntero sobre el padre posicionado de la insignia, el texto fluye más rápido. Coloréala con `bg-*` y `text-*`. Con `tint` en 0.6 o menos, el vidrio cuenta como transparente y su borde refleja los colores de alrededor."
     },
     {
       "type": "h",
-      "text": "Examples"
+      "text": "Ejemplos"
     },
     {
       "type": "demo",
       "id": "glass-badge-colors",
-      "title": "Your colours"
+      "title": "Tus colores"
     },
     {
       "type": "p",
-      "text": "The badge takes its colour from its own classes: `bg-*` is the glass, `text-*` the text that flows through it, and `dotColor` the square between repeats. Hover speeds up only the badge whose positioned parent is under the pointer."
+      "text": "La insignia toma su color de sus propias clases: `bg-*` es el vidrio, `text-*` el texto que fluye a través de él y `dotColor` el cuadrito entre repeticiones. Pasar el puntero sólo acelera la insignia cuyo padre posicionado está bajo el puntero."
     },
     {
       "type": "demo",
       "id": "glass-badge-palette",
-      "title": "A palette"
+      "title": "Una paleta"
     },
     {
       "type": "p",
-      "text": "Any `bg-*` works as the glass. Pair it with a `text-*` that reads on it (dark text on amber, white on the rest) and a `dotColor` a shade away from the text. They sit side by side here only to compare: in a product, keep to one badge per view."
+      "text": "Cualquier `bg-*` sirve como vidrio. Combínalo con un `text-*` que se lea encima (texto oscuro sobre ámbar, blanco sobre los demás) y con un `dotColor` de un tono distinto al del texto. Aquí están juntas sólo para compararlas: en un producto, usa una sola insignia por vista."
     },
     {
       "type": "demo",
       "id": "glass-badge-product",
-      "title": "On a product, for a sale"
+      "title": "En un producto en oferta"
     },
     {
       "type": "p",
-      "text": "A rose badge hangs off the corner of the cover. Half of it is over the yellow and half over the page, so the glass shows both."
+      "text": "Una insignia rosa cuelga de la esquina de la portada. La mitad queda sobre el amarillo y la otra mitad sobre la página, así que el vidrio muestra ambos."
     },
     {
       "type": "demo",
       "id": "glass-badge-dock",
-      "title": "On a dock item"
+      "title": "En un elemento del Dock"
     },
     {
       "type": "p",
-      "text": "Put the badge inside the button and give the button `relative`: the orange badge then speeds up when that item is hovered, not the whole dock."
+      "text": "Pon la insignia dentro del botón y dale `relative` al botón: así la insignia naranja se acelera cuando pasas el puntero sobre ese elemento, no sobre todo el Dock."
     },
     {
       "type": "demo",
       "id": "glass-badge-tint",
-      "title": "Clearer glass over colour"
+      "title": "Vidrio más transparente sobre color"
     },
     {
       "type": "p",
-      "text": "`tint` is how much of the badge colour covers what is behind it. At the default `0.82` the badge reads as a solid colour; lower it over a colourful backdrop and the backdrop shows in the glass, softly blurred. `speed` is the pace at rest, in loops per second. The badge is 64 px wide by default: widen it with a `w-*` class for a longer word."
+      "text": "`tint` es cuánto del color de la insignia cubre lo que tiene detrás. Con el valor por defecto, `0.82`, la insignia se ve como un color sólido; bájalo sobre un fondo colorido y el fondo se ve en el vidrio, ligeramente desenfocado. `speed` es el ritmo en reposo, en vueltas por segundo. La insignia mide 64 px de ancho por defecto: ensánchala con una clase `w-*` para una palabra más larga."
     },
     {
       "type": "demo",
       "id": "glass-badge-inline",
-      "title": "Inline, next to a label"
+      "title": "En línea, junto a una etiqueta"
     },
     {
       "type": "p",
-      "text": "Without a position class the badge sits in the line like any inline element. Give the row `relative` so the hover that speeds the text up belongs to that row."
+      "text": "Sin una clase de posición, la insignia se acomoda en la línea como cualquier elemento en línea. Dale `relative` a la fila para que el texto se acelere al pasar el puntero sobre esa fila."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -103,42 +103,42 @@ const page: PageBody = {
         {
           "name": "children",
           "type": "string",
-          "description": "The text: one short word."
+          "description": "El texto: una palabra corta."
         },
         {
           "name": "dotColor",
           "type": "string",
           "default": "currentColor",
-          "description": "Separator colour between repeats."
+          "description": "Color del separador entre repeticiones."
         },
         {
           "name": "speed",
           "type": "number",
           "default": "0.4",
-          "description": "Loops per second at rest."
+          "description": "Vueltas por segundo en reposo."
         },
         {
           "name": "tint",
           "type": "number",
           "default": "0.82",
-          "description": "Opacity of the badge colour over the backdrop."
+          "description": "Opacidad del color de la insignia sobre el fondo."
         },
         {
           "name": "className",
           "type": "string",
-          "description": "Position and colour (`bg-*`, `text-*`)."
+          "description": "Posición y color (`bg-*`, `text-*`)."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "The text is announced once, not as a loop.",
-        "With reduced motion the text stands still, centred."
+        "El texto se anuncia una sola vez, no en bucle.",
+        "Con movimiento reducido, el texto se queda quieto y centrado."
       ]
     }
   ]

@@ -1,20 +1,20 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "News that arrives on the page: the page leans in towards the place where a toast is about to stand, the toast comes up out of it, and a ripple runs out as the page lets go. Toasts pile up behind the newest one; press the pile and it opens into a list under a header of glass buttons that shows less or clears it. Each toast is swiped away.",
+  "description": "Noticias que llegan a la página: la página se inclina hacia el lugar donde está por aparecer un aviso, el aviso surge de ahí y una onda se expande cuando la página se suelta. Los avisos se apilan detrás del más reciente; presiona la pila y se abre en una lista bajo un encabezado con botones de vidrio para mostrar menos o borrarla. Cada aviso se descarta deslizándolo.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "News that asks nothing of the visitor, or offers one way back: saved, sent, copied, archived with an Undo.",
-        "The outcome of something that took a moment: an upload, a save over a slow connection. One toast loads, then turns into the result.",
-        "Something nobody pressed: a message from someone else, a payment that came in."
+        "Noticias que no le piden nada al visitante, o que le ofrecen una forma de dar marcha atrás: guardado, enviado, copiado, archivado con un «Deshacer».",
+        "El resultado de algo que tardó un momento: una subida de archivos, un guardado con una conexión lenta. Un mismo aviso muestra la carga y luego se convierte en el resultado.",
+        "Algo que nadie presionó: un mensaje de otra persona, un pago que llegó."
       ],
       "avoid": [
-        "A question that must be answered: use Dialog with `alert`. A toast leaves by itself.",
-        "What is wrong with one field of a form: say it beside the field, where it stays.",
-        "Every row checked or every key typed: the page leaning in marks a moment, and a moment that repeats is noise. Keep such toasts rare, or give the toaster `gather={false}`."
+        "Una pregunta que hay que responder: usa Dialog con `alert`. Un aviso se va solo.",
+        "Lo que está mal en un campo de un formulario: dilo junto al campo, donde se queda.",
+        "Cada fila marcada o cada tecla escrita: la página que se inclina marca un momento, y un momento que se repite es ruido. Que esos avisos sean raros, o dale `gather={false}` al contenedor de avisos."
       ]
     },
     {
@@ -23,80 +23,80 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "The behaviour (the queue and its timers, the top layer, the stack's measures, the swipe, F6 and Escape, the announcements to screen readers) comes from UI SDK, so Toast needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change."
+      "text": "El comportamiento (la cola y sus temporizadores, la capa superior, las medidas de la pila, el deslizamiento, F6 y Esc, los anuncios para lectores de pantalla) viene de UI SDK, así que Toast necesita `@ui-sdk/core` y `@ui-sdk/react`. El comando de instalación los agrega en la versión exacta con la que se construyó: UI SDK está en beta y su API todavía puede cambiar."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'\n\n// Once, near the root of your app.\n<GlassToaster />\n\n// From anywhere: a component, a server action's callback, plain code.\ntoast('Event created')\ntoast.success('Changes saved', { description: 'Friday at 10:00' })\ntoast('Message archived', { action: { label: 'Undo', onAction: restore } })"
+      "code": "import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'\n\n// Una vez, cerca de la raíz de tu app.\n<GlassToaster />\n\n// Desde cualquier parte: un componente, la respuesta de una acción del servidor, código simple.\ntoast('Evento creado')\ntoast.success('Cambios guardados', { description: 'Viernes a las 10:00' })\ntoast('Mensaje archivado', { action: { label: 'Deshacer', onAction: restore } })"
     },
     {
       "type": "p",
-      "text": "Place `GlassToaster` once and call `toast()` from anywhere; it returns the toast's id. As a toast arrives, the page around where it will stand is drawn in towards that place for a third of a second, softening in a ring around it. Half way through, the toast comes up out of it: it fades up as it grows from 80%, lands a little past its size and settles, on the spring Dialog's pane rises on. Then the page lets go and one crest runs outwards, leaving it flat. The toast wears the glass of every surface that opens over the page (Dialog's pane, a Popover, a Menu): a 60% tint, a 10 px frost and a rim that bends the page it covers, and its text follows the tone of the glass."
+      "text": "Coloca `GlassToaster` una sola vez y llama a `toast()` desde cualquier parte; devuelve el id del aviso. Cuando llega un aviso, la página alrededor del lugar donde va a quedar se recoge hacia ese punto durante un tercio de segundo, y se difumina en un anillo a su alrededor. A la mitad, el aviso surge de ahí: aparece mientras crece desde el 80%, se pasa un poco de su tamaño y se asienta, con el mismo resorte con el que se eleva el panel de Dialog. Luego la página se suelta y una sola cresta corre hacia afuera, dejándola plana. El aviso lleva el vidrio de toda superficie que se abre sobre la página (el panel de Dialog, un Popover, un Menu): un tinte del 60%, un esmerilado de 10 px y un borde que dobla la página que cubre, y su texto sigue el tono del vidrio."
     },
     {
       "type": "p",
-      "text": "The stack stands at the top right of the screen unless you place it elsewhere (`side`, `align`). Newer toasts come in front: the ones behind stand as tall as the newest, a little smaller each, and show 10 px under it. It looks the same wherever it stands, the newest on top and the rest under it: at the bottom of the screen the stack stands on its place, so the newest is lifted by the ones under it. Press the pile, or move the keyboard's focus into it, and it opens into a list, as a notification centre does: each toast under the one before it, below a header with the list's name (`title`) and two small glass buttons. The header's row only frosts the page behind it, with the toasts' own blur: no tint, no line, no bend and no edge. The frost has nowhere it begins: it grows from nothing well past the row to twice the toasts' blur under the name, so the name reads over whatever the list covers and no card stands behind it. Show less folds the list back into the pile. The other is a cross that opens into Clear while the pointer is on it, as Show less folds into an arrow, and dismisses every toast. The words are yours to translate (`labels`), `expanded` keeps the stack a list, and a list left with one toast closes by itself. The timers wait while the pointer or focus is in the stack. A toast leaves after five seconds (`duration`, in ms, on one toast or on a toaster made with `createToaster`; `Infinity` keeps it). It can be swiped towards the edge it stands on or the end it is aligned to, the glass following the finger over a picture of the page it already has, and the close button in its corner shows while the pointer is on it. However a toast is closed, it goes where it stands, as a notification does: within a seventh of a second what it says blurs away and the glass fades as it grows a little, so the page shows sharp through it before it has gone. A swiped one goes the same way on its way off to the side."
+      "text": "La pila queda en la esquina superior derecha de la pantalla, a menos que la coloques en otro lugar (`side`, `align`). Los avisos nuevos llegan al frente: los de atrás son igual de altos que el más reciente, cada uno un poco más pequeño, y asoman 10 px por debajo de él. Se ve igual dondequiera que esté, el más reciente arriba y los demás debajo: en la parte inferior de la pantalla, la pila se apoya en su lugar, así que los de abajo levantan al más reciente. Presiona la pila, o mueve el foco del teclado hacia ella, y se abre en una lista, como un centro de notificaciones: cada aviso debajo del anterior, bajo un encabezado con el nombre de la lista (`title`) y dos pequeños botones de vidrio. La fila del encabezado sólo esmerila la página que tiene detrás, con el mismo desenfoque de los avisos: sin tinte, sin línea, sin doblez y sin borde. El esmerilado no tiene un punto donde empiece: crece desde nada, bastante más allá de la fila, hasta el doble del desenfoque de los avisos bajo el nombre, para que el nombre se lea sobre lo que sea que cubra la lista y no haya ninguna tarjeta detrás. «Mostrar menos» vuelve a plegar la lista en la pila. El otro botón es una cruz que se abre en «Borrar» mientras el puntero está encima, igual que «Mostrar menos» se pliega en una flecha, y descarta todos los avisos. Las palabras las traduces tú (`labels`); `expanded` mantiene la pila como lista, y una lista que se queda con un solo aviso se cierra sola. Los temporizadores esperan mientras el puntero o el foco están en la pila. Un aviso se va después de cinco segundos (`duration`, en ms, en un aviso o en un contenedor de avisos creado con `createToaster`; `Infinity` lo conserva). Se puede deslizar hacia el borde donde está o hacia el extremo al que está alineado, con el vidrio siguiendo al dedo sobre una foto de la página que ya tiene, y el botón de cerrar de su esquina aparece mientras el puntero está encima. Como sea que se cierre, un aviso se va donde está, como lo hace una notificación: en un séptimo de segundo lo que dice se desenfoca y el vidrio se desvanece mientras crece un poco, así que la página se ve nítida a través de él antes de que desaparezca. Uno que se desliza se va igual, de camino hacia un lado."
     },
     {
       "type": "h",
-      "text": "Types and promises"
+      "text": "Tipos y promesas"
     },
     {
       "type": "p",
-      "text": "`toast.success`, `.info`, `.warning`, `.error` and `.loading` set the toast's type: it brings its own icon, and decides how the toast is announced (an error interrupts, the others wait for a pause). `toast.promise()` shows a loading toast and turns the same toast into the result when the promise settles; each message is a string, or options with a description and an action. A loading toast stays until it is updated or dismissed."
+      "text": "`toast.success`, `.info`, `.warning`, `.error` y `.loading` definen el tipo del aviso: el tipo trae su propio ícono y decide cómo se anuncia el aviso (un error interrumpe; los demás esperan una pausa). `toast.promise()` muestra un aviso de carga y convierte ese mismo aviso en el resultado cuando la promesa termina; cada mensaje es una cadena de texto, u opciones con una descripción y una acción. Un aviso de carga se queda hasta que se actualiza o se descarta."
     },
     {
       "type": "demo",
       "id": "glass-toast-types",
-      "title": "Every type, and a promise"
+      "title": "Todos los tipos, y una promesa"
     },
     {
       "type": "h",
-      "text": "Actions"
+      "text": "Acciones"
     },
     {
       "type": "p",
-      "text": "An `action` is a soft pill at the end of the toast, like Undo; with an `href` it is a link. Pressing it runs `onAction` and closes the toast, and a Promise returned from it keeps the toast open and the button pending until it settles. A `cancel` is a second button, plain text beside the action, that only dismisses (`GlassToastClose` in a toast you render yourself). `onDismiss` tells you why a toast is closing (`timeout`, `swipe`, `close-press`, `escape-key`, `action`), and `dismissible: false` takes the swipe, Escape and the corner button away for a toast that has to be answered with its own button."
+      "text": "Una `action` es una píldora suave al final del aviso, como «Deshacer»; con un `href` es un enlace. Presionarla ejecuta `onAction` y cierra el aviso, y una promesa devuelta por `onAction` mantiene abierto el aviso y el botón en curso hasta que termine. Un `cancel` es un segundo botón, texto simple junto a la acción, que sólo descarta (`GlassToastClose` en un aviso que dibujas tú). `onDismiss` te dice por qué se está cerrando un aviso (`timeout`, `swipe`, `close-press`, `escape-key`, `action`), y `dismissible: false` quita el deslizamiento, Esc y el botón de la esquina en un aviso que hay que responder con su propio botón."
     },
     {
       "type": "code",
       "title": "archive.tsx",
-      "code": "const id = toast('Message archived', {\n  action: { label: 'Undo', onAction: async () => { await restore() } },\n  onDismiss: ({ reason }) => console.log(reason),\n})\n\ntoast.update(id, { title: 'Message restored', type: 'success' })\ntoast.dismiss(id) // or toast.dismiss() for every toast"
+      "code": "const id = toast('Mensaje archivado', {\n  action: { label: 'Deshacer', onAction: async () => { await restore() } },\n  onDismiss: ({ reason }) => console.log(reason),\n})\n\ntoast.update(id, { title: 'Mensaje restaurado', type: 'success' })\ntoast.dismiss(id) // o toast.dismiss() para todos los avisos"
     },
     {
       "type": "h",
-      "text": "A toast of your own"
+      "text": "Un aviso propio"
     },
     {
       "type": "p",
-      "text": "The toaster's children render each toast. `GlassToast` is the pane of glass; put `GlassToastTitle`, `GlassToastDescription`, `GlassToastAction` and `GlassToastClose` in it, and anything of yours beside them. Empty, each part shows the text of the toast it is in. `icon` replaces the type's icon with an avatar or an app's mark, and whatever else a toast needs travels in `data`. `side` and `align` place the stack: `top` or `bottom`, and `start`, `center` or `end`; the page leans in wherever it stands."
+      "text": "Los hijos del contenedor de avisos dibujan cada aviso. `GlassToast` es el panel de vidrio; pon dentro `GlassToastTitle`, `GlassToastDescription`, `GlassToastAction` y `GlassToastClose`, y lo que quieras junto a ellos. Vacía, cada parte muestra el texto del aviso en el que está. `icon` sustituye el ícono del tipo por un avatar o el logotipo de una app, y todo lo demás que necesite un aviso viaja en `data`. `side` y `align` colocan la pila: `top` o `bottom`, y `start`, `center` o `end`; la página se inclina dondequiera que esté."
     },
     {
       "type": "demo",
       "id": "glass-toast-custom",
-      "title": "Messages, at the bottom of the screen"
+      "title": "Mensajes, en la parte inferior de la pantalla"
     },
     {
       "type": "h",
-      "text": "The page leaning in"
+      "text": "La página que se inclina"
     },
     {
       "type": "p",
-      "text": "The lean is `gatherPage()`, in `glass-gather.ts`, and it is ported from the page effect of glimm (glimm.dev, MIT): the gather that reads the page further out around a point, the ring of blur around it, and the crest and trough of the ripple are its, with its numbers, but for the ring, which is wider for a toast: 40 px of blur where glimm has 16 (Sweep's lean keeps 16). glimm moves the page itself, which takes HTML-in-Canvas (Chrome 157 and later). This moves a picture of the page, painted by the kit's own `dom-snapshot`, so it runs wherever WebGL2 does. The picture is of the field around the toast alone and is taken once (again every 120 ms only while something in it moves by itself), and it shows only where it moves the page: everywhere else, and before and after, the page under it is the page. A scroll or a resize lets go at once. It carries no colour band of its own."
+      "text": "La inclinación es `gatherPage()`, en `glass-gather.ts`, y está portada del efecto de página de glimm (glimm.dev, MIT): la forma en que la página se recoge hacia un punto leyéndola desde más afuera, el anillo de desenfoque a su alrededor y la cresta y el valle de la onda son suyos, con sus valores, salvo el anillo, que es más ancho para un aviso: 40 px de desenfoque donde glimm tiene 16 (la inclinación de Sweep conserva 16). glimm mueve la página misma, lo que requiere HTML-in-Canvas (Chrome 157 o posterior). Esto mueve una foto de la página, pintada por el propio `dom-snapshot` del kit, así que funciona dondequiera que funcione WebGL2. La foto es sólo del área alrededor del aviso y se toma una vez (de nuevo cada 120 ms sólo mientras algo en ella se mueve solo), y sólo se muestra donde mueve la página: en todas las demás partes, y antes y después, lo que hay debajo es la página real. Un desplazamiento o un cambio de tamaño la sueltan de inmediato. No lleva una banda de color propia."
     },
     {
       "type": "code",
       "title": "quiet.tsx",
-      "code": "// The page stays still: toasts only come up.\n<GlassToaster gather={false} />\n\n// The lean by itself, for something of your own that arrives (a point of the viewport, CSS px).\nimport { gatherPage } from '@/components/liquid-glass/glass-gather'\n\ngatherPage({ x: 640, y: 80 })\n\n// The lean alone, for a page that waits on something it was asked for: you say how far in it is\n// (0 to 1 is a toast's own lean; up to 2 is further in) and when it ends. `keep` is left as it\n// is while the page leans in around it. The ripple is yours to run too: where its crest is, as a\n// share of the field (0 to 1), and how strong.\nimport { leanPage } from '@/components/liquid-glass/glass-gather'\n\nconst page = leanPage({ x: 640, y: 400 }, { keep: button })\npage?.lean(1)\npage?.ripple(0.4, 1)\npage?.end()"
+      "code": "// La página se queda quieta: los avisos sólo aparecen.\n<GlassToaster gather={false} />\n\n// La inclinación por sí sola, para algo tuyo que llega (un punto del área visible, en px de CSS).\nimport { gatherPage } from '@/components/liquid-glass/glass-gather'\n\ngatherPage({ x: 640, y: 80 })\n\n// Sólo la inclinación, para una página que espera algo que se le pidió: tú dices qué tan\n// inclinada está (de 0 a 1 es la inclinación propia de un aviso; hasta 2 es más) y cuándo termina.\n// `keep` se queda tal cual mientras la página se inclina a su alrededor. La onda también la\n// controlas tú: dónde está su cresta, como fracción del área (de 0 a 1), y con qué fuerza.\nimport { leanPage } from '@/components/liquid-glass/glass-gather'\n\nconst page = leanPage({ x: 640, y: 400 }, { keep: button })\npage?.lean(1)\npage?.ripple(0.4, 1)\npage?.end()"
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -104,125 +104,125 @@ const page: PageBody = {
         {
           "name": "toast(message, options) / toast(options)",
           "type": "(…) => string",
-          "description": "Shows a toast and returns its id. `toast.success`, `.info`, `.warning`, `.error` and `.loading` set the type; `toast.promise(promise, { loading, success, error })` follows a promise; `toast.update(id, options)` changes one and `toast.dismiss(id?)` closes one, or all."
+          "description": "Muestra un aviso y devuelve su id. `toast.success`, `.info`, `.warning`, `.error` y `.loading` definen el tipo; `toast.promise(promise, { loading, success, error })` sigue una promesa; `toast.update(id, options)` cambia uno y `toast.dismiss(id?)` cierra uno, o todos."
         },
         {
           "name": "title / description",
           "type": "ReactNode",
-          "description": "On a toast: the main message, and more detail under it."
+          "description": "En un aviso: el mensaje principal, y más detalle debajo."
         },
         {
           "name": "duration",
           "type": "number",
           "default": "5000",
-          "description": "On a toast, or in `createToaster({ duration })`: how long it shows, in ms. `Infinity` keeps it until it is dismissed. Timers wait while the pointer or focus is in the stack, and while the page is hidden."
+          "description": "En un aviso, o en `createToaster({ duration })`: cuánto tiempo se muestra, en ms. `Infinity` lo conserva hasta que se descarta. Los temporizadores esperan mientras el puntero o el foco están en la pila, y mientras la página está oculta."
         },
         {
           "name": "action",
           "type": "{ label, onAction?, href?, dismiss? }",
-          "description": "On a toast: a button that does something, like Undo. A Promise from `onAction` keeps the toast open until it settles; `href` makes it a link."
+          "description": "En un aviso: un botón que hace algo, como «Deshacer». Una promesa devuelta por `onAction` mantiene abierto el aviso hasta que termine; `href` lo convierte en enlace."
         },
         {
           "name": "cancel / dismissible / onDismiss",
           "type": "{ label, onCancel? } / boolean / (details) => void",
-          "description": "On a toast: a button that only dismisses it, whether the visitor can dismiss it (default `true`), and a callback with the reason it closes; `details.cancel()` keeps it."
+          "description": "En un aviso: un botón que sólo lo descarta, si el visitante puede descartarlo (por defecto `true`) y una función que recibe el motivo por el que se cierra; `details.cancel()` lo conserva."
         },
         {
           "name": "id / type / priority / data",
           "type": "string / ToastType / 'polite' | 'assertive' / unknown",
-          "description": "On a toast: an id of your own (a toast with an id that is showing is updated in place), its type, how it is announced, and anything else for your own rendering."
+          "description": "En un aviso: un id propio (si ya se muestra un aviso con ese id, se actualiza en su lugar), su tipo, cómo se anuncia y cualquier otra cosa que necesites para dibujarlo tú."
         },
         {
           "name": "GlassToaster side / align",
           "type": "'top' | 'bottom' / 'start' | 'center' | 'end'",
           "default": "'top' / 'end'",
-          "description": "Where the stack stands: the top right corner by default. On either side the newest is on top and the rest show under it. Swiping towards the side dismisses a toast and, unless it is centred, so does swiping towards the end it is aligned to."
+          "description": "Dónde queda la pila: en la esquina superior derecha por defecto. En cualquiera de los dos lados, el más reciente queda arriba y los demás asoman debajo. Deslizar hacia el lado descarta un aviso y, salvo que la pila esté centrada, también deslizar hacia el extremo al que está alineada."
         },
         {
           "name": "GlassToaster gather",
           "type": "boolean",
           "default": "true",
-          "description": "The page leans in towards a toast as it arrives, and ripples as it lets go. `false` leaves the page still."
+          "description": "La página se inclina hacia un aviso cuando llega, y forma una onda al soltarse. `false` deja la página quieta."
         },
         {
           "name": "GlassToaster maxVisible / expanded",
           "type": "number / boolean",
           "default": "3 / false",
-          "description": "How many toasts show at once (the rest wait, with their timers stopped), and whether the stack is always a list (its header then has no Show less)."
+          "description": "Cuántos avisos se muestran a la vez (los demás esperan, con sus temporizadores detenidos), y si la pila siempre es una lista (entonces su encabezado no tiene «Mostrar menos»)."
         },
         {
           "name": "GlassToaster title / labels",
           "type": "ReactNode / { less?: string; clear?: string }",
           "default": "— / { less: 'Show less', clear: 'Clear' }",
-          "description": "The name of the open list, at the start of its header (left out: the two buttons alone), and the words on those buttons, in the page's language."
+          "description": "El nombre de la lista abierta, al inicio de su encabezado (si lo omites: sólo los dos botones), y las palabras de esos botones, en el idioma de la página."
         },
         {
           "name": "GlassToaster offset",
           "type": "number",
           "default": "16",
-          "description": "How far the stack keeps from the edges of the screen, in px."
+          "description": "Qué tan lejos se mantiene la pila de los bordes de la pantalla, en px."
         },
         {
           "name": "GlassToaster toaster",
           "type": "Toaster",
-          "description": "From `createToaster()`: a second queue, for a second toaster with its own toasts."
+          "description": "De `createToaster()`: una segunda cola, para un segundo contenedor de avisos con sus propios avisos."
         },
         {
           "name": "GlassToaster shortcut / aria-label",
           "type": "string | null / string",
           "default": "'F6' / 'Notifications'",
-          "description": "The key that moves focus into the stack and back (`null` turns it off), and the name of the region: set it in the page's language."
+          "description": "La tecla que mueve el foco a la pila y de regreso (`null` la desactiva), y el nombre de la región: ponlo en el idioma de la página."
         },
         {
           "name": "GlassToaster tint / blur / optics",
           "type": "number / number / GlassOptics",
           "default": "0.6 / 10.25",
-          "description": "The toasts' glass, as on Card: how much tint covers the page, how much it is frosted (px), and the fine-tuning."
+          "description": "El vidrio de los avisos, como en Card: cuánto tinte cubre la página, cuánto se esmerila (px) y el ajuste fino."
         },
         {
           "name": "GlassToaster children",
           "type": "(toast, item) => ReactNode",
-          "description": "Renders each toast, with `GlassToast` and its parts. Left out, a toast shows its icon, title, description, cancel button and action."
+          "description": "Dibuja cada aviso, con `GlassToast` y sus partes. Si lo omites, un aviso muestra su ícono, su título, su descripción, su botón de cancelar y su acción."
         },
         {
           "name": "GlassToast icon",
           "type": "ReactNode",
-          "description": "What stands before the text, in place of the type's icon. `null`: nothing."
+          "description": "Lo que va antes del texto, en lugar del ícono del tipo. `null`: nada."
         },
         {
           "name": "GlassToast className",
           "type": "string",
-          "description": "Classes for the pane: `rounded-[22px]` by default."
+          "description": "Clases para el panel: `rounded-[22px]` por defecto."
         },
         {
           "name": "GlassToastTitle / GlassToastDescription",
           "type": "children, className",
-          "description": "The toast's title and description; the toast's own text when they have no children."
+          "description": "El título y la descripción del aviso; el texto propio del aviso cuando no tienen hijos."
         },
         {
           "name": "GlassToastAction onAction / dismiss",
           "type": "(event, details) => unknown / boolean",
-          "description": "The action's button. `onAction` runs in place of the toast's own; `dismiss={false}` keeps the toast open after it."
+          "description": "El botón de la acción. `onAction` corre en lugar del que trae el aviso; `dismiss={false}` mantiene abierto el aviso después."
         },
         {
           "name": "GlassToastClose action",
           "type": "() => unknown",
-          "description": "A text button that closes the toast. Its `action` runs first; a Promise from it keeps the toast open until it settles."
+          "description": "Un botón de texto que cierra el aviso. Su `action` corre primero; una promesa devuelta por ella mantiene abierto el aviso hasta que termine."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "Every toast is announced once through a live region, without taking focus: politely, and an error at once. Keep messages short, and give one that has to stay `duration: Infinity`.",
-        "While it has toasts the stack is a landmark named Notifications: set `aria-label` in the page's language.",
-        "F6 moves focus to the newest toast and back, and the pile opens into a list as the keyboard's focus comes in; Tab goes through the header's buttons, the toasts and their buttons, and Escape dismisses the toast that has focus. The stack stays reachable over a modal dialog.",
-        "The timers wait while the pointer or focus is in the stack, while the page is hidden and while its window is inactive.",
-        "With reduced motion the page stays still and a toast only fades. Without WebGL2 it is a plain frosted panel, and the page stays still too."
+        "Cada aviso se anuncia una vez a través de una región en vivo, sin tomar el foco: de forma cortés, y un error de inmediato. Que los mensajes sean cortos, y dale `duration: Infinity` al que tenga que quedarse.",
+        "Mientras tiene avisos, la pila es una región de referencia llamada `Notifications`: pon `aria-label` en el idioma de la página.",
+        "F6 mueve el foco al aviso más reciente y de regreso, y la pila se abre en una lista cuando entra el foco del teclado; Tab recorre los botones del encabezado, los avisos y sus botones, y Esc descarta el aviso que tiene el foco. La pila sigue siendo accesible sobre un diálogo modal.",
+        "Los temporizadores esperan mientras el puntero o el foco están en la pila, mientras la página está oculta y mientras su ventana está inactiva.",
+        "Con movimiento reducido, la página se queda quieta y un aviso sólo se desvanece. Sin WebGL2 es un panel esmerilado simple, y la página también se queda quieta."
       ]
     }
   ]

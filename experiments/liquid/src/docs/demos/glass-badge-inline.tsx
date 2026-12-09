@@ -1,13 +1,13 @@
 import { GlassBadge } from '@/components/liquid-glass'
 
 const plans = [
-  { name: 'Starter', price: '$0', note: 'One project, community support' },
-  { name: 'Team', price: '$24', note: 'Unlimited projects, shared library', badge: 'Popular' },
-  { name: 'Scale', price: '$96', note: 'Audit log, SSO and priority support' },
+  { name: 'Inicial', price: '$0', note: 'Un proyecto, soporte de la comunidad' },
+  { name: 'Equipo', price: '$449', note: 'Proyectos ilimitados, biblioteca compartida', badge: 'Popular' },
+  { name: 'Empresa', price: '$1,799', note: 'Auditoría, SSO y soporte prioritario' },
 ]
 
-// Without a position class the badge flows inline, next to a label. One per list:
-// it marks the single row worth a second look. Hover that row and the text speeds up.
+// Sin una clase de posición, la insignia fluye en línea, junto a una etiqueta. Una por lista:
+// marca la única fila que merece una segunda mirada. Pasa el puntero sobre esa fila y el texto se acelera.
 export default function Demo() {
   return (
     <ul className="flex w-full max-w-md flex-col gap-2">

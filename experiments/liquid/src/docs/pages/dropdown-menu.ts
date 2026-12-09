@@ -1,19 +1,19 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A menu of actions that swells out of the control that opens it as one body of glass: a button of its own, or a whole Button Group.",
+  "description": "Un menú de acciones que brota del control que lo abre como un solo cuerpo de vidrio: un botón propio o todo un Button Group.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "A handful of actions on one thing, kept out of the way until asked for: Rename, Duplicate, Delete.",
-        "The overflow of a Button Group: the three dots at its end."
+        "Unas cuantas acciones sobre una misma cosa, que no estorban hasta que se piden: Cambiar nombre, Duplicar, Eliminar.",
+        "Lo que no cabe en un Button Group: los tres puntos al final."
       ],
       "avoid": [
-        "Picking a value that stays selected: use Select.",
-        "Two or three actions that fit on screen: show them in a Button Group.",
-        "Several of these on one screen: one stretching list is a moment, many are noise."
+        "Elegir un valor que queda seleccionado: usa Select.",
+        "Dos o tres acciones que caben en pantalla: muéstralas en un Button Group.",
+        "Varios en una misma pantalla: una lista que se estira es un momento; muchas son ruido."
       ]
     },
     {
@@ -22,59 +22,59 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "The behaviour (keyboard, typeahead, focus, positioning, ARIA) comes from UI SDK, so Dropdown Menu needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change."
+      "text": "El comportamiento (teclado, búsqueda al escribir, foco, posición, ARIA) viene de UI SDK, así que Dropdown Menu necesita `@ui-sdk/core` y `@ui-sdk/react`. El comando de instalación los agrega en la versión exacta con la que se construyó: UI SDK está en beta y su API todavía puede cambiar."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import {\n  GlassDropdownMenu,\n  GlassDropdownMenuContent,\n  GlassDropdownMenuItem,\n  GlassDropdownMenuSeparator,\n  GlassDropdownMenuTrigger,\n} from '@/components/liquid-glass/glass-dropdown-menu'\n\n<GlassDropdownMenu over=\"center\">\n  <GlassDropdownMenuTrigger>Options</GlassDropdownMenuTrigger>\n  <GlassDropdownMenuContent>\n    <GlassDropdownMenuItem onSelect={rename}>Rename</GlassDropdownMenuItem>\n    <GlassDropdownMenuItem onSelect={duplicate}>Duplicate</GlassDropdownMenuItem>\n    <GlassDropdownMenuSeparator />\n    <GlassDropdownMenuItem destructive onSelect={remove}>Delete</GlassDropdownMenuItem>\n  </GlassDropdownMenuContent>\n</GlassDropdownMenu>"
+      "code": "import {\n  GlassDropdownMenu,\n  GlassDropdownMenuContent,\n  GlassDropdownMenuItem,\n  GlassDropdownMenuSeparator,\n  GlassDropdownMenuTrigger,\n} from '@/components/liquid-glass/glass-dropdown-menu'\n\n<GlassDropdownMenu over=\"center\">\n  <GlassDropdownMenuTrigger>Opciones</GlassDropdownMenuTrigger>\n  <GlassDropdownMenuContent>\n    <GlassDropdownMenuItem onSelect={rename}>Cambiar nombre</GlassDropdownMenuItem>\n    <GlassDropdownMenuItem onSelect={duplicate}>Duplicar</GlassDropdownMenuItem>\n    <GlassDropdownMenuSeparator />\n    <GlassDropdownMenuItem destructive onSelect={remove}>Eliminar</GlassDropdownMenuItem>\n  </GlassDropdownMenuContent>\n</GlassDropdownMenu>"
     },
     {
       "type": "p",
-      "text": "With `over=\"center\"` on `GlassDropdownMenu`, the button itself unfolds into the menu, which settles around it with the button in its middle: Popover's opening. `over=\"edge\"` grows it from the button's own edge instead, and `from=\"bottom\"` brings it up from below where it comes down from above by default. Closing folds it back into the button. The menu stays where it is instead of flipping, so keep the button away from the top and bottom of the screen. The trigger wears Button's clear glass, so it needs something behind it to bend."
+      "text": "Con `over=\"center\"` en `GlassDropdownMenu`, el propio botón se despliega en el menú, que se asienta a su alrededor con el botón en medio: la apertura de Popover. `over=\"edge\"`, en cambio, lo hace crecer desde el borde del propio botón, y `from=\"bottom\"` lo hace subir desde abajo, cuando por defecto baja desde arriba. Al cerrarse, se vuelve a plegar en el botón. El menú se queda donde está en lugar de cambiar de lado, así que mantén el botón lejos de la parte superior e inferior de la pantalla. El disparador lleva el vidrio transparente de Button, así que necesita algo detrás que doblar."
     },
     {
       "type": "h",
-      "text": "Opening on a neck"
+      "text": "Abrir con un cuello"
     },
     {
       "type": "p",
-      "text": "Leave `over` out for Select's motion: the list swells out of the whole trigger, the neck between them stretches and snaps, and the items arrive one after another; closing plays it backwards. It flips when there is no room."
+      "text": "Omite `over` para usar el movimiento de Select: la lista brota de todo el disparador, el cuello entre ambos se estira y se rompe, y los elementos llegan uno tras otro; al cerrarse, todo se reproduce al revés. Cambia de lado cuando no hay espacio."
     },
     {
       "type": "demo",
       "id": "glass-dropdown-menu-stretch",
-      "title": "A list that stretches out of its button"
+      "title": "Una lista que se estira desde su botón"
     },
     {
       "type": "h",
-      "text": "Out of a Button Group"
+      "text": "Desde un Button Group"
     },
     {
       "type": "p",
-      "text": "Wrap one group and the content in the menu, and put the trigger on one of the group's items with `asChild`. The whole group is then the anchor: the menu comes out of its body and takes its colour, white included. Wrap only the group that opens the menu."
+      "text": "Envuelve un grupo y el contenido en el menú, y pon el disparador en uno de los elementos del grupo con `asChild`. Entonces todo el grupo es el ancla: el menú sale de su cuerpo y toma su color, blanco incluido. Envuelve sólo el grupo que abre el menú."
     },
     {
       "type": "code",
       "title": "toolbar.tsx",
-      "code": "<GlassDropdownMenu over=\"center\">\n  <GlassButtonGroup>\n    <GlassDropdownMenuTrigger asChild>\n      <GlassButtonGroupItem aria-label=\"More\" className=\"px-0\"><Ellipsis /></GlassButtonGroupItem>\n    </GlassDropdownMenuTrigger>\n  </GlassButtonGroup>\n  <GlassDropdownMenuContent>\n    <GlassDropdownMenuItem>Mark as read</GlassDropdownMenuItem>\n    <GlassDropdownMenuItem destructive>Delete</GlassDropdownMenuItem>\n  </GlassDropdownMenuContent>\n</GlassDropdownMenu>"
+      "code": "<GlassDropdownMenu over=\"center\">\n  <GlassButtonGroup>\n    <GlassDropdownMenuTrigger asChild>\n      <GlassButtonGroupItem aria-label=\"Más\" className=\"px-0\"><Ellipsis /></GlassButtonGroupItem>\n    </GlassDropdownMenuTrigger>\n  </GlassButtonGroup>\n  <GlassDropdownMenuContent>\n    <GlassDropdownMenuItem>Marcar como leído</GlassDropdownMenuItem>\n    <GlassDropdownMenuItem destructive>Eliminar</GlassDropdownMenuItem>\n  </GlassDropdownMenuContent>\n</GlassDropdownMenu>"
     },
     {
       "type": "demo",
       "id": "glass-dropdown-menu-group",
-      "title": "The three dots of a toolbar"
+      "title": "Los tres puntos de una barra de herramientas"
     },
     {
       "type": "note",
-      "text": "Speed: the preview above has a Default / Quick switch. Quick plays Emil Kowalski's timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo('quick')`; the prop wins over the page. Nothing extra to install."
+      "text": "Velocidad: la vista previa de arriba tiene un interruptor Normal / Rápido. Rápido usa los tiempos de Emil Kowalski; Normal es la velocidad con la que se hizo el vidrio. Ponla en un solo componente con `tempo`, o para toda la página de una vez con `setGlassTempo('quick')`; la prop manda sobre la página. No hay nada extra que instalar."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -83,77 +83,77 @@ const page: PageBody = {
           "name": "tempo",
           "type": "'default' | 'quick'",
           "default": "'default'",
-          "description": "On `GlassDropdownMenu`: `quick`: it opens in 250 ms and closes in 200 (Emil Kowalski's timings), the same motion played faster. Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with."
+          "description": "En `GlassDropdownMenu`, con `quick` se abre en 250 ms y se cierra en 200 (los tiempos de Emil Kowalski): el mismo movimiento, más rápido. Si se omite: el tempo de la página (`setGlassTempo`) o, si no hay, `default`, la velocidad con la que se hizo."
         },
         {
           "name": "open / defaultOpen / onOpenChange",
           "type": "boolean / boolean / (open: boolean) => void",
-          "description": "On `GlassDropdownMenu`: control the menu yourself, or let it keep its own state."
+          "description": "En `GlassDropdownMenu`: controla tú el menú o deja que maneje su propio estado."
         },
         {
           "name": "over",
           "type": "'center' | 'edge'",
-          "description": "On `GlassDropdownMenu`: the button unfolds into the menu. `center`: the menu settles around it. `edge`: it grows from the button's own edge, away from it. Left out, the list swells out of the control on a neck."
+          "description": "En `GlassDropdownMenu`: el botón se despliega en el menú. `center`: el menú se asienta a su alrededor. `edge`: crece desde el borde del propio botón, alejándose de él. Si se omite, la lista brota del control con un cuello."
         },
         {
           "name": "from",
           "type": "'top' | 'bottom'",
           "default": "'top'",
-          "description": "On `GlassDropdownMenu`, with `over`: which way the menu comes into place. `top`: the button is thrown down and the menu comes down from above. `bottom`: the other way up."
+          "description": "En `GlassDropdownMenu`, con `over`: por dónde llega el menú a su lugar. `top`: el botón sale lanzado hacia abajo y el menú baja desde arriba. `bottom`: al revés, de abajo hacia arriba."
         },
         {
           "name": "GlassDropdownMenuTrigger asChild",
           "type": "boolean",
           "default": "false",
-          "description": "Put the trigger on its single child (a `GlassButtonGroupItem`) instead of a glass button of its own."
+          "description": "Pone el disparador sobre su único hijo (un `GlassButtonGroupItem`) en lugar de un botón de vidrio propio."
         },
         {
           "name": "GlassDropdownMenuContent side / align",
           "type": "'top' | 'bottom' / 'start' | 'center' | 'end'",
           "default": "'bottom' / 'center'",
-          "description": "Where the list opens against the trigger: below and centred by default. It flips when there is no room."
+          "description": "Dónde se abre la lista respecto al disparador: por defecto, abajo y centrada. Cambia de lado cuando no hay espacio."
         },
         {
           "name": "GlassDropdownMenuContent sideOffset",
           "type": "number",
           "default": "12",
-          "description": "The gap between the control and the list, where the neck stretches. With `over=\"center\"`, passing it places the menu yourself."
+          "description": "El espacio entre el control y la lista, donde se estira el cuello. Con `over=\"center\"`, si lo pasas, colocas tú el menú."
         },
         {
           "name": "GlassDropdownMenuItem onSelect",
           "type": "() => void",
-          "description": "Runs when the item is pressed; the menu then closes (`closeOnSelect={false}` keeps it open)."
+          "description": "Se ejecuta al presionar el elemento; luego el menú se cierra (`closeOnSelect={false}` lo mantiene abierto)."
         },
         {
           "name": "GlassDropdownMenuItem destructive",
           "type": "boolean",
           "default": "false",
-          "description": "Paints the item red, for Delete."
+          "description": "Pinta el elemento de rojo, para Eliminar."
         },
         {
           "name": "GlassDropdownMenuItem disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Dimmed and skipped by the keyboard."
+          "description": "Atenuado, y el teclado se lo salta."
         },
         {
           "name": "GlassDropdownMenuSeparator",
           "type": "className",
-          "description": "A hairline between items."
+          "description": "Una línea finísima entre elementos."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "A button with `aria-haspopup` that opens a `menu` of `menuitem`s (the WAI-ARIA menu button pattern).",
-        "Arrow keys, Home and End move through the items, typing a letter jumps to a match, Enter runs the item, Escape closes and returns focus to the trigger.",
-        "An icon-only trigger needs an `aria-label`.",
-        "With reduced motion the list opens and closes at once. Without WebGL2 it is a plain frosted list."
+        "Un botón con `aria-haspopup` que abre un `menu` de `menuitem` (el patrón de botón de menú de WAI-ARIA).",
+        "Las flechas, Inicio y Fin recorren los elementos, escribir una letra salta a una coincidencia, Enter ejecuta el elemento, y Esc cierra y devuelve el foco al disparador.",
+        "Un disparador que sólo tiene ícono necesita un `aria-label`.",
+        "Con movimiento reducido, la lista se abre y se cierra al instante. Sin WebGL2 es una lista esmerilada simple."
       ]
     }
   ]

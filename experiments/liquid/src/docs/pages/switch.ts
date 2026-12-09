@@ -1,17 +1,17 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "An on/off toggle whose knob swells into a clear lens while it crosses the track.",
+  "description": "Un interruptor de encendido y apagado cuya perilla se hincha en una lente transparente mientras cruza el riel.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "A setting that takes effect at once: Wi-Fi, notifications, dark mode."
+        "Un ajuste que surte efecto de inmediato: Wi-Fi, notificaciones, modo oscuro."
       ],
       "avoid": [
-        "A choice that is saved later with a form: use Checkbox.",
-        "More than two states: use Tabs."
+        "Una opción que se guarda después con un formulario: usa Checkbox.",
+        "Más de dos estados: usa Tabs."
       ]
     },
     {
@@ -20,33 +20,33 @@ const page: PageBody = {
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { Switch } from '@/components/liquid-glass/controls/Switch'\n\nconst [on, setOn] = useState(false)\n\n<Switch label=\"Notifications\" description=\"Banners and sounds\" checked={on} onChange={setOn} />"
+      "code": "import { Switch } from '@/components/liquid-glass/controls/Switch'\n\nconst [on, setOn] = useState(false)\n\n<Switch label=\"Notificaciones\" description=\"Alertas y sonidos\" checked={on} onChange={setOn} />"
     },
     {
       "type": "p",
-      "text": "Tap to flip, or hold the knob and drag it across. Needs UI SDK, like Slider."
+      "text": "Tócalo para cambiarlo, o mantén presionada la perilla y arrástrala al otro lado. Necesita UI SDK, como Slider."
     },
     {
       "type": "h",
-      "text": "Examples"
+      "text": "Ejemplos"
     },
     {
       "type": "demo",
       "id": "switch-colors",
-      "title": "Colours"
+      "title": "Colores"
     },
     {
       "type": "p",
-      "text": "`color` is the track while on; without it the switch is the kit's blue. The knob stays white. Without `onChange` a switch keeps its own state, starting from `checked`."
+      "text": "`color` es el riel mientras está encendido; sin él, el interruptor usa el azul del kit. La perilla se queda blanca. Sin `onChange`, un interruptor guarda su propio estado, a partir de `checked`."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -55,82 +55,82 @@ const page: PageBody = {
           "name": "checked",
           "type": "boolean",
           "default": "false",
-          "description": "On or off."
+          "description": "Encendido o apagado."
         },
         {
           "name": "onChange",
           "type": "(checked: boolean) => void",
-          "description": "Called with the new state."
+          "description": "Se llama con el estado nuevo."
         },
         {
           "name": "label",
           "type": "string",
           "default": "'Notifications'",
-          "description": "Text beside the switch; an empty string leaves the switch alone."
+          "description": "Texto junto al interruptor; con una cadena vacía, el interruptor queda solo."
         },
         {
           "name": "description",
           "type": "string",
-          "description": "A second, quieter line under the label."
+          "description": "Una segunda línea, más discreta, bajo la etiqueta."
         },
         {
           "name": "name",
           "type": "string",
-          "description": "Submits with the form around it under this name."
+          "description": "Se envía con este nombre junto con el formulario que lo contiene."
         },
         {
           "name": "labelSide",
           "type": "'left' | 'right'",
           "default": "'right'",
-          "description": "Which side the label sits on."
+          "description": "De qué lado va la etiqueta."
         },
         {
           "name": "size",
           "type": "'sm' | 'md' | 'lg'",
           "default": "'md'",
-          "description": "Track height 22, 28 or 36 px."
+          "description": "Altura del riel: 22, 28 o 36 px."
         },
         {
           "name": "color",
           "type": "string",
           "default": "'#3291FF'",
-          "description": "The track while on: a hex, `rgb()` or named colour, not a CSS variable."
+          "description": "El riel mientras está encendido: un color hex, `rgb()` o con nombre, no una variable de CSS."
         },
         {
           "name": "theme",
           "type": "'light' | 'dark'",
-          "description": "Overrides the page theme for this switch."
+          "description": "Sustituye el tema de la página para este interruptor."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Dimmed and not interactive."
+          "description": "Atenuado y sin interacción."
         },
         {
           "name": "lensScale",
           "type": "number",
           "default": "1.55",
-          "description": "Size of the travelling lens relative to the resting knob."
+          "description": "Tamaño de la lente en movimiento respecto de la perilla en reposo."
         },
         {
           "name": "refraction / knobBounce",
           "type": "number",
           "default": "26 / 0.3",
-          "description": "How far the lens bends the track; how much the knob overshoots."
+          "description": "Cuánto dobla la lente el riel; cuánto se pasa la perilla antes de asentarse."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "A `<button role=\"switch\">` with `aria-checked`: Space and Enter flip it.",
-        "The `label` is a real `<label>` tied to the button.",
-        "With reduced motion the knob simply jumps."
+        "Un `<button role=\"switch\">` con `aria-checked`: Espacio y Enter lo cambian.",
+        "`label` es un `<label>` de verdad, ligado al botón.",
+        "Con movimiento reducido, la perilla simplemente salta."
       ]
     }
   ]

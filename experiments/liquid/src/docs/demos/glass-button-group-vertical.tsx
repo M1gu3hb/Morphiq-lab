@@ -4,8 +4,8 @@ import { useState } from 'react'
 
 import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from '@/components/liquid-glass'
 
-// `orientation="vertical"` stacks the items, and the separators turn with them. Here it is
-// the zoom control of a map drawn in flat colour: blocks, a park, water and two roads.
+// `orientation="vertical"` apila los elementos, y los separadores giran con ellos. Aquí es el
+// control de zoom de un mapa dibujado en colores planos: manzanas, un parque, agua y dos calles.
 export default function Demo() {
   const [zoom, setZoom] = useState(3)
   return (
@@ -20,15 +20,15 @@ export default function Demo() {
         <span className="absolute inset-y-0 right-16 w-5 bg-white dark:bg-stone-600" />
         <span className="absolute top-12 left-12 text-sm font-semibold text-stone-500 dark:text-stone-400">Zoom {zoom}</span>
       </div>
-      <GlassButtonGroup aria-label="Map" orientation="vertical" size="lg">
-        <GlassButtonGroupItem aria-label="Zoom in" disabled={zoom === 5} onClick={() => setZoom(zoom + 1)} className="px-0">
+      <GlassButtonGroup aria-label="Mapa" orientation="vertical" size="lg">
+        <GlassButtonGroupItem aria-label="Acercar" disabled={zoom === 5} onClick={() => setZoom(zoom + 1)} className="px-0">
           <HugeiconsIcon icon={PlusIcon} />
         </GlassButtonGroupItem>
-        <GlassButtonGroupItem aria-label="Zoom out" disabled={zoom === 1} onClick={() => setZoom(zoom - 1)} className="px-0">
+        <GlassButtonGroupItem aria-label="Alejar" disabled={zoom === 1} onClick={() => setZoom(zoom - 1)} className="px-0">
           <HugeiconsIcon icon={MinusIcon} />
         </GlassButtonGroupItem>
         <GlassButtonGroupSeparator />
-        <GlassButtonGroupItem aria-label="My location" className="px-0">
+        <GlassButtonGroupItem aria-label="Mi ubicación" className="px-0">
           <HugeiconsIcon icon={LocateFixedIcon} />
         </GlassButtonGroupItem>
       </GlassButtonGroup>

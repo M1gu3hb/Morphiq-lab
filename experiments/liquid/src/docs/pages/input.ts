@@ -1,20 +1,20 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A text field of frosted glass. Type in it and its clear button pinches off its end as a droplet; clear it and the droplet melts back in. A value that fails its check shakes the field, and its message rises in under it.",
+  "description": "Un campo de texto de vidrio esmerilado. Escribe en él y su botón de borrar se desprende de su extremo como una gota; vacíalo y la gota se vuelve a fundir. Si un valor no pasa su validación, el campo se sacude y su mensaje aparece debajo, subiendo.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "Short text in a form: a name, an email address, a website, a code.",
-        "A value someone types once and gets right: a username, a coupon, a reference number.",
-        "Text with fixed words around it (`https://`, `.com`, a unit) that are not part of the value."
+        "Texto corto en un formulario: un nombre, un correo electrónico, un sitio web, un código.",
+        "Un valor que se escribe una sola vez y tiene que quedar bien: un nombre de usuario, un cupón, un número de referencia.",
+        "Texto con palabras fijas alrededor (`https://`, `.com`, una unidad) que no forman parte del valor."
       ],
       "avoid": [
-        "Looking in several kinds of things at once, with results: use Search.",
-        "Choosing from a known list: use Select.",
-        "Long text over several lines: a textarea."
+        "Buscar en varios tipos de cosas a la vez, con resultados: usa Search.",
+        "Elegir de una lista conocida: usa Select.",
+        "Texto largo en varias líneas: un textarea."
       ]
     },
     {
@@ -23,32 +23,32 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "The behaviour (the native field, the form it is in, UI SDK's Field and its label and errors, and the reason each change is made) comes from UI SDK's Input, so Input needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change."
+      "text": "El comportamiento (el campo nativo, el formulario en el que está, el Field de UI SDK con su etiqueta y sus errores, y el motivo de cada cambio) viene del Input de UI SDK, así que Input necesita `@ui-sdk/core` y `@ui-sdk/react`. El comando de instalación los agrega en la versión exacta con la que se construyó: UI SDK está en beta y su API todavía puede cambiar."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { Field, FieldLabel } from '@ui-sdk/react/field'\nimport { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'\n\n<form onSubmit={subscribe}>\n  <Field name=\"email\">\n    <FieldLabel>Email</FieldLabel>\n    <GlassInput type=\"email\" required autoComplete=\"email\" placeholder=\"you@example.com\" clearLabel=\"Clear email\" />\n    <GlassInputError match=\"valueMissing\">Enter your email address.</GlassInputError>\n    <GlassInputError match=\"typeMismatch\">Enter a valid email address.</GlassInputError>\n  </Field>\n  <GlassButton type=\"submit\">Subscribe</GlassButton>\n</form>"
+      "code": "import { Field, FieldLabel } from '@ui-sdk/react/field'\nimport { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'\n\n<form onSubmit={subscribe}>\n  <Field name=\"email\">\n    <FieldLabel>Correo electrónico</FieldLabel>\n    <GlassInput type=\"email\" required autoComplete=\"email\" placeholder=\"tu@ejemplo.com\" clearLabel=\"Borrar correo\" />\n    <GlassInputError match=\"valueMissing\">Ingresa tu correo electrónico.</GlassInputError>\n    <GlassInputError match=\"typeMismatch\">Ingresa un correo electrónico válido.</GlassInputError>\n  </Field>\n  <GlassButton type=\"submit\">Suscribirse</GlassButton>\n</form>"
     },
     {
       "type": "p",
-      "text": "Empty, the field is one body of glass. Type, and its clear button pinches off the field's end as a droplet, the body pulling back to make room, and its cross comes in out of a blur once the droplet is out. Press it and the text goes, the caret stays in the field, and the droplet melts back in. The field is a surface: it holds still under the pointer, a press lights it where it lands, and placing the caret melts nothing. Its glass is Search's field glass, frosted, with a hairline of dark on its very edge and Card's shadow, so a field and a search field side by side are one material. It is clear, so it needs something behind it to bend."
+      "text": "Vacío, el campo es un solo cuerpo de vidrio. Escribe, y su botón de borrar se desprende del extremo del campo como una gota mientras el cuerpo se repliega para hacerle espacio, y su cruz aparece y se aclara desde un desenfoque en cuanto la gota está fuera. Presiónala y el texto se va, el cursor se queda en el campo y la gota se vuelve a fundir. El campo es una superficie: se queda quieto bajo el puntero, se ilumina donde lo presionas, y colocar el cursor no funde nada. Su vidrio es el del campo de Search: esmerilado, con una línea finísima oscura justo en su orilla y la sombra de Card, así que un campo y un campo de búsqueda, uno junto al otro, son un mismo material. Es transparente, así que necesita algo detrás que doblar."
     },
     {
       "type": "h",
-      "text": "Validation"
+      "text": "Validación"
     },
     {
       "type": "p",
-      "text": "Submit a form with a value that fails its check (`required`, `type=\"email\"`, `pattern`…) and the field shakes from side to side, two pixels each way in 200 ms (inside a Field the whole Field does, its label with it), while its message rises in under it as a pill: from a little below, a little small and blurred, on a spring that just passes its place. Two seconds later the pill goes up, grows and blurs away; submit again and a new one comes in as the old one leaves. The field also shakes when your code marks it invalid (the Field's `invalid`). `GlassInputError` is UI SDK's FieldError: put it right after the GlassInput inside the Field, one per message, with the same `match`. It takes no room of its own (the pill floats over what is below it), and the message stays for screen readers after the pill has gone; `hideAfter={0}` keeps the pill too. The shake and the pill are Lué Studio's contact form (lue.studio/contact), taken from its code and checked frame by frame against a recording of it."
+      "text": "Envía un formulario con un valor que no pasa su validación (`required`, `type=\"email\"`, `pattern`…) y el campo se sacude de lado a lado, dos píxeles hacia cada lado en 200 ms (dentro de un Field se sacude todo el Field, con su etiqueta), mientras su mensaje aparece debajo como una píldora: llega desde un poco más abajo, un poco más pequeña y desenfocada, con un resorte que apenas se pasa de su lugar. Dos segundos después, la píldora sube, crece y se desvanece en un desenfoque; envía otra vez y llega una nueva mientras la anterior se va. El campo también se sacude cuando tu código lo marca como inválido (el `invalid` del Field). `GlassInputError` es el FieldError de UI SDK: ponlo justo después del GlassInput, dentro del Field, uno por mensaje, con el mismo `match`. No ocupa espacio propio (la píldora flota sobre lo que está debajo), y el mensaje se queda para los lectores de pantalla después de que la píldora se va; `hideAfter={0}` conserva también la píldora. La sacudida y la píldora son las del formulario de contacto de Lué Studio (lue.studio/contact), tomadas de su código y comparadas cuadro por cuadro con una grabación."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -57,111 +57,111 @@ const page: PageBody = {
           "name": "size",
           "type": "'sm' | 'md' | 'lg'",
           "default": "'md'",
-          "description": "32, 40 or 48 px tall."
+          "description": "32, 40 o 48 px de alto."
         },
         {
           "name": "start",
           "type": "ReactNode",
-          "description": "Inside the glass, before the text: an icon, or text such as `https://`. Not part of the value."
+          "description": "Dentro del vidrio, antes del texto: un ícono, o un texto como `https://`. No forma parte del valor."
         },
         {
           "name": "end",
           "type": "ReactNode",
-          "description": "Inside the glass, after the text and before the droplet."
+          "description": "Dentro del vidrio, después del texto y antes de la gota."
         },
         {
           "name": "clearable",
           "type": "boolean",
           "default": "true",
-          "description": "A clear button that pinches off the field's end as a droplet while there is text."
+          "description": "Un botón de borrar que se desprende del extremo del campo como una gota mientras hay texto."
         },
         {
           "name": "clearLabel",
           "type": "string",
           "default": "'Clear'",
-          "description": "The clear button's accessible name. Write it in the page's language."
+          "description": "El nombre accesible del botón de borrar. Escríbelo en el idioma de la página."
         },
         {
           "name": "shake",
           "type": "boolean",
           "default": "true",
-          "description": "Shake from side to side when the value fails its check: on a submit, and when the Field marks it invalid. Inside a Field the whole Field shakes, its label and its message too."
+          "description": "Se sacude de lado a lado cuando el valor no pasa su validación: al enviar el formulario y cuando el Field lo marca como inválido. Dentro de un Field se sacude todo el Field, también su etiqueta y su mensaje."
         },
         {
           "name": "value / defaultValue / onValueChange",
           "type": "UI SDK Input",
-          "description": "As on UI SDK's Input: the value, for a controlled field, or the one it starts with; and the change, with its reason (`input-change`, `clear-press`, `reset`, `imperative`). `details.cancel()` keeps the text as it was."
+          "description": "Como en el Input de UI SDK: el valor, para un campo controlado, o el valor con el que empieza; y el cambio, con su motivo (`input-change`, `clear-press`, `reset`, `imperative`). `details.cancel()` deja el texto como estaba."
         },
         {
           "name": "controller",
           "type": "InputController",
-          "description": "From `createInputController()` of `@ui-sdk/react/input`: reads, writes, clears and focuses the field from anywhere."
+          "description": "De `createInputController()` de `@ui-sdk/react/input`: lee, escribe y borra el campo, y le da el foco, desde cualquier parte."
         },
         {
           "name": "material",
           "type": "'clear' | 'tinted'",
           "default": "'clear'",
-          "description": "Clear glass frosts and bends what is behind; tinted takes the colour of your own `bg-*` class."
+          "description": "El vidrio transparente esmerila y dobla lo que tiene detrás; el teñido toma el color de tu propia clase `bg-*`."
         },
         {
           "name": "tint",
           "type": "number",
           "default": "0.74",
-          "description": "Clear glass: how much tint covers the backdrop (0–1)."
+          "description": "Vidrio transparente: cuánto tinte cubre el fondo (0–1)."
         },
         {
           "name": "blur",
           "type": "number",
           "default": "3.5",
-          "description": "Clear glass: how much the backdrop is frosted, in px."
+          "description": "Vidrio transparente: cuánto se esmerila el fondo, en px."
         },
         {
           "name": "className",
           "type": "string",
-          "description": "On the glass: its width (18rem by default) and, for tinted glass, its `bg-*`."
+          "description": "En el vidrio: su ancho (18rem por defecto) y, en vidrio teñido, su `bg-*`."
         },
         {
           "name": "inputClassName",
           "type": "string",
-          "description": "On the native input inside."
+          "description": "En el input nativo que lleva dentro."
         },
         {
           "name": "GlassInputError match",
           "type": "ValidityKey | boolean",
-          "description": "When the message shows, as on UI SDK's FieldError: a validity flag (`'valueMissing'`, `'typeMismatch'`…), `true` for an error of your own, or left out for any problem."
+          "description": "Cuándo se muestra el mensaje, como en el FieldError de UI SDK: un indicador de validez (`'valueMissing'`, `'typeMismatch'`…), `true` para un error propio, o se omite para cualquier problema."
         },
         {
           "name": "GlassInputError hideAfter",
           "type": "number",
           "default": "2000",
-          "description": "How long the pill stays before it goes up and out (ms); `0` keeps it while the value is wrong. The message stays for screen readers either way."
+          "description": "Cuánto tiempo se queda la píldora antes de subir y salir (ms); `0` la conserva mientras el valor sea incorrecto. En cualquier caso, el mensaje se queda para los lectores de pantalla."
         },
         {
           "name": "GlassInputError onShownChange",
           "type": "(shown: boolean) => void",
           "default": "—",
-          "description": "Called with `true` as the pill comes in and `false` as it starts to go, on the same frame. The pill takes no room, so this is how what is below makes room for it: the example moves its button down on a phone."
+          "description": "Se llama con `true` cuando entra la píldora y con `false` cuando empieza a irse, en el mismo cuadro. La píldora no ocupa espacio; con esto, lo que está debajo le hace lugar: el ejemplo baja su botón en un celular."
         },
         {
           "name": "…",
           "type": "input props",
-          "description": "Every native input prop goes to the input: `type`, `name`, `placeholder`, `autoComplete`, `required`, `pattern`, `disabled`, `readOnly`…"
+          "description": "Todas las props nativas de un input van al input: `type`, `name`, `placeholder`, `autoComplete`, `required`, `pattern`, `disabled`, `readOnly`…"
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "A native `<input>`: text editing, selection, autocomplete and the form behave as they always do. Name it with a Field's label or `aria-label`.",
-        "The clear button is a button named by `clearLabel`. It is in the tab order only while there is text; pressing it empties the field, reports `clear-press` and puts the caret back.",
-        "Inside a Field, an invalid value marks the input `aria-invalid` and the Field's errors describe it.",
-        "A failed check marks the input `aria-invalid`, describes it with the message (UI SDK's FieldError) and moves the focus to it. The pill is a picture of that message, hidden from screen readers, and the message stays after the pill has gone.",
-        "With reduced motion the cross and the pill fade in and out, and the field does not shake; the droplet's own motion is the engine's, which reduced motion stills.",
-        "Without WebGL2 it is a plain frosted field with a clear button at its end."
+        "Un `<input>` nativo: la edición de texto, la selección, el autocompletado y el formulario funcionan como siempre. Ponle nombre con la etiqueta de un Field o con `aria-label`.",
+        "El botón de borrar es un botón nombrado por `clearLabel`. Sólo está en el orden de tabulación mientras hay texto; presionarlo vacía el campo, reporta `clear-press` y devuelve el cursor al campo.",
+        "Dentro de un Field, un valor inválido marca el input con `aria-invalid` y los errores del Field lo describen.",
+        "Una validación fallida marca el input con `aria-invalid`, lo describe con el mensaje (el FieldError de UI SDK) y le pasa el foco. La píldora es una imagen de ese mensaje, oculta para los lectores de pantalla, y el mensaje se queda después de que la píldora se va.",
+        "Con movimiento reducido, la cruz y la píldora sólo aparecen y desaparecen con un fundido, y el campo no se sacude; el movimiento de la gota es el del motor, que el movimiento reducido detiene.",
+        "Sin WebGL2 es un campo esmerilado simple con un botón de borrar al final."
       ]
     }
   ]

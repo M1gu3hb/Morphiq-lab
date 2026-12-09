@@ -21,7 +21,8 @@ const TSX = new RegExp(
 const BASH = /(?<comment>#[^\n]*)|(?<string>'[^'\n]*'|"[^"\n]*")|^(?<keyword>[\w-]+)/gm
 
 export type CodeLang = 'tsx' | 'bash' | 'text'
-export const langOf = (title?: string): CodeLang => (title === 'terminal' ? 'bash' : title === 'prompt' ? 'text' : 'tsx')
+export const langOf = (title?: string): CodeLang =>
+  title === 'terminal' ? 'bash' : title === 'prompt' || title === 'instrucción' ? 'text' : 'tsx'
 
 function highlight(code: string, lang: CodeLang): ReactNode[] {
   if (lang === 'text') return [code]

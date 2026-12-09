@@ -3,7 +3,7 @@ import { GlassAccordion, GlassAccordionContent, GlassAccordionItem, GlassAccordi
 const COLS = 13
 const ROWS = 11
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
@@ -12,30 +12,31 @@ const fade = (col: number, row: number) => {
 const questions = [
   {
     value: 'hours',
-    question: 'When does the fast begin and end?',
-    answer: 'It begins at dawn, with the call to the fajr prayer, and ends at sunset, with the call to maghrib.',
+    question: '¿Cuándo empieza y termina el ayuno?',
+    answer: 'Empieza al alba, con el llamado a la oración del fajr, y termina a la puesta del sol, con el llamado al maghrib.',
   },
   {
     value: 'excused',
-    question: 'Who may leave the fast?',
-    answer: 'The sick and the traveller may leave it and make up the days later. Those who cannot fast at all feed a person in need for each day.',
+    question: '¿Quién puede dejar de ayunar?',
+    answer: 'Los enfermos y los viajeros pueden dejar el ayuno y reponer los días después. Quienes no pueden ayunar en absoluto dan de comer a una persona necesitada por cada día.',
   },
   {
     value: 'fitr',
-    question: 'What is zakat al-fitr?',
-    answer: 'A small charity given for every member of the household before the Eid prayer, so that no one goes without on the day of Eid.',
+    question: '¿Qué es el zakat al-fitr?',
+    answer: 'Una pequeña caridad que se da por cada miembro de la familia antes de la oración del Eid, para que a nadie le falte nada el día del Eid.',
   },
   {
     value: 'zakat',
-    question: 'How is zakat worked out?',
-    answer: 'One fortieth of the savings above the nisab that have been held for a lunar year.',
+    question: '¿Cómo se calcula el zakat?',
+    answer: 'Es la cuadragésima parte de los ahorros que superan el nisab y que se han tenido durante un año lunar.',
   },
 ]
 
-// Press a question: its tile steps away from the block, its corners round, and its height springs
-// open a little past its size while the answer clears from a blur. Press another and the two
-// move together. Behind the tiles, only the Press demo's fine grid on the page's own colour,
-// centred on them: plain DOM, every cell draws its own top and left line, fainter towards the edge.
+// Presiona una pregunta: su mosaico se separa del bloque, sus esquinas se redondean y su altura se
+// abre con un resorte un poco más allá de su tamaño mientras la respuesta se aclara desde un
+// desenfoque. Presiona otra y las dos se mueven juntas. Detrás de los mosaicos, sólo la cuadrícula
+// fina de la demo de Button sobre el color de la propia página, centrada en ellos: DOM simple, cada
+// celda dibuja su propia línea superior e izquierda, más tenue hacia el borde.
 export default function Demo() {
   return (
     <div className="relative isolate flex h-[30rem] w-full max-w-xl items-center justify-center">

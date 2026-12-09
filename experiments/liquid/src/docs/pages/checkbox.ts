@@ -1,18 +1,18 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A checkbox under a cap of clear glass: the box and its mark are always seen through the lens.",
+  "description": "Una casilla de verificación bajo una tapa de vidrio transparente: la casilla y su marca siempre se ven a través de la lente.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "Choosing any number of items in a list or a form.",
-        "Agreeing to something that is submitted later."
+        "Elegir cualquier número de elementos en una lista o un formulario.",
+        "Aceptar algo que se envía después."
       ],
       "avoid": [
-        "A setting that takes effect at once: use Switch.",
-        "One choice out of several: use Tabs."
+        "Un ajuste que surte efecto de inmediato: usa Switch.",
+        "Una sola opción entre varias: usa Tabs."
       ]
     },
     {
@@ -21,33 +21,33 @@ const page: PageBody = {
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { Checkbox } from '@/components/liquid-glass/controls/Checkbox'\n\nconst [remember, setRemember] = useState(true)\n\n<Checkbox label=\"Remember this device\" checked={remember} onChange={setRemember} />"
+      "code": "import { Checkbox } from '@/components/liquid-glass/controls/Checkbox'\n\nconst [remember, setRemember] = useState(true)\n\n<Checkbox label=\"Recordar este dispositivo\" checked={remember} onChange={setRemember} />"
     },
     {
       "type": "p",
-      "text": "The glass cap is there at rest, not only while pressed. Needs UI SDK, like Slider."
+      "text": "La tapa de vidrio está ahí también en reposo, no sólo al presionarla. Necesita UI SDK, como Slider."
     },
     {
       "type": "h",
-      "text": "Examples"
+      "text": "Ejemplos"
     },
     {
       "type": "demo",
       "id": "checkbox-colors",
-      "title": "Colours"
+      "title": "Colores"
     },
     {
       "type": "p",
-      "text": "`color` is the box while checked; without it the checkbox is the kit's blue. The mark stays white."
+      "text": "`color` es la casilla mientras está marcada; sin él, la casilla usa el azul del kit. La marca se queda blanca."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -56,76 +56,76 @@ const page: PageBody = {
           "name": "checked",
           "type": "boolean",
           "default": "true",
-          "description": "Checked or not."
+          "description": "Marcada o no."
         },
         {
           "name": "onChange",
           "type": "(checked: boolean) => void",
-          "description": "Called with the new state."
+          "description": "Se llama con el estado nuevo."
         },
         {
           "name": "label",
           "type": "string",
           "default": "'Remember this device'",
-          "description": "Text beside the box; an empty string leaves the box alone."
+          "description": "Texto junto a la casilla; con una cadena vacía, la casilla queda sola."
         },
         {
           "name": "description",
           "type": "string",
-          "description": "A second, quieter line under the label."
+          "description": "Una segunda línea, más discreta, bajo la etiqueta."
         },
         {
           "name": "name",
           "type": "string",
-          "description": "Submits with the form around it under this name."
+          "description": "Se envía con este nombre junto con el formulario que lo contiene."
         },
         {
           "name": "shape",
           "type": "'rounded' | 'circle'",
           "default": "'rounded'",
-          "description": "A rounded square or a circle."
+          "description": "Un cuadrado redondeado o un círculo."
         },
         {
           "name": "size",
           "type": "'sm' | 'md' | 'lg'",
           "default": "'md'",
-          "description": "Box size 18, 22 or 28 px."
+          "description": "Tamaño de la casilla: 18, 22 o 28 px."
         },
         {
           "name": "color",
           "type": "string",
           "default": "'#3291FF'",
-          "description": "The box while checked: a hex, `rgb()` or named colour, not a CSS variable."
+          "description": "La casilla mientras está marcada: un color hex, `rgb()` o con nombre, no una variable de CSS."
         },
         {
           "name": "theme",
           "type": "'light' | 'dark'",
-          "description": "Overrides the page theme for this checkbox."
+          "description": "Sustituye el tema de la página para esta casilla."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Dimmed and not interactive."
+          "description": "Atenuada y sin interacción."
         },
         {
           "name": "swell",
           "type": "number",
           "default": "1.18",
-          "description": "How much the cap grows while pressed."
+          "description": "Cuánto crece la tapa mientras se presiona."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "A `<button role=\"checkbox\">` with `aria-checked`: Space toggles it.",
-        "The `label` is a real `<label>` tied to the button.",
-        "With reduced motion the mark and the cap change without springs."
+        "Un `<button role=\"checkbox\">` con `aria-checked`: Espacio la marca y la desmarca.",
+        "`label` es un `<label>` de verdad, ligado al botón.",
+        "Con movimiento reducido, la marca y la tapa cambian sin resortes."
       ]
     }
   ]

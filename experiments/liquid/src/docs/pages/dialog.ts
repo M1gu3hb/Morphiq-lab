@@ -1,20 +1,20 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A pane of glass that rises over the whole page: the page dims and waits, the pane comes up in the middle of the screen in Card's frosted glass, a little past its size, then settled, and keeps the focus until it is closed.",
+  "description": "Un panel de vidrio que se eleva sobre toda la página: la página se oscurece y espera, y el panel sube en el centro de la pantalla con el vidrio esmerilado de Card, un poco más allá de su tamaño y luego asentado, y conserva el foco hasta que se cierra.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "A task the rest of the page should wait for: renaming something, a short form, a choice that needs a sentence of context.",
-        "Something that can be opened from anywhere: a menu item, a keyboard shortcut, your own code. It belongs to the page, not to one button."
+        "Una tarea por la que el resto de la página debe esperar: cambiarle el nombre a algo, un formulario corto, una decisión que necesita una frase de contexto.",
+        "Algo que se puede abrir desde cualquier parte: un elemento de menú, un atajo de teclado, tu propio código. Pertenece a la página, no a un solo botón."
       ],
       "avoid": [
-        "A little more about one control: use Popover, which comes out of its button and leaves the page usable.",
-        "A list of actions: use Menu or Dropdown Menu. Picking a value: use Select.",
-        "News that asks nothing of the visitor (saved, copied): do not take the page away for it.",
-        "Asking before something common that can be undone (moving a file to the trash), or anything as the page loads: ask only before what cannot be taken back."
+        "Un poco más sobre un solo control: usa Popover, que sale de su botón y deja la página utilizable.",
+        "Una lista de acciones: usa Menu o Dropdown Menu. Para elegir un valor: usa Select.",
+        "Un aviso que no le pide nada al visitante (guardado, copiado): no le quites la página por eso.",
+        "Preguntar antes de algo común que se puede deshacer (mover un archivo a la papelera), o cualquier cosa mientras carga la página: pregunta sólo antes de lo que no tiene vuelta atrás."
       ]
     },
     {
@@ -23,116 +23,116 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "The behaviour (the top layer, the inert page, the focus trap, Escape, the outside press, forms, ARIA) comes from UI SDK, so Dialog needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change."
+      "text": "El comportamiento (la capa superior, la página inerte, la trampa de foco, Esc, presionar afuera, los formularios, ARIA) viene de UI SDK, así que Dialog necesita `@ui-sdk/core` y `@ui-sdk/react`. El comando de instalación los agrega en la versión exacta con la que se construyó: UI SDK está en beta y su API todavía puede cambiar."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import {\n  GlassDialog,\n  GlassDialogClose,\n  GlassDialogContent,\n  GlassDialogDescription,\n  GlassDialogFooter,\n  GlassDialogTitle,\n  GlassDialogTrigger,\n} from '@/components/liquid-glass/glass-dialog'\n\n<GlassDialog>\n  <GlassDialogTrigger>Archive</GlassDialogTrigger>\n  <GlassDialogContent>\n    <GlassDialogTitle>Archive this board?</GlassDialogTitle>\n    <GlassDialogDescription>It leaves the sidebar. You can bring it back from Settings.</GlassDialogDescription>\n    <GlassDialogFooter>\n      <GlassDialogClose>Cancel</GlassDialogClose>\n      <GlassDialogClose variant=\"solid\" onClick={archive}>Archive</GlassDialogClose>\n    </GlassDialogFooter>\n  </GlassDialogContent>\n</GlassDialog>"
+      "code": "import {\n  GlassDialog,\n  GlassDialogClose,\n  GlassDialogContent,\n  GlassDialogDescription,\n  GlassDialogFooter,\n  GlassDialogTitle,\n  GlassDialogTrigger,\n} from '@/components/liquid-glass/glass-dialog'\n\n<GlassDialog>\n  <GlassDialogTrigger>Archivar</GlassDialogTrigger>\n  <GlassDialogContent>\n    <GlassDialogTitle>¿Archivar este tablero?</GlassDialogTitle>\n    <GlassDialogDescription>Saldrá de la barra lateral. Puedes recuperarlo desde Configuración.</GlassDialogDescription>\n    <GlassDialogFooter>\n      <GlassDialogClose>Cancelar</GlassDialogClose>\n      <GlassDialogClose variant=\"solid\" onClick={archive}>Archivar</GlassDialogClose>\n    </GlassDialogFooter>\n  </GlassDialogContent>\n</GlassDialog>"
     },
     {
       "type": "p",
-      "text": "The page dims and stops answering, and the pane comes up in the middle of the screen: it fades up as it grows from a little under its size, lands a little past it and settles. It wears the glass of every surface that opens over the page (a Popover, a Menu, the list of a Select), tuned so that what is on the pane reads over a page of text: a 60% tint (white, or black on a dark page), a 10 px frost in place of Card's 3, and a rim that bends the page it covers, close to the edge. It takes Card's `tint`, `blur` and `optics`, and its text follows the tone of the glass. It only fades and grows about its own middle and never slides, so the page the glass shows is the page behind it at every moment. Closing is quicker than opening: the pane sinks a little and goes, and the dim lifts with it. A press on a Close part lights the pane where it lands. The trigger is a GlassButton and takes its props (`material`, `size`, `icon`); `asChild` puts it on an element of your own."
+      "text": "La página se oscurece y deja de responder, y el panel sube en el centro de la pantalla: aparece mientras crece desde un poco menos de su tamaño, llega un poco más allá y se asienta. Lleva el vidrio de toda superficie que se abre sobre la página (un Popover, un Menu, la lista de un Select), ajustado para que lo que hay en el panel se lea sobre una página llena de texto: un tinte del 60% (blanco, o negro en una página oscura), un esmerilado de 10 px en lugar de los 3 de Card, y un borde que dobla la página que cubre, cerca de la orilla. Acepta los mismos `tint`, `blur` y `optics` que Card, y su texto sigue el tono del vidrio. Sólo aparece y crece alrededor de su propio centro y nunca se desliza, así que la página que muestra el vidrio es, en todo momento, la que tiene detrás. Cerrar es más rápido que abrir: el panel se hunde un poco y se va, y el oscurecimiento se retira con él. Presionar una parte Close ilumina el panel en ese punto. El disparador es un GlassButton y acepta sus props (`material`, `size`, `icon`); `asChild` lo pone en un elemento tuyo."
     },
     {
       "type": "h",
-      "text": "Inside the pane"
+      "text": "Dentro del panel"
     },
     {
       "type": "p",
-      "text": "The pane is laid out as Apple lays out an alert in its Human Interface Guidelines. The title and the message lead, 22 px in from the edge; the buttons sit closer to it, 14 px, as capsules a finger can find (48 px). One or two buttons share the row in one width, the main action trailing; three, or two whose words do not fit side by side, stack, the main action on top and Cancel at the bottom. Write them in the order of a row, Cancel first: the footer turns them over when it stacks (`stack` stacks them always). The pane's corners are the buttons' corners grown by the space around them (14 + 24 = 38 px), so the two curves run together. An alert is narrower than a dialog: 20rem, the width of an alert on a phone, where a dialog keeps 28rem for a form. `GlassDialogIcon` puts an icon over the title, as a Mac shows the app's icon in an alert. The main action is Apple's blue and a destructive answer Apple's red, each with its dark-mode value. Command-Period closes the pane, as Escape does."
+      "text": "El panel se organiza como Apple organiza una alerta en sus Human Interface Guidelines. El título y el mensaje van al inicio, a 22 px de la orilla; los botones quedan más cerca de ella, a 14 px, como cápsulas que un dedo puede encontrar (48 px). Uno o dos botones comparten la fila con el mismo ancho, con la acción principal al final; tres, o dos cuyas palabras no caben lado a lado, se apilan, con la acción principal arriba y Cancelar hasta abajo. Escríbelos en el orden de una fila, Cancelar primero: el pie invierte su orden al apilarlos (`stack` los apila siempre). Las esquinas del panel son las de los botones agrandadas por el espacio que los rodea (14 + 24 = 38 px), así que las dos curvas corren juntas. Una alerta es más angosta que un diálogo: 20rem, el ancho de una alerta en un celular, mientras que un diálogo conserva 28rem para un formulario. `GlassDialogIcon` pone un ícono sobre el título, como una Mac muestra el ícono de la app en una alerta. La acción principal va en el azul de Apple y una respuesta destructiva en el rojo de Apple, cada uno con su valor para el modo oscuro. Comando + punto cierra el panel, igual que Esc."
     },
     {
       "type": "list",
       "items": [
-        "The title says what happened, in two lines at most, never just \"Error\". A whole sentence ends in its mark (\"Empty the trash?\"); a fragment takes a capital on each word and no mark (\"Rename Board\").",
-        "The message is there only when it adds something: short, in whole sentences. It does not explain the buttons; their words should.",
-        "Three answers at most, each a verb or two for what it does (\"Empty Trash\", \"Save\"), never \"Yes\" or \"No\", and \"OK\" only when the pane only informs. The way out is always called \"Cancel\", and it is never the main action.",
-        "`variant=\"destructive\"` is for an answer that destroys what the visitor did not set out to destroy (\"Don't Save\" when they only closed a draft). When they chose it (Empty Trash), the answer that confirms it is the main action, `solid`, and Cancel is always there beside a destructive one.",
-        "An alert that comes back every time can offer to stop asking: a checkbox (\"Don't ask again\") above the buttons."
+        "El título dice qué pasó, en dos líneas como máximo, nunca sólo «Error». Una oración completa lleva sus signos («¿Vaciar la papelera?»); un fragmento no lleva signo y, en inglés, lleva mayúscula en cada palabra («Cambiar nombre del tablero»).",
+        "El mensaje sólo aparece cuando agrega algo: corto, en oraciones completas. No explica los botones; eso deben hacerlo sus palabras.",
+        "Tres respuestas como máximo, cada una con un verbo, en una o dos palabras, que diga lo que hace («Vaciar papelera», «Guardar»); nunca «Sí» o «No», y «Aceptar» sólo cuando el panel únicamente informa. La salida siempre se llama «Cancelar», y nunca es la acción principal.",
+        "`variant=\"destructive\"` es para una respuesta que destruye lo que el visitante no se proponía destruir («No guardar» cuando sólo cerró un borrador). Si eso es lo que eligió (Vaciar papelera), la respuesta que lo confirma es la acción principal, `solid`; y junto a una respuesta destructiva siempre está Cancelar.",
+        "Una alerta que aparece cada vez puede ofrecer dejar de preguntar: una casilla («No volver a preguntar») arriba de los botones."
       ]
     },
     {
       "type": "demo",
       "id": "glass-dialog-stack",
-      "title": "Three answers, stacked"
+      "title": "Tres respuestas, apiladas"
     },
     {
       "type": "h",
-      "text": "Forms"
+      "text": "Formularios"
     },
     {
       "type": "p",
-      "text": "Put a `<form method=\"dialog\">` in the pane and give the main action `type=\"submit\"`: the form closes the dialog when it is submitted, and only once it is valid, so Enter in a field saves. The submit button's `value` comes back as `details.returnValue` in `onOpenChange`. Focus starts in the first field with its text selected; `initialFocus` on the content picks another place. The example at the top of the page is such a form."
+      "text": "Pon un `<form method=\"dialog\">` en el panel y dale `type=\"submit\"` a la acción principal: el formulario cierra el diálogo cuando se envía, y sólo si es válido, así que Enter en un campo guarda. El `value` del botón de enviar regresa como `details.returnValue` en `onOpenChange`. El foco empieza en el primer campo, con su texto seleccionado; `initialFocus` en el contenido elige otro lugar. El ejemplo del principio de la página es un formulario así."
     },
     {
       "type": "code",
       "title": "rename.tsx",
-      "code": "<GlassDialogContent>\n  <GlassDialogTitle>Rename Board</GlassDialogTitle>\n  <form method=\"dialog\" onSubmit={(event) => rename(new FormData(event.currentTarget))}>\n    <input name=\"name\" required defaultValue={name} />\n    <GlassDialogFooter>\n      <GlassDialogClose>Cancel</GlassDialogClose>\n      <GlassDialogClose type=\"submit\" variant=\"solid\">Save</GlassDialogClose>\n    </GlassDialogFooter>\n  </form>\n</GlassDialogContent>"
+      "code": "<GlassDialogContent>\n  <GlassDialogTitle>Cambiar nombre del tablero</GlassDialogTitle>\n  <form method=\"dialog\" onSubmit={(event) => rename(new FormData(event.currentTarget))}>\n    <input name=\"name\" required defaultValue={name} />\n    <GlassDialogFooter>\n      <GlassDialogClose>Cancelar</GlassDialogClose>\n      <GlassDialogClose type=\"submit\" variant=\"solid\">Guardar</GlassDialogClose>\n    </GlassDialogFooter>\n  </form>\n</GlassDialogContent>"
     },
     {
       "type": "h",
-      "text": "Opening it yourself"
+      "text": "Abrirlo por tu cuenta"
     },
     {
       "type": "p",
-      "text": "A dialog does not need a trigger. Control it with `open` and `onOpenChange`, or create a controller and open it from anywhere: a menu item, a row of a table, your own code. `controller.open()` returns a Promise that resolves when the dialog closes, with the reason and the `returnValue`. Focus goes back to wherever it was before the dialog opened."
+      "text": "Un diálogo no necesita disparador. Contrólalo con `open` y `onOpenChange`, o crea un controlador y ábrelo desde cualquier parte: un elemento de menú, una fila de una tabla, tu propio código. `controller.open()` devuelve una promesa que se resuelve cuando el diálogo se cierra, con el motivo y el `returnValue`. El foco regresa a donde estaba antes de que se abriera el diálogo."
     },
     {
       "type": "code",
       "title": "from-a-menu.tsx",
-      "code": "import { createDialogController, GlassDialog, GlassDialogContent } from '@/components/liquid-glass/glass-dialog'\n\nconst [rename] = useState(() => createDialogController())\n\n<GlassMenu>\n  <GlassMenuTrigger aria-label=\"More\" className=\"w-12 px-0\"><Ellipsis /></GlassMenuTrigger>\n  <GlassMenuContent>\n    <GlassMenuItem onSelect={() => rename.open()}>Rename…</GlassMenuItem>\n  </GlassMenuContent>\n</GlassMenu>\n\n<GlassDialog controller={rename}>\n  <GlassDialogContent>…</GlassDialogContent>\n</GlassDialog>"
+      "code": "import { createDialogController, GlassDialog, GlassDialogContent } from '@/components/liquid-glass/glass-dialog'\n\nconst [rename] = useState(() => createDialogController())\n\n<GlassMenu>\n  <GlassMenuTrigger aria-label=\"Más\" className=\"w-12 px-0\"><Ellipsis /></GlassMenuTrigger>\n  <GlassMenuContent>\n    <GlassMenuItem onSelect={() => rename.open()}>Cambiar nombre…</GlassMenuItem>\n  </GlassMenuContent>\n</GlassMenu>\n\n<GlassDialog controller={rename}>\n  <GlassDialogContent>…</GlassDialogContent>\n</GlassDialog>"
     },
     {
       "type": "h",
-      "text": "A question that must be answered"
+      "text": "Una pregunta que hay que responder"
     },
     {
       "type": "p",
-      "text": "`alert` on `GlassDialog` makes it an alert dialog, for a question the visitor has to answer before anything happens: deleting something, leaving unsaved work. It is the same pane in the same glass. What changes is how it is left: a press outside does not close it, focus starts on the first Close part, so put the answer that loses nothing first, and screen readers hear it as an `alertdialog`. Escape still closes it, as that first answer would. `variant=\"destructive\"` writes the Close part that destroys something in red."
+      "text": "`alert` en `GlassDialog` lo convierte en un diálogo de alerta, para una pregunta que el visitante tiene que responder antes de que pase cualquier cosa: borrar algo, irse sin guardar su trabajo. Es el mismo panel con el mismo vidrio. Lo que cambia es cómo se sale de él: presionar afuera no lo cierra, el foco empieza en la primera parte Close (así que pon primero la respuesta que no pierde nada), y los lectores de pantalla lo anuncian como un `alertdialog`. Esc lo sigue cerrando, como lo haría esa primera respuesta. `variant=\"destructive\"` escribe en rojo la parte Close que destruye algo."
     },
     {
       "type": "demo",
       "id": "glass-dialog-alert",
-      "title": "Empty the trash?"
+      "title": "¿Vaciar la papelera?"
     },
     {
       "type": "p",
-      "text": "To ask from code, create the question once with `createConfirm()`, give its `controller` to the dialog and `value=\"confirm\"` to the Close part that agrees. Calling it opens the dialog and returns a Promise of the answer: `true` for that part, `false` for every other way out. Questions asked while one is open wait their turn."
+      "text": "Para preguntar desde el código, crea la pregunta una sola vez con `createConfirm()`, dale su `controller` al diálogo y `value=\"confirm\"` a la parte Close que acepta. Llamarla abre el diálogo y devuelve una promesa con la respuesta: `true` para esa parte, `false` para cualquier otra salida. Las preguntas que se hacen mientras hay una abierta esperan su turno."
     },
     {
       "type": "code",
       "title": "delete.tsx",
-      "code": "import { createConfirm, GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'\n\nconst [ask] = useState(() => createConfirm())\n\nasync function remove() {\n  if (await ask()) await deleteBoard()\n}\n\n<GlassDialog alert controller={ask.controller}>\n  <GlassDialogContent>\n    <GlassDialogTitle>Delete this board?</GlassDialogTitle>\n    <GlassDialogFooter>\n      <GlassDialogClose>Cancel</GlassDialogClose>\n      <GlassDialogClose variant=\"destructive\" value=\"confirm\">Delete</GlassDialogClose>\n    </GlassDialogFooter>\n  </GlassDialogContent>\n</GlassDialog>"
+      "code": "import { createConfirm, GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'\n\nconst [ask] = useState(() => createConfirm())\n\nasync function remove() {\n  if (await ask()) await deleteBoard()\n}\n\n<GlassDialog alert controller={ask.controller}>\n  <GlassDialogContent>\n    <GlassDialogTitle>¿Eliminar este tablero?</GlassDialogTitle>\n    <GlassDialogFooter>\n      <GlassDialogClose>Cancelar</GlassDialogClose>\n      <GlassDialogClose variant=\"destructive\" value=\"confirm\">Eliminar</GlassDialogClose>\n    </GlassDialogFooter>\n  </GlassDialogContent>\n</GlassDialog>"
     },
     {
       "type": "h",
-      "text": "Inside a frame"
+      "text": "Dentro de un marco"
     },
     {
       "type": "p",
-      "text": "`inline` on `GlassDialogContent` keeps the pane and its dim inside the positioned box around the dialog instead of over the page: an app preview, a panel, a card. Pair it with `modal=\"trap-focus\"`, which keeps Tab inside the pane and leaves the page around the frame usable."
+      "text": "`inline` en `GlassDialogContent` mantiene el panel y su oscurecimiento dentro de la caja posicionada que rodea al diálogo, en lugar de sobre la página: la vista previa de una app, un panel, una tarjeta. Combínalo con `modal=\"trap-focus\"`, que mantiene Tab dentro del panel y deja utilizable la página alrededor del marco."
     },
     {
       "type": "demo",
       "id": "glass-dialog-inline",
-      "title": "An album in its own frame"
+      "title": "Un álbum en su propio marco"
     },
     {
       "type": "h",
-      "text": "Long content"
+      "text": "Contenido largo"
     },
     {
       "type": "p",
-      "text": "The pane is never a scroll box itself: the glass is drawn a little past its edge, and a scroll box would cut it. It is a column no taller than the screen, so give the part that should scroll `min-h-0 overflow-y-auto` and keep the title and the actions outside it."
+      "text": "El panel nunca es, él mismo, una caja con desplazamiento: el vidrio se dibuja un poco más allá de su orilla, y una caja con desplazamiento lo recortaría. Es una columna que no pasa del alto de la pantalla, así que dale `min-h-0 overflow-y-auto` a la parte que debe desplazarse y deja el título y las acciones fuera de ella."
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -140,115 +140,115 @@ const page: PageBody = {
         {
           "name": "open / defaultOpen / onOpenChange",
           "type": "boolean / boolean / (open: boolean, details) => void",
-          "description": "On `GlassDialog`: control the dialog yourself, or let it keep its own state. `details.reason` says why it changed and `details.returnValue` what closed it."
+          "description": "En `GlassDialog`: controla tú el diálogo o deja que maneje su propio estado. `details.reason` dice por qué cambió y `details.returnValue`, qué lo cerró."
         },
         {
           "name": "alert",
           "type": "boolean",
           "default": "false",
-          "description": "An alert dialog: always modal, a press outside does not close it, focus starts on the first Close part, and its role is `alertdialog`. Its controller comes from `createAlertDialogController()` or `createConfirm()`."
+          "description": "Un diálogo de alerta: siempre modal, presionar afuera no lo cierra, el foco empieza en la primera parte Close y su rol es `alertdialog`. Su controlador viene de `createAlertDialogController()` o de `createConfirm()`."
         },
         {
           "name": "modal",
           "type": "boolean | 'trap-focus'",
           "default": "true",
-          "description": "`true`: the page is inert and does not scroll. `trap-focus`: Tab stays in the pane, the page still scrolls and takes presses. `false`: a pane beside the page, with no dim."
+          "description": "`true`: la página queda inerte y no se desplaza. `trap-focus`: Tab se queda en el panel, y la página sigue desplazándose y recibiendo presiones. `false`: un panel junto a la página, sin oscurecimiento."
         },
         {
           "name": "dismissible",
           "type": "boolean",
           "default": "true",
-          "description": "Whether Escape and a press outside close it. `false` while a form has unsaved changes; `onDismissAttempt` then tells you someone tried."
+          "description": "Si Esc y presionar afuera lo cierran. `false` mientras un formulario tiene cambios sin guardar; entonces `onDismissAttempt` te avisa que alguien lo intentó."
         },
         {
           "name": "controller",
           "type": "DialogController",
-          "description": "From `createDialogController()`: opens and closes the dialog from anywhere, and connects triggers outside it."
+          "description": "De `createDialogController()`: abre y cierra el diálogo desde cualquier parte, y conecta disparadores que están fuera de él."
         },
         {
           "name": "GlassDialogTrigger material / size / icon / iconPosition / tint / pull",
           "type": "GlassButton props",
-          "description": "The trigger is a GlassButton: clear glass, `md`, by default."
+          "description": "El disparador es un GlassButton: vidrio transparente y `md`, por defecto."
         },
         {
           "name": "GlassDialogTrigger asChild",
           "type": "boolean",
           "default": "false",
-          "description": "Put the trigger on its single child (your own button, a `GlassButtonGroupItem`) instead of a GlassButton."
+          "description": "Pone el disparador en su único hijo (tu propio botón, un `GlassButtonGroupItem`) en lugar de un GlassButton."
         },
         {
           "name": "GlassDialogTrigger shortcut",
           "type": "string",
-          "description": "Keys that open it, as `mod+k` (Command on Apple platforms, Control elsewhere)."
+          "description": "Las teclas que lo abren, como `mod+k` (Comando en plataformas de Apple, Control en las demás)."
         },
         {
           "name": "GlassDialogContent dim",
           "type": "number",
           "default": "0.3",
-          "description": "How dark the page goes behind the pane, 0–1. `0` leaves it as it is."
+          "description": "Cuánto se oscurece la página detrás del panel, 0–1. `0` la deja como está."
         },
         {
           "name": "GlassDialogContent tint / blur / optics",
           "type": "number / number / GlassOptics",
           "default": "0.6 / 10.25",
-          "description": "The pane's glass, as on Card: how much tint covers the page, how much it is frosted (px), and the fine-tuning."
+          "description": "El vidrio del panel, como en Card: cuánto tinte cubre la página, cuánto se esmerila (px) y el ajuste fino."
         },
         {
           "name": "GlassDialogContent inline",
           "type": "boolean",
           "default": "false",
-          "description": "Keep the pane and its dim inside the positioned box around the dialog instead of over the page."
+          "description": "Mantiene el panel y su oscurecimiento dentro de la caja posicionada que rodea al diálogo, en lugar de sobre la página."
         },
         {
           "name": "GlassDialogContent initialFocus / finalFocus",
           "type": "string | Element | () => Element",
-          "description": "Where focus goes as it opens (default: the first focusable element) and after it closes (default: where it was)."
+          "description": "A dónde va el foco al abrirse (por defecto: el primer elemento enfocable) y después de cerrarse (por defecto: a donde estaba)."
         },
         {
           "name": "GlassDialogContent className",
           "type": "string",
-          "description": "Classes for the pane: `w-[min(28rem,calc(100%-2rem))]` (`20rem` for an alert), `rounded-[38px]`, `px-[22px] pt-[23px] pb-3.5`, `gap-4` by default."
+          "description": "Clases para el panel: por defecto, `w-[min(28rem,calc(100%-2rem))]` (`20rem` en una alerta), `rounded-[38px]`, `px-[22px] pt-[23px] pb-3.5` y `gap-4`."
         },
         {
           "name": "GlassDialogIcon",
           "type": "className",
-          "description": "An icon over the title, at its leading edge: your app's mark or a symbol of what the pane is about."
+          "description": "Un ícono sobre el título, alineado a su inicio: el logotipo de tu app o un símbolo de lo que trata el panel."
         },
         {
           "name": "GlassDialogTitle / GlassDialogDescription",
           "type": "className",
-          "description": "Name the dialog and say what it is for."
+          "description": "Nombran el diálogo y dicen para qué sirve."
         },
         {
           "name": "GlassDialogFooter stack",
           "type": "boolean",
-          "description": "The answers, written Cancel first. One or two share the row in one width; three, or two that do not fit, stack with the main action on top. `true` stacks them always, `false` keeps three in a row."
+          "description": "Las respuestas, escritas con Cancelar primero. Una o dos comparten la fila con el mismo ancho; tres, o dos que no caben, se apilan con la acción principal arriba. `true` las apila siempre; `false` mantiene tres en una fila."
         },
         {
           "name": "GlassDialogClose variant",
           "type": "'quiet' | 'solid' | 'destructive'",
           "default": "'quiet'",
-          "description": "A soft button in the pane's own tone (Cancel and every other answer), the main action in Apple's blue (systemBlue), or Apple's red (systemRed) in words on the soft button for an answer that destroys what the visitor did not set out to destroy. It closes the dialog; `onClick` runs as it does."
+          "description": "Un botón suave en el tono del propio panel (Cancelar y cualquier otra respuesta), la acción principal en el azul de Apple (systemBlue), o letras en el rojo de Apple (systemRed) sobre el botón suave, para una respuesta que destruye lo que el visitante no se proponía destruir. Cierra el diálogo; `onClick` se ejecuta al mismo tiempo."
         },
         {
           "name": "GlassDialogClose type / value / action",
           "type": "'submit' / string / () => unknown",
-          "description": "`type=\"submit\"` submits the `<form method=\"dialog\">` around it. `value` is reported as the `returnValue`. An `action` that returns a Promise keeps the dialog open, and the button pending, until it settles."
+          "description": "`type=\"submit\"` envía el `<form method=\"dialog\">` que lo rodea. `value` se reporta como el `returnValue`. Una `action` que devuelve una promesa mantiene abierto el diálogo, y el botón pendiente, hasta que termina."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "A modal `dialog` (an `alertdialog` with `alert`) named by its title and described by its description: always give it a `GlassDialogTitle`.",
-        "Focus moves into the pane as it opens and Tab stays inside it; the rest of the page is inert and does not scroll.",
-        "Escape, a press outside and every Close part close it, and focus returns to the trigger, or to where it was. An alert dialog is not closed by a press outside.",
-        "An icon-only trigger or Close part needs an `aria-label`.",
-        "With reduced motion the pane only fades. Without WebGL2 it is a plain frosted panel."
+        "Un `dialog` modal (un `alertdialog` con `alert`) nombrado por su título y descrito por su descripción: siempre dale un `GlassDialogTitle`.",
+        "El foco entra al panel cuando se abre y Tab se queda dentro; el resto de la página queda inerte y no se desplaza.",
+        "Esc, presionar afuera y cualquier parte Close lo cierran, y el foco regresa al disparador, o a donde estaba. Un diálogo de alerta no se cierra al presionar afuera.",
+        "Un disparador o una parte Close que sólo tienen ícono necesitan un `aria-label`.",
+        "Con movimiento reducido, el panel sólo se desvanece. Sin WebGL2 es un panel esmerilado simple."
       ]
     }
   ]

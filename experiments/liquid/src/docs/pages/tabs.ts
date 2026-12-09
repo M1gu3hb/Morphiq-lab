@@ -1,18 +1,18 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "A segmented control whose selection travels as a glass lens.",
+  "description": "Un control segmentado cuya selección viaja como una lente de vidrio.",
   "blocks": [
     {
       "type": "when",
       "use": [
-        "Switching a view or a range in place: Day / Week / Month, List / Grid.",
-        "Two to five short options."
+        "Cambiar de vista o de periodo en el mismo lugar: Día / Semana / Mes, Lista / Cuadrícula.",
+        "De dos a cinco opciones cortas."
       ],
       "avoid": [
-        "Navigating between pages: use links.",
-        "Long lists of options: use a select."
+        "Navegar entre páginas: usa enlaces.",
+        "Listas largas de opciones: usa un selector (Select)."
       ]
     },
     {
@@ -21,56 +21,56 @@ const page: PageBody = {
     },
     {
       "type": "note",
-      "text": "The behaviour (one tab stop, arrow keys, a hidden radio per option for forms) comes from UI SDK's segmented control, so Tabs needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change."
+      "text": "El comportamiento (un solo lugar en el orden de tabulación, las flechas del teclado y un botón de radio oculto por opción para los formularios) viene del control segmentado de UI SDK, así que Tabs necesita `@ui-sdk/core` y `@ui-sdk/react`. El comando de instalación los agrega en la versión exacta con la que se construyó: UI SDK está en beta y su API todavía puede cambiar."
     },
     {
       "type": "h",
-      "text": "Usage"
+      "text": "Uso"
     },
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { GlassTabs } from '@/components/liquid-glass'\n\nconst [view, setView] = useState('week')\n\n<GlassTabs\n  aria-label=\"Range\"\n  value={view}\n  onValueChange={setView}\n  options={[\n    { value: 'day', label: 'Day' },\n    { value: 'week', label: 'Week' },\n  ]}\n/>"
+      "code": "import { GlassTabs } from '@/components/liquid-glass'\n\nconst [view, setView] = useState('week')\n\n<GlassTabs\n  aria-label=\"Periodo\"\n  value={view}\n  onValueChange={setView}\n  options={[\n    { value: 'day', label: 'Día' },\n    { value: 'week', label: 'Semana' },\n  ]}\n/>"
     },
     {
       "type": "h",
-      "text": "Examples"
+      "text": "Ejemplos"
     },
     {
       "type": "demo",
       "id": "glass-tabs-icons",
-      "title": "With icons"
+      "title": "Con íconos"
     },
     {
       "type": "p",
-      "text": "When the selection changes, the highlight leaves its option, becomes clear glass that bends the labels it passes, and settles as a flat pill again. Press and hold, and the glass opens where the press lands: on the selected option the lens opens in place; on another, glass grows out of the press while the highlight fades, and settles there when you let go. Drag it and release to choose."
+      "text": "Cuando cambia la selección, el resaltado deja su opción, se vuelve vidrio transparente que dobla las etiquetas por las que pasa y se asienta otra vez como una píldora plana. Mantén presionado y el vidrio se abre justo donde presionas: sobre la opción seleccionada, la lente se abre en su lugar; sobre otra, el vidrio crece desde el punto presionado mientras el resaltado se desvanece, y se asienta ahí cuando sueltas. Arrástralo y suéltalo para elegir."
     },
     {
       "type": "h",
-      "text": "Your own markup"
+      "text": "Tu propio marcado"
     },
     {
       "type": "p",
-      "text": "Already have tabs (Radix Tabs, your own radio group)? Put the lens on them with `GlassLens`, which ships with GlassTabs:"
+      "text": "¿Ya tienes pestañas (Radix Tabs, tu propio grupo de botones de radio)? Ponles la lente con `GlassLens`, que viene con GlassTabs:"
     },
     {
       "type": "list",
       "items": [
-        "The container is `relative isolate` and `<GlassLens value={value} />` is its first child.",
-        "Options carry `role=\"radio\"` or `role=\"tab\"` (Radix Tabs works as is)",
-        "The selected option contains the resting highlight, marked `data-glass-highlight`. Its background colour is the lens colour and its corners are the lens corners: `rounded-full` travels as a pill, `rounded-lg` as a rounded rectangle.",
-        "Hide the highlight while the lens moves: `[[data-glass-moving]_&]:opacity-0`.",
-        "Under the lens a label reads in the selected colour, cut to the shape of the glass; give the selected label its unselected colour while the lens is away from it with `[[data-glass-traveling]_&]:…`, and leave colour transitions off the labels."
+        "El contenedor lleva `relative isolate` y `<GlassLens value={value} />` es su primer hijo.",
+        "Las opciones llevan `role=\"radio\"` o `role=\"tab\"` (Radix Tabs funciona tal cual).",
+        "La opción seleccionada contiene el resaltado en reposo, marcado con `data-glass-highlight`. Su color de fondo es el color de la lente y sus esquinas son las de la lente: con `rounded-full` viaja como una píldora; con `rounded-lg`, como un rectángulo redondeado.",
+        "Oculta el resaltado mientras la lente se mueve: `[[data-glass-moving]_&]:opacity-0`.",
+        "Bajo la lente, una etiqueta se ve en el color de la selección, recortada con la forma del vidrio; mientras la lente está lejos de la etiqueta seleccionada, dale su color de no seleccionada con `[[data-glass-traveling]_&]:…`, y no pongas transiciones de color en las etiquetas."
       ]
     },
     {
       "type": "demo",
       "id": "glass-tabs-custom",
-      "title": "A billing switch with GlassLens"
+      "title": "Un selector de facturación con GlassLens"
     },
     {
       "type": "h",
-      "text": "API reference"
+      "text": "Referencia de la API"
     },
     {
       "type": "props",
@@ -78,63 +78,63 @@ const page: PageBody = {
         {
           "name": "options",
           "type": "{ value, label, icon?, aria-label? }[]",
-          "description": "The segments."
+          "description": "Los segmentos."
         },
         {
           "name": "value",
           "type": "string | null",
-          "description": "Selected value (controlled)."
+          "description": "El valor seleccionado (controlado)."
         },
         {
           "name": "onValueChange",
           "type": "(value) => void",
-          "description": "Called with the new value."
+          "description": "Se llama con el valor nuevo."
         },
         {
           "name": "aria-label",
           "type": "string",
-          "description": "Required: names the group for screen readers."
+          "description": "Obligatorio: nombra el grupo para los lectores de pantalla."
         },
         {
           "name": "name",
           "type": "string",
-          "description": "Submits the selected value under this name with the form around it."
+          "description": "Envía el valor seleccionado con este nombre junto con el formulario que lo contiene."
         },
         {
           "name": "size",
           "type": "'sm' | 'md' | 'lg'",
           "default": "'md'",
-          "description": "Segment height 28, 32 or 40 px."
+          "description": "Altura del segmento: 28, 32 o 40 px."
         },
         {
           "name": "highlightClassName",
           "type": "string",
           "default": "'bg-white dark:bg-neutral-700'",
-          "description": "Classes of the resting pill; its background is the lens colour."
+          "description": "Clases de la píldora en reposo; su fondo es el color de la lente."
         },
         {
           "name": "GlassLens value",
           "type": "string | number | null",
-          "description": "Your own markup: the selected value; any change moves the lens."
+          "description": "Con tu propio marcado: el valor seleccionado; cualquier cambio mueve la lente."
         },
         {
           "name": "GlassLens disabled",
           "type": "boolean",
           "default": "false",
-          "description": "No lens; the highlight simply jumps."
+          "description": "Sin lente: el resaltado simplemente salta."
         }
       ]
     },
     {
       "type": "h",
-      "text": "Accessibility"
+      "text": "Accesibilidad"
     },
     {
       "type": "list",
       "items": [
-        "Radiogroup pattern: one tab stop, arrow keys move the selection.",
-        "Icon-only options take an `aria-label` each.",
-        "With reduced motion the pill simply jumps."
+        "Patrón radiogroup: un solo lugar en el orden de tabulación, y las flechas mueven la selección.",
+        "Las opciones de sólo ícono llevan cada una un `aria-label`.",
+        "Con movimiento reducido, la píldora simplemente salta."
       ]
     }
   ]

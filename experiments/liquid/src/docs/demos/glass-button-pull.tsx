@@ -5,11 +5,12 @@ import { GlassButton } from '@/components/liquid-glass'
 
 const TICKS = 61
 
-// Hold a button and drag away (`pull`, on by default). It comes after the pointer a little way through a rubber
-// band, stretches along the pull and thins across it, and swings back like gel when you let go.
-// The round ones are small, so they follow from the very point you pressed; the wide one waits
-// until the pointer is past its edge. Behind them a ruler to read the stretch against: plain
-// DOM, one thin line per tick, fainter towards the ends.
+// Mantén presionado un botón y arrastra el puntero lejos de él (`pull`, activado por defecto).
+// El botón lo sigue un poco, como sujeto por una liga, se estira a lo largo del arrastre, se
+// adelgaza a lo ancho y regresa como un gel al soltarlo. Los redondos son pequeños, así que siguen
+// desde el punto exacto donde presionaste; el ancho espera a que el puntero rebase su borde.
+// Detrás, una regla para medir el estiramiento: DOM simple, una línea fina por marca, más tenue
+// hacia los extremos.
 export default function Demo() {
   return (
     <div className="relative isolate flex h-72 w-full max-w-xl items-center justify-center gap-4 overflow-hidden">
@@ -22,13 +23,13 @@ export default function Demo() {
           />
         ))}
       </div>
-      <GlassButton size="lg" tint={0.2} aria-label="Add" className="w-12 !px-0">
+      <GlassButton size="lg" tint={0.2} aria-label="Agregar" className="w-12 !px-0">
         <HugeiconsIcon icon={PlusIcon} />
       </GlassButton>
       <GlassButton size="lg" tint={0.2}>
-        Hold and drag
+        Presiona y arrastra
       </GlassButton>
-      <GlassButton size="lg" material="tinted" aria-label="Record" className="w-12 bg-neutral-900 !px-0 text-white dark:bg-white dark:text-neutral-900">
+      <GlassButton size="lg" material="tinted" aria-label="Grabar" className="w-12 bg-neutral-900 !px-0 text-white dark:bg-white dark:text-neutral-900">
         <HugeiconsIcon icon={Mic01Icon} />
       </GlassButton>
     </div>

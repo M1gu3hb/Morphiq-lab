@@ -3,8 +3,9 @@ import { PlusIcon } from '@hugeicons/core-free-icons'
 
 import { GlassButton } from '@/components/liquid-glass'
 
-// The glass takes the button's own corners: add a `rounded-*` class and the lens follows.
-// Fine ruled lines show the bend running along the straight edges and around each corner.
+// El vidrio toma las esquinas del propio botón: agrega una clase `rounded-*` y la lente
+// la sigue. Unas líneas finas muestran cómo dobla a lo largo de los lados rectos y
+// alrededor de cada esquina.
 export default function Demo() {
   return (
     <div className="relative isolate flex h-72 w-full max-w-2xl flex-wrap items-center justify-center gap-4 overflow-hidden rounded-3xl">
@@ -14,10 +15,10 @@ export default function Demo() {
         ))}
       </div>
       <GlassButton size="xl" tint={0.3} className="rounded-2xl" icon={<HugeiconsIcon icon={PlusIcon} />} iconPosition="start">
-        New project
+        Nuevo proyecto
       </GlassButton>
       <GlassButton size="xl" material="tinted" className="rounded-2xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
-        Open
+        Abrir
       </GlassButton>
     </div>
   )

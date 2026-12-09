@@ -12,14 +12,14 @@ import {
 const COLS = 13
 const ROWS = 7
 
-/** 1 around the middle of the grid, falling to 0 at its edge. */
+/** 1 alrededor del centro de la cuadrícula, bajando hasta 0 en su borde. */
 const fade = (col: number, row: number) => {
   const distance = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2))
   return Math.min(1, Math.max(0, (1 - distance) / 0.45))
 }
 
-// Without `over`: the list swells out of the whole button, a neck stretches between them and
-// snaps, and the actions arrive one by one. Close it and the same motion plays backwards.
+// Sin `over`: la lista brota de todo el botón, un cuello se estira entre ambos y se rompe, y
+// las acciones llegan una por una. Ciérralo y el mismo movimiento se reproduce al revés.
 export default function Demo() {
   return (
     <div className="relative isolate flex h-96 w-full max-w-xl items-center justify-center">
@@ -33,26 +33,26 @@ export default function Demo() {
       </div>
       <GlassDropdownMenu>
         <GlassDropdownMenuTrigger className="h-12 px-6 text-[15px]">
-          Actions
+          Acciones
           <HugeiconsIcon icon={ChevronDownIcon} className="opacity-60" />
         </GlassDropdownMenuTrigger>
         <GlassDropdownMenuContent>
           <GlassDropdownMenuItem>
             <HugeiconsIcon icon={PencilIcon} />
-            Rename
+            Cambiar nombre
           </GlassDropdownMenuItem>
           <GlassDropdownMenuItem>
             <HugeiconsIcon icon={CopyIcon} />
-            Duplicate
+            Duplicar
           </GlassDropdownMenuItem>
           <GlassDropdownMenuItem>
             <HugeiconsIcon icon={Share08Icon} />
-            Share
+            Compartir
           </GlassDropdownMenuItem>
           <GlassDropdownMenuSeparator />
           <GlassDropdownMenuItem destructive>
             <HugeiconsIcon icon={Delete02Icon} />
-            Delete
+            Eliminar
           </GlassDropdownMenuItem>
         </GlassDropdownMenuContent>
       </GlassDropdownMenu>

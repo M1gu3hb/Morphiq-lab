@@ -3,8 +3,9 @@ import { ArrowRight02Icon, PlayIcon } from '@hugeicons/core-free-icons'
 
 import { GlassButton } from '@/components/liquid-glass'
 
-// Clear glass over colour. The backdrop is plain DOM: flat discs of colour on a dark scene
-// and a dark scrim over them. The glass sees both, and the text, so the buttons sit in the scene.
+// Vidrio transparente sobre color. El fondo es DOM simple: discos de color plano sobre una
+// escena oscura y un velo oscuro encima. El vidrio ve ambos, y también el texto, así que los
+// botones se integran a la escena.
 export default function Demo() {
   return (
     <div className="relative isolate flex h-96 w-full max-w-2xl flex-col items-start justify-end overflow-hidden rounded-3xl bg-[#0b1030] p-8">
@@ -15,14 +16,14 @@ export default function Demo() {
         <span className="absolute -bottom-40 left-24 size-80 rounded-full bg-[#1d4ed8]" />
       </div>
       <div aria-hidden className="absolute inset-0 -z-10 bg-black/35" />
-      <p className="text-xs font-semibold tracking-[0.18em] text-white/70">TROMSØ · WINTER SEASON</p>
-      <h3 className="mt-2 max-w-sm text-4xl leading-[1.05] font-semibold tracking-tight text-white">Chase the northern lights</h3>
+      <p className="text-xs font-semibold tracking-[0.18em] text-white/70">BACALAR · TEMPORADA DE INVIERNO</p>
+      <h3 className="mt-2 max-w-sm text-4xl leading-[1.05] font-semibold tracking-tight text-white">Recorre la laguna de los siete colores</h3>
       <div className="mt-6 flex flex-wrap gap-3">
         <GlassButton size="lg" tint={0.35} icon={<HugeiconsIcon icon={ArrowRight02Icon} />}>
-          Plan the trip
+          Planea el viaje
         </GlassButton>
         <GlassButton size="lg" tint={0.15} icon={<HugeiconsIcon icon={PlayIcon} />} iconPosition="start">
-          Watch the film
+          Mira el video
         </GlassButton>
       </div>
     </div>

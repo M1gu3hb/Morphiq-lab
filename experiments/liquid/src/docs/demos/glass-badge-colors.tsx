@@ -1,13 +1,13 @@
 import { GlassBadge } from '@/components/liquid-glass'
 
 const apps = [
-  { name: 'Notes', tile: 'bg-[#ffd60a]', badge: 'bg-neutral-900 text-white', dot: '#ffd60a', label: 'Beta' },
-  { name: 'Radio', tile: 'bg-[#ff375f]', badge: 'bg-white text-neutral-900', dot: '#ff375f', label: 'Live' },
-  { name: 'Studio', tile: 'bg-[#0a84ff]', badge: 'bg-amber-400 text-neutral-900', dot: '#ffffff', label: 'Pro' },
+  { name: 'Notas', tile: 'bg-[#ffd60a]', badge: 'bg-neutral-900 text-white', dot: '#ffd60a', label: 'Beta' },
+  { name: 'Radio', tile: 'bg-[#ff375f]', badge: 'bg-white text-neutral-900', dot: '#ff375f', label: 'En vivo' },
+  { name: 'Estudio', tile: 'bg-[#0a84ff]', badge: 'bg-amber-400 text-neutral-900', dot: '#ffffff', label: 'Pro' },
 ]
 
-// `bg-*` is the glass colour, `text-*` the flowing text, `dotColor` the separator.
-// Each badge sits on the corner of its own tile, so each tile speeds up its own badge.
+// `bg-*` es el color del vidrio, `text-*` el texto que fluye y `dotColor` el separador.
+// Cada insignia está en la esquina de su propio ícono, así que cada ícono acelera la suya.
 export default function Demo() {
   return (
     <div className="flex flex-wrap items-start justify-center gap-10">

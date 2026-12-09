@@ -5,9 +5,9 @@ import { GlassActionButton } from '@/components/liquid-glass'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// Left: `resetAfter` splits the droplet off again after a success.
-// Right: a rejected action splits it off at once, `errorLabel` says so until the next press,
-// and `onActionError` gets the error.
+// Izquierda: `resetAfter` vuelve a separar la gota después de un éxito.
+// Derecha: una acción rechazada la separa de inmediato, `errorLabel` lo dice hasta la siguiente
+// presión, y `onActionError` recibe el error.
 export default function Demo() {
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-5">
@@ -16,23 +16,23 @@ export default function Demo() {
         material="tinted"
         className="bg-blue-600 text-white"
         icon={<HugeiconsIcon icon={PlusIcon} />}
-        pendingLabel="Adding"
-        successLabel="Added"
+        pendingLabel="Agregando"
+        successLabel="Agregado"
         resetAfter={2400}
         onAction={() => wait(900)}
       >
-        Add to cart
+        Agregar al carrito
       </GlassActionButton>
       <GlassActionButton
         size="lg"
         material="tinted"
         className="bg-rose-600 text-white"
-        pendingLabel="Sending"
-        errorLabel="Not sent, retry"
-        onAction={() => wait(900).then(() => Promise.reject(new Error('Offline')))}
+        pendingLabel="Enviando"
+        errorLabel="No se envió, reintenta"
+        onAction={() => wait(900).then(() => Promise.reject(new Error('Sin conexión')))}
         onActionError={(error) => console.warn(error)}
       >
-        Send (fails)
+        Enviar (falla)
       </GlassActionButton>
     </div>
   )

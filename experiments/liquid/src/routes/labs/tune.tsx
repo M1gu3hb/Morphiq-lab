@@ -1,8 +1,11 @@
-import { Soon } from '../../site/soon'
-import { labByKey } from './list'
+import { GlassTuner } from '@/site/glass-tuner'
 
-// Marcador: el laboratorio se porta del repositorio original.
-export default function Lab() {
-  const lab = labByKey('tune')!
-  return <Soon eyebrow={`Laboratorio · ${lab.tag}`} title={lab.title} lead={lab.what} back="labs" />
+import { LabHead } from './lab-head'
+
+// El vidrio de GlassCard en perillas: el afinador entero vive en src/site/glass-tuner.tsx. Del sitio original
+// (src/routes/{-$locale}/tune.tsx), en español. Allá sólo existía en desarrollo, sin enlaces y fuera de la
+// prerrenderización, para borrarse una vez que los valores afinados fueran los de fábrica de la tarjeta.
+
+export default function TuneLab() {
+  return <GlassTuner head={<LabHead lab="tune" />} />
 }

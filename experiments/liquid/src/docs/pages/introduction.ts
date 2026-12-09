@@ -1,43 +1,43 @@
 import type { PageBody } from '../catalog'
 
-// PENDIENTE DE TRADUCIR: texto en inglés tomado de src/docs/content.ts de Liquid Glass UI.
+// Texto de Liquid Glass UI (src/docs/content.ts del repositorio original), traducido al español.
 const page: PageBody = {
-  "description": "Glass components for React. Copy a file, get exactly what the demo shows.",
+  "description": "Componentes de vidrio para React. Copia un archivo y obtienes exactamente lo que muestra la demo.",
   "blocks": [
     {
       "type": "p",
-      "text": "Liquid Glass UI is a set of React components drawn in WebGL2. Each does one thing the others don't. There is no npm package: you copy the files into your project, and they are yours."
+      "text": "Liquid Glass UI es un conjunto de componentes de React dibujados con WebGL2. Cada uno hace una sola cosa que ningún otro hace. No hay paquete de npm: copias los archivos a tu proyecto y son tuyos."
     },
     {
       "type": "index"
     },
     {
       "type": "h",
-      "text": "How it works"
+      "text": "Cómo funciona"
     },
     {
       "type": "list",
       "items": [
-        "**One engine.** One WebGL2 context draws every glass surface on the page, in plain TypeScript files with no graphics library; only Slider, Switch and Checkbox keep a renderer of their own, a second context in the same plain WebGL2. Where a component needs behaviour (keyboard, focus, forms, ARIA), it comes from UI SDK.",
-        "**Your DOM.** The glass is a canvas behind your own elements, so any router, any styling and your own markup keep working.",
-        "**Free at rest.** The render loop runs only while a spring moves and stops completely when nothing does."
+        "**Un solo motor.** Un contexto WebGL2 dibuja todas las superficies de vidrio de la página, en archivos de TypeScript puro, sin librería de gráficos; sólo Slider, Switch y Checkbox tienen un renderizador propio, un segundo contexto con el mismo WebGL2 puro. Cuando un componente necesita comportamiento (teclado, foco, formularios, ARIA), lo toma de UI SDK.",
+        "**Tu DOM.** El vidrio es un canvas detrás de tus propios elementos, así que cualquier router, cualquier forma de dar estilos y tu propio marcado siguen funcionando.",
+        "**Gratis en reposo.** El ciclo de renderizado sólo corre mientras se mueve un resorte y se detiene por completo cuando nada se mueve."
       ]
     },
     {
       "type": "h",
-      "text": "Browser support"
+      "text": "Compatibilidad con navegadores"
     },
     {
       "type": "p",
-      "text": "The glass needs WebGL2, which current desktop and mobile browsers have. Without it, or before the first frame, every component keeps its plain CSS look: never a blank box. With reduced motion the springs stand still and the badge text stops."
+      "text": "El vidrio necesita WebGL2, que ya tienen los navegadores actuales de escritorio y móviles. Sin él, o antes del primer cuadro, cada componente conserva su aspecto de CSS simple: nunca una caja vacía. Con movimiento reducido, los resortes se quedan quietos y el texto de Badge deja de fluir."
     },
     {
       "type": "h",
-      "text": "The one rule"
+      "text": "La única regla"
     },
     {
       "type": "p",
-      "text": "Copy the files verbatim. The look lives in the exact shader constants and spring values. Customise through props and class names, never by editing the engine."
+      "text": "Copia los archivos tal cual. El aspecto vive en las constantes exactas del shader y en los valores de los resortes. Personaliza con props y nombres de clase, nunca editando el motor."
     }
   ]
 }

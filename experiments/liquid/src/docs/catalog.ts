@@ -36,8 +36,8 @@ export const PAGES: PageMeta[] = [
   { slug: 'dialog', group: 'components', title: 'Dialog', name: 'GlassDialog', verb: 'Elevar', sdk: true, signature: 'Un panel de vidrio se eleva sobre toda la página, que se oscurece y espera detrás.', hero: 'glass-dialog-basic' },
   { slug: 'accordion', group: 'components', title: 'Accordion', name: 'GlassAccordion', verb: 'Expandir', sdk: true, tempo: true, signature: 'Una píldora de vidrio se expande en tarjeta mientras las demás le hacen espacio.', hero: 'glass-accordion-basic' },
   { slug: 'toast', group: 'components', title: 'Toast', name: 'GlassToaster', verb: 'Llegar', sdk: true, signature: 'La página se inclina hacia un punto y de ahí sale el aviso.', hero: 'glass-toast-basic' },
-  { slug: 'date-reel', group: 'components', title: 'Date Reel', name: 'GlassDateReel', verb: 'Girar', sdk: true, signature: 'Lanza una rueda de fechas: sigue deslizándose y aterriza en una entrada.', hero: 'glass-date-reel-basic' },
-  { slug: 'sweep', group: 'components', title: 'Sweep', name: 'sweepPage', verb: 'Voltear', signature: 'Una ola de color cruza la pantalla y la página siguiente ya está detrás.', hero: 'glass-sweep-basic' },
+  { slug: 'date-reel', group: 'components', title: 'Date Reel', name: 'GlassDateReel', verb: 'Rodar', sdk: true, signature: 'Impulsa una rueda de fechas: sigue rodando y se detiene en una opción.', hero: 'glass-date-reel-basic' },
+  { slug: 'sweep', group: 'components', title: 'Sweep', name: 'sweepPage', verb: 'Girar', signature: 'Una ola de color cruza la pantalla y la página siguiente ya está detrás.', hero: 'glass-sweep-basic' },
 ]
 
 export const pageBySlug = (slug: string) => PAGES.find((p) => p.slug === slug)
