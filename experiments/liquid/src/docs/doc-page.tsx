@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from '@hugeicons/react'
-import { ArrowLeft02Icon, ArrowRight02Icon, ArrowUp02Icon, ArrowUpRight01Icon, CheckIcon, MinusIcon } from '@hugeicons/core-free-icons'
+import { ArrowLeft02Icon, ArrowRight02Icon, ArrowUp02Icon, ArrowUpRight01Icon, CheckIcon, MinusIcon, UnfoldMoreIcon } from '@hugeicons/core-free-icons'
 import { Component, Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Switch } from '../components/liquid-glass/controls/Switch'
@@ -8,7 +8,7 @@ import { useGlassTempo } from '../components/liquid-glass/glass-layer'
 import { CodeBlock, InstallCommand } from '../site/code'
 import { Inline, Stage, column } from '../site/chrome'
 import { cached } from '../site/load'
-import { Link, hrefOf, keyOf, usePath } from '../site/router'
+import { Link, hrefOf, keyOf, navigate, usePath } from '../site/router'
 import { TextTabs, cx } from '../site/ui'
 import { GROUPS, PAGES, type PageMeta } from './catalog'
 import { DEMOS } from './demos'
@@ -61,12 +61,44 @@ export function DocsSidebar() {
   )
 }
 
+/** En pantallas sin barra lateral: un selector fijo bajo la cabecera para saltar a cualquier página. */
+function DocsMobileNav() {
+  const key = keyOf(usePath())
+  return (
+    <div className="sticky top-16 z-30 -mx-4 border-b border-rail bg-background px-4 py-2.5 sm:-mx-6 sm:px-6 lg:hidden">
+      <label className="relative flex items-center">
+        <span className="sr-only">Ir a otra página de la documentación</span>
+        <select
+          value={key}
+          onChange={(e) => void navigate(hrefOf(e.target.value))}
+          className="h-10 w-full appearance-none rounded-xl border border-border bg-surface pr-10 pl-3.5 text-body-sm font-medium text-foreground outline-none focus-visible:border-ring"
+        >
+          <option value="componentes">Todos los componentes</option>
+          {GROUPS.map((g) => (
+            <optgroup key={g.id} label={g.title}>
+              {PAGES.filter((p) => p.group === g.id).map((p) => (
+                <option key={p.slug} value={p.slug}>
+                  {p.verb ? `${p.title} · ${p.verb}` : p.title}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <HugeiconsIcon icon={UnfoldMoreIcon} aria-hidden className="pointer-events-none absolute right-3 size-4 text-muted-foreground" />
+      </label>
+    </div>
+  )
+}
+
 /** Barra lateral + página: el marco de toda la documentación. */
 export function DocsShell({ children }: { children: ReactNode }) {
   return (
     <div className={`${column} flex min-h-[calc(100dvh-4rem)] gap-10 px-4 sm:px-6 lg:pl-0 xl:gap-14`}>
       <DocsSidebar />
-      <div className="flex min-w-0 flex-1">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <DocsMobileNav />
+        {children}
+      </div>
     </div>
   )
 }

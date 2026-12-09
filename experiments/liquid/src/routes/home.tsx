@@ -3,23 +3,13 @@ import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import { Suspense, use, useEffect, useRef, type ReactNode } from 'react'
 
 import { GlassSlideToConfirm } from '../components/liquid-glass'
-import { SWEEP, pullPage, sweepFrom, sweepPage, type SweepFrom } from '../components/liquid-glass/glass-sweep'
+import { SWEEP, pullPage, sweepFrom, sweepPage } from '../components/liquid-glass/glass-sweep'
 import { CATALOG } from '../docs/catalog'
 import { DEMOS } from '../docs/demos'
 import { FrameSection, Stage, at, column } from '../site/chrome'
+import { LANDING_TURN } from '../site/landing-turn'
 import { cached } from '../site/load'
 import { Link, commit, hrefOf, preload } from '../site/router'
-
-/**
- * El giro de la portada, el mismo del sitio original (src/site/landing-turn.ts): un anillo que se abre desde
- * donde terminó el deslizador, en la paleta del kit, un color que se queda poco en los bordes y el deslizador
- * hundiéndose con la página. El golpe espera un compás a que la perilla enseñe su palomita y su luz.
- */
-const LANDING_TURN = {
-  from: 'center' as SweepFrom,
-  colors: null as readonly string[] | null,
-  tune: { edge: 30, tones: 0.15, linger: 0.3, sink: 1, beat: 380 },
-}
 
 const HIGHLIGHTS = [
   {
