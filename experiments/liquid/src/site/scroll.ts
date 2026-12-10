@@ -3,6 +3,8 @@
 // solo no lo logra aquí: cada sección llega después de `load`, cuando él ya dejó de intentarlo, y las
 // demostraciones se montan después de la sección, así que lo que crece más arriba corre la vista que él dejó.
 
+import { loading, onIdle } from './load'
+
 const STORE = 'morphiq-liquid-scroll'
 
 const keyNow = () => {
@@ -49,14 +51,20 @@ function save() {
 /** La entrada que se está devolviendo a su punto: mientras tanto, lo que la página muestre de paso no se anota. */
 let held: string | undefined
 let release = () => {}
-let retime = (_ms: number) => {}
+let recheck = () => {}
+
+/** Lo más que se sostiene un punto: lo que tarde en llegar por una red muy lenta lo que la página necesita. */
+const LONGEST = 30000
+/** Con todo cargado y la vista en su punto, lo que se sigue sosteniendo desde la última vez que la página crece. */
+const SETTLE = 4000
 
 /**
- * Lleva la vista de la entrada `key` a `y` y la sostiene ahí mientras la página crece. La suelta en cuanto la
- * persona se mueve, cuando la entrada deja de ser la actual (otra navegación) o al vencer el plazo. Sin punto que
- * devolver, solo suelta la anterior: Atrás hacia una entrada que nunca se movió no hereda el punto de otra.
+ * Lleva la vista de la entrada `key` a `y` y la sostiene ahí mientras la página crece: hasta que no queda nada en
+ * camino, el punto cabe y pasan 4 s sin que crezca más (30 s como mucho). La suelta antes en cuanto la persona se
+ * mueve o la entrada deja de ser la actual (otra navegación). Sin punto que devolver, solo suelta la anterior: Atrás
+ * hacia una entrada que nunca se movió no hereda el punto de otra.
  */
-function hold(key: string | undefined, y: number | undefined, ms: number) {
+function hold(key: string | undefined, y: number | undefined) {
   release()
   if (key === undefined || typeof y !== 'number' || y <= 0) return
   held = key
@@ -72,12 +80,27 @@ function hold(key: string | undefined, y: number | undefined, ms: number) {
   /** Donde quedó la vista con el último ajuste (más abajo no llega si la página aún es corta). */
   let placed: number | undefined
   const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+  const longest = window.setTimeout(() => release(), LONGEST)
+  let settle: number | undefined
   const grows = new ResizeObserver(() => {
     if (keyNow() !== key) return release()
     // De golpe: el sitio no pide desplazamiento suave (y behavior: 'instant' no existe en todos los navegadores).
     scrollTo(0, y)
     placed = scrollY
+    // Nada en camino y el punto cabe: lo que falte (una imagen, una fuente) llega enseguida. Mientras llegue código
+    // (la sección o sus demostraciones, que con una red lenta tardan; tras Atrás sigue en pantalla la sección de
+    // antes) se sigue esperando.
+    if (!loading() && Math.abs(placed - y) <= 1) {
+      clearTimeout(settle)
+      settle = window.setTimeout(() => loading() || release(), SETTLE)
+    }
   })
+  const target = document.getElementById('app') ?? document.body
+  // Al terminar de llegar lo que faltaba se revisa aunque la página no cambie de tamaño: observar de nuevo avisa.
+  recheck = () => {
+    grows.unobserve(target)
+    grows.observe(target)
+  }
   // Lo que mueve la vista sin pasar por la página (la barra de estado del iPhone, VoiceOver, buscar en la página)
   // también la suelta, y ese punto se anota. Se reconoce porque deja la vista más lejos de su punto que el último
   // ajuste. Menos cuando la página se acorta: eso sube la vista justo hasta su nuevo fondo, y no es la persona.
@@ -90,14 +113,10 @@ function hold(key: string | undefined, y: number | undefined, ms: number) {
       memory[key] = Math.round(scrollY)
     }
   }
-  let timer = window.setTimeout(() => release(), ms)
-  retime = (next) => {
-    clearTimeout(timer)
-    timer = window.setTimeout(() => release(), next)
-  }
   release = () => {
     grows.disconnect()
-    clearTimeout(timer)
+    clearTimeout(longest)
+    clearTimeout(settle)
     moves.forEach((type) => removeEventListener(type, release, true))
     removeEventListener('scroll', away)
     root.style.overflowAnchor = anchoring
@@ -105,11 +124,11 @@ function hold(key: string | undefined, y: number | undefined, ms: number) {
     history.scrollRestoration = 'auto'
     held = undefined
     release = () => {}
-    retime = () => {}
+    recheck = () => {}
   }
   moves.forEach((type) => addEventListener(type, release, { capture: true, passive: true }))
   addEventListener('scroll', away, { passive: true })
-  grows.observe(document.getElementById('app') ?? document.body)
+  grows.observe(target)
 }
 
 /** Lleva la cuenta del punto de cada entrada, lo guarda al salir y lo devuelve al volver. */
@@ -128,26 +147,17 @@ export function rememberScroll() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') save()
   })
+  onIdle(() => recheck())
   // Corre antes de que el desplazamiento que restaura el navegador avise: `memory` aún tiene el punto de la salida.
   addEventListener('popstate', () => {
     const key = entryKey(false)
-    hold(key, key === undefined ? undefined : (memory[key] ?? saved()[key]), 4000)
+    hold(key, key === undefined ? undefined : (memory[key] ?? saved()[key]))
   })
   // Recargado, devuelto con Atrás o Adelante, o reabierto tras descartarse: el punto se sostiene desde ya, también
-  // frente al del navegador, que lo deja en lo que alcanza la página aún sin sección. El plazo corre de verdad
-  // cuando la sección se pinta (`sectionShown`).
+  // frente al del navegador, que lo deja en lo que alcanza la página aún sin sección.
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
   if (nav?.type === 'reload' || nav?.type === 'back_forward' || (document as { wasDiscarded?: boolean }).wasDiscarded) {
     const key = entryKey(false)
-    hold(key, key === undefined ? undefined : saved()[key], 15000)
+    hold(key, key === undefined ? undefined : saved()[key])
   }
-}
-
-let shown = false
-
-/** La primera sección ya está pintada: lo que falta por crecer llega enseguida, así que la espera queda en 4 s. */
-export function sectionShown() {
-  if (shown) return
-  shown = true
-  retime(4000)
 }

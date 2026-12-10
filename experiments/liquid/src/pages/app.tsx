@@ -7,7 +7,7 @@ import { Footer, Header } from '../site/layout'
 import { cached } from '../site/load'
 import { keyOf, usePath } from '../site/router'
 import { ROUTES } from '../site/routes'
-import { rememberScroll, sectionShown } from '../site/scroll'
+import { rememberScroll } from '../site/scroll'
 
 // Liquid Animations — Morphiq Lab, EXP·002. Una sola página para /liquid y /liquid/<sección>.
 
@@ -19,9 +19,6 @@ function View() {
   useEffect(() => {
     document.title = key ? `${route.title} · Liquid Animations · Morphiq Lab` : 'Liquid Animations · Morphiq Lab'
   }, [key, route])
-  // La primera sección ya está pintada: si se recargó a media página, la espera por su punto queda en 4 s
-  // (site/scroll.ts).
-  useEffect(sectionShown, [])
   return <Page slug={key} />
 }
 
