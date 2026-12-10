@@ -131,7 +131,7 @@ const T = {
   words: ['Puerto', 'Atlas', 'Notas de campo', 'Huerto'],
   lines: [
     'La página alrededor de la esquina se inclina hacia el lugar donde está por aparecer un aviso.',
-    'A medio camino, el aviso surge de ahí, un poco más grande que su tamaño, y luego se asienta.',
+    'A medio camino, el aviso surge de ahí, un poco más grande que su tamaño final, y luego se asienta.',
     'Después la página se suelta, y una sola cresta corre hacia afuera y la deja plana otra vez.',
     'Las filas de texto simple muestran mejor la inclinación: fíjate en los extremos de las líneas más cercanas a la esquina.',
   ],

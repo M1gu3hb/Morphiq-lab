@@ -93,7 +93,7 @@ const page: PageBody = {
     },
     {
       "type": "p",
-      "text": "Si el puntero mantiene presionado el botón y se aleja, se lo lleva consigo. El botón lo sigue un poco, como sujeto por una liga (10 px como máximo en un botón ancho), se estira a lo largo del arrastre, se adelgaza a lo ancho y regresa como un gel cuando lo sueltas. Un botón de hasta 72 px lo sigue desde el punto donde se presionó; uno más ancho sólo se mueve cuando el puntero ya rebasó su borde. Viene activado por defecto (`pull={false}` deja el botón en su lugar) y sigue activo con movimiento reducido. Si lo sueltas fuera del botón, no se hace clic, como en cualquier botón."
+      "text": "Si el puntero mantiene presionado el botón y se aleja, se lo lleva consigo. El botón lo sigue un poco, como sujeto por una liga (10 px como máximo en un botón ancho), se estira a lo largo del arrastre, se adelgaza a lo ancho y regresa como un gel cuando lo sueltas. Un botón de hasta 72 px lo sigue desde el punto donde se presionó; uno más ancho sólo se mueve cuando el puntero ya rebasó su borde. Viene activado por defecto (`pull={false}` deja el botón en su lugar); con movimiento reducido, el botón también se queda en su lugar. Si lo sueltas fuera del botón, no se hace clic, como en cualquier botón."
     },
     {
       "type": "p",

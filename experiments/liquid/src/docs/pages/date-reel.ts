@@ -35,7 +35,7 @@ const page: PageBody = {
     },
     {
       "type": "p",
-      "text": "El valor es el de UI SDK: una cadena ISO, `\"2026-12-10T09:00\"` (`\"2026-12-10\"` con `mode=\"date\"`, `\"09:00\"` con `mode=\"time\"`), y `onValueChange` se ejecuta una vez que una rueda se detiene, no mientras gira. El mes, el día, la hora y el minuto dan la vuelta; el año, no. El reloj es el del idioma de la página: de 24 horas en turco, sin rueda de a.m./p.m.; en un idioma de 12 horas (inglés), esa rueda tampoco da la vuelta. Tocar una opción por encima o por debajo de la banda hace girar la rueda hasta ella, y la rueda del mouse también hace girar las ruedas. Para fijar el valor desde otro lugar (un botón para mañana a las nueve), pasa el controlador de UI SDK (`createDateInputController()`): las ruedas giran hasta él una tras otra."
+      "text": "El valor es el de UI SDK: una cadena ISO, `\"2026-12-10T09:00\"` (`\"2026-12-10\"` con `mode=\"date\"`, `\"09:00\"` con `mode=\"time\"`), y `onValueChange` se ejecuta una vez que una rueda se detiene, no mientras gira. El mes, el día, la hora y el minuto dan la vuelta; el año, no. El reloj es el del idioma de la página: de 24 horas en español (`es`, el de esta página), sin rueda de a.m./p.m.; con un reloj de 12 horas (como en `es-MX` o en inglés), esa rueda tampoco da la vuelta. Tocar una opción por encima o por debajo de la banda hace girar la rueda hasta ella, y la rueda del mouse también hace girar las ruedas. Para fijar el valor desde otro lugar (un botón para mañana a las nueve), pasa el controlador de UI SDK (`createDateInputController()`): las ruedas giran hasta él una tras otra."
     },
     {
       "type": "p",
@@ -73,7 +73,7 @@ const page: PageBody = {
         {
           "name": "hourCycle",
           "type": "12 | 24",
-          "description": "Un reloj de 12 o de 24 horas. Por defecto, el de la configuración regional: 12 en inglés de Estados Unidos, 24 en turco."
+          "description": "Un reloj de 12 o de 24 horas. Por defecto, el de la configuración regional: 24 en español (`es`); 12 en español de México (`es-MX`) y en inglés de Estados Unidos."
         },
         {
           "name": "locale",
@@ -110,7 +110,7 @@ const page: PageBody = {
     {
       "type": "list",
       "items": [
-        "Es el grupo de spinbuttons de UI SDK, que toma su nombre de la etiqueta de su Field o de `aria-label`: cada rueda es el input de su segmento, con el nombre de su unidad, y se lee con su valor.",
+        "Es el grupo de controles `spinbutton` de UI SDK, que toma su nombre de la etiqueta de su Field o de `aria-label`: cada rueda es el input de su segmento, con el nombre de su unidad, y se lee con su valor.",
         "Tab pasa de rueda en rueda; las flechas, Re Pág y Av Pág, Inicio y Fin, y los dígitos cambian la que tiene el foco, y la rueda gira hasta lo que fijan.",
         "En un celular, presionar hace girar la rueda y no abre el teclado.",
         "Con movimiento reducido, las ruedas van de inmediato a su opción y sólo aparecen con un fundido."

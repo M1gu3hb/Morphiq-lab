@@ -144,7 +144,7 @@ const page: PageBody = {
         },
         {
           "name": "…",
-          "type": "input props",
+          "type": "props de <input>",
           "description": "Todas las props nativas de un input van al input: `type`, `name`, `placeholder`, `autoComplete`, `required`, `pattern`, `disabled`, `readOnly`…"
         }
       ]

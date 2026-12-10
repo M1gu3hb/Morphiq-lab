@@ -49,7 +49,7 @@ const page: PageBody = {
     {
       "type": "list",
       "items": [
-        "El título dice qué pasó, en dos líneas como máximo, nunca sólo «Error». Una oración completa lleva sus signos («¿Vaciar la papelera?»); un fragmento no lleva signo y, en inglés, lleva mayúscula en cada palabra («Cambiar nombre del tablero»).",
+        "El título dice qué pasó, en dos líneas como máximo, nunca sólo «Error». Una oración completa lleva sus signos («¿Vaciar la papelera?»); un fragmento va sin signo y con mayúscula sólo en la primera palabra («Cambiar nombre del tablero»; en inglés, cada palabra lleva mayúscula: «Rename Board»).",
         "El mensaje sólo aparece cuando agrega algo: corto, en oraciones completas. No explica los botones; eso deben hacerlo sus palabras.",
         "Tres respuestas como máximo, cada una con un verbo, en una o dos palabras, que diga lo que hace («Vaciar papelera», «Guardar»); nunca «Sí» o «No», y «Aceptar» sólo cuando el panel únicamente informa. La salida siempre se llama «Cancelar», y nunca es la acción principal.",
         "`variant=\"destructive\"` es para una respuesta que destruye lo que el visitante no se proponía destruir («No guardar» cuando sólo cerró un borrador). Si eso es lo que eligió (Vaciar papelera), la respuesta que lo confirma es la acción principal, `solid`; y junto a una respuesta destructiva siempre está Cancelar.",
@@ -167,7 +167,7 @@ const page: PageBody = {
         },
         {
           "name": "GlassDialogTrigger material / size / icon / iconPosition / tint / pull",
-          "type": "GlassButton props",
+          "type": "props de GlassButton",
           "description": "El disparador es un GlassButton: vidrio transparente y `md`, por defecto."
         },
         {

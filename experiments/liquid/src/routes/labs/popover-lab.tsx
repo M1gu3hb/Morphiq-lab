@@ -131,7 +131,7 @@ const KNOBS: Knob<Key>[] = [
   { key: 'calmSpeed', min: 2, max: 30, step: 0.5, label: 'Velocidad del seguimiento', hint: 'Las esquinas, el esmerilado y el enfoque siguen a esta velocidad, sin rebote' },
   { key: 'frostFrom', min: 0, max: 0.95, step: 0.01, label: 'El botón cede: desde', hint: 'El vidrio transparente del botón empieza a volverse tarjeta aquí (0–1 del seguimiento)' },
   { key: 'frostTo', min: 0.05, max: 1, step: 0.01, label: 'El botón cede: hasta', hint: '…y ya es tarjeta por completo aquí' },
-  { key: 'labelOut', min: 0.02, max: 1, step: 0.01, label: 'Etiqueta ida en', hint: 'La etiqueta del botón ya se fue cuando la superficie salió así de lejos' },
+  { key: 'labelOut', min: 0.02, max: 1, step: 0.01, label: 'La etiqueta ya se fue en', hint: 'La etiqueta del botón ya se fue cuando la superficie salió así de lejos' },
   { key: 'labelBlur', min: 0, max: 12, step: 0.5, label: 'Desenfoque de la etiqueta (px)', hint: 'Qué tan suave se vuelve la etiqueta al irse' },
   { key: 'contentFade', min: 0.02, max: 1, step: 0.01, label: 'Aparición del contenido', hint: 'El contenido aparece con el seguimiento y se ve por completo en este punto (más bajo = antes)' },
   { key: 'contentBlur', min: 0, max: 16, step: 0.5, label: 'Desenfoque del contenido (px)', hint: 'Qué tan suave empieza el contenido; se enfoca con el seguimiento' },

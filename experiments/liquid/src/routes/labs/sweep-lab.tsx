@@ -160,12 +160,12 @@ const T = {
   } satisfies Record<keyof Numbers, string>,
   first: {
     heading: 'La página gira detrás de una banda.',
-    body: 'Deslízalo: la página se inclina mientras jalas, la banda cruza y la siguiente página ya está ahí. Reproducir la gira sin el deslizador.',
+    body: 'Deslízalo: la página se inclina mientras jalas, la banda cruza y la siguiente página ya está ahí. «Reproducir» hace el giro sin el deslizador.',
     slide: 'Desliza para girar',
     turning: 'Girando',
   },
   action: {
-    body: 'Presiónalo: la página se inclina mientras corre su acción, la banda cruza y la siguiente página ya está ahí. Reproducir lo presiona.',
+    body: 'Presiónalo: la página se inclina mientras corre su acción, la banda cruza y la siguiente página ya está ahí. «Reproducir» lo presiona por ti.',
     label: 'Publicar',
     pending: 'Publicando',
     done: 'Publicado',

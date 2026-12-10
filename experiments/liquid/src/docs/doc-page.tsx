@@ -247,9 +247,19 @@ export function PropsTable({ rows }: { rows: PropRow[] }) {
 const h2 = 'scroll-mt-24 pt-10 text-title font-semibold tracking-[-0.02em] text-foreground'
 
 function Install({ item }: { item: string }) {
+  // Como el original: el enlace a la instalación a mano y «Sin dependencias» sólo donde es cierto (las que piden @ui-sdk ya lo dicen arriba).
+  const free = !PAGES.find((p) => p.slug === item)?.sdk
   return (
     <div className="flex flex-col gap-3">
       <InstallCommand item={item} />
+      {item !== 'liquid-glass' && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ui text-muted-foreground">
+          {free && <span className="inline-flex h-7 items-center rounded-full border border-border px-2.5 font-mono text-caption">Sin dependencias</span>}
+          <Link to={hrefOf('installation')} className="underline-offset-4 hover:text-foreground hover:underline">
+            O copia los archivos a mano →
+          </Link>
+        </div>
+      )}
       <p className="text-ui text-muted-foreground">
         Instala desde el registro original de Liquid Glass UI en tu proyecto (React 19 + Tailwind CSS v4 + alias <code className="font-mono">@/</code>). En este
         laboratorio el kit vive copiado tal cual en <code className="font-mono wrap-anywhere">experiments/liquid/src/components/liquid-glass/</code>.

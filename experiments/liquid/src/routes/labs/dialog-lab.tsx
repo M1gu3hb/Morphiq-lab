@@ -79,7 +79,7 @@ const T = {
   place: 'Dónde está el botón',
   places: { middle: 'En medio', below: 'Abajo', corner: 'Esquina' } satisfies Record<Place, string>,
   dim: 'Oscurecer la página',
-  note: 'El panel sube siempre en medio de la pantalla, con su propio movimiento (CSS) y el vidrio de Card, más escarchado; la velocidad también lo frena.',
+  note: 'El panel sube siempre en medio de la pantalla, con su propio movimiento (CSS) y el vidrio de Card, más esmerilado; la velocidad también lo frena.',
   words: ['Proyectos', 'Atlas', 'Puerto', 'Notas de campo'],
 }
 

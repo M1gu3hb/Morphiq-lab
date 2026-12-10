@@ -175,7 +175,7 @@ const page: PageBody = {
         },
         {
           "name": "GlassAccordionPrevious / Next / Close",
-          "type": "button props",
+          "type": "props de GlassButton",
           "description": "Píldoras: el propio `GlassButton` del kit, como discos de 36 px. `className` los coloca, `aria-label` los nombra en tu idioma (por defecto `Previous`, `Next`, `Close`) y `children` reemplaza el ícono."
         }
       ]

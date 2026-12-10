@@ -44,7 +44,7 @@ const page: PageBody = {
     },
     {
       "type": "p",
-      "text": "Una capa es un tipo de cosa en la cual buscar. Dale `items` cuando los tienes de antemano: al escribir se ordenan (primero el inicio de la etiqueta, luego el inicio de una palabra, luego cualquier parte, luego `keywords`), sin importar mayúsculas ni acentos. Dale `search` cuando la respuesta tarda: se llama con lo que se escribió y se aborta cuando eso cambia, y lo que devuelve se suma a la lista cuando llega. Las capas que respondieron se alinean como chips encima de los resultados. Presiona una gota o un chip y el campo busca sólo en esa capa; la capa se muestra en el campo, y Retroceso en el campo vacío la suelta. Hasta cuatro capas brotan como gotas, tantas como le dejen al campo al menos 120px para escribir; las demás sólo aparecen como chips."
+      "text": "Una capa es un tipo de cosa en la cual buscar. Dale `items` cuando los tienes de antemano: al escribir se ordenan (primero el inicio de la etiqueta, luego el inicio de una palabra, luego cualquier parte, luego `keywords`), sin importar mayúsculas ni acentos. Dale `search` cuando la respuesta tarda: se llama con lo que se escribió y se aborta cuando eso cambia, y lo que devuelve se suma a la lista cuando llega. Las capas que respondieron se alinean como chips encima de los resultados. Presiona una gota o un chip y el campo busca sólo en esa capa; la capa se muestra en el campo, y Retroceso en el campo vacío la suelta. Hasta cuatro capas brotan como gotas, tantas como le dejen al campo al menos 120 px para escribir; las demás sólo aparecen como chips."
     },
     {
       "type": "code",
@@ -159,7 +159,7 @@ const page: PageBody = {
         {
           "name": "className",
           "type": "string",
-          "description": "Da tamaño al campo; por defecto mide 20rem de ancho y siempre 48px de alto en reposo."
+          "description": "Da tamaño al campo; por defecto mide 20rem de ancho y siempre 48 px de alto en reposo."
         }
       ]
     },

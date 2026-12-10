@@ -148,7 +148,7 @@ const page: PageBody = {
         },
         {
           "name": "…rest",
-          "type": "div attributes",
+          "type": "atributos de <div>",
           "description": "Se pasan al grupo (`aria-label`, `className`…)."
         },
         {
@@ -169,7 +169,7 @@ const page: PageBody = {
         },
         {
           "name": "GlassButtonGroupText",
-          "type": "span attributes",
+          "type": "atributos de <span>",
           "description": "Texto que no es un botón."
         }
       ]
