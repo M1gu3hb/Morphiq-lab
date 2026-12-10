@@ -19,17 +19,20 @@ const CODE = `import { fly, turn, warmTurn } from '@/originals/fx'
 
 function ganar(boton: HTMLButtonElement, trato: Trato) {
   const guardar = crm.tratos.ganar(trato.id) // la página espera inclinada
-  const cruzaLaMeta = vendido < meta && vendido + trato.monto >= meta
-  if (cruzaLaMeta) {
-    // Pocas veces al trimestre: la pantalla entera lo celebra.
-    turn(boton, { tone: 'oro', work: guardar, change: () => marcarGanado(trato) })
+  const listo = () => marcarGanado(trato)
+  if (vendido < meta && vendido + trato.monto >= meta) {
+    // Cruza la meta, pocas veces al trimestre: la pantalla entera lo celebra.
+    turn(boton, { tone: 'oro', work: guardar, change: listo })
   } else {
     // El resto de los tratos ganados: una gota a la columna «Ganado».
-    fly(tarjeta, columnaGanado, { onLand: () => marcarGanado(trato) })
+    fly(tarjeta, columnaGanado, { onLand: listo })
   }
 }
 
-<button onPointerEnter={(e) => warmTurn(e.currentTarget)} onClick={(e) => ganar(e.currentTarget, trato)}>
+<button
+  onPointerEnter={(e) => warmTurn(e.currentTarget)}
+  onClick={(e) => ganar(e.currentTarget, trato)}
+>
   Marcar como ganado
 </button>`
 

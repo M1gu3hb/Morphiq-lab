@@ -24,14 +24,16 @@ function cobrar(boton: HTMLButtonElement) {
     work: pago,
     change: () => setPaso('pagado'), // el recibo ya está detrás de la ola
   })
-  // Rechazada: \`work\` falla y no hay giro. La página se suelta
-  // y el «no» lo dice en el mismo ticket.
+  // Rechazada: no hay giro; la página se suelta y el «no» va en el ticket.
   pago.catch(() =>
-    requestAnimationFrame(() => deny(filaTarjeta, { change: () => setPaso('rechazado') })),
+    requestAnimationFrame(() => deny(filaTarjeta, { change: rechazar })),
   )
 }
 
-<button onPointerEnter={(e) => warmTurn(e.currentTarget)} onClick={(e) => cobrar(e.currentTarget)}>
+<button
+  onPointerEnter={(e) => warmTurn(e.currentTarget)}
+  onClick={(e) => cobrar(e.currentTarget)}
+>
   Cobrar {mxn(total)}
 </button>`
 
@@ -107,6 +109,7 @@ export function Cobrar() {
       file="caja/cobrar.tsx"
       busy={busy}
       onWarm={warm}
+      status={esperando ? 'Esperando la respuesta del banco…' : paso === 'pagado' ? `Pago aprobado a las ${pagado}: ${mxn(TOTAL)} con Visa terminación 4821.` : ''}
       onReplay={() =>
         run(async () => {
           flushSync(reiniciar)
@@ -142,7 +145,7 @@ export function Cobrar() {
             <span className="grid size-12 place-items-center rounded-full bg-ok/15 text-ok">
               <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-6" />
             </span>
-            <div className="flex flex-col gap-1.5" aria-live="polite">
+            <div className="flex flex-col gap-1.5">
               <span className="text-caption font-medium text-muted-foreground">Pago aprobado · {pagado}</span>
               <span className="text-[34px] leading-none font-semibold tracking-tight tabular-nums">{mxn(TOTAL)}</span>
             </div>

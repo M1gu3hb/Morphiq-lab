@@ -22,7 +22,10 @@ function aceptar(pedido: Pedido) {
   })
 }
 
-<button onPointerEnter={() => warmPulse(contadorCocina)} onClick={() => aceptar(pedido)}>
+<button
+  onPointerEnter={() => warmPulse(contadorCocina)}
+  onClick={() => aceptar(pedido)}
+>
   Aceptar pedido
 </button>`
 
@@ -57,6 +60,8 @@ export function Recibir() {
   const { busy, run } = useMoment({ min: 1100 })
   const [siguiente, setSiguiente] = useState(0)
   const [cocina, setCocina] = useState<Pedido[]>(EN_COCINA)
+  // El último pedido aceptado, para anunciarlo.
+  const [aceptado, setAceptado] = useState('')
   const contador = useRef<HTMLSpanElement>(null)
 
   const entrante = ENTRANTES[siguiente % ENTRANTES.length]
@@ -66,6 +71,7 @@ export function Recibir() {
       const cambio = () => {
         setCocina((lista) => [{ ...entrante, hora: hora() }, ...lista].slice(0, 3))
         setSiguiente((n) => n + 1)
+        setAceptado(entrante.folio)
       }
       if (contador.current) pulse(contador.current, { strength: 0.9, change: cambio })
       else cambio()
@@ -83,6 +89,7 @@ export function Recibir() {
       onWarm={warm}
       onReplay={aceptar}
       toolbar={<LiveTag>Pantalla de cocina</LiveTag>}
+      status={aceptado ? `Pedido #${aceptado} aceptado. ${total} en preparación.` : ''}
       hint={<>Acepta el pedido que entra: el contador de «En preparación» sube y la página late hacia él. Es regional: no cambia de pantalla.</>}
     >
       <Panel className="max-w-[400px]">
@@ -99,7 +106,7 @@ export function Recibir() {
           </div>
           <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
             En preparación
-            <span ref={contador} aria-live="polite" className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand px-2.5 text-ui font-semibold text-white tabular-nums">
+            <span ref={contador} className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand px-2.5 text-ui font-semibold text-white tabular-nums">
               {total}
             </span>
           </span>

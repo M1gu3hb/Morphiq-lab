@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from '@hugeicons/react'
-import { CheckmarkCircle02Icon, Delete02Icon } from '@hugeicons/core-free-icons'
+import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -8,7 +8,7 @@ import { hora, mxn } from '@/originals/mx'
 import { OptionChip } from '@/originals/parts'
 import { cx } from '@/site/ui'
 
-import { EffectSection, Line, Panel, Rule, ToolbarLabel, useMoment, wait } from './kit'
+import { EffectSection, Line, Panel, Retroceso, Rule, ToolbarLabel, useMoment, wait } from './kit'
 import { effect } from './meta'
 
 // 03 · Negar: el «no» sin salir de la pantalla. PIN de supervisor para autorizar un descuento: si es
@@ -26,7 +26,10 @@ function confirmar(pin: string) {
   })
 }
 
-<button onPointerEnter={() => warmPulse(puntos)} onClick={() => presionar(tecla)}>
+<button
+  onPointerEnter={() => warmPulse(puntos)}
+  onClick={() => presionar(tecla)}
+>
   {tecla}
 </button>
 
@@ -133,6 +136,7 @@ export function Negar() {
       busy={busy}
       onWarm={warm}
       onReplay={repetir}
+      status={autorizado ? `Descuento autorizado por Fernanda Ochoa a las ${autorizado}. Nuevo total: ${mxn(conDescuento)}.` : ''}
       toolbar={
         <>
           <ToolbarLabel>Alcance</ToolbarLabel>
@@ -163,7 +167,7 @@ export function Negar() {
         </div>
 
         {autorizado ? (
-          <div className="flex flex-col items-center gap-3 px-5 pt-6 pb-6 text-center" aria-live="polite">
+          <div className="flex flex-col items-center gap-3 px-5 pt-6 pb-6 text-center">
             <span className="grid size-11 place-items-center rounded-full bg-ok/15 text-ok">
               <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-6" />
             </span>
@@ -207,7 +211,7 @@ export function Negar() {
                       bloqueado && 'opacity-45',
                     )}
                   >
-                    {tecla === 'borrar' ? <HugeiconsIcon icon={Delete02Icon} className="size-[18px]" /> : tecla}
+                    {tecla === 'borrar' ? <Retroceso className="size-5" /> : tecla}
                   </button>
                 ),
               )}

@@ -67,6 +67,12 @@ export function Cancelar() {
     setAvance(0)
   }
 
+  // Un sostenido nuevo toma la foto de la página al empezar: el «Soltaste antes» del intento anterior se
+  // borra antes (en la fase de captura, antes que las escuchas de useHold) para no quedarse en la foto.
+  const empezar = () => {
+    if (aviso && !cancelada) flushSync(() => setAviso(''))
+  }
+
   /** Repetir: un sostenido completo con el teclado (Espacio), como lo haría alguien en la caja. */
   const repetir = () =>
     run(async () => {
@@ -103,6 +109,7 @@ export function Cancelar() {
       busy={busy}
       onReplay={repetir}
       toolbar={<LiveTag>Venta registrada</LiveTag>}
+      status={cancelada ? `Venta 000742 cancelada a las ${cancelada}. Reembolso de ${mxn(TOTAL)} a la tarjeta Visa terminación 4821.` : ''}
       hint={
         <>
           Mantén presionado el botón con el dedo, el mouse o <Kbd>Espacio</Kbd>. Suelta antes de que el anillo se llene y no pasa nada.
@@ -149,6 +156,8 @@ export function Cancelar() {
               type="button"
               aria-describedby="cancelar-ayuda"
               aria-disabled={cancelada ? true : undefined}
+              onPointerDownCapture={(e) => e.isPrimary && e.button === 0 && empezar()}
+              onKeyDownCapture={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && empezar()}
               className={cx(
                 'press relative inline-flex h-12 items-center justify-center gap-3 rounded-xl border px-4 text-body-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 cancelada ? 'border-danger bg-danger text-white' : 'border-danger/50 bg-surface text-danger hover:bg-danger/8',
@@ -169,7 +178,7 @@ export function Cancelar() {
               )}
             </button>
             {cancelada ? (
-              <div className="flex flex-col gap-3 pt-1" aria-live="polite">
+              <div className="flex flex-col gap-3 pt-1">
                 <p className="text-center text-caption text-pretty text-muted-foreground">El reembolso a Visa •••• 4821 tarda de 3 a 5 días hábiles.</p>
                 <button
                   type="button"
