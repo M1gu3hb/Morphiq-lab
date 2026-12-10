@@ -66,6 +66,9 @@ function hold(key: string | undefined, y: number | undefined, ms: number) {
   // Sin anclaje mientras se sostiene: el punto ya es el de la página completa, así que compensar lo que crece arriba
   // sobra. Y así cualquier otro desplazamiento viene de la persona.
   root.style.overflowAnchor = 'none'
+  // Y sin la restauración del navegador: Safari la aplica al terminar `load` con un punto que anotó cuando la página
+  // aún era corta (o, en iOS tras girar, uno proporcional a esa página corta), y movería la vista.
+  history.scrollRestoration = 'manual'
   /** Donde quedó la vista con el último ajuste (más abajo no llega si la página aún es corta). */
   let placed: number | undefined
   const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
@@ -77,11 +80,12 @@ function hold(key: string | undefined, y: number | undefined, ms: number) {
   })
   // Lo que mueve la vista sin pasar por la página (la barra de estado del iPhone, VoiceOver, buscar en la página)
   // también la suelta, y ese punto se anota. Se reconoce porque deja la vista más lejos de su punto que el último
-  // ajuste, sin ser el fondo de una página aún corta.
+  // ajuste. Menos cuando la página se acorta: eso sube la vista justo hasta su nuevo fondo, y no es la persona.
   const away = () => {
     if (keyNow() !== key) return release()
     if (placed === undefined) return
-    if (Math.abs(scrollY - y) > Math.abs(placed - y) + 1 && scrollY < root.scrollHeight - innerHeight - 1) {
+    const clamped = scrollY < placed && scrollY >= root.scrollHeight - innerHeight - 1
+    if (Math.abs(scrollY - y) > Math.abs(placed - y) + 1 && !clamped) {
       release()
       memory[key] = Math.round(scrollY)
     }
@@ -97,6 +101,8 @@ function hold(key: string | undefined, y: number | undefined, ms: number) {
     moves.forEach((type) => removeEventListener(type, release, true))
     removeEventListener('scroll', away)
     root.style.overflowAnchor = anchoring
+    // 'auto' siempre: el sitio no usa 'manual', y una entrada recargada a media retención lo trae puesto.
+    history.scrollRestoration = 'auto'
     held = undefined
     release = () => {}
     retime = () => {}
