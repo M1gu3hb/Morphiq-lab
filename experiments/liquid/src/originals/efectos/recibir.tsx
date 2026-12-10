@@ -86,14 +86,15 @@ export function Recibir() {
       hint={<>Acepta el pedido que entra: el contador de «En preparación» sube y la página late hacia él. Es regional: no cambia de pantalla.</>}
     >
       <Panel className="max-w-[400px]">
-        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
+        {/* En una pantalla angosta el contador baja a su propia línea en vez de cortar el nombre de la sucursal. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-b border-border px-5 py-3.5">
+          <div className="flex min-w-0 flex-1 basis-[13rem] items-center gap-2.5">
             <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
               <HugeiconsIcon icon={ChefHatIcon} className="size-4" />
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-body-sm font-semibold">Cocina</span>
-              <span className="truncate text-caption text-muted-foreground">Taquería Los Cuates · Guadalajara</span>
+              <span className="text-caption text-muted-foreground">Taquería Los Cuates · Guadalajara</span>
             </span>
           </div>
           <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
@@ -114,7 +115,10 @@ export function Recibir() {
           </div>
           <p className="text-ui text-pretty text-foreground">{entrante.detalle}</p>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-caption text-muted-foreground tabular-nums">{mxn(entrante.total)} · hace 1 min</span>
+            <span className="flex flex-col text-caption tabular-nums">
+              <span className="font-semibold whitespace-nowrap text-foreground">{mxn(entrante.total)}</span>
+              <span className="whitespace-nowrap text-muted-foreground">Hace 1 min</span>
+            </span>
             <CaseButton size="md" busy={busy} className="w-auto px-5" onPointerEnter={warm} onFocus={warm} onClick={aceptar}>
               Aceptar pedido
             </CaseButton>
@@ -125,7 +129,7 @@ export function Recibir() {
           {cocina.map((p) => (
             <li key={p.folio} className="flex items-center gap-3 border-b border-border px-5 py-3 last:border-b-0">
               <span className="w-12 shrink-0 font-mono text-caption text-muted-foreground">#{p.folio}</span>
-              <span className="min-w-0 flex-1 truncate text-ui text-foreground">{p.detalle}</span>
+              <span className="min-w-0 flex-1 text-ui text-pretty text-foreground">{p.detalle}</span>
               <span className="shrink-0 font-mono text-caption text-faint">{p.hora}</span>
             </li>
           ))}

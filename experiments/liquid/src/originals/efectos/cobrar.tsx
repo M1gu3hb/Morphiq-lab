@@ -188,7 +188,7 @@ export function Cobrar() {
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-ui font-medium">Visa •••• 4821</span>
-                <span aria-live="polite" className={cx('truncate text-caption', rechazado ? 'font-medium text-danger' : 'text-muted-foreground')}>
+                <span aria-live="polite" className={cx('text-caption text-pretty', rechazado ? 'font-medium text-danger' : 'text-muted-foreground')}>
                   {rechazado ? 'Rechazada · fondos insuficientes (51)' : 'Débito · terminal 2'}
                 </span>
               </span>

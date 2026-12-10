@@ -86,7 +86,7 @@ const LEVELS: Record<Level, { label: string; dot: string; title: string }> = {
 export function LevelTag({ level, short = false, className = '' }: { level: Level; short?: boolean; className?: string }) {
   const l = LEVELS[level]
   return (
-    <span title={l.title} className={cx('inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-caption font-medium text-foreground', className)}>
+    <span title={l.title} className={cx('inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-caption font-medium whitespace-nowrap text-foreground', className)}>
       <span aria-hidden className={cx('size-1.5 rounded-full', l.dot)} />
       {short ? level : l.label}
     </span>
@@ -96,7 +96,7 @@ export function LevelTag({ level, short = false, className = '' }: { level: Leve
 /** «En vivo», para la barra de un escenario sin opciones. Quieto a propósito. */
 export function LiveTag({ children = 'En vivo' }: { children?: ReactNode }) {
   return (
-    <span className="inline-flex h-7 items-center gap-2 pl-1 font-mono text-micro tracking-[0.12em] text-faint uppercase">
+    <span className="inline-flex h-7 items-center gap-2 pl-1 font-mono text-micro tracking-[0.12em] text-faint uppercase max-sm:h-auto max-sm:min-h-8 max-sm:pr-28">
       <span aria-hidden className="size-1.5 rounded-full bg-ok" />
       {children}
     </span>
@@ -105,13 +105,13 @@ export function LiveTag({ children = 'En vivo' }: { children?: ReactNode }) {
 
 /** El nombre de un grupo de opciones en la barra del escenario. */
 export function ToolbarLabel({ children }: { children: ReactNode }) {
-  return <span className="mr-1 pl-1 text-caption text-faint max-sm:w-full">{children}</span>
+  return <span className="mr-1 pl-1 text-caption text-faint max-sm:flex max-sm:min-h-8 max-sm:w-full max-sm:items-center max-sm:pr-28">{children}</span>
 }
 
 // ─── Repetir ────────────────────────────────────────────────────────────────
 
 /** Vuelve a reproducir el momento de la sección. Ocupado mientras el efecto corre (y no se apila). */
-export function ReplayButton({ onReplay, onWarm, busy, name }: { onReplay: () => void; onWarm?: () => void; busy: boolean; name: string }) {
+export function ReplayButton({ onReplay, onWarm, busy, name, className = '' }: { onReplay: () => void; onWarm?: () => void; busy: boolean; name: string; className?: string }) {
   return (
     <button
       type="button"
@@ -122,6 +122,7 @@ export function ReplayButton({ onReplay, onWarm, busy, name }: { onReplay: () =>
       className={cx(
         'press inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-border-strong bg-surface pr-3.5 pl-1.5 text-ui font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         busy ? 'cursor-progress text-muted-foreground' : 'text-foreground hover:border-brand/45 hover:bg-muted',
+        className,
       )}
     >
       <span aria-hidden className={cx('grid size-5 place-items-center rounded-full', busy ? 'bg-muted' : 'bg-foreground text-background')}>
@@ -166,7 +167,7 @@ export type EffectSectionProps = {
 export function EffectSection({ meta, code, file, toolbar, onReplay, onWarm, busy, hint, stageClassName = '', children }: EffectSectionProps) {
   const title = `${meta.id}-titulo`
   return (
-    <section id={meta.id} aria-labelledby={title} className="scroll-mt-20 border-t border-border py-14 sm:py-20">
+    <section id={meta.id} aria-labelledby={title} className="border-t border-border py-14 sm:py-20">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.55fr)] lg:gap-12 xl:gap-16">
         <header className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24 lg:self-start">
           <p className="flex min-w-0 items-center gap-2.5 font-mono text-caption text-faint">
@@ -201,9 +202,10 @@ export function EffectSection({ meta, code, file, toolbar, onReplay, onWarm, bus
         </header>
         <div className="flex min-w-0 flex-col gap-3">
           <div className="overflow-hidden rounded-2xl border border-border bg-stage">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-surface px-2.5 py-2 sm:px-3">
+            {/* En el teléfono «Repetir» flota arriba a la derecha: la primera línea (la etiqueta) le deja su lugar y las opciones usan todo el ancho. */}
+            <div className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-surface px-2.5 py-2 sm:px-3">
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">{toolbar ?? <LiveTag />}</div>
-              <ReplayButton onReplay={onReplay} onWarm={onWarm} busy={busy} name={meta.verb} />
+              <ReplayButton onReplay={onReplay} onWarm={onWarm} busy={busy} name={meta.verb} className="max-sm:absolute max-sm:top-2 max-sm:right-2.5" />
             </div>
             <div className={cx('relative flex min-h-[460px] items-center justify-center px-4 py-10 sm:px-10', stageClassName)}>{children}</div>
           </div>
@@ -226,7 +228,7 @@ export function Panel({ children, className = '' }: { children: ReactNode; class
 export function Line({ label, value, className = '', strong = false }: { label: ReactNode; value: ReactNode; className?: string; strong?: boolean }) {
   return (
     <div className={cx('flex items-baseline justify-between gap-4', strong ? 'text-body font-semibold text-foreground' : 'text-ui text-muted-foreground', className)}>
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 text-pretty">{label}</span>
       <span className="shrink-0 tabular-nums">{value}</span>
     </div>
   )

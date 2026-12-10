@@ -113,8 +113,11 @@ export function Rechazar() {
                 <i className="block size-3 rounded-full bg-[#eb001b]" />
                 <i className="-ml-1 block size-3 rounded-full bg-[#f79e1b]" />
               </span>
-              <span className="min-w-0 flex-1 truncate text-caption font-medium">Mastercard •••• 0457</span>
-              <span className="text-caption text-brand">Cambiar</span>
+              <span className="min-w-0 flex-1 text-caption font-medium">
+                <span className="max-sm:sr-only">Mastercard </span>
+                <span className="whitespace-nowrap">•••• 0457</span>
+              </span>
+              <span className="shrink-0 text-caption text-brand">Cambiar</span>
             </div>
             <div className="mt-auto">
               <CaseButton ref={boton} busy={busy} onPointerEnter={warm} onFocus={warm} onClick={() => run(pagar)}>
@@ -133,7 +136,9 @@ export function Rechazar() {
               <span className="text-body font-semibold">No se pudo cobrar</span>
               <span className="text-caption text-pretty text-muted-foreground">Tu banco rechazó el pago por fondos insuficientes. No se hizo ningún cargo a tu tarjeta.</span>
             </div>
-            <span className="rounded-full bg-muted px-3 py-1 font-mono text-micro text-muted-foreground">Mastercard •••• 0457 · código 51</span>
+            <span className="rounded-full bg-muted px-3 py-1 font-mono text-micro whitespace-nowrap text-muted-foreground">
+              <span className="max-sm:sr-only">Mastercard </span>•••• 0457 · código 51
+            </span>
             <div className="mt-auto flex w-full flex-col gap-2">
               <CaseButton busy={busy} onClick={() => setPaso('pago')}>
                 Usar otra tarjeta

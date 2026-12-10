@@ -102,10 +102,10 @@ export function Agregar() {
                   <HugeiconsIcon icon={Add01Icon} className="size-3.5" strokeWidth={2.2} />
                 </span>
               </span>
-              <span className="flex flex-col px-0.5">
-                <span className="truncate text-ui font-semibold text-foreground">{p.nombre}</span>
-                <span className="truncate text-caption text-muted-foreground">{p.nota}</span>
-                <span className="pt-1 text-caption font-medium text-foreground tabular-nums">{mxn(p.precio)}</span>
+              <span className="flex flex-1 flex-col px-0.5">
+                <span className="text-ui leading-snug font-semibold text-pretty text-foreground">{p.nombre}</span>
+                <span className="text-caption text-pretty text-muted-foreground">{p.nota}</span>
+                <span className="mt-auto pt-1 text-caption font-medium text-foreground tabular-nums">{mxn(p.precio)}</span>
               </span>
             </button>
           ))}

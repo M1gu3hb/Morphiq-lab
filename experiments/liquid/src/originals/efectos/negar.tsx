@@ -26,6 +26,10 @@ function confirmar(pin: string) {
   })
 }
 
+<button onPointerEnter={() => warmPulse(puntos)} onClick={() => presionar(tecla)}>
+  {tecla}
+</button>
+
 // Validación frecuente (RFC, correo, cantidad): sólo el campo.
 deny(campoRfc, { page: 0, strength: 0.6 })`
 
