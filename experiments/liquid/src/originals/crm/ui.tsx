@@ -148,8 +148,11 @@ export function Interruptor({ checked, onChange, label, description, color = '#3
 /** Espera `ms` milisegundos (la demo simula al servidor y al correo). */
 export const esperar = (ms: number) => new Promise<void>((listo) => window.setTimeout(listo, ms))
 
-/** Si la página se inclina ahora por un efecto del kit (un giro, el aviso que llega). */
-export const ocupada = () => document.documentElement.hasAttribute('data-sweep') || document.querySelector('canvas[data-glass-gather]') !== null
+/**
+ * Si la página se inclina ahora por un efecto del kit (un giro, el aviso que llega). La ola de un giro
+ * sigue cruzando la pantalla un momento después de que se quita `data-sweep` (su banda, `data-sweep-band`).
+ */
+export const ocupada = () => document.documentElement.hasAttribute('data-sweep') || document.querySelector('canvas[data-glass-gather], [data-sweep-band]') !== null
 
 /**
  * Espera a que la pantalla quede libre de otro efecto del kit (el aviso que llegó, un giro que se
@@ -167,14 +170,29 @@ export function libre(max = 900) {
 }
 
 /**
- * Espera a que el menú de vidrio que se acaba de cerrar termine de volver a su botón (el kit lo deja
- * montado con `data-ending-style` hasta que el vidrio está de vuelta), como máximo `max` ms.
+ * Espera a que el menú que se acaba de cerrar termine de irse (se queda montado con `data-ending-style`
+ * mientras sale; el de vidrio, hasta que el vidrio vuelve a su botón), como máximo `max` ms.
  */
 export function sinMenu(max = 600) {
   const inicio = performance.now()
   return new Promise<void>((listo) => {
     const mirar = () => {
-      if (!document.querySelector('[data-glass-popup]:is([data-open],[data-ending-style])') || performance.now() - inicio > max) listo()
+      if (!document.querySelector(':is([data-glass-popup], [data-crm-menu]):is([data-open],[data-ending-style])') || performance.now() - inicio > max) listo()
+      else requestAnimationFrame(mirar)
+    }
+    requestAnimationFrame(mirar)
+  })
+}
+
+/**
+ * Espera a que el diálogo que se acaba de cerrar se vaya del todo (se queda montado mientras se hunde),
+ * como máximo `max` ms: lo que sigue (una gota que sale de la tarjeta) no debe salir debajo del panel.
+ */
+export function sinDialogo(max = 900) {
+  const inicio = performance.now()
+  return new Promise<void>((listo) => {
+    const mirar = () => {
+      if (!document.querySelector('[role="dialog"]') || performance.now() - inicio > max) listo()
       else requestAnimationFrame(mirar)
     }
     requestAnimationFrame(mirar)
