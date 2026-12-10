@@ -60,12 +60,18 @@ let recheck = () => {}
 const LONGEST = 60000
 /** Con todo cargado y la vista en su punto, lo que se sigue sosteniendo desde la última vez que la página crece. */
 const SETTLE = 4000
+/**
+ * Esa calma se cuenta a pasos, y un paso que llega tarde vale como mucho dos: mientras el hilo está ocupado (montar
+ * las demostraciones lo toma varios segundos en un equipo lento) la página no puede crecer, y React muestra lo que
+ * tenía pendiente justo después. Contar ese rato como calma soltaría el punto antes.
+ */
+const TICK = 250
 
 /**
  * Lleva la vista de la entrada `key` a `y` y la sostiene ahí mientras la página crece: hasta que no queda nada en
- * camino, el punto cabe y pasan 4 s sin que crezca más (60 s como mucho). La suelta antes en cuanto la persona se
- * mueve o la entrada deja de ser la actual (otra navegación). Sin punto que devolver, solo suelta la anterior: Atrás
- * hacia una entrada que nunca se movió no hereda el punto de otra.
+ * camino, el punto cabe y pasan 4 s de calma en que pudo crecer y no creció (60 s como mucho). La suelta antes en
+ * cuanto la persona se mueve o la entrada deja de ser la actual (otra navegación). Sin punto que devolver, solo
+ * suelta la anterior: Atrás hacia una entrada que nunca se movió no hereda el punto de otra.
  */
 function hold(key: string | undefined, y: number | undefined) {
   release()
@@ -85,6 +91,18 @@ function hold(key: string | undefined, y: number | undefined) {
   const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
   const longest = window.setTimeout(() => release(), LONGEST)
   let settle: number | undefined
+  /** La calma contada desde la última vez que la página creció (con el punto en su sitio y nada en camino). */
+  let quiet = 0
+  let last = 0
+  const tick = () => {
+    const now = performance.now()
+    quiet += Math.min(now - last, 2 * TICK)
+    last = now
+    // Al terminar lo que llega, onIdle revisa el punto y la cuenta empieza de nuevo.
+    if (loading()) return
+    if (quiet >= SETTLE) release()
+    else settle = window.setTimeout(tick, TICK)
+  }
   const grows = new ResizeObserver(() => {
     if (keyNow() !== key) return release()
     // De golpe: el sitio no pide desplazamiento suave (y behavior: 'instant' no existe en todos los navegadores).
@@ -95,12 +113,17 @@ function hold(key: string | undefined, y: number | undefined) {
     // antes) se sigue esperando.
     if (!loading() && Math.abs(placed - y) <= 1) {
       clearTimeout(settle)
-      settle = window.setTimeout(() => loading() || release(), SETTLE)
+      quiet = 0
+      last = performance.now()
+      settle = window.setTimeout(tick, TICK)
     }
   })
   const target = document.getElementById('app') ?? document.body
-  // Al terminar de llegar lo que faltaba se revisa aunque la página no cambie de tamaño: observar de nuevo avisa.
+  // Al terminar de llegar lo que faltaba se revisa aunque la página no cambie de tamaño: observar de nuevo avisa. La
+  // espera cuenta de nuevo desde ahí: React muestra lo que acaba de llegar un poco después (hasta 300 ms), y una
+  // cuenta anterior que venciera en ese hueco soltaría el punto justo antes de que la página crezca.
   recheck = () => {
+    clearTimeout(settle)
     grows.unobserve(target)
     grows.observe(target)
   }
