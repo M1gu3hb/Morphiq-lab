@@ -1,12 +1,12 @@
 import { ArrowLeft01Icon, ArrowRight01Icon, BankIcon, Cash01Icon, CheckmarkCircle02Icon, CreditCardIcon, PackageIcon } from '@hugeicons/core-free-icons'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { cx } from '@/site/ui'
 
 import { turn, warmTurn, type Tune } from '../fx'
 import { mxn } from '../mx'
 import { PhoneFrame } from '../parts'
-import { Ico, RecipeSection, useLock, wait } from './kit'
+import { Ico, RecipeSection, useFocusRescue, useLock, wait } from './kit'
 import { PATTERNS } from './meta'
 
 // 06 · Onboarding en tres pasos: cada «Siguiente» cambia de vista dentro de un giro corto (desde la
@@ -118,18 +118,38 @@ export function Onboarding() {
   const [paso, setPaso] = useState(0)
   const [listo, setListo] = useState(false)
   const { busy, run } = useLock()
+  const principal = useRef<HTMLButtonElement>(null)
+  const otraVez = useRef<HTMLButtonElement>(null)
+  // «Atrás» desaparece en el primer paso y «Abrir mi caja» al terminar: el foco no se pierde.
+  const rescata = useFocusRescue(`${paso}-${listo}`, () => (listo ? otraVez.current : principal.current))
 
   const ir = (boton: HTMLButtonElement, a: number) =>
     run(async () => {
-      turn(boton, { tone: 'marca', from: a > paso ? 'right' : 'left', tune: PASO, change: () => setPaso(a) })
+      turn(boton, {
+        tone: 'marca',
+        from: a > paso ? 'right' : 'left',
+        tune: PASO,
+        change: () => {
+          rescata()
+          setPaso(a)
+        },
+      })
       await wait(60)
     })
   const terminar = (boton: HTMLButtonElement) =>
     run(async () => {
-      turn(boton, { tone: 'exito', from: 'center', change: () => setListo(true) })
+      turn(boton, {
+        tone: 'exito',
+        from: 'center',
+        change: () => {
+          rescata()
+          setListo(true)
+        },
+      })
       await wait(60)
     })
   const reiniciar = () => {
+    rescata()
     setPaso(0)
     setListo(false)
   }
@@ -147,15 +167,17 @@ export function Onboarding() {
       hint="Avanza con «Siguiente» y regresa con «Atrás»: la ola entra por el lado hacia donde vas. El último paso gira en verde."
     >
       <PhoneFrame label="Bienvenida de Caja Morphiq" time="09:00">
+        {/* Siempre en la página: así el lector de pantalla dice cada paso nuevo y el final. */}
+        <p aria-live="polite" className="sr-only">
+          {listo ? 'Tu caja está lista.' : `Paso ${paso + 1} de ${PASOS.length}: ${actual.titulo}`}
+        </p>
         {listo ? (
           <div className="flex flex-1 flex-col gap-5 px-5 pt-6 pb-4">
             <span aria-hidden className="grid size-12 place-items-center rounded-2xl bg-[#d9f7e8] text-[#00592f] dark:bg-[#06301f] dark:text-[#7be3b4]">
               <Ico icon={CheckmarkCircle02Icon} size={24} />
             </span>
             <div className="flex flex-col gap-1.5">
-              <h3 role="status" className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
-                Tu caja está lista
-              </h3>
+              <h3 className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-foreground">Tu caja está lista</h3>
               <p className="text-caption text-pretty text-muted-foreground">Café Tlacuache puede cobrar desde ahora. Esto quedó listo:</p>
             </div>
             <ul className="flex flex-col gap-2">
@@ -167,6 +189,7 @@ export function Onboarding() {
               ))}
             </ul>
             <button
+              ref={otraVez}
               type="button"
               onClick={reiniciar}
               className="press mt-auto h-11 w-full rounded-xl bg-foreground text-[13px] font-semibold text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -208,6 +231,7 @@ export function Onboarding() {
                   </button>
                 )}
                 <button
+                  ref={principal}
                   type="button"
                   aria-disabled={busy || undefined}
                   onPointerEnter={(e) => warmTurn(e.currentTarget, ultimo ? 'center' : 'right')}

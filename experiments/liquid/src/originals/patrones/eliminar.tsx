@@ -6,7 +6,7 @@ import { cx } from '@/site/ui'
 import { useHold } from '../fx'
 import { mxn } from '../mx'
 import { Kbd, PhoneFrame } from '../parts'
-import { Avatar, Ico, RecipeSection, quiet, wait } from './kit'
+import { Avatar, Ico, RecipeSection, quiet, useFocusRescue, wait } from './kit'
 import { PATTERNS } from './meta'
 
 // 03 · Eliminar manteniendo presionado: `useHold`. Mientras se sostiene, la página se recoge hacia el
@@ -131,6 +131,7 @@ function Ficha({ onEliminado }: { onEliminado: () => void }) {
         <p className="text-micro text-pretty text-muted-foreground">Se borran sus datos, sus 37 pedidos y su historial. No se puede deshacer.</p>
         <button
           ref={boton}
+          data-foco
           type="button"
           aria-describedby="eliminar-aviso"
           className={cx(
@@ -156,7 +157,10 @@ export function Eliminar() {
   const [eliminado, setEliminado] = useState(false)
   // Cada reinicio monta una ficha nueva (y su botón con useHold).
   const [vuelta, setVuelta] = useState(0)
+  // La ficha y la pantalla de «se eliminó» se reemplazan: el foco pasa al botón de la vista nueva.
+  const rescata = useFocusRescue(`${eliminado}-${vuelta}`, () => document.querySelector<HTMLElement>('#eliminar [data-foco]'))
   const reiniciar = () => {
+    rescata()
     setEliminado(false)
     setVuelta((n) => n + 1)
   }
@@ -173,16 +177,20 @@ export function Eliminar() {
       }
     >
       <PhoneFrame label="Ficha de cliente en el CRM" time="17:05">
+        <p aria-live="polite" className="sr-only">
+          {eliminado ? 'Ximena Robles se eliminó.' : ''}
+        </p>
         {eliminado ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-7 pb-14 text-center">
             <span aria-hidden className="grid size-14 place-items-center rounded-full bg-muted text-muted-foreground">
               <Ico icon={Delete02Icon} size={24} />
             </span>
-            <p role="status" className="text-body font-semibold text-balance text-foreground">
+            <p className="text-body font-semibold text-balance text-foreground">
               Ximena Robles se eliminó
             </p>
             <p className="text-caption text-pretty text-muted-foreground">Sus 37 pedidos ya no aparecen en tus reportes ni en las búsquedas.</p>
             <button
+              data-foco
               type="button"
               onClick={reiniciar}
               className="press mt-2 h-9 rounded-full border border-border-strong px-4 text-caption font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -191,7 +199,13 @@ export function Eliminar() {
             </button>
           </div>
         ) : (
-          <Ficha key={vuelta} onEliminado={() => setEliminado(true)} />
+          <Ficha
+            key={vuelta}
+            onEliminado={() => {
+              rescata()
+              setEliminado(true)
+            }}
+          />
         )}
       </PhoneFrame>
     </RecipeSection>

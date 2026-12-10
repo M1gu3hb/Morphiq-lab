@@ -26,6 +26,7 @@ export default function Patrones(_: RouteProps) {
       <div className="flex flex-col gap-12">
         <OriginalHead
           section="Patrones de app"
+          short="Patrones"
           title="Once momentos de una app, resueltos de punta a punta"
           lead="Guardar, deshacer, borrar, validar, perder la señal, entrar con PIN… Cada receta trae el problema que resuelve, una demo viva y el código para pegarla en cualquier app de cliente. Usan el kit Liquid Glass y la capa de efectos de Morphiq; sin movimiento, el resultado llega igual."
         >

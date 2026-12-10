@@ -176,6 +176,8 @@ export function Guardar() {
           <div ref={caja}>
             <GlassActionButton
               material="tinted"
+              // Nombre exacto: el estado (Guardando, Guardado, el error) lo anuncia el botón aparte.
+              aria-label="Guardar cambios"
               className="bg-brand text-white data-[state=success]:bg-[#0e9f6e]"
               pendingLabel="Guardando"
               successLabel="Guardado"

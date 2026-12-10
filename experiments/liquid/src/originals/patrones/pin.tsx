@@ -7,7 +7,7 @@ import { cx } from '@/site/ui'
 import { deny, turn, warmPulse, warmTurn } from '../fx'
 import { mxn } from '../mx'
 import { Kbd, PhoneFrame } from '../parts'
-import { Avatar, Ico, RecipeSection, useRelojEscena, wait } from './kit'
+import { Avatar, Ico, RecipeSection, useFocusRescue, useRelojEscena, wait } from './kit'
 import { PATTERNS } from './meta'
 
 // 07 · Inicio de sesión con PIN: `deny` hacia los puntos al fallar (el PIN se vacía en `change`) y
@@ -37,7 +37,13 @@ function teclear(digito: string) {
         change: () => {
           setPin('')
           setIntentos(quedan)
-          setMensaje(quedan > 0 ? \`PIN incorrecto. Te quedan \${quedan} intentos.\` : 'Caja bloqueada. Pide a tu gerente que la desbloquee.')
+          setMensaje(
+            quedan > 1
+              ? \`PIN incorrecto. Te quedan \${quedan} intentos.\`
+              : quedan === 1
+                ? 'PIN incorrecto. Te queda 1 intento.'
+                : 'Caja bloqueada. Pide a tu gerente que la desbloquee.',
+          )
         },
       })
     },
@@ -73,6 +79,10 @@ export function Pin() {
   const [entrada, setEntrada] = useState('')
   const [reloj, sello] = useRelojEscena('07:58')
   const puntos = useRef<HTMLDivElement>(null)
+  const tablero = useRef<HTMLDivElement>(null)
+  const saludo = useRef<HTMLHeadingElement>(null)
+  // El teclado desaparece al entrar (y vuelve al cerrar sesión): el foco no se queda en el aire.
+  const rescata = useFocusRescue(pantalla, () => (pantalla === 'inicio' ? saludo.current : tablero.current))
 
   const bloqueada = intentos <= 0
 
@@ -86,6 +96,7 @@ export function Pin() {
         work: wait(650),
         tune: { gather: 700 },
         change: () => {
+          rescata()
           setEntrada(sello())
           setPantalla('inicio')
           setVerificando(false)
@@ -157,6 +168,7 @@ export function Pin() {
     return () => removeEventListener('keydown', onKey)
   }, [])
   const reiniciar = () => {
+    rescata()
     setPantalla('pin')
     setPin('')
     setIntentos(INTENTOS)
@@ -177,12 +189,15 @@ export function Pin() {
       }
     >
       <PhoneFrame label="Caja Morphiq: inicio de turno" time={reloj}>
+        <p aria-live="polite" className="sr-only">
+          {pantalla === 'inicio' ? `Turno abierto a las ${entrada}.` : ''}
+        </p>
         {pantalla === 'inicio' ? (
           <div className="flex flex-1 flex-col gap-4 px-5 pt-4 pb-4">
             <div className="flex items-center gap-3">
               <Avatar name="Diego Hernández" color="#0e7490" className="size-10 text-caption" />
               <div className="flex min-w-0 flex-col">
-                <h3 role="status" className="text-[17px] leading-tight font-semibold text-foreground">
+                <h3 ref={saludo} tabIndex={-1} className="text-[17px] leading-tight font-semibold text-foreground outline-none">
                   Hola, Diego
                 </h3>
                 <p className="text-micro text-muted-foreground">Turno abierto a las {entrada} · Caja 2</p>
@@ -214,7 +229,7 @@ export function Pin() {
             </div>
           </div>
         ) : (
-          <div role="group" aria-label="Teclado del PIN" className="flex flex-1 flex-col items-center px-6 pt-4 pb-3">
+          <div ref={tablero} tabIndex={-1} role="group" aria-label="Teclado del PIN" className="flex flex-1 flex-col items-center px-6 pt-4 pb-3 outline-none">
             <span className="font-mono text-micro tracking-[0.12em] text-faint uppercase">Café Tlacuache · Caja 2</span>
             <Avatar name="Diego Hernández" color="#0e7490" className="mt-5 size-12 text-body-sm" />
             <p className="mt-2 text-[15px] font-semibold text-foreground">Diego Hernández</p>

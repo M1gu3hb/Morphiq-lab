@@ -3,7 +3,7 @@ import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { Inline } from '@/site/chrome'
 import { Link, hrefOf } from '@/site/router'
 
-import { Ico, LevelTag } from './kit'
+import { Ico, LevelLegend, LevelTag } from './kit'
 import { ORDER, PATTERNS } from './meta'
 
 // Morphiq Originals · Patrones de app: las reglas para copiar las recetas, el índice y el cierre.
@@ -53,9 +53,12 @@ export function Reglas() {
 export function Indice() {
   return (
     <nav aria-labelledby="indice-titulo" className="flex flex-col gap-5">
-      <h2 id="indice-titulo" className="font-mono text-micro tracking-[0.14em] text-faint uppercase">
-        Las recetas
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <h2 id="indice-titulo" className="font-mono text-micro tracking-[0.14em] text-faint uppercase">
+          Las recetas
+        </h2>
+        <LevelLegend />
+      </div>
       <ol className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
         {ORDER.map((id) => {
           const p = PATTERNS[id]

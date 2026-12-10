@@ -54,10 +54,18 @@ export function useRelojEscena(inicio: string) {
   return [texto, sello] as const
 }
 
-/** Si queda un efecto de pantalla en curso: un giro o escáner del kit, una inclinación, una sacudida o una gota. */
+/**
+ * Si queda un efecto de pantalla en curso: un giro o escáner del kit (también su banda, que termina
+ * después de quitar `data-sweep`: mientras siga, un giro nuevo no arranca), una inclinación, una
+ * sacudida o una gota.
+ */
 export function screenMoving() {
   const root = document.documentElement
-  return root.hasAttribute('data-sweep') || root.hasAttribute('data-fx-shake') || document.querySelector('[data-glass-gather], [data-fx-layer="droplet"]') !== null
+  return (
+    root.hasAttribute('data-sweep') ||
+    root.hasAttribute('data-fx-shake') ||
+    document.querySelector('[data-sweep-band], [data-glass-gather], [data-fx-layer="droplet"]') !== null
+  )
 }
 
 /** Se resuelve cuando la pantalla queda quieta (o a los `max` ms, pase lo que pase). */
@@ -66,7 +74,8 @@ export function quiet(max = 7000) {
     const until = performance.now() + max
     const check = () => {
       if (!screenMoving() || performance.now() > until) done()
-      else window.setTimeout(check, 90)
+      // Corto: la demo se libera casi en cuanto la pantalla queda quieta (repetir al terminar no se pierde).
+      else window.setTimeout(check, 40)
     }
     check()
   })
@@ -135,6 +144,26 @@ export function useLock() {
   return { busy, run, alive }
 }
 
+/**
+ * Cuando una vista del mockup reemplaza a otra, el control enfocado desaparece y el foco cae al cuerpo
+ * de la página: con teclado o lector de pantalla, quien estaba ahí se pierde. Llama a la función que
+ * devuelve justo antes del cambio; cuando cambia `key`, si el foco se perdió, pasa a `target()` sin
+ * desplazar la página.
+ */
+export function useFocusRescue(key: unknown, target: () => HTMLElement | null | undefined) {
+  const armed = useRef(false)
+  const pick = useRef(target)
+  pick.current = target
+  useEffect(() => {
+    if (!armed.current) return
+    armed.current = false
+    const active = document.activeElement
+    if (active && active !== document.body) return
+    pick.current()?.focus({ preventScroll: true })
+  }, [key])
+  return useCallback(() => void (armed.current = true), [])
+}
+
 // ─── Movimiento disponible ──────────────────────────────────────────────────
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
@@ -176,10 +205,10 @@ export function Ico({ icon, size = 18, stroke = 1.75, className }: { icon: Icon;
   return <HugeiconsIcon icon={icon} size={size} strokeWidth={stroke} className={cx('shrink-0', className)} aria-hidden />
 }
 
-const LEVELS: Record<Level, { label: string; dot: string; title: string }> = {
-  Pantalla: { label: 'Pantalla completa', dot: 'bg-brand', title: 'Mueve toda la pantalla: sólo para el momento que pesa' },
-  Regional: { label: 'Regional', dot: 'bg-cyan', title: 'La página se recoge hacia un punto sin cambiar de pantalla' },
-  Local: { label: 'Local', dot: 'bg-faint', title: 'No mueve la página' },
+const LEVELS: Record<Level, { label: string; dot: string; title: string; legend: string }> = {
+  Pantalla: { label: 'Pantalla completa', dot: 'bg-brand', title: 'Mueve toda la pantalla: sólo para el momento que pesa', legend: 'sólo el momento que pesa' },
+  Regional: { label: 'Regional', dot: 'bg-cyan', title: 'La página se recoge hacia un punto sin cambiar de pantalla', legend: 'se recoge hacia un punto' },
+  Local: { label: 'Local', dot: 'bg-faint', title: 'No mueve la página', legend: 'no mueve la página' },
 }
 
 /** Qué tanto de la pantalla mueve una receta. */
@@ -190,6 +219,25 @@ export function LevelTag({ level, short = false, className = '' }: { level: Leve
       <span aria-hidden className={cx('size-1.5 rounded-full', l.dot)} />
       {short ? level : l.label}
     </span>
+  )
+}
+
+/** La escalera de intensidad: qué quiere decir cada nivel (en táctil no hay `title` que leer). */
+export function LevelLegend({ className = '' }: { className?: string }) {
+  return (
+    <ul aria-label="Niveles de intensidad" className={cx('flex flex-wrap items-center gap-x-5 gap-y-2 text-caption text-muted-foreground', className)}>
+      {(Object.keys(LEVELS) as Level[]).map((level) => (
+        <li key={level} className="flex items-center gap-2">
+          <span aria-hidden className={cx('size-1.5 shrink-0 rounded-full', LEVELS[level].dot)} />
+          <span>
+            <span className="font-medium text-foreground">{LEVELS[level].label}</span>
+            <span aria-hidden> · </span>
+            <span className="sr-only">: </span>
+            {LEVELS[level].legend}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -275,7 +323,8 @@ export type RecipeSectionProps = {
 export function RecipeSection({ meta, code, file, toolbar, onReset, resetDisabled, hint, stageClassName = '', children }: RecipeSectionProps) {
   const title = `${meta.id}-titulo`
   return (
-    <section id={meta.id} aria-labelledby={title} className="scroll-mt-20 border-t border-border py-14 sm:py-20">
+    // Sin scroll-mt: el html ya deja 5rem arriba para el encabezado fijo, y la sección trae su propio aire.
+    <section id={meta.id} aria-labelledby={title} className="border-t border-border py-14 sm:py-20">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.22fr)] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-10 xl:gap-x-20">
         <header className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
           <p className="flex min-w-0 items-center gap-2.5 font-mono text-caption text-faint">
@@ -424,9 +473,9 @@ export function TextField({
           aria-describedby={error || note ? help : undefined}
           {...input}
           className={cx(
-            'h-10 w-full min-w-0 rounded-lg border bg-background px-3 text-ui text-foreground placeholder:text-faint',
-            'focus-visible:border-brand focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand/35',
-            error ? 'border-danger' : 'border-border-strong',
+            'h-10 w-full min-w-0 rounded-lg border bg-background px-3 text-ui text-foreground placeholder:text-faint focus-visible:outline-2 focus-visible:-outline-offset-1',
+            // Con error, el foco no lo tapa: el borde sigue rojo y el anillo también.
+            error ? 'border-danger focus-visible:outline-danger/35' : 'border-border-strong focus-visible:border-brand focus-visible:outline-brand/35',
             inputClassName,
           )}
         />
@@ -444,7 +493,7 @@ export function TextField({
       {error ? (
         <p id={help} className="flex items-start gap-1.5 text-caption text-danger">
           <Ico icon={AlertCircleIcon} size={14} className="mt-px" />
-          <span>{error}</span>
+          <span className="text-pretty">{error}</span>
         </p>
       ) : note ? (
         <p id={help} className="text-caption text-faint">
