@@ -75,13 +75,13 @@ const SHAPE_KNOBS: Knob[] = [
 // Lo que va sobre el vidrio: la etiqueta del botón y el contenido del menú, y el vidrio mismo.
 const CONTENT_KNOBS: Knob[] = [
   { key: 'labelFrom', min: 0, max: 1, step: 0.01, label: 'La etiqueta se va desde', hint: 'La etiqueta del botón empieza a irse en esta parte del camino' },
-  { key: 'labelTo', min: 0, max: 1, step: 0.01, label: 'Etiqueta ida en', hint: 'Y ya se fue aquí; en ese momento la capa del menú toma el vidrio' },
+  { key: 'labelTo', min: 0, max: 1, step: 0.01, label: 'La etiqueta ya se fue en', hint: 'Y ya se fue aquí; en ese momento la capa del menú toma el vidrio' },
   { key: 'labelBlur', min: 0, max: 12, step: 0.5, label: 'Desenfoque de la etiqueta (px)', hint: 'Qué tan suave se vuelve la etiqueta al irse' },
   { key: 'contentFrom', min: 0, max: 1, step: 0.01, label: 'El contenido aparece desde', hint: 'Las opciones del menú empiezan a verse en esta parte del camino' },
   { key: 'contentTo', min: 0, max: 1, step: 0.01, label: 'Contenido completo en', hint: 'Y ya están del todo aquí' },
   { key: 'contentBlur', min: 0, max: 14, step: 0.5, label: 'Desenfoque del contenido (px)', hint: 'El desenfoque del que salen las opciones (0 = ninguno: lo más ligero)' },
   { key: 'frostFrom', min: 0, max: 1, step: 0.01, label: 'Vidrio de tarjeta desde', hint: 'El vidrio transparente del botón empieza a dar paso al de la tarjeta' },
-  { key: 'frostTo', min: 0, max: 1, step: 0.01, label: 'Vidrio de tarjeta en', hint: 'Y ya es el de la tarjeta aquí. No lo pases de «Etiqueta ida en»' },
+  { key: 'frostTo', min: 0, max: 1, step: 0.01, label: 'Vidrio de tarjeta en', hint: 'Y ya es el de la tarjeta aquí. No lo pases de «La etiqueta ya se fue en»' },
 ]
 
 const RATES = [1, 0.5, 0.25, 0.1]

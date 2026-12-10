@@ -214,6 +214,63 @@
   }
 }
 
+/* ── Cabecera: el panel de «Guía» y la hoja del teléfono (site/layout.tsx) ──
+   Como en el original: el panel aparece con una transición (pasar de largo y volver lo retoma desde donde
+   va) y se va con un pop corto; la hoja cae 12 px con desenfoque. Las salidas, más cortas que las entradas.
+   Con movimiento reducido, sólo opacidad. */
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+    filter: blur(4px);
+  }
+}
+@keyframes drop-out {
+  to {
+    opacity: 0;
+    translate: 0 -12px;
+    filter: blur(4px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dock-panel {
+    transition:
+      opacity 180ms var(--ease-out),
+      scale 180ms var(--ease-out);
+  }
+  .dock-panel[data-state='open'] {
+    @starting-style {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+  .dock-panel[data-state='closed'] {
+    animation: pop-out 120ms var(--ease-out) forwards;
+  }
+  .menu-sheet[data-state='open'] {
+    animation: drop-in 300ms var(--ease-out);
+  }
+  .menu-sheet[data-state='closed'] {
+    animation: drop-out 150ms var(--ease-out) forwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-panel[data-state='open'],
+  .menu-sheet[data-state='open'] {
+    animation: fade-in 150ms ease-out;
+  }
+  .dock-panel[data-state='closed'],
+  .menu-sheet[data-state='closed'] {
+    animation: fade-out 150ms ease-out forwards;
+  }
+}
+
 /* ── Divulgación: <details> que abre con altura y desenfoque ─────────────── */
 details.disclose::details-content {
   height: 0;

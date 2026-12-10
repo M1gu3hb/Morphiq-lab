@@ -52,7 +52,7 @@ export default function Demo() {
       )}
       <GlassDialog alert controller={close}>
         <GlassDialogContent>
-          <GlassDialogTitle>¿Guardar los cambios de “Lanzamiento de primavera”?</GlassDialogTitle>
+          <GlassDialogTitle>¿Guardar los cambios de «Lanzamiento de primavera»?</GlassDialogTitle>
           <GlassDialogDescription>Si no lo haces, se perderán.</GlassDialogDescription>
           <GlassDialogFooter>
             <GlassDialogClose>Cancelar</GlassDialogClose>

@@ -89,7 +89,7 @@ const page: PageBody = {
         },
         {
           "name": "…rest",
-          "type": "div attributes",
+          "type": "atributos de <div>",
           "description": "Se pasan al `<div>` (`role`, `aria-label`, `onClick`…)."
         }
       ]

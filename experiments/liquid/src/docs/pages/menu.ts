@@ -128,7 +128,7 @@ const page: PageBody = {
         {
           "name": "GlassMenuTrigger className",
           "type": "string",
-          "description": "El botón es una píldora de 48px de alto. `w-12 px-0` lo vuelve redondo para un solo ícono (dale un `aria-label`)."
+          "description": "El botón es una píldora de 48 px de alto. `w-12 px-0` lo vuelve redondo para un solo ícono (dale un `aria-label`)."
         },
         {
           "name": "GlassMenuTrigger asChild",

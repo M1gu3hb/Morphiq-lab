@@ -179,7 +179,7 @@ const GROUPS: Group[] = [
       k('field.flowSpeed', 5, 200, 1, 'Texto que fluye (px/s)', 'Qué tan rápido fluye por el campo un texto de ejemplo demasiado largo para él (marca «Texto de ejemplo largo» para verlo)'),
       k('field.flowGap', 0, 160, 2, 'Separación del texto que fluye (px)', 'El espacio entre el final del texto y su siguiente copia'),
       k('field.arriveMs', 0, 2000, 10, 'Llegada (ms)', 'Lo que tarda el campo en entrar (la prop `arrive`; presiona «Llegada»)'),
-      k('field.arriveScale', 1, 1.4, 0.01, 'Tamaño de llegada (×)', 'Qué tan más grande es el campo mientras entra'),
+      k('field.arriveScale', 1, 1.4, 0.01, 'Tamaño de llegada (×)', 'Cuánto más grande es el campo mientras entra'),
     ],
   },
   {
