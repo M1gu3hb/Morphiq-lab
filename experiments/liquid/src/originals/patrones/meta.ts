@@ -81,7 +81,7 @@ export const PATTERNS = {
       'Conecta el botón con `useHold`, que devuelve la `ref`. No le pongas `onClick`.',
       'Dibuja el avance dentro del botón con `onProgress` (de 0 a 1): el botón queda vivo mientras la página se recoge.',
       'En `onDone` borra; en `onCancel` aclara que no pasó nada.',
-      'Dilo también para el teclado: Espacio o Intro sostenidos confirman igual.',
+      'Avisa que también sirve con teclado: Espacio o Intro sostenidos confirman igual.',
     ],
     still: 'Sin movimiento la página no se recoge, pero el avance se dibuja igual y `onDone` llega al completarse.',
     avoid: 'En lo frecuente o reversible: sostener cada vez se vuelve un castigo.',

@@ -162,13 +162,12 @@ export function Cargar() {
               <h3 className="text-body font-semibold text-foreground">Ventas</h3>
               <p className="text-micro text-muted-foreground">{cuando ? `Actualizado a las ${cuando}` : panel ? ' ' : 'Esperando datos del servidor'}</p>
             </div>
-            <div role="radiogroup" aria-label="Periodo" className="flex rounded-full bg-muted p-0.5">
+            <div role="group" aria-label="Periodo" className="flex rounded-full bg-muted p-0.5">
               {PERIODOS.map((p) => (
                 <button
                   key={p.id}
                   type="button"
-                  role="radio"
-                  aria-checked={periodo === p.id}
+                  aria-pressed={periodo === p.id}
                   disabled={!panel}
                   onClick={() => elige(p.id)}
                   className={cx(
@@ -200,7 +199,8 @@ export function Cargar() {
               {HORAS.map((h, i) => (
                 <span key={h} className="flex flex-1 flex-col items-center gap-1">
                   <span
-                    className={cx('w-full rounded-[4px] transition-[height] duration-500 ease-(--ease-out) motion-reduce:transition-none', panel ? (i === 6 ? 'bg-brand' : 'bg-brand/35') : 'bg-muted')}
+                    // Sólo los datos ruedan: el esqueleto aparece al momento (la foto inclinada lo trae completo).
+                    className={cx('w-full rounded-[4px]', panel ? cx('transition-[height] duration-500 ease-(--ease-out) motion-reduce:transition-none', i === 6 ? 'bg-brand' : 'bg-brand/35') : 'bg-muted')}
                     style={{ height: `${panel ? panel.horas[i] * 0.84 : [40, 55, 70, 50, 45, 62, 74, 52, 40, 34, 44, 48, 30][i]}px` }}
                   />
                 </span>

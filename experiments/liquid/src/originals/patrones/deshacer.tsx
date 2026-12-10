@@ -8,7 +8,7 @@ import { cx } from '@/site/ui'
 import { centerOf, fly, warmFly, type Point } from '../fx'
 import { mxn } from '../mx'
 import { PhoneFrame, StatusPill } from '../parts'
-import { Avatar, Ico, RecipeSection } from './kit'
+import { Avatar, Ico, RecipeSection, useFocusRescue } from './kit'
 import { PATTERNS } from './meta'
 
 // 02 · Deshacer: archivar al momento y ofrecer «Deshacer» en un aviso de vidrio. Al deshacer, el pedido
@@ -70,6 +70,9 @@ export function Deshacer() {
   const [regresando, setRegresando] = useState<string | null>(null)
   const filas = useRef(new Map<string, HTMLLIElement>())
   const vivo = useRef(true)
+  // Al archivar, el botón enfocado se va con su fila: el foco pasa al pedido que toma su lugar.
+  const siguiente = useRef<string | null>(null)
+  const rescata = useFocusRescue(pedidos, () => filas.current.get(siguiente.current ?? '')?.querySelector('button'))
 
   // Los avisos se van con la demo.
   useEffect(() => {
@@ -80,19 +83,31 @@ export function Deshacer() {
     }
   }, [avisos])
 
-  const regresar = (pedido: Pedido, lugar: number, desde: Point) => {
+  const regresar = (pedido: Pedido, lugar: number, desde: Point, aviso: Element | null) => {
     flushSync(() => {
       setPedidos((lista) => (lista.some((p) => p.id === pedido.id) ? lista : [...lista.slice(0, lugar), pedido, ...lista.slice(lugar)]))
       setRegresando(pedido.id)
     })
     const fila = filas.current.get(pedido.id)
     if (!fila) return setRegresando(null)
-    void fly(desde, fila, { tone: 'marca', onLand: () => vivo.current && setRegresando(null), pulse: { strength: 0.55, span: 320 } })
+    void fly(desde, fila, {
+      tone: 'marca',
+      onLand: () => {
+        if (!vivo.current) return
+        flushSync(() => setRegresando(null))
+        // El aviso se va: si el foco estaba en su «Deshacer», sigue en el pedido que regresó.
+        const activo = document.activeElement
+        if (!activo || activo === document.body || aviso?.contains(activo)) fila.querySelector('button')?.focus({ preventScroll: true })
+      },
+      pulse: { strength: 0.55, span: 320 },
+    })
   }
 
   const archivar = (pedido: Pedido) => {
     const lugar = pedidos.findIndex((p) => p.id === pedido.id)
     if (lugar < 0) return
+    siguiente.current = (pedidos[lugar + 1] ?? pedidos[lugar - 1])?.id ?? null
+    rescata()
     setPedidos((lista) => lista.filter((p) => p.id !== pedido.id))
     avisos(`Pedido #${pedido.folio} archivado`, {
       description: `${pedido.cliente} · ${mxn(pedido.total)}`,
@@ -102,7 +117,7 @@ export function Deshacer() {
           const target = event?.target
           const boton = target instanceof Element ? target.closest('button') : null
           const desde = boton ? centerOf(boton) : { x: innerWidth / 2, y: innerHeight - 56 }
-          regresar(pedido, lugar, desde)
+          regresar(pedido, lugar, desde, boton?.closest('[popover]') ?? null)
         },
       },
       onDismiss: ({ reason }) => {

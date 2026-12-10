@@ -98,15 +98,14 @@ export function Noche() {
             <h3 className="text-[19px] leading-tight font-semibold tracking-[-0.01em] text-foreground">Apariencia</h3>
             <p className="text-caption text-pretty text-muted-foreground">El tema cambia para toda la caja y se recuerda en este equipo.</p>
           </div>
-          <div role="radiogroup" aria-label="Tema" className="grid grid-cols-2 gap-2.5">
+          <div role="group" aria-label="Tema" className="grid grid-cols-2 gap-2.5">
             {opciones.map((o) => {
               const activo = tema === o.id
               return (
                 <button
                   key={o.id}
                   type="button"
-                  role="radio"
-                  aria-checked={activo}
+                  aria-pressed={activo}
                   aria-disabled={busy || undefined}
                   onPointerEnter={(e) => calienta(e.currentTarget)}
                   onFocus={(e) => calienta(e.currentTarget)}
