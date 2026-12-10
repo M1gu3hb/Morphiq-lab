@@ -33,6 +33,9 @@ const RECHAZOS: Record<Exclude<Metodo, 'efectivo'>, Rechazo> = {
   transferencia: { titulo: 'Transferencia no confirmada', detalle: 'El banco aún no refleja el depósito. Revisa el comprobante o cobra de otra forma.' },
 }
 
+/** Lo que dice el aviso de un pedido en línea, un renglón por dato. */
+type AvisoPedido = { resumen: string; recoge: string; pago: string }
+
 /** El cobro tarda lo que tarda el banco en la demo: la página se inclina mientras tanto. */
 const BANCO_MS = 1500
 const ESCRITORIO = '(min-width: 1024px)'
@@ -75,11 +78,22 @@ export default function PosLiquido(_: RouteProps) {
   const hojaRef = useRef<HTMLElement>(null)
   const verTicket = useRef<HTMLButtonElement>(null)
   const cerrarHoja = useRef<HTMLButtonElement>(null)
+  const bloquearBoton = useRef<HTMLButtonElement>(null)
+  const antes = useRef({ bloqueada, vista })
 
   // Los avisos se van con la página.
   useEffect(() => () => void toaster.dismiss(), [toaster])
   // Un rechazo habla del intento que falló: cambiar la forma de pago, el ticket o la simulación lo quita.
   useEffect(() => setRechazo(null), [caja.metodo, caja.lineas, simular])
+  // El foco no se queda en nada cuando la pantalla cambia entera: al abrir la caja regresa a «Bloquear
+  // caja» (de donde salió); al empezar otra venta, a la categoría elegida del catálogo.
+  useEffect(() => {
+    const previo = antes.current
+    antes.current = { bloqueada, vista }
+    if (previo.bloqueada && !bloqueada) bloquearBoton.current?.focus({ preventScroll: true })
+    else if (previo.vista === 'recibo' && vista === 'venta')
+      document.querySelector<HTMLElement>('section[aria-label="Catálogo"] [role="radio"][aria-checked="true"]')?.focus({ preventScroll: true })
+  }, [bloqueada, vista])
 
   const cantidades = useMemo(() => Object.fromEntries(caja.lineas.map((l) => [l.producto.id, l.cantidad])), [caja.lineas])
   const simulado = simular && caja.metodo !== 'efectivo'
@@ -239,9 +253,11 @@ export default function PosLiquido(_: RouteProps) {
   const pedido = () => {
     const p = PEDIDOS[llegados.current++ % PEDIDOS.length]
     const recoge = hora(new Date(Date.now() + p.recoge * 60_000))
+    const aviso: AvisoPedido = { resumen: p.resumen, recoge: `${p.cliente} recoge a las ${recoge}`, pago: `Pagado en línea · ${mxn(p.total)}` }
     toaster({
       title: `Pedido en línea ${p.folio}`,
-      description: `${p.cliente} recoge a las ${recoge} · ${p.resumen} · Pagado ${mxn(p.total)}`,
+      description: `${aviso.resumen}. ${aviso.recoge}. ${aviso.pago}.`,
+      data: aviso,
       action: { label: 'Aceptar', onAction: () => setPedidos((n) => n + 1) },
     })
   }
@@ -257,12 +273,12 @@ export default function PosLiquido(_: RouteProps) {
           <Bloqueo onAbrir={abrir} />
         ) : vista === 'recibo' && venta ? (
           <>
-            <Barra leyendo={false} pedidos={pedidos} onEscanear={escanear} onBloquear={bloquear} escanear={false} />
+            <Barra leyendo={false} pedidos={pedidos} onEscanear={escanear} onBloquear={bloquear} escanear={false} bloquearRef={bloquearBoton} />
             <Recibo venta={venta} onNueva={nuevaVenta} />
           </>
         ) : (
           <>
-            <Barra leyendo={leyendo} pedidos={pedidos} onEscanear={escanear} onBloquear={bloquear} />
+            <Barra leyendo={leyendo} pedidos={pedidos} onEscanear={escanear} onBloquear={bloquear} bloquearRef={bloquearBoton} />
             {/* Las rayas entre columnas son el fondo de la rejilla asomando por un hueco de 1 px: color plano, como lo pinta la foto que se inclina. */}
             <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px_320px] lg:gap-px lg:bg-border xl:grid-cols-[minmax(0,1fr)_340px_348px]">
               <div className="@container flex min-h-0 min-w-0 flex-col bg-background">
@@ -332,22 +348,43 @@ export default function PosLiquido(_: RouteProps) {
           </>
         )}
 
-        <GlassToaster toaster={toaster} title="Pedidos en línea" aria-label="Avisos de la caja" labels={{ less: 'Mostrar menos', clear: 'Borrar' }}>
-          {() => (
-            <GlassToast
-              icon={
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-[#cf4a26] text-white">
-                  <Ico icon={Motorbike01Icon} size={18} />
-                </span>
-              }
-            >
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <GlassToastTitle />
-                <GlassToastDescription />
-              </div>
-              <GlassToastAction />
-            </GlassToast>
-          )}
+        {/* Los avisos llegan bajo el encabezado del sitio (no tapan su navegación) y alineados al borde de la caja. */}
+        <GlassToaster
+          toaster={toaster}
+          title="Pedidos en línea"
+          aria-label="Avisos de la caja"
+          labels={{ less: 'Mostrar menos', clear: 'Borrar' }}
+          className="top-[calc(env(safe-area-inset-top,0px)+4.75rem)]! sm:end-[calc(max(1.5rem,(100vw-1320px)/2)+0.75rem)]!"
+        >
+          {(t) => {
+            const d = t.data as AvisoPedido | undefined
+            return (
+              <GlassToast
+                icon={
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-[#cf4a26] text-white">
+                    <Ico icon={Motorbike01Icon} size={18} />
+                  </span>
+                }
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <GlassToastTitle />
+                  {/* Un renglón por dato: qué preparar, quién y a qué hora recoge, y que ya está pagado. */}
+                  <GlassToastDescription className="text-[13px]">
+                    {d ? (
+                      <>
+                        <span className="block truncate">{d.resumen}</span>
+                        <span className="sr-only">. </span>
+                        <span className="block truncate">{d.recoge}</span>
+                        <span className="sr-only">. </span>
+                        <span className="block truncate">{d.pago}</span>
+                      </>
+                    ) : undefined}
+                  </GlassToastDescription>
+                </div>
+                <GlassToastAction />
+              </GlassToast>
+            )
+          }}
         </GlassToaster>
       </div>
     </div>

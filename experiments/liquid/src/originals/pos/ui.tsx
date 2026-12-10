@@ -16,6 +16,30 @@ export function Ico({ icon, size = 18, stroke = 1.75, className }: { icon: Icon;
   return <HugeiconsIcon icon={icon} size={size} strokeWidth={stroke} className={cx('shrink-0', className)} aria-hidden />
 }
 
+/**
+ * La tecla de borrar un dígito (⌫), con el mismo trazo que los íconos de la caja. El juego libre de
+ * Hugeicons no la trae: su «DeletePutBack» parece un bote de basura, y en un teclado se lee «tirar».
+ */
+export function IcoBorrar({ size = 20, stroke = 1.75, className }: { size?: number; stroke?: number; className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cx('shrink-0', className)}
+      aria-hidden
+    >
+      <path d="M9.2 5h9.3A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5H9.2a2 2 0 0 1-1.5-.68L2.6 12.66a1 1 0 0 1 0-1.32L7.7 5.68A2 2 0 0 1 9.2 5Z" />
+      <path d="m11.75 9.75 4.5 4.5m0-4.5-4.5 4.5" />
+    </svg>
+  )
+}
+
 const PESOS = { style: 'currency', currency: 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 2 } as const
 
 /**
@@ -110,7 +134,7 @@ export function useHora() {
   return ahora
 }
 
-/** Iniciales en un círculo plano. */
+/** Iniciales en un círculo plano (con el color de la marca: sobre la barra se distingue en los dos temas). */
 export function Avatar({ nombre, className }: { nombre: string; className?: string }) {
   const iniciales = nombre
     .split(/\s+/)
@@ -119,7 +143,7 @@ export function Avatar({ nombre, className }: { nombre: string; className?: stri
     .slice(0, 2)
     .join('')
   return (
-    <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-full bg-muted font-semibold text-foreground', className)}>
+    <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-full bg-[#cf4a26]/14 font-semibold text-[#b23f1f] dark:bg-[#e0603c]/22 dark:text-[#f3a185]', className)}>
       {iniciales}
     </span>
   )

@@ -3,7 +3,7 @@
 // (mantener presionado: fx.hold).
 
 import { Add01Icon, Delete02Icon, MinusSignIcon, ShoppingBasket01Icon, BarCode01Icon } from '@hugeicons/core-free-icons'
-import { useRef, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 
 import { GlassBadge } from '@/components/liquid-glass'
 import { cx } from '@/site/ui'
@@ -15,6 +15,21 @@ import { folioTexto, type Caja, type Linea } from './state'
 import { Ico, Pesos, Raya } from './ui'
 
 export const articulosTexto = (n: number) => (n === 0 ? 'Vacío' : n === 1 ? '1 artículo' : `${n} artículos`)
+
+/**
+ * El contador del ticket (y de la barra del celular). Con productos es el GlassBadge, con su texto que
+ * fluye; vacío es una pastilla quieta y callada: un «Vacío ▪ Vacío» corriendo en el color de la marca
+ * llamaba la atención justo sobre lo que no hay. Al aterrizar el primer producto, el contador se enciende.
+ */
+export function Contador({ articulos, className = '' }: { articulos: number; className?: string }) {
+  if (articulos === 0)
+    return (
+      <span className={cx('inline-flex h-[22px] items-center justify-center rounded-full bg-muted text-xs leading-none font-semibold text-muted-foreground', className)}>
+        {articulosTexto(0)}
+      </span>
+    )
+  return <GlassBadge className={cx('bg-brand', className)}>{articulosTexto(articulos)}</GlassBadge>
+}
 
 export function Ticket({
   caja,
@@ -35,6 +50,14 @@ export function Ticket({
   className?: string
 }) {
   const { lineas, cuentas: c, porcentaje } = caja
+  // Al cancelar, «Cancelar venta» se apaga y el foco se quedaría en nada: pasa al aviso de la venta
+  // cancelada (quien usa teclado o lector de pantalla oye qué pasó y sigue desde ahí).
+  const vacioTitulo = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (!aviso) return
+    const activo = document.activeElement
+    if (!activo || activo === document.body || (activo instanceof HTMLButtonElement && activo.disabled)) vacioTitulo.current?.focus({ preventScroll: true })
+  }, [aviso])
   return (
     <section ref={panelRef} aria-label="Ticket" className={cx('flex min-h-0 flex-col bg-surface', className)}>
       <header className="relative flex items-center justify-between gap-3 px-5 py-4">
@@ -44,13 +67,13 @@ export function Ticket({
           <p className="text-caption text-muted-foreground">Para aquí · Mostrador</p>
         </div>
         <span ref={badgeRef} className="relative inline-flex shrink-0" aria-live="polite">
-          <GlassBadge className="w-[104px] bg-brand">{articulosTexto(c.articulos)}</GlassBadge>
+          <Contador articulos={c.articulos} className="w-[104px]" />
         </span>
       </header>
 
       <div className="min-h-[148px] flex-1 overflow-y-auto overscroll-contain px-5">
         {lineas.length === 0 ? (
-          <Vacio aviso={aviso} />
+          <Vacio aviso={aviso} tituloRef={vacioTitulo} />
         ) : (
           <ul aria-label="Productos del ticket">
             {lineas.map((l, i) => (
@@ -88,7 +111,8 @@ export function Ticket({
             <Pesos value={c.total} />
           </dd>
         </dl>
-        <div className="mt-4 flex items-center justify-between gap-2">
+        {/* Los dos botones comparten el renglón cuando caben; si no (columna angosta, «Descuento 22 %»), cada uno toma el suyo. */}
+        <div className="mt-4 flex flex-wrap gap-2">
           <Descuento lineas={lineas} porcentaje={porcentaje} onAplicar={caja.setPorcentaje} />
           <Cancelar disabled={lineas.length === 0} onDone={onCancelar} />
         </div>
@@ -106,14 +130,18 @@ function Fila({ etiqueta, children, className }: { etiqueta: string; children: R
   )
 }
 
-function Vacio({ aviso }: { aviso: string | null }) {
+function Vacio({ aviso, tituloRef }: { aviso: string | null; tituloRef: Ref<HTMLParagraphElement> }) {
   return (
     <div className="flex h-full min-h-[148px] flex-col items-center justify-center gap-2 py-6 text-center">
       <span className="grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
         <Ico icon={ShoppingBasket01Icon} size={20} />
       </span>
-      <p className="mt-1 text-body-sm font-semibold text-foreground">{aviso ? 'Venta cancelada' : 'El ticket está vacío'}</p>
-      <p className="max-w-[26ch] text-caption text-balance text-muted-foreground">{aviso ?? 'Toca un producto o usa Escanear para empezar.'}</p>
+      <p ref={tituloRef} tabIndex={-1} aria-describedby="pos-vacio-detalle" className="mt-1 text-body-sm font-semibold text-foreground outline-none">
+        {aviso ? 'Venta cancelada' : 'El ticket está vacío'}
+      </p>
+      <p id="pos-vacio-detalle" className="max-w-[26ch] text-caption text-balance text-muted-foreground">
+        {aviso ?? 'Toca un producto o usa Escanear para empezar.'}
+      </p>
     </div>
   )
 }
@@ -210,7 +238,7 @@ function Cancelar({ disabled, onDone }: { disabled: boolean; onDone: () => void 
       disabled={disabled}
       aria-label="Cancelar venta: mantén presionado"
       title="Mantén presionado para cancelar la venta"
-      className="press relative inline-flex h-10 min-w-[160px] cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-surface pr-4 pl-1.5 text-ui font-semibold whitespace-nowrap text-foreground outline-none select-none hover:border-danger/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45"
+      className="press relative inline-flex h-10 grow cursor-pointer items-center justify-center gap-2 rounded-full border border-border-strong bg-surface pr-4 pl-1.5 text-ui font-semibold whitespace-nowrap text-foreground outline-none select-none hover:border-danger/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45"
     >
       <span className="relative grid size-7 place-items-center text-danger">
         <svg viewBox="0 0 24 24" className="absolute inset-0 size-7" aria-hidden>
@@ -219,7 +247,14 @@ function Cancelar({ disabled, onDone }: { disabled: boolean; onDone: () => void 
         </svg>
         <Ico icon={Delete02Icon} size={12} stroke={2} />
       </span>
-      <span aria-live="polite">{pista ? 'Mantén presionado' : 'Cancelar venta'}</span>
+      {/* Las dos leyendas ocupan la misma celda: el botón mide lo de la más larga y no cambia de ancho con la pista. */}
+      <span aria-hidden className="grid justify-items-center">
+        <span className={cx('col-start-1 row-start-1', pista && 'invisible')}>Cancelar venta</span>
+        <span className={cx('col-start-1 row-start-1', !pista && 'invisible')}>Mantén presionado</span>
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {pista ? 'Mantén presionado para cancelar la venta' : ''}
+      </span>
     </button>
   )
 }

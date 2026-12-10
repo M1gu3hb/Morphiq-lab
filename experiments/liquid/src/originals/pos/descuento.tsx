@@ -36,8 +36,14 @@ export function Descuento({ lineas, porcentaje, onAplicar }: { lineas: readonly 
 
   return (
     <GlassDialog open={abierto} onOpenChange={abrir}>
-      <span ref={caja} className="inline-flex">
-        <GlassDialogTrigger size="md" icon={<Ico icon={PercentIcon} size={16} />} iconPosition="start" disabled={vacio}>
+      <span ref={caja} className="flex grow">
+        <GlassDialogTrigger
+          size="md"
+          icon={<Ico icon={PercentIcon} size={16} />}
+          iconPosition="start"
+          disabled={vacio}
+          className="w-full"
+        >
           {porcentaje ? `Descuento ${porcentaje} %` : 'Descuento'}
         </GlassDialogTrigger>
       </span>
@@ -48,9 +54,10 @@ export function Descuento({ lineas, porcentaje, onAplicar }: { lineas: readonly 
         <GlassDialogTitle>Aplicar descuento</GlassDialogTitle>
         <GlassDialogDescription>Se aplica a todo el ticket y el IVA se recalcula sobre el nuevo total.</GlassDialogDescription>
         <div className="flex items-end justify-between gap-4 px-2 pt-1">
-          <p className="flex items-baseline gap-1 font-display text-[44px] leading-none tracking-tight tabular-nums">
+          {/* La cifra en la letra de la interfaz: en la de títulos, el «%» se leía «o/o». */}
+          <p className="flex items-baseline gap-1 text-[44px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
             <NumberFlow value={borrador} locales="es-MX" />
-            <span className="text-[26px]">%</span>
+            <span className="text-[24px] font-medium opacity-55">%</span>
           </p>
           <div className="text-right text-[13px] leading-snug">
             <p className="opacity-60">Nuevo total</p>

@@ -50,7 +50,7 @@ export function Recibo({ venta, onNueva }: { venta: Venta; onNueva: (boton: Elem
           </div>
 
           {efectivo ? (
-            <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl bg-ok/12 px-5 py-4">
+            <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl bg-ok/12 px-5 py-4 sm:max-w-[440px]">
               <div>
                 <p className="text-body-sm font-medium text-ok">Entrega de cambio</p>
                 <p className="text-[34px] leading-tight font-semibold text-foreground">{mxn(venta.cambio)}</p>
@@ -58,7 +58,7 @@ export function Recibo({ venta, onNueva }: { venta: Venta; onNueva: (boton: Elem
               <p className="text-body-sm text-muted-foreground">Recibiste {mxn(venta.recibido)}</p>
             </div>
           ) : (
-            <dl className="grid grid-cols-2 gap-3 rounded-3xl bg-muted px-5 py-4 text-body-sm sm:grid-cols-3">
+            <dl className="grid grid-cols-2 gap-3 rounded-3xl bg-muted px-5 py-4 text-body-sm sm:max-w-[440px] sm:grid-cols-3">
               <div>
                 <dt className="text-muted-foreground">Forma de pago</dt>
                 <dd className="font-semibold text-foreground">{metodo === 'tarjeta' ? 'Visa •••• 4821' : 'Transferencia SPEI'}</dd>

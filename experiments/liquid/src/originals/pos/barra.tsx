@@ -4,11 +4,10 @@
 import { ArrowUp01Icon, BarcodeScanIcon, Motorbike01Icon, SquareLock02Icon } from '@hugeicons/core-free-icons'
 import type { Ref } from 'react'
 
-import { GlassBadge } from '@/components/liquid-glass'
 import { cx } from '@/site/ui'
 import { warmTurn } from '../fx'
 import { MARCA } from './catalog'
-import { articulosTexto } from './ticket'
+import { Contador } from './ticket'
 import { Avatar, Ico, MarcaVolcan, Pesos, Raya, useHora } from './ui'
 
 export function Barra({
@@ -17,14 +16,18 @@ export function Barra({
   onEscanear,
   onBloquear,
   escanear = true,
+  bloquearRef,
 }: {
   leyendo: boolean
   pedidos: number
   onEscanear: () => void
   onBloquear: (boton: Element) => void
   escanear?: boolean
+  /** «Bloquear caja»: al abrir la caja, el foco regresa aquí. */
+  bloquearRef?: Ref<HTMLButtonElement>
 }) {
   const ahora = useHora()
+  const porPreparar = pedidos === 1 ? '1 pedido en línea por preparar' : `${pedidos} pedidos en línea por preparar`
   return (
     <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 bg-surface px-4 sm:h-16 sm:px-5">
       <Raya lado="abajo" />
@@ -39,9 +42,13 @@ export function Barra({
       </div>
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
         {pedidos > 0 && (
-          <span className="pos-fade-in hidden items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1.5 text-caption font-semibold text-brand md:inline-flex">
+          <span className="pos-fade-in inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1.5 text-caption font-semibold text-brand tabular-nums md:px-3">
             <Ico icon={Motorbike01Icon} size={14} />
-            {pedidos === 1 ? '1 pedido en línea por preparar' : `${pedidos} pedidos en línea por preparar`}
+            {/* En el celular cabe el número; el texto completo sigue ahí para el lector de pantalla. */}
+            <span aria-hidden className="md:hidden">
+              {pedidos}
+            </span>
+            <span className="sr-only md:not-sr-only">{porPreparar}</span>
           </span>
         )}
         <span className="hidden items-center gap-2 pr-1 text-ui text-muted-foreground xl:flex">
@@ -67,6 +74,7 @@ export function Barra({
           </button>
         )}
         <button
+          ref={bloquearRef}
           type="button"
           onClick={(e) => onBloquear(e.currentTarget)}
           onPointerEnter={(e) => warmTurn(e.currentTarget)}
@@ -104,7 +112,7 @@ export function BarraTicket({
     <div ref={barraRef} className="relative flex shrink-0 items-center gap-3 bg-surface px-4 py-3 lg:hidden">
       <Raya lado="arriba" />
       <span ref={badgeRef} className="relative inline-flex shrink-0" aria-live="polite">
-        <GlassBadge className="w-[96px] bg-brand">{articulosTexto(articulos)}</GlassBadge>
+        <Contador articulos={articulos} className="w-[96px]" />
       </span>
       <div className="min-w-0 flex-1 text-right leading-tight">
         <p className="text-caption text-muted-foreground">Total</p>

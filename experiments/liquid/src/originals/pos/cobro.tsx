@@ -7,7 +7,6 @@ import {
   BankIcon,
   Cash01Icon,
   CreditCardIcon,
-  DeletePutBackIcon,
   NfcIcon,
   SmartPhone01Icon,
 } from '@hugeicons/core-free-icons'
@@ -20,7 +19,7 @@ import { warmTurn } from '../fx'
 import { mxn } from '../mx'
 import { BILLETES } from './catalog'
 import { METODOS, folioTexto, type Caja, type Metodo } from './state'
-import { Ico, Pesos, Raya, Spinner } from './ui'
+import { Ico, IcoBorrar, Pesos, Raya, Spinner } from './ui'
 
 const ICONOS: Record<Metodo, typeof Cash01Icon> = { efectivo: Cash01Icon, tarjeta: CreditCardIcon, transferencia: BankIcon }
 
@@ -208,7 +207,7 @@ function Efectivo({ caja }: { caja: Caja }) {
       <div role="group" aria-label="Teclado de efectivo" className="grid max-h-[232px] min-h-[196px] flex-1 grid-cols-3 grid-rows-4 gap-1.5 lg:min-h-[160px]">
         {teclas.map((t) => (
           <Tecla key={t} etiqueta={t === 'borrar' ? 'Borrar un dígito' : t} onClick={() => caja.teclear(t)}>
-            {t === 'borrar' ? <Ico icon={DeletePutBackIcon} size={20} /> : t}
+            {t === 'borrar' ? <IcoBorrar size={22} /> : t}
           </Tecla>
         ))}
       </div>

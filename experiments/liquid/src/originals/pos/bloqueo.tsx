@@ -2,13 +2,13 @@
 // (fx.deny: los puntos tiemblan y la página da un tirón); el correcto abre la caja con un giro de
 // marca. El bloqueo es parte de la página (no un velo encima): así el giro la cambia limpia.
 
-import { DeletePutBackIcon, SquareLock02Icon } from '@hugeicons/core-free-icons'
+import { SquareLock02Icon } from '@hugeicons/core-free-icons'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { cx } from '@/site/ui'
 import { deny, warmTurn } from '../fx'
 import { MARCA } from './catalog'
-import { Avatar, Ico, MarcaVolcan, Spinner, useHora } from './ui'
+import { Avatar, Ico, IcoBorrar, MarcaVolcan, Spinner, useHora } from './ui'
 
 const dia = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
 /**
@@ -146,7 +146,7 @@ export function Bloqueo({ onAbrir }: { onAbrir: (puntos: Element) => Promise<unk
                   t === 'borrar' ? 'text-muted-foreground hover:text-foreground' : 'bg-foreground/[0.06] hover:bg-foreground/[0.1] active:bg-foreground/[0.14]',
                 )}
               >
-                {t === 'borrar' ? <Ico icon={DeletePutBackIcon} size={24} /> : t}
+                {t === 'borrar' ? <IcoBorrar size={26} /> : t}
               </button>
             ),
           )}
