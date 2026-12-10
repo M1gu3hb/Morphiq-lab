@@ -76,6 +76,15 @@ export function Rechazar() {
         })
       }
       toolbar={<LiveTag>App · checkout</LiveTag>}
+      status={
+        procesando
+          ? 'Procesando el pago…'
+          : paso === 'rechazo'
+            ? 'No se pudo cobrar: tu banco rechazó el pago por fondos insuficientes. No se hizo ningún cargo.'
+            : paso === 'confirmado'
+              ? `Pedido confirmado: pagas ${mxn(TOTAL)} al recibir.`
+              : ''
+      }
       hint={<>Toca «Pagar» en el teléfono: la pasarela tarda un momento, rechaza y la app cambia a la pantalla de alternativas detrás de una ola roja corta.</>}
       stageClassName="py-8"
     >
@@ -117,7 +126,7 @@ export function Rechazar() {
                 <span className="max-sm:sr-only">Mastercard </span>
                 <span className="whitespace-nowrap">•••• 0457</span>
               </span>
-              <span className="shrink-0 text-caption text-brand">Cambiar</span>
+              <span className="shrink-0 text-caption text-muted-foreground">Débito</span>
             </div>
             <div className="mt-auto">
               <CaseButton ref={boton} busy={busy} onPointerEnter={warm} onFocus={warm} onClick={() => run(pagar)}>
@@ -128,7 +137,7 @@ export function Rechazar() {
         )}
 
         {paso === 'rechazo' && (
-          <div className="flex flex-1 flex-col items-center gap-4 px-5 pt-10 pb-3 text-center" aria-live="polite">
+          <div className="flex flex-1 flex-col items-center gap-4 px-5 pt-10 pb-3 text-center">
             <span className="grid size-14 place-items-center rounded-full bg-danger/12 text-danger">
               <HugeiconsIcon icon={AlertCircleIcon} className="size-7" />
             </span>
@@ -159,7 +168,7 @@ export function Rechazar() {
         )}
 
         {paso === 'confirmado' && (
-          <div className="flex flex-1 flex-col items-center gap-4 px-5 pt-10 pb-3 text-center" aria-live="polite">
+          <div className="flex flex-1 flex-col items-center gap-4 px-5 pt-10 pb-3 text-center">
             <span className="grid size-14 place-items-center rounded-full bg-ok/15 text-ok">
               <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-7" />
             </span>

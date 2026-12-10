@@ -3,7 +3,8 @@ import { RepeatIcon } from '@hugeicons/core-free-icons'
 import { forwardRef, useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 
-import { UseChip } from '@/originals/parts'
+import { CodeDisclosure, OriginalMark, UseChip } from '@/originals/parts'
+import { at } from '@/site/chrome'
 import { CodeBlock } from '@/site/code'
 import { cx } from '@/site/ui'
 
@@ -18,10 +19,19 @@ import type { EffectMeta, Level } from './meta'
 
 export const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms))
 
-/** Si queda un efecto de pantalla en curso: un giro o un escáner del kit, una inclinación, una sacudida o una gota. */
+/**
+ * Si queda un efecto de pantalla en curso: un giro o un escáner del kit, una inclinación, una sacudida
+ * o una gota. El lienzo de la ola (`data-sweep-band`) cuenta aparte: sigue en la página después de que
+ * `html[data-sweep]` se va, mientras la ola termina de salir, y el kit no acepta otro giro hasta que lo
+ * quita (`turn` devolvería false y el siguiente «Repetir» no se vería).
+ */
 function moving() {
   const root = document.documentElement
-  return root.hasAttribute('data-sweep') || root.hasAttribute('data-fx-shake') || document.querySelector('[data-glass-gather], [data-fx-layer="droplet"]') !== null
+  return (
+    root.hasAttribute('data-sweep') ||
+    root.hasAttribute('data-fx-shake') ||
+    document.querySelector('[data-glass-gather], [data-sweep-band], [data-fx-layer="droplet"]') !== null
+  )
 }
 
 /** Se resuelve cuando la pantalla queda quieta (o a los `max` ms, pase lo que pase). */
@@ -74,6 +84,46 @@ export function useMoment({ min = 900 }: { min?: number } = {}) {
   return { busy, run }
 }
 
+// ─── Encabezado de la página ────────────────────────────────────────────────
+
+/**
+ * El encabezado de la página: el mismo de los Originals (`OriginalHead`), con una diferencia en la
+ * etiqueta de arriba. Ahí cada parte va entera (`OriginalHead` parte «Morphiq Original» y la sección en
+ * dos renglones cada una en un teléfono) y en el teléfono la sección usa su forma corta (`short`).
+ */
+export function PageHead({ title, lead, section, short, children }: { title: ReactNode; lead?: ReactNode; section: string; short?: string; children?: ReactNode }) {
+  return (
+    <header className="flex flex-col gap-5">
+      <p className="enter flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-caption tracking-[0.16em] text-cyan uppercase" style={at(0)}>
+        <OriginalMark />
+        <span className="whitespace-nowrap">Morphiq Original</span>
+        <span aria-hidden className="h-3 w-px bg-border-strong" />
+        {short ? (
+          <>
+            <span className="whitespace-nowrap text-muted-foreground sm:hidden">{short}</span>
+            <span className="whitespace-nowrap text-muted-foreground max-sm:hidden">{section}</span>
+          </>
+        ) : (
+          <span className="whitespace-nowrap text-muted-foreground">{section}</span>
+        )}
+      </p>
+      <h1 className="enter font-display text-[30px] leading-[1.08] tracking-[-0.015em] text-balance text-foreground sm:text-[44px]" style={at(0.06)}>
+        {title}
+      </h1>
+      {lead && (
+        <p className="enter max-w-[62ch] text-lead text-pretty text-muted-foreground" style={at(0.12)}>
+          {lead}
+        </p>
+      )}
+      {children && (
+        <div className="enter flex flex-wrap items-center gap-3 pt-1" style={at(0.18)}>
+          {children}
+        </div>
+      )}
+    </header>
+  )
+}
+
 // ─── Encabezado de nivel y etiquetas ────────────────────────────────────────
 
 const LEVELS: Record<Level, { label: string; dot: string; title: string }> = {
@@ -119,6 +169,7 @@ export function ReplayButton({ onReplay, onWarm, busy, name, className = '' }: {
       onPointerEnter={onWarm}
       onFocus={onWarm}
       aria-disabled={busy || undefined}
+      aria-label={`${busy ? 'En curso' : 'Repetir'}: ${name}`}
       className={cx(
         'press inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-border-strong bg-surface pr-3.5 pl-1.5 text-ui font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         busy ? 'cursor-progress text-muted-foreground' : 'text-foreground hover:border-brand/45 hover:bg-muted',
@@ -128,10 +179,7 @@ export function ReplayButton({ onReplay, onWarm, busy, name, className = '' }: {
       <span aria-hidden className={cx('grid size-5 place-items-center rounded-full', busy ? 'bg-muted' : 'bg-foreground text-background')}>
         {busy ? <span className="size-1.5 rounded-full bg-faint" /> : <HugeiconsIcon icon={RepeatIcon} className="size-3" strokeWidth={2.2} />}
       </span>
-      <span>
-        {busy ? 'En curso' : 'Repetir'}
-        <span className="sr-only">: {name}</span>
-      </span>
+      {busy ? 'En curso' : 'Repetir'}
     </button>
   )
 }
@@ -153,6 +201,11 @@ export type EffectSectionProps = {
   busy: boolean
   /** Qué tocar y qué esperar, bajo el escenario. */
   hint?: ReactNode
+  /**
+   * El resultado en palabras, para quien usa lector de pantalla. Va en una región `role="status"` que
+   * siempre está montada: una región con `aria-live` que aparece junto con su texto no se anuncia.
+   */
+  status?: string
   /** Clases del escenario (altura, relleno). */
   stageClassName?: string
   /** El mini caso. */
@@ -164,7 +217,7 @@ export type EffectSectionProps = {
  * dónde se usa (fijo mientras bajas en escritorio); a la derecha el escenario plano con el mini caso y
  * su barra (opciones y Repetir), una nota y el código.
  */
-export function EffectSection({ meta, code, file, toolbar, onReplay, onWarm, busy, hint, stageClassName = '', children }: EffectSectionProps) {
+export function EffectSection({ meta, code, file, toolbar, onReplay, onWarm, busy, hint, status = '', stageClassName = '', children }: EffectSectionProps) {
   const title = `${meta.id}-titulo`
   return (
     <section id={meta.id} aria-labelledby={title} className="border-t border-border py-14 sm:py-20">
@@ -210,9 +263,14 @@ export function EffectSection({ meta, code, file, toolbar, onReplay, onWarm, bus
             <div className={cx('relative flex min-h-[460px] items-center justify-center px-4 py-10 sm:px-10', stageClassName)}>{children}</div>
           </div>
           {hint && <p className="px-1 text-caption text-pretty text-faint">{hint}</p>}
-          <CodeBlock code={code} title={file} className="mt-2" />
+          {/* En escritorio el código va abierto junto al caso; en una sola columna se pliega para no alargar la página. */}
+          <CodeBlock code={code} title={file} className="mt-2 max-lg:hidden" />
+          <CodeDisclosure code={code} title={file} className="mt-1 lg:hidden" />
         </div>
       </div>
+      <p role="status" className="sr-only">
+        {status}
+      </p>
     </section>
   )
 }
@@ -271,6 +329,16 @@ export const CaseButton = forwardRef<HTMLButtonElement, CaseButtonProps>(functio
     </button>
   )
 })
+
+/** La tecla de borrar un dígito de un teclado de PIN: una flecha de retroceso con su ×, dibujada aquí (Hugeicons no la trae). */
+export function Retroceso({ className = 'size-[22px]' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M9.2 5h9.3A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5H9.2a2 2 0 0 1-1.5-.68L2.6 12.66a1 1 0 0 1 0-1.32L7.7 5.68A2 2 0 0 1 9.2 5Z" />
+      <path d="m11.5 9.5 5 5M16.5 9.5l-5 5" />
+    </svg>
+  )
+}
 
 /** Desplaza a una sección (suave sólo si se permite el movimiento) y deja el ancla en la dirección. */
 export function jumpTo(id: string) {

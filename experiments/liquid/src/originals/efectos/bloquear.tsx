@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Delete02Icon, SquareLock02Icon } from '@hugeicons/core-free-icons'
+import { SquareLock02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -9,7 +9,7 @@ import { hora, mxn } from '@/originals/mx'
 import { Kbd, StatusPill } from '@/originals/parts'
 import { cx } from '@/site/ui'
 
-import { CaseButton, EffectSection, LiveTag, Panel, useMoment, wait } from './kit'
+import { CaseButton, EffectSection, LiveTag, Panel, Retroceso, useMoment, wait } from './kit'
 import { effect } from './meta'
 
 // 11 · Bloquear: el candado de vidrio (GlassLock, de extras.tsx). La página se hunde hacia el centro
@@ -22,8 +22,12 @@ import { deny } from '@/originals/fx'
 <GlassLock open={bloqueada} label="Caja 2 bloqueada">
   <TecladoPin
     onCompleto={(pin) => {
-      if (pin === cajero.pin) setBloqueada(false) // la página sube otra vez
-      else deny(puntos.current, { change: () => setMensaje('PIN incorrecto. Intenta de nuevo.') })
+      // Correcto: la página sube otra vez.
+      if (pin === cajero.pin) return setBloqueada(false)
+      // Incorrecto: el «no» en los puntos (el mensaje entra antes de la foto).
+      deny(puntos.current, {
+        change: () => setMensaje('PIN incorrecto. Intenta de nuevo.'),
+      })
     }}
   />
 </GlassLock>`
@@ -214,14 +218,14 @@ export function Bloquear() {
                 <button
                   key={t}
                   type="button"
-                  aria-label={t === 'borrar' ? 'Borrar' : undefined}
+                  aria-label={t === 'borrar' ? 'Borrar un dígito' : undefined}
                   onClick={() => {
                     recorrido.current++
                     tecla(t)
                   }}
                   className="press grid size-14 place-items-center rounded-full bg-black/[0.06] text-[19px] font-medium tabular-nums hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-white/10 dark:hover:bg-white/15"
                 >
-                  {t === 'borrar' ? <HugeiconsIcon icon={Delete02Icon} className="size-5" /> : t}
+                  {t === 'borrar' ? <Retroceso /> : t}
                 </button>
               ),
             )}

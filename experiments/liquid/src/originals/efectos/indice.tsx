@@ -42,7 +42,7 @@ export function ModoPill({ className = '' }: { className?: string }) {
   )
 }
 
-const LECTURA = [
+const LECTURA: { titulo: string; texto: string; enlace?: { id: string; texto: string } }[] = [
   {
     titulo: 'Dirección',
     texto: 'La reacción sale de lo que tocaste o de donde llega la noticia: el botón de cobrar, el contador de la cocina, la esquina del aviso.',
@@ -50,6 +50,7 @@ const LECTURA = [
   {
     titulo: 'Resultado',
     texto: 'El color lo dice y la forma lo confirma: el éxito gira completo y en verde; el error llega seco, corto y en rojo; el oro se reserva para celebrar.',
+    enlace: { id: 'tonos', texto: 'Ver los seis tonos' },
   },
   {
     titulo: 'Espera',
@@ -70,6 +71,11 @@ export function Lectura() {
             <span className="font-mono text-caption text-faint">{String(i + 1).padStart(2, '0')}</span>
             <span className="text-body font-semibold text-foreground">{l.titulo}</span>
             <p className="text-body-sm text-pretty text-muted-foreground">{l.texto}</p>
+            {l.enlace && (
+              <Salto id={l.enlace.id} className="mt-auto self-start text-caption text-foreground">
+                {l.enlace.texto}
+              </Salto>
+            )}
           </li>
         ))}
       </ol>
@@ -77,7 +83,31 @@ export function Lectura() {
   )
 }
 
-/** El índice: una tarjeta por efecto, con su número, el verbo, el nombre y cuánto mueve. */
+/** Un enlace que baja a otra sección de la página (con el desplazamiento suave de `jumpTo`). */
+export function Salto({ id, children, className = '' }: { id: string; children: string; className?: string }) {
+  return (
+    <a
+      href={`#${id}`}
+      onClick={(ev) => {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return
+        ev.preventDefault()
+        jumpTo(id)
+      }}
+      className={cx(
+        'rounded-sm font-medium underline decoration-border-strong underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        className,
+      )}
+    >
+      {children}
+    </a>
+  )
+}
+
+/**
+ * El índice: una tarjeta por efecto, con su número, el verbo, el nombre y cuánto mueve. En un teléfono
+ * (menos de 480 px) cada tarjeta es un renglón sin el resumen: los doce caben en una pantalla y media en
+ * vez de tres.
+ */
 export function Indice() {
   return (
     <nav aria-labelledby="indice-titulo" className="flex flex-col gap-5">
@@ -90,7 +120,7 @@ export function Indice() {
           <span className="font-medium text-muted-foreground">local</span> para una herramienta.
         </p>
       </div>
-      <ol className="grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ol className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 min-[480px]:gap-2.5 lg:grid-cols-3 xl:grid-cols-4">
         {EFFECTS.map((e) => (
           <li key={e.id} className="flex">
             <a
@@ -101,19 +131,22 @@ export function Indice() {
                 jumpTo(e.id)
               }}
               className={cx(
-                'group press flex w-full flex-col gap-3 rounded-xl border border-border bg-surface p-4 text-left',
+                'group press w-full rounded-xl border border-border bg-surface text-left',
+                // Teléfono: un renglón (número · verbo y nombre · nivel). Desde 480 px: la tarjeta completa.
+                'grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 px-3.5 py-2.5',
+                'min-[480px]:flex min-[480px]:flex-col min-[480px]:items-stretch min-[480px]:gap-3 min-[480px]:p-4',
                 'hover:border-border-strong hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               )}
             >
-              <span className="flex items-center justify-between gap-2">
+              <span className="contents min-[480px]:flex min-[480px]:items-center min-[480px]:justify-between min-[480px]:gap-2">
                 <span className="font-mono text-caption text-faint">{e.index}</span>
-                <LevelTag level={e.level} short className="h-5 bg-transparent px-0 text-micro text-faint" />
+                <LevelTag level={e.level} short className="order-last h-5 bg-transparent px-0 text-micro text-faint min-[480px]:order-none" />
               </span>
-              <span className="flex flex-col gap-0.5">
+              <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-body font-semibold tracking-[-0.01em] text-foreground">{e.verb}</span>
-                <span className="text-caption font-medium text-muted-foreground">{e.name}</span>
+                <span className="truncate text-caption font-medium text-muted-foreground min-[480px]:whitespace-normal">{e.name}</span>
               </span>
-              <span className="text-caption text-pretty text-faint">{e.summary}</span>
+              <span className="text-caption text-pretty text-faint max-[479px]:hidden">{e.summary}</span>
             </a>
           </li>
         ))}

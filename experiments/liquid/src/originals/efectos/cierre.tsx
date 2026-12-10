@@ -1,13 +1,14 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Cancel01Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
 
+import { Inline } from '@/site/chrome'
 import { cx } from '@/site/ui'
 
 import { LevelTag } from './kit'
 import type { Level } from './meta'
 import { ModoPill } from './indice'
 
-// El cierre de la página: cuándo NO usar un efecto de pantalla. Las tres reglas, la escalera de
+// El cierre de la página: cuándo NO usar un efecto de pantalla. Las cuatro reglas, la escalera de
 // intensidad (qué nivel le toca a cada momento) y pares de sí / no con casos reales.
 
 const REGLAS = [
@@ -24,7 +25,12 @@ const REGLAS = [
   {
     titulo: 'Movimiento reducido y sin WebGL2',
     texto:
-      'El resultado ocurre igual, sin animación: el recibo aparece, el PIN se vacía, el borde rojo se enciende y se apaga. Las funciones devuelven false; no es un error, es la forma tranquila del mismo momento.',
+      'El resultado ocurre igual, sin animación: el recibo aparece, el PIN se vacía, el borde rojo se enciende y se apaga. Las funciones devuelven `false`; no es un error, es la forma tranquila del mismo momento.',
+  },
+  {
+    titulo: 'Con teclado y en palabras',
+    texto:
+      'Todo se dispara también con el teclado: sostener con Espacio, la lupa con las flechas; el candado toma el foco y lo devuelve al salir. Y el resultado se anuncia en palabras, con una región `role="status"` siempre montada, no sólo con la ola.',
   },
 ]
 
@@ -55,12 +61,14 @@ export function Cierre() {
         </p>
       </div>
 
-      <ol className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-3">
+      <ol className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-2">
         {REGLAS.map((r, i) => (
           <li key={r.titulo} className="flex flex-col gap-2.5 bg-background p-6">
             <span className="font-mono text-caption text-faint">{String(i + 1).padStart(2, '0')}</span>
             <span className="text-body font-semibold text-foreground">{r.titulo}</span>
-            <p className="text-body-sm text-pretty text-muted-foreground">{r.texto}</p>
+            <p className="text-body-sm text-pretty text-muted-foreground">
+              <Inline text={r.texto} />
+            </p>
             {i === 2 && <ModoPill className="mt-1 self-start" />}
           </li>
         ))}

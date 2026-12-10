@@ -82,7 +82,7 @@ export const EFFECTS = [
     uses: ['POS', 'CRM', 'App'],
     summary: 'Entra un pedido: la página late hacia donde llegó.',
     description:
-      'La página se recoge un instante hacia el contador, lo suelta y una onda corre desde ahí. El número ya subió cuando la página late: el cambio va antes de la foto.',
+      'La página se recoge un instante hacia el contador, se suelta y una onda corre desde ahí. El número ya subió cuando la página late: el cambio va antes de la foto.',
     moments: ['Pedido nuevo en la pantalla de cocina', 'Prospecto nuevo en la bandeja del CRM', 'Abono registrado en la cuenta de un cliente'],
   },
   {
@@ -108,7 +108,7 @@ export const EFFECTS = [
     uses: ['POS', 'CRM'],
     summary: 'Lo que no tiene vuelta atrás se sostiene; la página se recoge hacia tu dedo.',
     description:
-      'Mientras sostienes, la página se recoge hacia el botón, cada vez más rápido. Suelta antes y regresa con un resorte; completa y recibe el golpe. Funciona con el dedo, el mouse o Espacio sostenido.',
+      'Mientras sostienes, la página se recoge hacia el botón, cada vez más rápido. Si sueltas antes, regresa con un resorte; si completas, recibe el golpe. Funciona con el dedo, el mouse o Espacio sostenido.',
     moments: ['Cancelar una venta ya registrada', 'Cerrar la caja del día', 'Eliminar un cliente del CRM'],
   },
   {
@@ -173,7 +173,7 @@ export const EFFECTS = [
     uses: ['POS', 'App'],
     summary: 'La página se hunde tras un velo y un panel de vidrio pide el PIN.',
     description:
-      'La página se hunde hacia el centro mientras un velo esmerilado la cubre; al frente, un panel de vidrio pide el PIN. El resto queda inerte y el foco entra al panel; al abrir, la página sube otra vez.',
+      'La página se hunde hacia el centro mientras un velo esmerilado la cubre; al frente, un panel de vidrio pide el PIN. El resto queda inerte y el foco entra al panel; al desbloquear, la página sube otra vez.',
     moments: ['Bloquear la caja al alejarse', 'Cambio de cajero a media jornada', 'Tableta inactiva en el piso de ventas'],
   },
   {

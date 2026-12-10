@@ -18,10 +18,17 @@ import { effect } from './meta'
 const CODE = `import { TONE_COLORS, turn } from '@/originals/fx'
 import { setTheme } from '@/site/theme'
 
-// Anochecer: la caja hace el corte de la tarde y la ola índigo baja desde arriba.
-turn(boton, { tone: 'noche', from: 'top', work: corteDeTurno(), change: () => setTheme('dark') })
+// Anochecer: la caja hace el corte de la tarde y la ola índigo
+// baja desde arriba.
+turn(boton, {
+  tone: 'noche',
+  from: 'top',
+  work: corteDeTurno(),
+  change: () => setTheme('dark'),
+})
 
-// Amanecer: la misma forma pausada sube desde abajo, en oro y sin oscurecer la página.
+// Amanecer: la misma forma pausada sube desde abajo, en oro y sin
+// oscurecer la página.
 turn(boton, {
   tone: 'noche',
   from: 'bottom',
@@ -34,7 +41,7 @@ turn(boton, {
 /** Lo que muestra la caja en cada turno (el tema del sitio decide cuál). */
 const TURNOS: Record<Theme, { nombre: string; horario: string; fondo: number; ventas: number; tickets: number; boton: string; esperando: string; siguiente: Theme }> = {
   light: { nombre: 'Turno vespertino', horario: '14:00 – 22:00', fondo: 1500, ventas: 18_420, tickets: 46, boton: 'Iniciar turno de noche', esperando: 'Haciendo el corte de la tarde…', siguiente: 'dark' },
-  dark: { nombre: 'Turno de noche', horario: '22:00 – 03:00', fondo: 2000, ventas: 6_985, tickets: 17, boton: 'Cerrar la noche', esperando: 'Haciendo el corte de la noche…', siguiente: 'light' },
+  dark: { nombre: 'Turno de noche', horario: '22:00 – 03:00', fondo: 2000, ventas: 6_985, tickets: 17, boton: 'Cerrar turno de noche', esperando: 'Haciendo el corte de la noche…', siguiente: 'light' },
 }
 
 export function Turno() {

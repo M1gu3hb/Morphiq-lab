@@ -15,8 +15,14 @@ import { effect } from './meta'
 
 const CODE = `import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 
-// Una vez, cerca de la raíz. La esquina decide hacia dónde se inclina la página.
-<GlassToaster side="bottom" align="end" title="Avisos" labels={{ less: 'Mostrar menos', clear: 'Borrar' }} />
+// Una vez, cerca de la raíz. La esquina decide hacia dónde
+// se inclina la página.
+<GlassToaster
+  side="bottom"
+  align="end"
+  title="Avisos"
+  labels={{ less: 'Mostrar menos', clear: 'Borrar' }}
+/>
 
 // Desde cualquier parte, cuando llega la noticia:
 toast.success('Transferencia recibida', {

@@ -14,11 +14,12 @@ import { effect } from './meta'
 
 const CODE = `import { fly, warmFly } from '@/originals/fx'
 
+// warmFly en hover: la primera gota ya no se atora.
 <button
-  onPointerEnter={(e) => warmFly(e.currentTarget)} // la primera gota ya no se atora
+  onPointerEnter={(e) => warmFly(e.currentTarget)}
   onClick={(e) =>
     fly(e.currentTarget, carrito, {
-      onLand: () => agregar(producto), // el total sube al aterrizar, antes del latido
+      onLand: () => agregar(producto), // el total sube al aterrizar
     })
   }
 >
@@ -26,7 +27,10 @@ const CODE = `import { fly, warmFly } from '@/originals/fx'
 </button>
 
 // CRM: la fila viaja a la columna de Ganado.
-fly(fila, columnaGanado, { tone: 'exito', onLand: () => mover(trato, 'ganado') })`
+fly(fila, columnaGanado, {
+  tone: 'exito',
+  onLand: () => mover(trato, 'ganado'),
+})`
 
 const MENU = [PRODUCTOS[0], PRODUCTOS[2], PRODUCTOS[3], PRODUCTOS[5]]
 
