@@ -497,9 +497,9 @@ export function Header() {
       {/* También cubre la fila del borde y lleva la línea: el borde de la cabecera no tenía fondo debajo y dejaba
           ver la página nítida en una rendija de 1 px. La cabecera conserva un borde transparente (mide 65 px). */}
       <div aria-hidden className={cx('absolute inset-x-0 top-0 -bottom-px -z-10 border-b border-rail transition-[background-color] duration-200', material)} />
-      <div className={`${column} flex h-16 items-center gap-2 border-x-transparent px-4 max-[379px]:gap-1.5 sm:gap-3 sm:px-5`}>
+      <div className={`${column} flex h-16 items-center gap-2 border-x-transparent px-4 max-[380px]:gap-1.5 sm:gap-3 sm:px-5`}>
         <a href="/" className="press flex shrink-0 items-center gap-2.5 rounded-lg" aria-label="Morphiq Lab — ver la librería">
-          <img src="/brand/morphiq-logo-sm.webp" alt="Morphiq" width="750" height="211" className="h-[22px] w-auto max-[379px]:h-5 dark:brightness-100" />
+          <img src="/brand/morphiq-logo-sm.webp" alt="Morphiq" width="750" height="211" className="h-[22px] w-auto max-[380px]:h-5 dark:brightness-100" />
           <span className="brand-tag max-[419px]:hidden">LAB</span>
         </a>
         <span aria-hidden className="text-faint">/</span>
@@ -508,8 +508,9 @@ export function Header() {
           // Con la hoja abierta en la portada, volver a la portada no cambia de página: la cierra igual.
           onClick={() => open && close()}
           // En un teléfono angosto (360–379 px) el título baja un punto, y la marca y los huecos de la fila se ciñen: así
-          // cabe entero. Más angosto aún, termina en «…» en lugar de cortarse a media letra.
-          className="block min-w-0 truncate rounded-md text-[15px] tracking-[-0.01em] text-foreground max-[379px]:text-[14px]"
+          // cabe entero. Más angosto aún, termina en «…» en lugar de cortarse a media letra. El espacio entre las dos
+          // palabras se estrecha hasta medir 2 px a 15 px, el mismo hueco de siempre.
+          className="block min-w-0 truncate rounded-md text-[15px] tracking-[-0.01em] [word-spacing:-0.107em] text-foreground max-[380px]:text-[14px]"
         >
           <span className="font-light">Liquid</span> <span className="font-semibold">Animations</span>
         </Link>
