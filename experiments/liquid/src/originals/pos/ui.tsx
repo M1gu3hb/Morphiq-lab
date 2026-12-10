@@ -150,8 +150,9 @@ export function Avatar({ nombre, className }: { nombre: string; className?: stri
 }
 
 /**
- * Lo que Tailwind no da: el deslizador nativo del descuento (plano, sin degradados) y la entrada de
- * una fila nueva del ticket. Sin movimiento reducido no hay entrada.
+ * Lo que Tailwind no da: el deslizador nativo del descuento (plano, sin degradados) y las entradas (una
+ * fila nueva del ticket, los productos al cambiar de categoría, el ticket vacío). Con movimiento
+ * reducido no hay entradas.
  */
 export const POS_CSS = `
 .pos-range { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; }
@@ -166,16 +167,22 @@ export const POS_CSS = `
 .pos-range:focus-visible::-moz-range-thumb { outline: 2px solid var(--ring); outline-offset: 2px; }
 @keyframes pos-row-in { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes pos-fade-in { from { opacity: 0; } }
+@keyframes pos-vacio-in { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
 @keyframes pos-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: no-preference) {
   .pos-row-in { animation: pos-row-in 0.32s var(--ease-out) both; }
   .pos-fade-in { animation: pos-fade-in 0.24s var(--ease-out) both; }
+  .pos-vacio-in { animation: pos-vacio-in 0.5s var(--ease-out) both; }
 }
 .pos-spin { animation: pos-spin 0.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .pos-spin { animation-duration: 2.4s; } }
 `
 
-/** Un giro chico de espera (sólo dentro de lo que se queda vivo durante un efecto). */
+/**
+ * Un giro chico de espera. En el cobro va dentro de lo que se queda vivo mientras la página se inclina;
+ * en el PIN, la inclinación lo vuelve a fotografiar mientras gira (por eso no lleva `data-glass-skip`:
+ * con él desaparecería justo mientras la caja verifica).
+ */
 export function Spinner({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" className={cx('pos-spin size-4 shrink-0', className)} aria-hidden>
@@ -185,21 +192,55 @@ export function Spinner({ className }: { className?: string }) {
   )
 }
 
+/**
+ * Si lo que acaba de aparecer anima su entrada. No cuando aparece con un giro de página (abrir la caja,
+ * el lector): el giro fotografía la página nueva en cuanto cambia, y una entrada a medias
+ * salía en la foto (filas o productos transparentes que aparecían de golpe al terminar el giro).
+ * Se decide una vez, al montar.
+ */
+export function useEntrada() {
+  const [entra] = useState(() => typeof document === 'undefined' || !document.documentElement.hasAttribute('data-sweep'))
+  return entra
+}
+
+/**
+ * El foco visible de los botones de vidrio del kit (GlassButton y lo que lo usa). Su anillo de foco es
+ * una sombra, y el vidrio, ya dibujado, quita las sombras de su anfitrión: con el teclado no se veía
+ * dónde estabas. Un contorno sí se pinta (y lleva su estilo: en Tailwind v4, `outline-none` deja el
+ * estilo del contorno en «none» aunque luego se pida `outline-2`).
+ */
+export const FOCO_VIDRIO = 'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring'
+
 /** Espera `ms` milisegundos (la demo simula al banco, al lector y al servidor). */
 export const esperar = (ms: number) => new Promise<void>((listo) => window.setTimeout(listo, ms))
 
 /**
- * Espera a que la pantalla quede libre de otro efecto del kit (un giro que se soltó, una
- * inclinación ajena), como máximo `max` ms: el «no» que sigue a un cobro fallido necesita la página quieta.
+ * Si un giro del kit sigue en pantalla: la página cambiando o la cola de su ola (el anillo y las
+ * partículas siguen unos segundos después de que la página nueva ya está). Mientras tanto el kit no
+ * empieza otro giro ni otro lector: `turn` y `scan` sólo cambiarían la página, sin movimiento.
  */
-export function libre(max = 900) {
-  const inicio = performance.now()
-  return new Promise<void>((listo) => {
+export function girando() {
+  return document.documentElement.hasAttribute('data-sweep') || document.querySelector('[data-sweep-band]') !== null
+}
+
+/** Si la pantalla tiene otro efecto encima: un giro (o su cola), una sacudida o una inclinación. */
+function ocupada() {
+  return girando() || document.documentElement.hasAttribute('data-fx-shake') || document.querySelector('canvas[data-glass-gather]') !== null
+}
+
+/**
+ * Espera, como máximo `max` ms, a que la pantalla quede libre de otro efecto (con `soloGiro`, sólo de
+ * un giro: una inclinación no cuenta). Mira con temporizadores y no por cuadro: con la pestaña oculta
+ * tampoco se queda esperando. Resuelve `true` si quedó libre.
+ */
+export function libre(max = 900, soloGiro = false) {
+  const hasta = performance.now() + max
+  return new Promise<boolean>((listo) => {
     const mirar = () => {
-      const ocupada = document.documentElement.hasAttribute('data-sweep') || document.querySelector('canvas[data-glass-gather]') !== null
-      if (!ocupada || performance.now() - inicio > max) listo()
-      else requestAnimationFrame(mirar)
+      if (!(soloGiro ? girando() : ocupada())) listo(true)
+      else if (performance.now() >= hasta) listo(false)
+      else window.setTimeout(mirar, 60)
     }
-    requestAnimationFrame(mirar)
+    mirar()
   })
 }

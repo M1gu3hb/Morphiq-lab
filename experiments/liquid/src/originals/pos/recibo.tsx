@@ -1,28 +1,26 @@
 // POS líquido · el recibo: llega con el giro verde del cobro aprobado. A la izquierda lo que
 // importa en mostrador (cuánto, cómo y el cambio); a la derecha el ticket impreso. «Nueva venta»
-// regresa a la caja con otro giro.
+// regresa a la caja al instante (pasa en cada venta: sin giro de pantalla).
 
 import { Add01Icon, CheckmarkCircle02Icon, Mail01Icon, PrinterIcon, Tick02Icon, WhatsappIcon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, useState } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 import { cx } from '@/site/ui'
-import { warmTurn } from '../fx'
 import { hora, mxn } from '../mx'
 import { MARCA } from './catalog'
 import { METODOS, folioTexto, type Venta } from './state'
-import { Ico } from './ui'
+import { FOCO_VIDRIO, Ico } from './ui'
 
 const fecha = new Intl.DateTimeFormat('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
-export function Recibo({ venta, onNueva }: { venta: Venta; onNueva: (boton: Element) => void }) {
-  const nueva = useRef<HTMLDivElement>(null)
+export function Recibo({ venta, onNueva }: { venta: Venta; onNueva: () => void }) {
   const { cuentas: c, metodo } = venta
   const efectivo = metodo === 'efectivo'
+  const cobrado = cobradoDe(venta)
   // El foco llega al recibo (quien usa teclado o lector de pantalla sabe que la venta terminó).
   const titulo = useRef<HTMLHeadingElement>(null)
   useEffect(() => titulo.current?.focus({ preventScroll: true }), [])
-  const boton = () => nueva.current?.querySelector('button') ?? nueva.current
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -46,7 +44,12 @@ export function Recibo({ venta, onNueva }: { venta: Venta; onNueva: (boton: Elem
             <p className="text-body-sm text-muted-foreground">Total cobrado</p>
             {/* Cifras grandes sueltas sin tabular-nums: la foto de la página que usan los giros dibuja
                 cifras proporcionales, y así coincide con lo que se ve. */}
-            <p className="text-[clamp(44px,6vw,64px)] leading-none font-semibold tracking-tight text-foreground">{mxn(c.total)}</p>
+            <p className="text-[clamp(44px,6vw,64px)] leading-none font-semibold tracking-tight text-foreground">{mxn(cobrado)}</p>
+            {venta.propina > 0 && (
+              <p className="mt-2 text-body-sm text-muted-foreground">
+                Incluye {mxn(venta.propina)} de propina ({venta.tasaPropina} %)
+              </p>
+            )}
           </div>
 
           {efectivo ? (
@@ -58,7 +61,8 @@ export function Recibo({ venta, onNueva }: { venta: Venta; onNueva: (boton: Elem
               <p className="text-body-sm text-muted-foreground">Recibiste {mxn(venta.recibido)}</p>
             </div>
           ) : (
-            <dl className="grid grid-cols-2 gap-3 rounded-3xl bg-muted px-5 py-4 text-body-sm sm:max-w-[440px] sm:grid-cols-3">
+            // (La tercera columna mide lo de «Artículos»: así «Transferencia SPEI» cabe en un renglón.)
+            <dl className="grid grid-cols-2 gap-3 rounded-3xl bg-muted px-5 py-4 text-body-sm sm:max-w-[440px] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
               <div>
                 <dt className="text-muted-foreground">Forma de pago</dt>
                 <dd className="font-semibold text-foreground">{metodo === 'tarjeta' ? 'Visa •••• 4821' : 'Transferencia SPEI'}</dd>
@@ -75,18 +79,16 @@ export function Recibo({ venta, onNueva }: { venta: Venta; onNueva: (boton: Elem
           )}
 
           <div className="flex flex-col gap-3 sm:max-w-[440px]">
-            <div ref={nueva} onPointerEnter={() => boton() && warmTurn(boton()!)} onFocus={() => boton() && warmTurn(boton()!)}>
-              <GlassButton
-                size="lg"
-                material="tinted"
-                className="w-full bg-brand text-white"
-                icon={<Ico icon={Add01Icon} size={18} />}
-                iconPosition="start"
-                onClick={(e) => onNueva(e.currentTarget)}
-              >
-                Nueva venta
-              </GlassButton>
-            </div>
+            <GlassButton
+              size="lg"
+              material="tinted"
+              className={cx('w-full bg-brand text-white', FOCO_VIDRIO)}
+              icon={<Ico icon={Add01Icon} size={18} />}
+              iconPosition="start"
+              onClick={() => onNueva()}
+            >
+              Nueva venta
+            </GlassButton>
             <div role="group" aria-label="Ticket para el cliente" className="grid grid-cols-3 gap-2">
               <Accion icono={PrinterIcon} hecho="Impreso">
                 Imprimir
@@ -107,6 +109,9 @@ export function Recibo({ venta, onNueva }: { venta: Venta; onNueva: (boton: Elem
   )
 }
 
+/** Lo que se le cobró al cliente: el total de la venta más la propina. */
+const cobradoDe = (venta: Venta) => Math.round((venta.cuentas.total + venta.propina) * 100) / 100
+
 /** Imprimir o enviar: en la demo, el botón confirma en su lugar. */
 function Accion({ icono, hecho, children }: { icono: typeof PrinterIcon; hecho: string; children: string }) {
   const [listo, setListo] = useState(false)
@@ -121,7 +126,7 @@ function Accion({ icono, hecho, children }: { icono: typeof PrinterIcon; hecho: 
         id.current = window.setTimeout(() => setListo(false), 2400)
       }}
       className={cx(
-        'press inline-flex h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2 text-ui font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        'press inline-flex h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2 text-ui font-semibold outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring',
         listo ? 'border-ok/40 bg-ok/10 text-ok' : 'border-border-strong bg-surface text-foreground hover:bg-muted',
       )}
     >
@@ -179,7 +184,8 @@ function Papel({ venta }: { venta: Venta }) {
         </>
       ) : venta.metodo === 'tarjeta' ? (
         <>
-          <Renglon etiqueta="Visa •••• 4821" valor={mxn(c.total)} />
+          {venta.propina > 0 && <Renglon etiqueta={`Propina ${venta.tasaPropina} %`} valor={mxn(venta.propina)} />}
+          <Renglon etiqueta="Visa •••• 4821" valor={mxn(cobradoDe(venta))} />
           <Renglon etiqueta="Autorización" valor={venta.autorizacion} />
         </>
       ) : (

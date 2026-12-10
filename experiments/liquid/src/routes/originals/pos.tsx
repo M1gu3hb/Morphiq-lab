@@ -16,7 +16,7 @@ import { Recibo } from '@/originals/pos/recibo'
 import { folioTexto, useCaja, type Metodo, type Venta } from '@/originals/pos/state'
 import { Ticket } from '@/originals/pos/ticket'
 import { ResumenTurno, sumar, turnoInicial } from '@/originals/pos/turno'
-import { esperar, Ico, libre, POS_CSS, Raya } from '@/originals/pos/ui'
+import { esperar, girando, Ico, libre, POS_CSS, Raya } from '@/originals/pos/ui'
 import { column } from '@/site/chrome'
 import type { RouteProps } from '@/site/routes'
 import { cx } from '@/site/ui'
@@ -80,6 +80,10 @@ export default function PosLiquido(_: RouteProps) {
   const cerrarHoja = useRef<HTMLButtonElement>(null)
   const bloquearBoton = useRef<HTMLButtonElement>(null)
   const antes = useRef({ bloqueada, vista })
+  const metodoActual = useRef(caja.metodo)
+  useEffect(() => void (metodoActual.current = caja.metodo), [caja.metodo])
+  /** Antes de este momento (ms de `performance.now`) tocar un producto no lo agrega: ver `nuevaVenta`. */
+  const agregarDesde = useRef(0)
 
   // Los avisos se van con la página.
   useEffect(() => () => void toaster.dismiss(), [toaster])
@@ -139,6 +143,10 @@ export default function PosLiquido(_: RouteProps) {
     warmPulse(blanco)
   }
   const agregar = (producto: Producto, desde: Element) => {
+    // A medio cobro el ticket no cambia (el catálogo también está inerte; esto cubre el teclado en vuelo).
+    if (procesando) return
+    // El segundo clic de un doble clic en «Nueva venta» cae ya en la caja, sobre una tarjeta: no agrega nada.
+    if (performance.now() < agregarDesde.current) return
     setAviso(null)
     const enEscritorio = matchMedia(ESCRITORIO).matches
     const blanco = blancoGota()
@@ -154,7 +162,7 @@ export default function PosLiquido(_: RouteProps) {
 
   // ── Escanear: el lector cruza la pantalla y entra lo empacado ──
   const escanear = () => {
-    if (leyendo) return
+    if (leyendo || procesando) return
     const producto = ESCANEABLES[escaneos.current++ % ESCANEABLES.length]
     flushSync(() => {
       setLeyendo(true)
@@ -170,15 +178,19 @@ export default function PosLiquido(_: RouteProps) {
     const slider = keep.current?.querySelector('[role="slider"]')
     const metodo = caja.metodo
     const c = caja.cuentas
-    const recibido = metodo === 'efectivo' ? caja.efectivo.pesos : c.total
+    // Lo que se cobra: el total y, con tarjeta, la propina (que no es venta: el turno suma sólo el total).
+    const cobrado = caja.porCobrar
+    const recibido = metodo === 'efectivo' ? caja.efectivo.pesos : cobrado
     const cerrada: Venta = {
       folio: caja.folio,
       lineas: caja.lineas,
       porcentaje: caja.porcentaje,
       cuentas: c,
       metodo,
+      propina: caja.montoPropina,
+      tasaPropina: caja.montoPropina > 0 ? caja.propina : 0,
       recibido,
-      cambio: Math.max(0, Math.round((recibido - c.total) * 100) / 100),
+      cambio: metodo === 'efectivo' ? Math.max(0, Math.round((recibido - c.total) * 100) / 100) : 0,
       autorizacion: String(100000 + Math.floor(Math.random() * 900000)),
       fecha: new Date(),
     }
@@ -191,15 +203,23 @@ export default function PosLiquido(_: RouteProps) {
       if (falla) throw new Error('rechazado')
     })
     const aprobar = () => {
-      setTurno((t) => sumar(t, cerrada.cuentas.total, metodo, cerrada.fecha))
+      setTurno((t) => sumar(t, cerrada.cuentas.total, metodo, cerrada.fecha, cobrado))
       setVenta(cerrada)
       setVista('recibo')
       setProcesando(false)
       setHoja(false)
     }
-    if (slider) turn(slider, { tone: 'exito', work: banco, change: aprobar })
-    else banco.then(aprobar, () => {})
+    let rechazado = false
+    const girar = () => {
+      if (slider && !rechazado) turn(slider, { tone: 'exito', work: banco, change: aprobar })
+    }
+    if (!slider) banco.then(aprobar, () => {})
+    // Si aún pasa la ola de otro giro (el lector, el cobro anterior), el kit no empezaría este: el
+    // banco ya trabaja y el deslizador dice «Procesando»; el giro verde espera a que la ola se vaya.
+    else if (girando()) void libre(BANCO_MS, true).then(girar)
+    else girar()
     banco.catch(async () => {
+      rechazado = true
       setProcesando(false)
       // El «no» espera a que la página suelte la inclinación del cobro (si no, sólo temblaría el deslizador).
       await libre()
@@ -207,6 +227,8 @@ export default function PosLiquido(_: RouteProps) {
       if (blanco && metodo !== 'efectivo')
         deny(blanco, {
           change: () => {
+            // (Si en esa espera ya cambiaste la forma de pago, el aviso no habla de ella: no se pone.)
+            if (metodoActual.current !== metodo) return
             setRechazo(RECHAZOS[metodo])
             // En la hoja del celular el aviso empuja el deslizador: que se vean los dos.
             requestAnimationFrame(() => blanco.scrollIntoView({ block: 'nearest' }))
@@ -216,19 +238,17 @@ export default function PosLiquido(_: RouteProps) {
     return banco
   }
 
-  // ── Nueva venta: otro giro, de regreso a la caja ──
-  const nuevaVenta = (boton: Element) => {
-    turn(boton, {
-      tone: 'marca',
-      tune: { gather: 550 },
-      change: () => {
-        caja.reiniciar()
-        setVenta(null)
-        setVista('venta')
-        setCategoria('cafe')
-        setAviso(null)
-      },
-    })
+  // ── Nueva venta: de regreso a la caja al instante ──
+  // Pasa después de cada cobro: es lo de todos los días, no un momento de peso, y la pantalla entera no
+  // reacciona. La caja llega en su lugar (los productos entran con un fundido, el ticket vacío aparece)
+  // y, ya a la vista, las cifras del turno ruedan con la venta que se acaba de sumar.
+  const nuevaVenta = () => {
+    agregarDesde.current = performance.now() + 450
+    caja.reiniciar()
+    setVenta(null)
+    setVista('venta')
+    setCategoria('cafe')
+    setAviso(null)
   }
 
   // ── Cancelar la venta (se mantuvo presionado) ──
@@ -243,8 +263,11 @@ export default function PosLiquido(_: RouteProps) {
     setHoja(false)
     turn(boton, { tone: 'noche', tune: { gather: 480 }, change: () => setBloqueada(true) })
   }
-  const abrir = (puntos: Element) => {
+  const abrir = async (puntos: Element) => {
     const verificacion = esperar(520)
+    // Si el PIN llega cuando aún pasa la cola del giro que cerró la caja (dura unos 4 s), el giro de
+    // abrir la espera —con «Verificando…» a la vista— en lugar de perderse; si no se va, abre sin giro.
+    await libre(3000)
     turn(puntos, { tone: 'marca', work: verificacion, tune: { gather: 640 }, change: () => setBloqueada(false) })
     return verificacion
   }
@@ -278,11 +301,18 @@ export default function PosLiquido(_: RouteProps) {
           </>
         ) : (
           <>
-            <Barra leyendo={leyendo} pedidos={pedidos} onEscanear={escanear} onBloquear={bloquear} bloquearRef={bloquearBoton} />
+            <Barra leyendo={leyendo} pedidos={pedidos} onEscanear={escanear} onBloquear={bloquear} bloquearRef={bloquearBoton} ocupada={procesando} />
             {/* Las rayas entre columnas son el fondo de la rejilla asomando por un hueco de 1 px: color plano, como lo pinta la foto que se inclina. */}
             <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px_320px] lg:gap-px lg:bg-border xl:grid-cols-[minmax(0,1fr)_340px_348px]">
               <div className="@container flex min-h-0 min-w-0 flex-col bg-background">
-                <Catalogo categoria={categoria} onCategoria={setCategoria} cantidades={cantidades} onAgregar={agregar} onPreparar={prepararGota} />
+                <Catalogo
+                  categoria={categoria}
+                  onCategoria={setCategoria}
+                  cantidades={cantidades}
+                  onAgregar={agregar}
+                  onPreparar={prepararGota}
+                  bloqueado={procesando}
+                />
                 <ResumenTurno turno={turno} onVisto={() => setTurno((t) => (t.previo ? { ...t, previo: null } : t))} className="hidden lg:block" />
                 <Demo rechazo={simular} onRechazo={setSimular} onPedido={pedido} />
                 <BarraTicket
@@ -320,7 +350,7 @@ export default function PosLiquido(_: RouteProps) {
                     type="button"
                     onClick={() => abrirHoja(false)}
                     aria-label="Cerrar el ticket"
-                    className="press grid size-9 cursor-pointer place-items-center rounded-full bg-muted text-foreground outline-none focus-visible:outline-2 focus-visible:outline-ring"
+                    className="press grid size-9 cursor-pointer place-items-center rounded-full bg-muted text-foreground outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                   >
                     <Ico icon={Cancel01Icon} size={16} />
                   </button>
@@ -331,6 +361,7 @@ export default function PosLiquido(_: RouteProps) {
                   badgeRef={badgeTicket}
                   aviso={aviso}
                   onCancelar={cancelar}
+                  bloqueado={procesando}
                   className="lg:min-h-0"
                 />
                 <Raya className="lg:hidden" />
@@ -360,6 +391,8 @@ export default function PosLiquido(_: RouteProps) {
             const d = t.data as AvisoPedido | undefined
             return (
               <GlassToast
+                // (F6 lleva el foco al aviso: `outline-solid` para que su contorno se pinte; ver FOCO_VIDRIO.)
+                className="focus-visible:outline-solid"
                 icon={
                   <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-[#cf4a26] text-white">
                     <Ico icon={Motorbike01Icon} size={18} />
@@ -381,7 +414,7 @@ export default function PosLiquido(_: RouteProps) {
                     ) : undefined}
                   </GlassToastDescription>
                 </div>
-                <GlassToastAction />
+                <GlassToastAction className="focus-visible:outline-solid" />
               </GlassToast>
             )
           }}

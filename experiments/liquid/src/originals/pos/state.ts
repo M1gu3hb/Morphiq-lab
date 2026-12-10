@@ -1,5 +1,5 @@
-// POS líquido · el estado de la caja: el ticket, el descuento, la forma de pago, el efectivo
-// recibido y las cuentas (en centavos enteros, para que el IVA y el cambio cuadren siempre).
+// POS líquido · el estado de la caja: el ticket, el descuento, la forma de pago, la propina, el
+// efectivo recibido y las cuentas (en centavos enteros, para que el IVA y el cambio cuadren siempre).
 
 import { useCallback, useMemo, useState } from 'react'
 
@@ -59,6 +59,13 @@ export function cuentas(lineas: readonly Linea[], porcentaje: number): Cuentas {
   }
 }
 
+/** Las propinas que ofrece la caja con tarjeta, en por ciento del total. */
+export const PROPINAS = [0, 10, 15, 20] as const
+export type Propina = (typeof PROPINAS)[number]
+
+/** La propina en pesos sobre el total, al centavo. */
+export const propinaDe = (total: number, porcentaje: number) => Math.round((enCentavos(total) * porcentaje) / 100) / 100
+
 /** Una venta ya cobrada: lo que el recibo necesita, congelado al momento de cobrar. */
 export type Venta = {
   folio: number
@@ -66,6 +73,9 @@ export type Venta = {
   porcentaje: number
   cuentas: Cuentas
   metodo: Metodo
+  /** La propina en pesos (sólo con tarjeta) y su por ciento. No es venta: va aparte del total. */
+  propina: number
+  tasaPropina: number
   recibido: number
   cambio: number
   autorizacion: string
@@ -82,10 +92,14 @@ export function useCaja() {
   const [lineas, setLineas] = useState<Linea[]>([])
   const [porcentaje, setPorcentaje] = useState(0)
   const [metodo, setMetodo] = useState<Metodo>('tarjeta')
+  const [propina, setPropina] = useState<Propina>(0)
   const [efectivo, setEfectivo] = useState<Efectivo>({ pesos: 0, nuevo: true })
   const [folio, setFolio] = useState(482)
 
   const c = useMemo(() => cuentas(lineas, porcentaje), [lineas, porcentaje])
+  // La propina sólo va con tarjeta (la terminal la suma al cargo); lo que se cobra es el total más ella.
+  const montoPropina = metodo === 'tarjeta' ? propinaDe(c.total, propina) : 0
+  const porCobrar = (enCentavos(c.total) + enCentavos(montoPropina)) / 100
 
   const agregar = useCallback((producto: Producto, escaneado = false) => {
     setLineas((actuales) => {
@@ -117,16 +131,36 @@ export function useCaja() {
   /** Fija lo recibido de una vez (un billete, el monto exacto): la siguiente tecla empieza otro monto. */
   const fijar = useCallback((pesos: number) => setEfectivo({ pesos, nuevo: true }), [])
 
-  /** La caja queda lista para otra venta: vacía, con tarjeta, y el folio avanza. */
+  /** La caja queda lista para otra venta: vacía, con tarjeta, sin propina, y el folio avanza. */
   const reiniciar = useCallback(() => {
     setLineas([])
     setPorcentaje(0)
     setMetodo('tarjeta')
+    setPropina(0)
     setEfectivo({ pesos: 0, nuevo: true })
     setFolio((n) => n + 1)
   }, [])
 
-  return { lineas, porcentaje, setPorcentaje, metodo, setMetodo, efectivo, teclear, fijar, folio, cuentas: c, agregar, cambiar, quitar, reiniciar }
+  return {
+    lineas,
+    porcentaje,
+    setPorcentaje,
+    metodo,
+    setMetodo,
+    propina,
+    setPropina,
+    montoPropina,
+    porCobrar,
+    efectivo,
+    teclear,
+    fijar,
+    folio,
+    cuentas: c,
+    agregar,
+    cambiar,
+    quitar,
+    reiniciar,
+  }
 }
 
 export type Caja = ReturnType<typeof useCaja>

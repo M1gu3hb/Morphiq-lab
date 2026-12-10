@@ -48,7 +48,7 @@ export function Demo({ rechazo, onRechazo, onPedido, className }: { rechazo: boo
           aria-controls={id}
           aria-label="Guía de la demo"
           onClick={() => setGuia((g) => !g)}
-          className="press -ml-2 inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full px-2.5 text-ui font-semibold text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="press -ml-2 inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full px-2.5 text-ui font-semibold text-muted-foreground outline-hidden hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <Ico icon={BookOpen01Icon} size={16} />
           <span className="hidden @sm:inline">
@@ -66,7 +66,7 @@ export function Demo({ rechazo, onRechazo, onPedido, className }: { rechazo: boo
             type="button"
             aria-label="Simular pedido en línea"
             onClick={onPedido}
-            className="press inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-surface px-3 text-ui font-semibold @lg:px-3.5 whitespace-nowrap text-foreground outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="press inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-surface px-3 text-ui font-semibold @lg:px-3.5 whitespace-nowrap text-foreground outline-hidden hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Ico icon={Motorbike01Icon} size={16} />
             <span className="hidden @xl:inline">Simular pedido en línea</span>
@@ -86,7 +86,7 @@ function Interruptor({ checked, onChange, label }: { checked: boolean; onChange:
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="group inline-flex cursor-pointer items-center gap-3 rounded-full text-[13px] font-medium whitespace-nowrap text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group inline-flex cursor-pointer items-center gap-3 rounded-full text-[13px] font-medium whitespace-nowrap text-foreground outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span aria-hidden className={cx('relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200', checked ? 'bg-[#e0364b]' : 'bg-foreground/15')}>
         <span className={cx('absolute top-[2px] left-[2px] size-[18px] rounded-full bg-white motion-safe:transition-transform motion-safe:duration-200', checked && 'translate-x-4')} />

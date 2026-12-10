@@ -142,7 +142,7 @@ export function Bloqueo({ onAbrir }: { onAbrir: (puntos: Element) => Promise<unk
                 aria-label={t === 'borrar' ? 'Borrar un dígito' : t}
                 onClick={() => teclear(t)}
                 className={cx(
-                  'press grid size-[68px] cursor-pointer place-items-center rounded-full text-[26px] [@media(max-height:760px)]:size-[58px] [@media(max-height:760px)]:text-[24px] font-medium text-foreground tabular-nums outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
+                  'press grid size-[68px] cursor-pointer place-items-center rounded-full text-[26px] [@media(max-height:760px)]:size-[58px] [@media(max-height:760px)]:text-[24px] font-medium text-foreground tabular-nums outline-hidden select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
                   t === 'borrar' ? 'text-muted-foreground hover:text-foreground' : 'bg-foreground/[0.06] hover:bg-foreground/[0.1] active:bg-foreground/[0.14]',
                 )}
               >

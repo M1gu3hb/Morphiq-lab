@@ -18,7 +18,7 @@ import { cx } from '@/site/ui'
 import { warmTurn } from '../fx'
 import { mxn } from '../mx'
 import { BILLETES } from './catalog'
-import { METODOS, folioTexto, type Caja, type Metodo } from './state'
+import { METODOS, PROPINAS, folioTexto, propinaDe, type Caja, type Metodo } from './state'
 import { Ico, IcoBorrar, Pesos, Raya, Spinner } from './ui'
 
 const ICONOS: Record<Metodo, typeof Cash01Icon> = { efectivo: Cash01Icon, tarjeta: CreditCardIcon, transferencia: BankIcon }
@@ -61,11 +61,26 @@ export function Cobro({
   // El relleno que regresa tras un rechazo es rojo; al tomar el deslizador otra vez vuelve al verde.
   const [fallo, setFallo] = useState(false)
 
+  // Tras un rechazo el deslizador dice «Rechazado · desliza otra vez» (en rojo) hasta el siguiente
+  // intento: el del kit sólo lo limpia al deslizar. Si antes cambia lo que se cobra (otra forma de pago,
+  // otro monto, la demo ya no rechaza), ese aviso ya no aplica y el deslizador vuelve a empezar (uno nuevo).
+  const [intento, setIntento] = useState(0)
+  const contexto = `${metodo}|${caja.porCobrar}|${simulado}`
+  const fallidoEn = useRef<string | null>(null)
+  useEffect(() => {
+    if (procesando) fallidoEn.current = null
+    else if (fallidoEn.current !== null && fallidoEn.current !== contexto) {
+      fallidoEn.current = null
+      setFallo(false)
+      setIntento((n) => n + 1)
+    }
+  }, [contexto, procesando])
+
   // La página se inclina mientras se arrastra el deslizador (y prepara su giro después de 3 s quieta).
   useEffect(() => {
     const slider = caja2.current?.querySelector('[role="slider"]')
     if (slider) return pullPage(slider, 'center')
-  }, [])
+  }, [intento])
 
   // Dos cosas del deslizador corren siempre: su spinner (oculto hasta que cobra) y el brillo que
   // cruza la etiqueta. Mientras algo corre en la foto de la página que el kit inclina, la vuelve a
@@ -78,7 +93,7 @@ export function Cobro({
     })
   })
 
-  const etiqueta = vacio ? 'Agrega productos para cobrar' : corto ? 'Captura el efectivo recibido' : `Desliza para cobrar ${mxn(c.total)}`
+  const etiqueta = vacio ? 'Agrega productos para cobrar' : corto ? 'Captura el efectivo recibido' : `Desliza para cobrar ${mxn(caja.porCobrar)}`
 
   return (
     <section aria-label="Cobro" className={cx('flex min-h-0 flex-col bg-surface', className)}>
@@ -90,33 +105,37 @@ export function Cobro({
         </div>
         <div className="text-right">
           <p className="text-caption text-muted-foreground">Por cobrar</p>
-          <Pesos value={c.total} className="text-[22px] leading-tight font-semibold text-foreground" />
+          <Pesos value={caja.porCobrar} className="text-[22px] leading-tight font-semibold text-foreground" />
         </div>
       </header>
 
       <div className="flex flex-1 flex-col gap-3.5 px-5 pt-4 pb-5">
-        <GlassButtonGroup aria-label="Forma de pago" size="lg" className="flex w-full bg-muted text-foreground">
-          {(Object.keys(METODOS) as Metodo[]).map((m) => (
-            <GlassButtonGroupItem
-              key={m}
-              aria-pressed={metodo === m}
-              onClick={() => caja.setMetodo(m)}
-              className={cx(
-                'min-w-0 flex-1 px-1! transition-colors duration-200',
-                metodo === m ? 'bg-brand text-white' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <span className="flex flex-col items-center gap-[3px] text-[11.5px] leading-none font-semibold">
-                <Ico icon={ICONOS[m]} size={16} />
-                {METODOS[m]}
-              </span>
-            </GlassButtonGroupItem>
-          ))}
-        </GlassButtonGroup>
+        {/* Mientras el banco responde, la forma de pago y lo recibido quedan fijos: cambiarlos a medio cobro
+            dejaba la espera y el rechazo hablando de otra forma de pago. */}
+        <div inert={procesando} className="flex min-h-0 flex-1 flex-col gap-3.5">
+          <GlassButtonGroup aria-label="Forma de pago" size="lg" className="flex w-full bg-muted text-foreground">
+            {(Object.keys(METODOS) as Metodo[]).map((m) => (
+              <GlassButtonGroupItem
+                key={m}
+                aria-pressed={metodo === m}
+                onClick={() => caja.setMetodo(m)}
+                className={cx(
+                  'min-w-0 flex-1 px-1! transition-colors duration-200',
+                  metodo === m ? 'bg-brand text-white' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <span className="flex flex-col items-center gap-[3px] text-[11.5px] leading-none font-semibold">
+                  <Ico icon={ICONOS[m]} size={16} />
+                  {METODOS[m]}
+                </span>
+              </GlassButtonGroupItem>
+            ))}
+          </GlassButtonGroup>
 
-        {metodo === 'efectivo' && <Efectivo caja={caja} />}
-        {metodo === 'tarjeta' && <Tarjeta simulado={simulado} />}
-        {metodo === 'transferencia' && <Transferencia folio={caja.folio} simulado={simulado} />}
+          {metodo === 'efectivo' && <Efectivo caja={caja} />}
+          {metodo === 'tarjeta' && <Tarjeta caja={caja} simulado={simulado} />}
+          {metodo === 'transferencia' && <Transferencia folio={caja.folio} simulado={simulado} />}
+        </div>
 
         <div
           ref={(el) => {
@@ -125,7 +144,7 @@ export function Cobro({
             else if (keepRef) (keepRef as { current: HTMLDivElement | null }).current = el
           }}
           data-sweep-keep=""
-          className="-mx-3 mt-auto -mb-3 rounded-[34px] px-3 pt-1 pb-3"
+          className="-mx-3 -mb-3 rounded-[34px] px-3 pt-1 pb-3"
           onPointerEnter={(e) => {
             const slider = e.currentTarget.querySelector('[role="slider"]')
             if (slider && !bloqueado) warmTurn(slider)
@@ -135,13 +154,18 @@ export function Cobro({
         >
           {rechazo && !procesando && <AvisoRechazo rechazo={rechazo} />}
           <GlassSlideToConfirm
+            key={intento}
             size="lg"
             disabled={bloqueado || procesando}
             onConfirm={onCobrar}
-            onConfirmError={() => setFallo(true)}
+            onConfirmError={() => {
+              setFallo(true)
+              fallidoEn.current = contexto
+            }}
             pendingLabel="Procesando"
             successLabel="Pago aprobado"
-            errorLabel="Rechazado · desliza para reintentar"
+            // Corta a propósito: «… desliza para reintentar» no cabía en la columna de 1024–1279 px (el aviso de arriba ya explica).
+            errorLabel="Rechazado · desliza otra vez"
             fillClassName={fallo ? 'bg-[#d92d43] text-white' : 'bg-[#0e9f6e] text-white'}
             className="w-full"
           >
@@ -154,6 +178,8 @@ export function Cobro({
                 <Spinner className="text-brand" />
                 {ESPERA[metodo]}
               </>
+            ) : caja.montoPropina > 0 ? (
+              `Incluye ${mxn(caja.montoPropina)} de propina · IVA incluido`
             ) : (
               'Se cobra al llegar al final · IVA incluido'
             )}
@@ -237,7 +263,7 @@ function Tecla({
       onClick={onClick}
       disabled={disabled}
       className={cx(
-        'press grid cursor-pointer place-items-center rounded-xl font-semibold tabular-nums outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40',
+        'press grid cursor-pointer place-items-center rounded-xl font-semibold tabular-nums outline-hidden select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40',
         chica ? 'h-9 text-ui' : 'h-full min-h-9 text-lead',
         activo ? 'bg-foreground text-background' : 'bg-foreground/[0.05] text-foreground hover:bg-foreground/[0.09] active:bg-foreground/[0.12]',
       )}
@@ -247,7 +273,7 @@ function Tecla({
   )
 }
 
-function Tarjeta({ simulado }: { simulado: boolean }) {
+function Tarjeta({ caja, simulado }: { caja: Caja; simulado: boolean }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3 rounded-2xl bg-muted p-3.5">
@@ -266,7 +292,50 @@ function Tarjeta({ simulado }: { simulado: boolean }) {
         <Ico icon={CreditCardIcon} size={14} className="mt-0.5" />
         <span>Visa · Mastercard · American Express · Vales de despensa</span>
       </p>
+      <Propinas caja={caja} />
       {simulado && <Simulado />}
+    </div>
+  )
+}
+
+/** La propina que pide el cliente: se suma al cargo de la tarjeta (no a la venta). */
+function Propinas({ caja }: { caja: Caja }) {
+  const total = caja.cuentas.total
+  return (
+    <div role="group" aria-labelledby="pos-propina" className="mt-1 flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <p id="pos-propina" className="text-ui font-semibold text-foreground">
+          Propina
+        </p>
+        <p className="truncate text-caption text-muted-foreground">Se suma al cargo</p>
+      </div>
+      {/* Un control segmentado discreto (como las categorías): elegir propina no debe pesar más que cobrar. */}
+      <div className="grid grid-cols-4 gap-1 rounded-[14px] bg-foreground/[0.05] p-1">
+        {PROPINAS.map((p) => {
+          const elegida = caja.propina === p
+          // Sin productos no hay propina que calcular: una raya en lugar de «$0.00» repetido.
+          const monto = total > 0 ? mxn(propinaDe(total, p)) : '—'
+          return (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={elegida}
+              aria-label={p === 0 ? 'Sin propina' : total > 0 ? `${p} %, ${monto}` : `${p} %`}
+              disabled={total === 0}
+              onClick={() => caja.setPropina(p)}
+              className={cx(
+                'press flex h-[46px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] leading-none outline-hidden select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40',
+                elegida
+                  ? 'bg-surface text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.14)] dark:bg-foreground/[0.14] dark:shadow-none'
+                  : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
+              )}
+            >
+              <span className="text-ui font-semibold tabular-nums">{p === 0 ? 'Sin' : `${p} %`}</span>
+              <span className={cx('max-w-full truncate px-0.5 text-[11px] tabular-nums', elegida ? 'text-muted-foreground' : 'opacity-80')}>{p === 0 ? 'propina' : monto}</span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
