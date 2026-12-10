@@ -6,7 +6,6 @@ import { Cierre } from '@/originals/efectos/cierre'
 import { Cobrar } from '@/originals/efectos/cobrar'
 import { Escanear } from '@/originals/efectos/escanear'
 import { Indice, Lectura, ModoPill } from '@/originals/efectos/indice'
-import { PageHead } from '@/originals/efectos/kit'
 import { Negar } from '@/originals/efectos/negar'
 import { Notificar } from '@/originals/efectos/notificar'
 import { Rechazar } from '@/originals/efectos/rechazar'
@@ -15,6 +14,7 @@ import { Revisar } from '@/originals/efectos/revisar'
 import { Tonos } from '@/originals/efectos/tonos'
 import { Turno } from '@/originals/efectos/turno'
 import { deny, fly, pulse, scan, sink, turn, warmFly } from '@/originals/fx'
+import { OriginalHead } from '@/originals/parts'
 import { Page } from '@/site/layout'
 import type { RouteProps } from '@/site/routes'
 
@@ -30,7 +30,7 @@ export default function Efectos(_: RouteProps) {
   return (
     <Page className="flex flex-col gap-14 sm:gap-16">
       <div className="flex flex-col gap-12">
-        <PageHead
+        <OriginalHead
           section="Efectos de pantalla"
           short="Efectos"
           title="La pantalla entera responde a lo que importa"
@@ -38,7 +38,7 @@ export default function Efectos(_: RouteProps) {
         >
           <ModoPill />
           <span className="text-caption text-faint">Toca el disparador de cada caso o «Repetir». Con movimiento reducido, el resultado ocurre igual.</span>
-        </PageHead>
+        </OriginalHead>
         <Lectura />
         <Indice />
       </div>

@@ -13,7 +13,8 @@ import { effect } from './meta'
 
 // 03 · Negar: el «no» sin salir de la pantalla. PIN de supervisor para autorizar un descuento: si es
 // incorrecto, la página da un tirón hacia los puntos del PIN y tiembla, los puntos tiemblan más y un
-// borde rojo se enciende. «Sólo el campo» es la versión local, para validar al vuelo.
+// borde rojo se enciende. «Sólo el campo» es la versión local, para validar al vuelo: sin sacudida de
+// la página ni borde.
 
 const CODE = `import { deny, warmPulse } from '@/originals/fx'
 
@@ -33,8 +34,8 @@ function confirmar(pin: string) {
   {tecla}
 </button>
 
-// Validación frecuente (RFC, correo, cantidad): sólo el campo.
-deny(campoRfc, { page: 0, strength: 0.6 })`
+// Validación frecuente (RFC, correo, cantidad): sólo el campo, sin borde.
+deny(campoRfc, { page: 0, strength: 0.6, edge: false })`
 
 const PIN = '2468'
 const TOTAL = 204
@@ -75,7 +76,7 @@ export function Negar() {
         setIntentos(quedan)
         setError(mensaje)
       }
-      if (puntos.current) deny(puntos.current, { ...(alcance === 'campo' ? { page: 0, strength: 0.6 } : null), change: cambio })
+      if (puntos.current) deny(puntos.current, { ...(alcance === 'campo' ? { page: 0, strength: 0.6, edge: false } : null), change: cambio })
       else flushSync(cambio)
       // Los puntos (vivos durante el «no») se vacían cuando termina la sacudida.
       window.clearTimeout(limpiar.current)
@@ -114,7 +115,7 @@ export function Negar() {
       await wait(120)
       if (puntos.current)
         deny(puntos.current, {
-          ...(alcance === 'campo' ? { page: 0, strength: 0.6 } : null),
+          ...(alcance === 'campo' ? { page: 0, strength: 0.6, edge: false } : null),
           change: () => {
             setIntentos(2)
             setError(`PIN incorrecto. ${restantes(2)}`)
@@ -150,7 +151,7 @@ export function Negar() {
       }
       hint={
         <>
-          Teclea cualquier PIN que no sea <span className="font-mono text-muted-foreground">{PIN}</span>. Con «Sólo el campo», la página no tiembla: es la versión para validar al vuelo.
+          Teclea cualquier PIN que no sea <span className="font-mono text-muted-foreground">{PIN}</span>. Con «Sólo el campo», la página no tiembla ni se enciende el borde: es la versión para validar al vuelo.
         </>
       }
     >

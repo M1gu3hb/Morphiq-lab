@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 
 import { TONE_COLORS, TONE_LABELS, turn, warmTurn } from '@/originals/fx'
 import type { Tone } from '@/originals/fx'
+import { ToneSwatch } from '@/originals/parts'
 import { Inline } from '@/site/chrome'
 import { cx } from '@/site/ui'
 
@@ -149,8 +150,7 @@ export function Tonos() {
                         busy ? 'cursor-progress text-muted-foreground' : 'text-foreground hover:border-brand/45 hover:bg-muted',
                       )}
                     >
-                      {/* El color vivo; en el tema oscuro, el claro (el vivo de «noche» casi no se ve sobre negro). */}
-                      <span aria-hidden className="size-2.5 rounded-full border border-black/10 dark:border-white/15" style={{ background: `light-dark(${vivo}, ${claro})` }} />
+                      <ToneSwatch tone={t.tone} className="size-2.5" />
                       {enCurso ? 'En curso' : 'Probar'}
                     </button>
                   )}

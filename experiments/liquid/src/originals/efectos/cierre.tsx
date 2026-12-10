@@ -36,7 +36,7 @@ const REGLAS = [
 
 const ESCALERA: { nivel: Level | 'Nada'; cuando: string; ejemplos: string; herramienta: string }[] = [
   { nivel: 'Nada', cuando: 'Acciones frecuentes', ejemplos: 'Agregar un artículo, escribir, filtrar una tabla', herramienta: 'Estado del botón y press' },
-  { nivel: 'Local', cuando: 'Frecuente, con resultado', ejemplos: 'RFC inválido, artículo escaneado, revisar un ticket', herramienta: "deny({ page: 0 }), pulse({ strength: 0.6 }), <Loupe />" },
+  { nivel: 'Local', cuando: 'Frecuente, con resultado', ejemplos: 'RFC inválido, artículo escaneado, revisar un ticket', herramienta: "deny({ page: 0, edge: false }), pulse({ strength: 0.6 }), <Loupe />" },
   { nivel: 'Regional', cuando: 'Un evento con peso, en la misma pantalla', ejemplos: 'Pedido nuevo, PIN incorrecto, trato a Ganado', herramienta: 'pulse, deny, fly, useHold, <GlassToaster />' },
   { nivel: 'Pantalla', cuando: 'El momento del negocio', ejemplos: 'Cobro aprobado, corte del día, meta del trimestre', herramienta: "turn({ tone }), scan, <GlassLock />" },
 ]

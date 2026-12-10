@@ -3,8 +3,7 @@ import { RepeatIcon } from '@hugeicons/core-free-icons'
 import { forwardRef, useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 
-import { CodeDisclosure, OriginalMark, UseChip } from '@/originals/parts'
-import { at } from '@/site/chrome'
+import { CodeDisclosure, UseChip } from '@/originals/parts'
 import { CodeBlock } from '@/site/code'
 import { cx } from '@/site/ui'
 
@@ -82,46 +81,6 @@ export function useMoment({ min = 900 }: { min?: number } = {}) {
     [min],
   )
   return { busy, run }
-}
-
-// ─── Encabezado de la página ────────────────────────────────────────────────
-
-/**
- * El encabezado de la página: el mismo de los Originals (`OriginalHead`), con una diferencia en la
- * etiqueta de arriba. Ahí cada parte va entera (`OriginalHead` parte «Morphiq Original» y la sección en
- * dos renglones cada una en un teléfono) y en el teléfono la sección usa su forma corta (`short`).
- */
-export function PageHead({ title, lead, section, short, children }: { title: ReactNode; lead?: ReactNode; section: string; short?: string; children?: ReactNode }) {
-  return (
-    <header className="flex flex-col gap-5">
-      <p className="enter flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-caption tracking-[0.16em] text-cyan uppercase" style={at(0)}>
-        <OriginalMark />
-        <span className="whitespace-nowrap">Morphiq Original</span>
-        <span aria-hidden className="h-3 w-px bg-border-strong" />
-        {short ? (
-          <>
-            <span className="whitespace-nowrap text-muted-foreground sm:hidden">{short}</span>
-            <span className="whitespace-nowrap text-muted-foreground max-sm:hidden">{section}</span>
-          </>
-        ) : (
-          <span className="whitespace-nowrap text-muted-foreground">{section}</span>
-        )}
-      </p>
-      <h1 className="enter font-display text-[30px] leading-[1.08] tracking-[-0.015em] text-balance text-foreground sm:text-[44px]" style={at(0.06)}>
-        {title}
-      </h1>
-      {lead && (
-        <p className="enter max-w-[62ch] text-lead text-pretty text-muted-foreground" style={at(0.12)}>
-          {lead}
-        </p>
-      )}
-      {children && (
-        <div className="enter flex flex-wrap items-center gap-3 pt-1" style={at(0.18)}>
-          {children}
-        </div>
-      )}
-    </header>
-  )
 }
 
 // ─── Encabezado de nivel y etiquetas ────────────────────────────────────────

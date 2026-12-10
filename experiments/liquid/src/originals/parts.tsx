@@ -29,17 +29,28 @@ export function OriginalMark({ className = 'size-3.5' }: { className?: string })
 /**
  * Encabezado de una página Original: la etiqueta «Morphiq Original» (con la sección, si la das), el
  * título en display, la entradilla y, debajo, tus acciones o datos (`children`).
+ *
+ * En la etiqueta cada parte va entera. `short` es la forma corta de la sección para el teléfono (por
+ * ejemplo «Efectos»), para que todo quepa en un renglón; sin ella, en el teléfono la sección va en su
+ * propio renglón, sin la raya.
  */
-export function OriginalHead({ title, lead, section, children, className = '' }: { title: ReactNode; lead?: ReactNode; section?: string; children?: ReactNode; className?: string }) {
+export function OriginalHead({ title, lead, section, short, children, className = '' }: { title: ReactNode; lead?: ReactNode; section?: string; short?: string; children?: ReactNode; className?: string }) {
   return (
     <header className={cx('flex flex-col gap-5', className)}>
-      <p className="enter inline-flex items-center gap-2.5 font-mono text-caption tracking-[0.16em] text-cyan uppercase" style={at(0)}>
+      <p className="enter flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-caption tracking-[0.16em] text-cyan uppercase" style={at(0)}>
         <OriginalMark />
-        <span>Morphiq Original</span>
+        <span className="whitespace-nowrap">Morphiq Original</span>
         {section && (
           <>
-            <span aria-hidden className="h-3 w-px bg-border-strong" />
-            <span className="text-muted-foreground">{section}</span>
+            <span aria-hidden className={cx('h-3 w-px bg-border-strong', !short && 'max-sm:hidden')} />
+            {short ? (
+              <>
+                <span className="whitespace-nowrap text-muted-foreground sm:hidden">{short}</span>
+                <span className="whitespace-nowrap text-muted-foreground max-sm:hidden">{section}</span>
+              </>
+            ) : (
+              <span className="whitespace-nowrap text-muted-foreground max-sm:basis-full">{section}</span>
+            )}
           </>
         )}
       </p>
@@ -108,10 +119,14 @@ export function Kbd({ children, className = '' }: { children: ReactNode; classNa
   )
 }
 
-/** Los cuatro colores de un tono en una muestra pequeña (para elegir tono). */
+/**
+ * El color de un tono en un punto plano (para elegir o nombrar un tono): el vivo y, en el tema oscuro,
+ * el claro (el vivo de «noche» casi no se ve sobre negro). Plano, sin degradado, para que la foto de la
+ * página que toma el motor lo vea igual.
+ */
 export function ToneSwatch({ tone, className = 'size-4' }: { tone: Tone; className?: string }) {
-  const [deep, vivid, light] = TONE_COLORS[tone]
-  return <span aria-hidden className={cx('inline-block shrink-0 rounded-full border border-black/10 dark:border-white/15', className)} style={{ background: `linear-gradient(135deg, ${light} 0%, ${vivid} 52%, ${deep} 100%)` }} />
+  const [, vivid, light] = TONE_COLORS[tone]
+  return <span aria-hidden className={cx('inline-block shrink-0 rounded-full border border-black/10 dark:border-white/15', className)} style={{ background: `light-dark(${vivid}, ${light})` }} />
 }
 
 /** Un estado en una píldora: punto de color y texto. `tone` usa los tokens del sitio. */
