@@ -42,6 +42,15 @@ const page: PageBody = {
       "title": "Con íconos"
     },
     {
+      "type": "demo",
+      "id": "glass-tabs-vertical",
+      "title": "Vertical"
+    },
+    {
+      "type": "p",
+      "text": "`orientation=\"vertical\"` apila los segmentos y gira la lente para que se arrastre de arriba abajo (`ArrowUp` / `ArrowDown` pasan de uno a otro). `GlassLens` también sigue por su cuenta `aria-orientation=\"vertical\"` o una columna de opciones."
+    },
+    {
       "type": "p",
       "text": "Cuando cambia la selección, el resaltado deja su opción, se vuelve vidrio transparente que dobla las etiquetas por las que pasa y se asienta otra vez como una píldora plana. Mantén presionado y el vidrio se abre justo donde presionas: sobre la opción seleccionada, la lente se abre en su lugar; sobre otra, el vidrio crece desde el punto presionado mientras el resaltado se desvanece, y se asienta ahí cuando sueltas. Arrástralo y suéltalo para elegir."
     },
@@ -62,11 +71,6 @@ const page: PageBody = {
         "Oculta el resaltado mientras la lente se mueve: `[[data-glass-moving]_&]:opacity-0`.",
         "Bajo la lente, una etiqueta se ve en el color de la selección, recortada con la forma del vidrio; mientras la lente está lejos de la etiqueta seleccionada, dale su color de no seleccionada con `[[data-glass-traveling]_&]:…`, y no pongas transiciones de color en las etiquetas."
       ]
-    },
-    {
-      "type": "demo",
-      "id": "glass-tabs-custom",
-      "title": "Un selector de facturación con GlassLens"
     },
     {
       "type": "h",
@@ -107,6 +111,12 @@ const page: PageBody = {
           "description": "Altura del segmento: 28, 32 o 40 px."
         },
         {
+          "name": "orientation",
+          "type": "'horizontal' | 'vertical'",
+          "default": "'horizontal'",
+          "description": "Uno al lado del otro o apilados."
+        },
+        {
           "name": "highlightClassName",
           "type": "string",
           "default": "'bg-white dark:bg-neutral-700'",
@@ -116,6 +126,11 @@ const page: PageBody = {
           "name": "GlassLens value",
           "type": "string | number | null",
           "description": "Con tu propio marcado: el valor seleccionado; cualquier cambio mueve la lente."
+        },
+        {
+          "name": "GlassLens orientation",
+          "type": "'horizontal' | 'vertical'",
+          "description": "El eje del arrastre. Si no lo das, sigue `aria-orientation` o la forma en que están acomodadas las opciones."
         },
         {
           "name": "GlassLens disabled",

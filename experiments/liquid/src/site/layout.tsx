@@ -132,7 +132,7 @@ export function Footer() {
             </Link>
           </p>
         </div>
-        <div className="flex gap-5 text-body-sm text-muted-foreground">
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-muted-foreground">
           <a href="/" className="hover:text-foreground">Librería</a>
           <Link to={hrefOf('componentes')} className="hover:text-foreground">Componentes</Link>
           <Link to={hrefOf('labs')} className="hover:text-foreground">Labs</Link>

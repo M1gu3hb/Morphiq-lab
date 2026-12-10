@@ -51,7 +51,7 @@ npm test           # pruebas de las funciones (sesión, origen, rutas)
 
 Una sola página de React (`experiments/liquid/`) servida en `/liquid` y `/liquid/<sección>` (una reescritura de un segmento en `vercel.json` y el mismo segmento en el `matcher` de `middleware.js`; sus archivos en `/liquid/js|css|assets/` no pasan por el candado).
 
-- `src/components/liquid-glass/` — el kit [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copiado **sin cambios** del commit `7c92b68`: un motor WebGL2 (`engine.ts`), la foto del DOM que dobla el vidrio (`dom-snapshot.ts`), la página que se inclina (`glass-gather.ts`) y el giro de pantalla completa (`glass-sweep.ts`, con Distortion Waves de Jakub Antalik). No se edita: para actualizarlo, se vuelve a copiar.
+- `src/components/liquid-glass/` — el kit [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), copiado **sin cambios** del commit `476bd84` (versión 3.2.11): un motor WebGL2 (`engine.ts`), la foto del DOM que dobla el vidrio (`dom-snapshot.ts`), la página que se inclina (`glass-gather.ts`) y el giro de pantalla completa (`glass-sweep.ts`, con Distortion Waves de Jakub Antalik). No se edita: para actualizarlo, se vuelve a copiar.
 - `src/docs/` — catálogo, páginas de cada componente (`pages/*.ts`) y sus demos (`demos/*.tsx`, cargadas con su código fuente vía `?raw`).
 - `src/routes/` — una sección por archivo; se registran en `src/site/routes.ts`. `originals/` son las ideas propias de Morphiq (efectos, POS, CRM, patrones); `labs/` los bancos de prueba del repositorio original.
 - `src/site/` — router, cabecera, tema (el cambio de tema gira la página con `sweepPage`) y piezas del marco.

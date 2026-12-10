@@ -252,7 +252,7 @@ function Install({ item }: { item: string }) {
       <InstallCommand item={item} />
       <p className="text-ui text-muted-foreground">
         Instala desde el registro original de Liquid Glass UI en tu proyecto (React 19 + Tailwind CSS v4 + alias <code className="font-mono">@/</code>). En este
-        laboratorio el kit vive copiado tal cual en <code className="font-mono">experiments/liquid/src/components/liquid-glass/</code>.
+        laboratorio el kit vive copiado tal cual en <code className="font-mono wrap-anywhere">experiments/liquid/src/components/liquid-glass/</code>.
       </p>
     </div>
   )

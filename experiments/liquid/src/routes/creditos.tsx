@@ -9,7 +9,7 @@ const CREDITS = [
     who: 'Bilal Abdullah Gürşen',
     license: 'MIT',
     href: 'https://github.com/bilalgursen/liquid-glass',
-    what: 'El kit completo: el motor WebGL2, la foto del DOM, todos los componentes, sus demos, sus textos de documentación (aquí traducidos) y sus laboratorios. Copiado sin cambios desde el commit 7c92b68.',
+    what: 'El kit completo: el motor WebGL2, la foto del DOM, todos los componentes, sus demos, sus textos de documentación (aquí traducidos) y sus laboratorios. Copiado sin cambios desde el commit 476bd84 (versión 3.2.11).',
   },
   {
     name: 'Distortion Waves',
