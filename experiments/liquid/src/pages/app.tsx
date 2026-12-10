@@ -61,7 +61,10 @@ function App() {
     <>
       <GlassStyles />
       <Header />
-      <main id="contenido" className="min-h-[calc(100dvh-4rem)]">
+      {/* flow-root: el margen negativo del héroe de la portada (-mt-16, para quedar bajo la cabecera transparente) no
+          atraviesa main. Si lo atravesaba, main entero subía 64 px al llegar la portada en lugar de la espera de carga
+          (un salto de diseño, CLS 0.04–0.06). Lo que se ve es igual. */}
+      <main id="contenido" className="flow-root min-h-[calc(100dvh-4rem)]">
         <Boundary at={path}>
           <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
             <View />
