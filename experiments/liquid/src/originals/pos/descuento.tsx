@@ -9,7 +9,7 @@ import { followGlass } from '@/components/liquid-glass'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger } from '@/components/liquid-glass/glass-dialog'
 import { cx } from '@/site/ui'
 import { cuentas, type Linea } from './state'
-import { Ico, Pesos } from './ui'
+import { FOCO_VIDRIO, Ico, Pesos } from './ui'
 
 const FRECUENTES = [5, 10, 15, 20, 25] as const
 const MAXIMO = 50
@@ -36,8 +36,14 @@ export function Descuento({ lineas, porcentaje, onAplicar }: { lineas: readonly 
 
   return (
     <GlassDialog open={abierto} onOpenChange={abrir}>
-      <span ref={caja} className="inline-flex">
-        <GlassDialogTrigger size="md" icon={<Ico icon={PercentIcon} size={16} />} iconPosition="start" disabled={vacio}>
+      <span ref={caja} className="flex grow">
+        <GlassDialogTrigger
+          size="md"
+          icon={<Ico icon={PercentIcon} size={16} />}
+          iconPosition="start"
+          disabled={vacio}
+          className={`w-full ${FOCO_VIDRIO}`}
+        >
           {porcentaje ? `Descuento ${porcentaje} %` : 'Descuento'}
         </GlassDialogTrigger>
       </span>
@@ -48,9 +54,10 @@ export function Descuento({ lineas, porcentaje, onAplicar }: { lineas: readonly 
         <GlassDialogTitle>Aplicar descuento</GlassDialogTitle>
         <GlassDialogDescription>Se aplica a todo el ticket y el IVA se recalcula sobre el nuevo total.</GlassDialogDescription>
         <div className="flex items-end justify-between gap-4 px-2 pt-1">
-          <p className="flex items-baseline gap-1 font-display text-[44px] leading-none tracking-tight tabular-nums">
+          {/* La cifra en la letra de la interfaz: en la de títulos, el «%» se leía «o/o». */}
+          <p className="flex items-baseline gap-1 text-[44px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
             <NumberFlow value={borrador} locales="es-MX" />
-            <span className="text-[26px]">%</span>
+            <span className="text-[24px] font-medium opacity-55">%</span>
           </p>
           <div className="text-right text-[13px] leading-snug">
             <p className="opacity-60">Nuevo total</p>
@@ -68,7 +75,7 @@ export function Descuento({ lineas, porcentaje, onAplicar }: { lineas: readonly 
               aria-pressed={borrador === p}
               onClick={() => setBorrador(p)}
               className={cx(
-                'press h-10 cursor-pointer rounded-full text-[14px] font-semibold tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]',
+                'press h-10 cursor-pointer rounded-full text-[14px] font-semibold tabular-nums outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]',
                 borrador === p ? 'bg-[#0088ff] text-white' : 'bg-current/10 hover:bg-current/15',
               )}
             >
@@ -95,10 +102,11 @@ export function Descuento({ lineas, porcentaje, onAplicar }: { lineas: readonly 
           </span>
         </label>
         <GlassDialogFooter>
-          <GlassDialogClose onClick={() => onAplicar(0)} disabled={porcentaje === 0}>
+          {/* (`outline-solid`: el contorno de foco del kit no se pintaba; ver FOCO_VIDRIO.) */}
+          <GlassDialogClose onClick={() => onAplicar(0)} disabled={porcentaje === 0} className="focus-visible:outline-solid">
             Quitar
           </GlassDialogClose>
-          <GlassDialogClose variant="solid" onClick={() => onAplicar(borrador)}>
+          <GlassDialogClose variant="solid" onClick={() => onAplicar(borrador)} className="focus-visible:outline-solid">
             {borrador ? `Aplicar ${borrador} %` : 'Sin descuento'}
           </GlassDialogClose>
         </GlassDialogFooter>

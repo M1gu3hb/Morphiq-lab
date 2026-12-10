@@ -26,13 +26,13 @@ export function turnoInicial(): Turno {
   }
 }
 
-/** Suma un cobro al turno. */
-export function sumar(turno: Turno, total: number, metodo: Metodo, fecha: Date): Turno {
+/** Suma un cobro al turno: a lo vendido, el total de la venta; el último cobro, con la propina. */
+export function sumar(turno: Turno, total: number, metodo: Metodo, fecha: Date, cobrado = total): Turno {
   return {
     previo: { ventas: turno.ventas, vendido: turno.vendido },
     ventas: turno.ventas + 1,
     vendido: Math.round((turno.vendido + total) * 100) / 100,
-    ultimo: { hora: hora(fecha), total, metodo },
+    ultimo: { hora: hora(fecha), total: cobrado, metodo },
   }
 }
 
@@ -41,8 +41,8 @@ function nombreTurno(d = new Date()) {
   return h >= 6 && h < 14 ? 'Turno matutino' : h >= 14 && h < 22 ? 'Turno vespertino' : 'Turno nocturno'
 }
 
-/** Tras el giro de regreso a la caja: entonces ruedan las cifras. */
-const RUEDA_TRAS_MS = 750
+/** Un respiro después de que la caja vuelve a la vista: entonces ruedan las cifras (y se ve que la venta se sumó). */
+const RUEDA_TRAS_MS = 450
 
 export function ResumenTurno({ turno, onVisto, className }: { turno: Turno; onVisto: () => void; className?: string }) {
   const [cifras, setCifras] = useState<Cifras>(() => turno.previo ?? turno)
