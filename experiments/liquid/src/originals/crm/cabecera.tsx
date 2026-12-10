@@ -50,8 +50,11 @@ export function Barra({
               icon={<Ico icon={UserAdd01Icon} size={16} />}
               iconPosition="start"
               onClick={onSimular}
-              disabled={simulando}
+              // Mientras llega uno no se pide otro, pero el botón no se desactiva: el foco del teclado se quedaría sin lugar.
+              aria-disabled={simulando || undefined}
               aria-busy={simulando || undefined}
+              // El nombre exacto también en el teléfono, donde el texto se oculta y queda el ícono.
+              aria-label="Simular prospecto"
               className="max-sm:w-10 max-sm:gap-0 max-sm:px-0"
             >
               <span className="max-sm:sr-only">Simular prospecto</span>

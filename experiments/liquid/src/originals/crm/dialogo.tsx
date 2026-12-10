@@ -1,8 +1,8 @@
 // CRM con pulso · el trato abierto: un GlassDialog con lo que hace falta para trabajarlo. El
 // contacto (con su teléfono y su correo), el monto con el IVA desglosado, la siguiente acción en un
-// GlassDateReel con su recordatorio, el historial, «Mover a…» (GlassDropdownMenu), «Enviar propuesta»
-// (GlassActionButton: la página espera mientras sale el correo y gira al terminar) y «Marcar como
-// perdido», que pide el motivo y se confirma manteniendo presionado.
+// GlassDateReel con su recordatorio (y dicha en palabras), el historial, «Mover a…» (un menú plano),
+// «Enviar propuesta» (GlassActionButton: la página espera mientras sale el correo y gira al terminar)
+// y «Marcar como perdido», que pide el motivo y se confirma manteniendo presionado.
 // Dentro del panel el color del texto es el del vidrio (`currentColor`): claro sobre vidrio oscuro,
 // oscuro sobre vidrio claro.
 
@@ -25,13 +25,13 @@ import {
   ArrowRight02Icon,
 } from '@hugeicons/core-free-icons'
 import { createDateInputController } from '@ui-sdk/react/date-input'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu'
 import { useId, useState, type ReactNode } from 'react'
 
 import { GlassActionButton } from '@/components/liquid-glass'
 import Switch from '@/components/liquid-glass/controls/Switch'
 import { GlassDateReel } from '@/components/liquid-glass/glass-date-reel'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
-import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuTrigger } from '@/components/liquid-glass/glass-dropdown-menu'
 import { cx } from '@/site/ui'
 import { TONE_COLORS, useHold, warmTurn } from '../fx'
 import { conIva, IVA } from '../mx'
@@ -362,29 +362,54 @@ function SiguienteAccion({
   )
 }
 
-/** «Mover a…»: el único menú de vidrio de la pantalla (uno por pantalla; varios serían ruido). */
+/**
+ * «Mover a…»: un menú plano, como los demás botones del panel. Un control de vidrio dentro del
+ * diálogo de vidrio no pinta el panel sino la página de atrás, nítida (el texto de las tarjetas se
+ * asomaba por el botón): adentro del panel, los controles van planos.
+ */
 function MoverA({ t, onMover }: { t: Trato; onMover: DialogoProps['onMover'] }) {
   const [ancla, setAncla] = useState<HTMLElement | null>(null)
   return (
     <span ref={setAncla} className="inline-flex">
-      <GlassDropdownMenu>
-        <GlassDropdownMenuTrigger aria-label={`Mover ${t.empresa} a otra etapa`}>
+      <Menu>
+        <MenuTrigger
+          aria-label={`Mover ${t.empresa} a otra etapa`}
+          className="press inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-current/8 px-4 text-[14px] font-semibold whitespace-nowrap outline-none hover:bg-current/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] data-[open]:bg-current/14"
+        >
           <Ico icon={MoveIcon} size={16} />
           Mover a…
-        </GlassDropdownMenuTrigger>
-        <GlassDropdownMenuContent align="start">
+        </MenuTrigger>
+        <MenuContent
+          data-crm-menu=""
+          side="top"
+          align="start"
+          sideOffset={8}
+          className="min-w-56 origin-(--transform-origin) rounded-2xl border border-border bg-surface p-1.5 text-[14px] text-foreground shadow-[0_24px_60px_-18px_rgb(0_0_0/0.5)] outline-none transition-[opacity,scale] duration-150 ease-out data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none"
+        >
           {ETAPAS.map((e) => {
             const actual = e.id === t.etapa
             return (
-              <GlassDropdownMenuItem key={e.id} disabled={actual} onSelect={() => onMover(t.id, e.id, ancla)} className={actual ? 'opacity-55' : undefined}>
+              <MenuItem
+                key={e.id}
+                disabled={actual}
+                label={e.nombre}
+                aria-label={actual ? `${e.nombre}, etapa actual` : e.nombre}
+                onSelect={() => onMover(t.id, e.id, ancla)}
+                className="flex h-10 cursor-pointer items-center gap-2.5 rounded-xl px-3 font-medium whitespace-nowrap outline-none select-none data-[disabled]:cursor-default data-[disabled]:text-muted-foreground data-[highlighted]:bg-muted"
+              >
                 <Punto color={e.color} />
                 <span className="flex-1">{e.nombre}</span>
-                {actual && <Ico icon={Tick02Icon} size={16} />}
-              </GlassDropdownMenuItem>
+                {actual && (
+                  <span className="inline-flex items-center gap-1 text-[12px]">
+                    <Ico icon={Tick02Icon} size={14} />
+                    Actual
+                  </span>
+                )}
+              </MenuItem>
             )
           })}
-        </GlassDropdownMenuContent>
-      </GlassDropdownMenu>
+        </MenuContent>
+      </Menu>
     </span>
   )
 }

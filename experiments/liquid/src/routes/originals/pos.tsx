@@ -265,9 +265,9 @@ export default function PosLiquido(_: RouteProps) {
   }
   const abrir = async (puntos: Element) => {
     const verificacion = esperar(520)
-    // Si el PIN llega cuando aún pasa la cola del giro que cerró la caja (dura unos 4 s), el giro de
-    // abrir la espera —con «Verificando…» a la vista— en lugar de perderse; si no se va, abre sin giro.
-    await libre(3000)
+    // Si el PIN llega cuando aún pasa la cola del giro que cerró la caja (unos 4 s desde que empezó), el
+    // giro de abrir la espera —con «Verificando…» a la vista— en lugar de perderse; si no se va, abre sin giro.
+    await libre(3500)
     turn(puntos, { tone: 'marca', work: verificacion, tune: { gather: 640 }, change: () => setBloqueada(false) })
     return verificacion
   }
@@ -379,13 +379,14 @@ export default function PosLiquido(_: RouteProps) {
           </>
         )}
 
-        {/* Los avisos llegan bajo el encabezado del sitio (no tapan su navegación) y alineados al borde de la caja. */}
+        {/* Los avisos llegan bajo el encabezado del sitio (no tapan su navegación), alineados al borde de la
+            caja; en escritorio, también bajo la barra de la caja: no tapan Escanear ni Bloquear caja. */}
         <GlassToaster
           toaster={toaster}
           title="Pedidos en línea"
           aria-label="Avisos de la caja"
           labels={{ less: 'Mostrar menos', clear: 'Borrar' }}
-          className="top-[calc(env(safe-area-inset-top,0px)+4.75rem)]! sm:end-[calc(max(1.5rem,(100vw-1320px)/2)+0.75rem)]!"
+          className="top-[calc(env(safe-area-inset-top,0px)+4.75rem)]! sm:end-[calc(max(1.5rem,(100vw-1320px)/2)+0.75rem)]! lg:top-[calc(env(safe-area-inset-top,0px)+8.5rem)]!"
         >
           {(t) => {
             const d = t.data as AvisoPedido | undefined

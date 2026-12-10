@@ -33,7 +33,15 @@ export function Catalogo({
   return (
     <section aria-label="Catálogo" inert={bloqueado} className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 @lg:px-5 lg:pt-5">
-        <GlassTabs aria-label="Categorías" options={CATEGORIAS} value={categoria} onValueChange={onCategoria} />
+        {/* En una columna angosta (la caja a 1024 px, un celular de 360 px) las cinco categorías no caben con
+            su relleno normal: se juntan un poco en lugar de salirse de la columna. */}
+        <GlassTabs
+          aria-label="Categorías"
+          options={CATEGORIAS}
+          value={categoria}
+          onValueChange={onCategoria}
+          className="@max-[23.25rem]:[&_[role=radio]]:px-2.5"
+        />
         <p className="hidden text-caption whitespace-nowrap text-muted-foreground tabular-nums @xl:block">
           {visibles.length} productos · IVA incluido
         </p>
