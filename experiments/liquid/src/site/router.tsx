@@ -35,8 +35,9 @@ export function preload(key: string) {
 /** Cambia la página ya (lo que se vaya a mostrar debe estar precargado). Síncrono: el DOM nuevo está al volver. */
 export function commit(to: string, { replace = false } = {}) {
   const url = new URL(to, location.href)
-  // Un enlace a la misma dirección no apila una entrada repetida: Atrás tendría que pulsarse dos veces.
-  if (replace || url.href === location.href) history.replaceState(null, '', url)
+  // Un enlace a la misma dirección no apila una entrada repetida: Atrás tendría que pulsarse dos veces. La entrada
+  // conserva su estado (la clave con la que site/scroll.ts guarda su punto).
+  if (replace || url.href === location.href) history.replaceState(history.state, '', url)
   else history.pushState(null, '', url)
   const changed = url.pathname !== current
   current = url.pathname
