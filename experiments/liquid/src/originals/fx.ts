@@ -77,6 +77,20 @@ export function canFx() {
   return canMove() && canGather()
 }
 
+/**
+ * Si la hoja del menú del sitio tapa la página (site/layout.tsx). Un efecto que empezara ahora correría debajo,
+ * sin verse, y la foto de la página que toma traería la hoja: al cerrarla, la cola del efecto la mostraba.
+ * Se hace sin movimiento, como con la pestaña oculta (lo que cambia, cambia igual).
+ */
+function covered() {
+  return typeof document !== 'undefined' && document.querySelector('.menu-sheet[data-state="open"]') !== null
+}
+
+/** Si un efecto de pantalla completa puede empezar ahora: `canFx` y nada del sitio tapa la página. */
+function canScreen() {
+  return canFx() && !covered()
+}
+
 /** Corre `step` en cada cuadro del motor del vidrio (o de `requestAnimationFrame` si no hay motor) hasta que devuelva `false`. */
 function drive(step: (dt: number) => boolean): () => void {
   const engine = getGlassEngine()
@@ -311,8 +325,9 @@ export type TurnOptions = {
  * un golpe cuando termina y una ola del color del tono cruza la pantalla con la página nueva detrás.
  * Es `sweepPage` del kit con colores y forma de Morphiq.
  *
- * Si no puede girar (movimiento reducido, sin WebGL2, sin View Transitions, pestaña oculta u otro
- * giro en curso) igual llama `change` cuando `work` termina bien, como el kit, y devuelve `false`.
+ * Si no puede girar (movimiento reducido, sin WebGL2, sin View Transitions, pestaña oculta, otro
+ * giro en curso o la hoja del menú tapando la página) igual llama `change` cuando `work` termina bien,
+ * como el kit, y devuelve `false`.
  *
  * @example
  * // Cobrar: la página espera al banco y gira en verde al aprobarse.
@@ -327,7 +342,7 @@ export function turn(control: Element, options: TurnOptions = {}): boolean {
     work.then(change, noop)
     return false
   }
-  if (typeof window === 'undefined' || !control.isConnected) return fallback()
+  if (typeof window === 'undefined' || !control.isConnected || covered()) return fallback()
   const shape = SHAPES[tone]
   const tune: Tune = { ...shape.tune, ...options.tune, wave: { ...waveFor(tone, from === 'center'), ...options.tune?.wave } }
   const where = sweepFrom(control, from)
@@ -387,8 +402,8 @@ export type PulseOptions = {
  * Un latido breve de la página en un punto: la página se recoge hacia él, se suelta y una onda sale
  * de ahí. Para donde aterriza un producto en el carrito, donde llega un pedido, donde se guardó algo.
  * Si el destino es un elemento, se queda nítido mientras la página se recoge alrededor.
- * Devuelve `false` si no hubo latido (sin movimiento, sin WebGL2, o la página ya se inclina por otro
- * efecto); `change` corre igual. Un latido nuevo toma el relevo del anterior.
+ * Devuelve `false` si no hubo latido (sin movimiento, sin WebGL2, la página ya se inclina por otro
+ * efecto o la hoja del menú la tapa); `change` corre igual. Un latido nuevo toma el relevo del anterior.
  *
  * @example
  * // Llega un pedido: el contador sube y la página late hacia él.
@@ -396,7 +411,7 @@ export type PulseOptions = {
  */
 export function pulse(target: Target, options: PulseOptions = {}): boolean {
   apply(options.change)
-  if (!canFx()) return false
+  if (!canScreen()) return false
   const point = centerOf(target)
   const keep = options.keep === null ? undefined : (options.keep ?? (isElement(target) ? target : undefined))
   const lean = openLean(point, { span: options.span ?? GATHER.span, keep, skip: keep && ((el) => el === keep) })
@@ -638,8 +653,8 @@ export function deny(target: Target, options: DenyOptions = {}): boolean {
   const color = options.color ?? 'var(--danger, #ff5d6c)'
   const edge = options.edge ?? true
   mark(element, 900)
-  if (!canFx()) {
-    if (edge && !document.hidden) flash(color)
+  if (!canScreen()) {
+    if (edge && !document.hidden && !covered()) flash(color)
     return false
   }
   const TIME = 560
@@ -755,7 +770,7 @@ export async function fly(from: Target, to: Target, options: FlyOptions = {}): P
       reportError(error)
     }
   }
-  if (!canFx() || flying >= MOST_FLYING) {
+  if (!canScreen() || flying >= MOST_FLYING) {
     land()
     return false
   }
@@ -1147,7 +1162,7 @@ export type ScanOptions = {
  * Una banda de luz cruza la pantalla: lector de código de barras, «sincronizando», «actualizando
  * precios». Es el giro del kit con la banda angosta y sin cambio de página (o con uno, si pasas
  * `change`). `direction` es de dónde sale. Devuelve `false` si no cruzó (sin movimiento, sin WebGL2,
- * u otro giro en pantalla); `change` se llama igual.
+ * otro giro en pantalla o la hoja del menú tapando la página); `change` se llama igual.
  *
  * @example
  * scan('left', { tone: 'marca', work: leerCodigo(), change: () => agregar(producto) })
@@ -1159,7 +1174,7 @@ export function scan(direction: SweepFrom = 'left', options: ScanOptions = {}): 
     work.then(change, noop)
     return false
   }
-  if (typeof window === 'undefined') return fallback()
+  if (typeof window === 'undefined' || covered()) return fallback()
   const W = innerWidth
   const H = innerHeight
   const at = direction === 'top' ? { x: W / 2, y: 0 } : direction === 'bottom' ? { x: W / 2, y: H } : direction === 'left' ? { x: 0, y: H / 2 } : direction === 'right' ? { x: W, y: H / 2 } : { x: W / 2, y: H / 2 }

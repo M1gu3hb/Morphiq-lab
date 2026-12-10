@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { ArrowDown01Icon, Cancel01Icon, Menu01Icon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons'
-import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 
 import { CATALOG, PAGES } from '../docs/catalog'
 import { column } from './chrome'
@@ -85,32 +85,47 @@ type Hl = { x: number; w: number; instant: boolean }
 const dockItem = 'press relative z-10 flex h-8 cursor-pointer items-center gap-1 rounded-full px-3.5 text-ui whitespace-nowrap'
 const tone = (on: boolean) => (on ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')
 
+/** El elemento con foco de teclado (:focus-visible) dentro de `root`, o null: el foco de un clic o un toque no cuenta. */
+function keyboardFocusIn(root: Element | null) {
+  const el = document.activeElement
+  return el instanceof HTMLElement && !!root?.contains(el) && el.matches(':focus-visible') ? el : null
+}
+
 /**
- * Las secciones en una píldora, con un resaltado que se desliza a la que está bajo el puntero o con el foco
- * (salta sin animar si estaba oculto). «Guía» abre su panel al posarse en ella, al presionarla o con ↓; Escape,
- * un toque fuera o salir con el foco lo cierran. ← y → recorren el dock; ↑ y ↓, el panel.
+ * Las secciones en una píldora, con un resaltado que se desliza a la que está bajo el puntero o con el foco de
+ * teclado (salta sin animar si estaba oculto; al salir el puntero vuelve a la que tiene el foco). «Guía» abre su
+ * panel al posarse en ella, al presionarla o con ↓. Lo cierran Escape (tenga o no el foco), un toque fuera, salir
+ * con el foco o salir con el puntero (salvo que el teclado esté dentro del panel). Si el foco estaba en el panel,
+ * vuelve a «Guía», como en el Radix del original. ← y → recorren el dock; ↑ y ↓, el panel.
  */
-function Dock({ section, path }: { section: string | null; path: string }) {
+function Dock({ section, path, trigger }: { section: string | null; path: string; trigger: RefObject<HTMLButtonElement | null> }) {
   const [hl, setHl] = useState<Hl | null>(null)
   const [pointerIn, setPointerIn] = useState(false)
   const [focusIn, setFocusIn] = useState(false)
   const [open, setOpen] = useState(false)
   const present = usePresence(open, 170)
-  const trigger = useRef<HTMLButtonElement>(null)
+  const nav = useRef<HTMLElement>(null)
+  const list = useRef<HTMLUListElement>(null)
   const item = useRef<HTMLLIElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const tracked = useRef<HTMLElement | null>(null)
   const timer = useRef(0)
   const openedByHover = useRef(0)
+  const closedAt = useRef(-Infinity)
+  const openRef = useRef(open)
+  openRef.current = open
   const panelId = useId()
 
-  // El resaltado se ve mientras el puntero o el foco están en el dock, o con el panel abierto.
+  // El resaltado se ve mientras el puntero o el foco de teclado están en el dock, o con el panel abierto.
   const shown = !!hl && (pointerIn || focusIn || open)
   const shownRef = useRef(shown)
   shownRef.current = shown
 
   // Los elementos se posicionan contra la lista, así que offsetLeft es a donde se desliza.
   const moveTo = useCallback((el: HTMLElement | null | undefined) => {
-    if (el) setHl({ x: el.offsetLeft, w: el.offsetWidth, instant: !shownRef.current })
+    if (!el) return
+    tracked.current = el
+    setHl({ x: el.offsetLeft, w: el.offsetWidth, instant: !shownRef.current })
   }, [])
   const follow = {
     onPointerEnter: (e: PointerEvent<HTMLElement>) => {
@@ -118,6 +133,19 @@ function Dock({ section, path }: { section: string | null; path: string }) {
     },
     onFocus: (e: FocusEvent<HTMLElement>) => moveTo(e.currentTarget),
   }
+
+  // Si un elemento cambia de ancho (la sección nueva pasa a negritas, llega la fuente), la píldora se vuelve a medir.
+  useEffect(() => {
+    const ul = list.current
+    if (!ul || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => {
+      const el = tracked.current
+      if (!el?.isConnected) return
+      setHl((h) => (h && (h.x !== el.offsetLeft || h.w !== el.offsetWidth) ? { ...h, x: el.offsetLeft, w: el.offsetWidth } : h))
+    })
+    ul.querySelectorAll('[data-dock]').forEach((el) => ro.observe(el))
+    return () => ro.disconnect()
+  }, [])
 
   const clear = () => window.clearTimeout(timer.current)
   const later = (fn: () => void, ms: number) => {
@@ -130,21 +158,41 @@ function Dock({ section, path }: { section: string | null; path: string }) {
     setOpen(true)
     moveTo(trigger.current)
   }
-  const hide = (refocus = false) => {
+  // Antes de que el panel se vuelva inerte, el foco que tenía regresa a «Guía»: nunca se queda en <body>.
+  const hide = () => {
     clear()
+    if (panel.current?.contains(document.activeElement)) trigger.current?.focus()
+    if (openRef.current) closedAt.current = performance.now()
     setOpen(false)
-    if (refocus) trigger.current?.focus()
   }
 
-  // Una página nueva lo cierra; un toque fuera del panel y de «Guía», también.
-  useEffect(() => hide(), [path])
+  // Una página nueva lo cierra (también Atrás); un toque fuera del panel y de «Guía», también.
+  useEffect(() => {
+    hide()
+    setFocusIn(!!keyboardFocusIn(nav.current))
+  }, [path])
   useEffect(() => {
     if (!open) return
     const down = (e: globalThis.PointerEvent) => {
       if (!item.current?.contains(e.target as Node)) hide()
     }
+    // Escape lo cierra aunque el foco esté fuera (abierto al posarse): un panel que tapa la página se descarta sin mover el puntero.
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (item.current?.contains(document.activeElement)) e.stopPropagation()
+      hide()
+    }
+    // Al angostar la ventana el dock desaparece: el panel no se queda abierto a escondidas.
+    const mq = matchMedia('(min-width: 64rem)')
+    const narrow = () => !mq.matches && hide()
     document.addEventListener('pointerdown', down)
-    return () => document.removeEventListener('pointerdown', down)
+    document.addEventListener('keydown', esc, true)
+    mq.addEventListener('change', narrow)
+    return () => {
+      document.removeEventListener('pointerdown', down)
+      document.removeEventListener('keydown', esc, true)
+      mq.removeEventListener('change', narrow)
+    }
   }, [open])
   useEffect(() => clear, [])
 
@@ -174,15 +222,22 @@ function Dock({ section, path }: { section: string | null; path: string }) {
 
   return (
     <nav
+      ref={nav}
       aria-label="Secciones"
-      onFocus={() => setFocusIn(true)}
+      onFocus={(e) => setFocusIn((e.target as HTMLElement).matches(':focus-visible'))}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocusIn(false)
       }}
     >
       <ul
+        ref={list}
         onPointerEnter={() => setPointerIn(true)}
-        onPointerLeave={() => setPointerIn(false)}
+        onPointerLeave={() => {
+          setPointerIn(false)
+          // Sin el puntero, la píldora regresa a donde está el foco de teclado (en el panel, eso es «Guía»).
+          const focused = keyboardFocusIn(nav.current)
+          if (focused) moveTo(panel.current?.contains(focused) ? trigger.current : focused)
+        }}
         onKeyDown={onListKey}
         className="relative flex list-none items-center rounded-full border border-border bg-surface/70 p-1 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
       >
@@ -201,16 +256,11 @@ function Dock({ section, path }: { section: string | null; path: string }) {
             if (e.pointerType === 'mouse' && open) clear()
           }}
           onPointerLeave={(e) => {
-            if (e.pointerType === 'mouse') later(() => setOpen(false), 150)
+            // Con el teclado dentro del panel, el puntero que pasa de largo no se lo lleva.
+            if (e.pointerType === 'mouse') later(() => !panel.current?.contains(document.activeElement) && hide(), 150)
           }}
           onBlur={(e) => {
             if (open && !e.currentTarget.contains(e.relatedTarget as Node)) hide()
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && open) {
-              e.stopPropagation()
-              hide(true)
-            }
           }}
         >
           <button
@@ -223,7 +273,10 @@ function Dock({ section, path }: { section: string | null; path: string }) {
             onPointerEnter={(e) => {
               if (e.pointerType !== 'mouse') return
               moveTo(e.currentTarget)
-              if (!open) later(() => show(true), 80)
+              if (open) return
+              // Recién cerrado (pasaste de largo y volviste): se reabre sin la espera, como el skipDelay de Radix.
+              if (performance.now() - closedAt.current < 300) show(true)
+              else later(() => show(true), 80)
             }}
             onFocus={(e) => moveTo(e.currentTarget)}
             onClick={() => {
@@ -239,7 +292,8 @@ function Dock({ section, path }: { section: string | null; path: string }) {
                 focusFirst()
               }
             }}
-            className={cx(dockItem, 'group', open ? 'text-foreground' : tone(section === 'guia'))}
+            // Abrir el panel aclara el texto pero conserva el peso: en la guía, «Guía» sigue en negritas (y del mismo ancho).
+            className={cx(dockItem, 'group', section === 'guia' ? tone(true) : open ? 'text-foreground' : tone(false))}
           >
             Guía
             <HugeiconsIcon
@@ -251,7 +305,8 @@ function Dock({ section, path }: { section: string | null; path: string }) {
           </button>
           {present && (
             // Bajo el dock, alineado con «Guía»; el relleno de arriba es el puente del puntero hasta el panel.
-            <div className="absolute top-full left-0 z-50 pt-2.5">
+            // Mientras se va, es inerte: Tab ya no entra a sus enlaces.
+            <div inert={!open} className="absolute top-full left-0 z-50 pt-2.5">
               <div
                 ref={panel}
                 id={panelId}
@@ -302,19 +357,31 @@ const row =
   'flex h-11 items-center justify-between gap-3 rounded-lg px-3 text-body text-foreground transition-colors duration-150 hover:bg-muted aria-[current]:bg-muted aria-[current]:font-medium'
 const group = 'px-3 pb-2 text-caption font-medium text-muted-foreground'
 
-/** La hoja del teléfono: cubre la pantalla bajo la cabecera, cae 12 px con desenfoque y sube al cerrarse. */
-function Sheet({ id, open, section, path }: { id: string; open: boolean; section: string | null; path: string }) {
-  const present = usePresence(open, 180)
+/**
+ * La hoja del teléfono: cubre la pantalla bajo la cabecera, cae 12 px con desenfoque y sube al cerrarse. Cada
+ * enlace la cierra al usarse, también el de la página actual (como el SheetClose del original); mientras se va,
+ * es inerte.
+ */
+function Sheet({ id, open, present, section, path, sheetRef, onPick }: { id: string; open: boolean; present: boolean; section: string | null; path: string; sheetRef: RefObject<HTMLDivElement | null>; onPick: () => void }) {
   if (!present) return null
   const here = keyOf(path)
   const mark = (key: string, inSection = false) => (here === key ? 'page' : inSection ? 'true' : undefined)
   return (
     <div
+      ref={sheetRef}
       id={id}
       data-state={open ? 'open' : 'closed'}
+      inert={!open}
       className="menu-sheet fixed inset-x-0 top-[calc(4rem+1px)] bottom-0 overflow-y-auto overscroll-contain bg-background lg:hidden"
     >
-      <nav aria-label="Menú" className={`${column} flex min-h-full flex-col gap-7 px-4 pt-6 pb-10`}>
+      <nav
+        aria-label="Menú"
+        // Un enlace que navega aquí mismo (Link evita la recarga) cierra la hoja; uno con Ctrl o ⌘ abre otra pestaña y la deja.
+        onClick={(e) => {
+          if (e.defaultPrevented && (e.target as Element).closest('a')) onPick()
+        }}
+        className={`${column} flex min-h-full flex-col gap-7 px-4 pt-6 pb-10`}
+      >
         <div className="flex flex-col">
           <p className={group}>Secciones</p>
           {NAV.map((n) => (
@@ -353,7 +420,13 @@ export function Header() {
   const section = sectionOf(key)
   const home = key === ''
   const [open, setOpen] = useState(false)
+  const present = usePresence(open, 180)
   const sheetId = useId()
+  const menu = useRef<HTMLButtonElement>(null)
+  const guide = useRef<HTMLButtonElement>(null)
+  const sheet = useRef<HTMLDivElement>(null)
+  // Si el último foco estuvo en la hoja o en «Abrir menú»: al ensanchar, ese botón se oculta y el foco se iría a <body>.
+  const hadFocus = useRef(false)
 
   // Transparente sobre la portada; un material en cuanto la página pasa por debajo.
   const [scrolled, setScrolled] = useState(false)
@@ -364,47 +437,88 @@ export function Header() {
     return () => removeEventListener('scroll', on)
   }, [])
 
-  // La hoja se cierra al cambiar de página, con Escape y al ensanchar la ventana hasta el dock.
-  useEffect(() => setOpen(false), [key])
+  /** Cierra la hoja. Si el foco estaba en ella, antes lo deja en «Abrir menú» (como el Sheet de Radix): nunca en <body>. */
+  const close = useCallback(() => {
+    if (sheet.current?.contains(document.activeElement)) menu.current?.focus()
+    setOpen(false)
+  }, [])
+
+  // La hoja se cierra al usar un enlace, al cambiar de página (también Atrás), con Escape y al ensanchar la ventana hasta el dock.
+  useEffect(() => close(), [key, close])
   useEffect(() => {
     if (!open) return
-    const esc = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const holds = (el: EventTarget | null) => el instanceof Node && (el === menu.current || !!sheet.current?.contains(el))
+    hadFocus.current = holds(document.activeElement)
+    const track = (e: globalThis.FocusEvent) => {
+      hadFocus.current = holds(e.target)
+    }
+    const esc = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && close()
     const mq = matchMedia('(min-width: 64rem)')
-    const wide = () => mq.matches && setOpen(false)
+    const wide = () => {
+      if (!mq.matches) return
+      if (hadFocus.current) guide.current?.focus()
+      setOpen(false)
+    }
+    document.addEventListener('focusin', track)
     addEventListener('keydown', esc)
     mq.addEventListener('change', wide)
     // Lo que queda detrás de la hoja no se alcanza con Tab ni con un lector de pantalla.
     const behind = [...document.querySelectorAll<HTMLElement>('#app > main, #app > footer')]
     behind.forEach((el) => (el.inert = true))
+    // Ni se desplaza: la rueda, el dedo o una tecla sobre la fila de la cabecera la movían por detrás.
+    // Con barras de desplazamiento clásicas se reserva su canal, para que la página no salte de ancho.
+    const root = document.documentElement
+    const was = { overflow: root.style.overflow, gutter: root.style.scrollbarGutter }
+    if (innerWidth > root.clientWidth) root.style.scrollbarGutter = 'stable'
+    root.style.overflow = 'hidden'
     return () => {
+      document.removeEventListener('focusin', track)
       removeEventListener('keydown', esc)
       mq.removeEventListener('change', wide)
       behind.forEach((el) => (el.inert = false))
+      root.style.overflow = was.overflow
+      root.style.scrollbarGutter = was.gutter
     }
-  }, [open])
+  }, [open, close])
 
-  const material = open ? 'bg-background' : scrolled || !home ? 'bg-background/80 backdrop-blur-xl backdrop-saturate-150' : 'bg-transparent'
+  // Con la hoja abierta el material se vuelve opaco sin soltar el desenfoque: quitarlo de golpe dejaba ver la página
+  // nítida tras la marca mientras el fondo terminaba de cubrir (200 ms).
+  const material = open
+    ? 'bg-background backdrop-blur-xl backdrop-saturate-150'
+    : scrolled || !home
+      ? 'bg-background/80 backdrop-blur-xl backdrop-saturate-150'
+      : 'bg-transparent'
 
   return (
-    <header className="sticky top-0 z-40 border-b border-rail">
+    // Con la hoja o un panel del dock presentes, la cabecera sube sobre lo que se pinta encima de la página
+    // (styles/app.css, «La cabecera encima»).
+    <header className="sticky top-0 z-40 border-b border-transparent">
       {/* El material es una capa aparte: un backdrop-filter en la cabecera la haría el bloque contenedor de la hoja fija. */}
-      <div aria-hidden className={cx('absolute inset-0 -z-10 transition-[background-color] duration-200', material)} />
+      {/* También cubre la fila del borde y lleva la línea: el borde de la cabecera no tenía fondo debajo y dejaba
+          ver la página nítida en una rendija de 1 px. La cabecera conserva un borde transparente (mide 65 px). */}
+      <div aria-hidden className={cx('absolute inset-x-0 top-0 -bottom-px -z-10 border-b border-rail transition-[background-color] duration-200', material)} />
       <div className={`${column} flex h-16 items-center gap-2 border-x-transparent px-4 sm:gap-3 sm:px-5`}>
         <a href="/" className="press flex shrink-0 items-center gap-2.5 rounded-lg" aria-label="Morphiq Lab — ver la librería">
           <img src="/brand/morphiq-logo-sm.webp" alt="Morphiq" width="750" height="211" className="h-[22px] w-auto dark:brightness-100" />
           <span className="brand-tag max-[419px]:hidden">LAB</span>
         </a>
         <span aria-hidden className="text-faint">/</span>
-        <Link to={hrefOf('')} className="flex min-w-0 items-baseline gap-0.5 overflow-hidden rounded-md text-[15px] tracking-[-0.01em] whitespace-nowrap text-foreground">
+        <Link
+          to={hrefOf('')}
+          // Con la hoja abierta en la portada, volver a la portada no cambia de página: la cierra igual.
+          onClick={() => open && close()}
+          className="flex min-w-0 items-baseline gap-0.5 overflow-hidden rounded-md text-[15px] tracking-[-0.01em] whitespace-nowrap text-foreground"
+        >
           <span className="font-light">Liquid</span>
           <span className="font-semibold">Animations</span>
         </Link>
         <div className="ml-auto hidden lg:block">
-          <Dock section={section} path={path} />
+          <Dock section={section} path={path} trigger={guide} />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-2">
           <ThemeSwitch />
           <button
+            ref={menu}
             type="button"
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
@@ -416,7 +530,7 @@ export function Header() {
           </button>
         </div>
       </div>
-      <Sheet id={sheetId} open={open} section={section} path={path} />
+      <Sheet id={sheetId} open={open} present={present} section={section} path={path} sheetRef={sheet} onPick={close} />
     </header>
   )
 }
