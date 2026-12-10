@@ -166,6 +166,21 @@ export function libre(max = 900) {
   })
 }
 
+/**
+ * Espera a que el menú de vidrio que se acaba de cerrar termine de volver a su botón (el kit lo deja
+ * montado con `data-ending-style` hasta que el vidrio está de vuelta), como máximo `max` ms.
+ */
+export function sinMenu(max = 600) {
+  const inicio = performance.now()
+  return new Promise<void>((listo) => {
+    const mirar = () => {
+      if (!document.querySelector('[data-glass-popup]:is([data-open],[data-ending-style])') || performance.now() - inicio > max) listo()
+      else requestAnimationFrame(mirar)
+    }
+    requestAnimationFrame(mirar)
+  })
+}
+
 /** Si la pantalla es de escritorio (las cinco columnas a la vista). */
 export function useMedia(query: string) {
   const [es, setEs] = useState(() => typeof window !== 'undefined' && matchMedia(query).matches)

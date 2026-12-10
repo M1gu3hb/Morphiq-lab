@@ -11,7 +11,7 @@ import { DialogoTrato } from '@/originals/crm/dialogo'
 import { Guia } from '@/originals/crm/guia'
 import { useCrm } from '@/originals/crm/state'
 import { Tablero } from '@/originals/crm/tablero'
-import { CRM_CSS, esperar, Ico, libre, useConVidrio } from '@/originals/crm/ui'
+import { CRM_CSS, esperar, Ico, libre, sinMenu, useConVidrio } from '@/originals/crm/ui'
 import { fly, pulse, turn, warmFly, warmPulse, warmTurn, type Tune } from '@/originals/fx'
 import { column } from '@/site/chrome'
 import type { RouteProps } from '@/site/routes'
@@ -25,14 +25,18 @@ import { cx } from '@/site/ui'
 // que se pierde (se confirma manteniendo y gira en rojo, corto y discreto).
 // Con movimiento reducido o sin WebGL2 todo pasa igual, sin movimiento: el resultado siempre se ve.
 
-/** El giro del trato perdido: rojo, pero corto, sin golpe fuerte y casi sin partículas. */
+/**
+ * El giro del trato perdido: rojo y claro, pero más corto y más quieto que el «no» del tono `error`
+ * (la inclinación ya la hizo el mantener presionado): golpe suave, onda corta, pocas partículas y
+ * una ola más baja (16 px de 21, color al 75 %).
+ */
 const PERDIDO: Tune = {
   gather: 280,
-  strike: 1.25,
+  strike: 1.3,
   snap: 260,
-  ripple: 0.5,
-  rippleRun: 520,
-  wave: { particleCount: 8, amplitude: 9, swell: 6, strength: 0.34, rimStrength: 0.3 },
+  ripple: 0.6,
+  rippleRun: 560,
+  wave: { particleCount: 10, amplitude: 16, swell: 10, strength: 0.7, rimStrength: 0.6 },
 }
 
 /** El giro de oro: la inclinación previa es breve (no hay nada que esperar: ya se ganó). */
@@ -97,6 +101,26 @@ export default function CrmConPulso(_: RouteProps) {
   }, [])
   // Los avisos se van con la página.
   useEffect(() => () => void toaster.dismiss(), [toaster])
+
+  // Al cerrar el diálogo el trato suele cambiar de columna y su tarjeta se vuelve a montar: si el foco
+  // queda en el vacío, vuelve a la tarjeta del trato (con el teclado se sigue desde ahí).
+  const abiertoAntes = useRef(false)
+  useEffect(() => {
+    const cerro = abiertoAntes.current && !abierto
+    abiertoAntes.current = abierto
+    if (!cerro || !tratoId) return
+    const hasta = performance.now() + 10_000
+    const reloj = window.setInterval(() => {
+      if (performance.now() > hasta) return window.clearInterval(reloj)
+      const activo = document.activeElement
+      if (activo && activo !== document.body) return
+      const boton = tarjetaDe(tratoId)?.querySelector<HTMLElement>('h4 button')
+      if (!boton) return
+      boton.focus({ preventScroll: true })
+      window.clearInterval(reloj)
+    }, 120)
+    return () => window.clearInterval(reloj)
+  }, [abierto, tratoId])
 
   const enTablero = useMemo(() => crm.tratos.filter((t) => !t.perdido && !t.llegando && (!responsable || t.vendedor === responsable)), [crm.tratos, responsable])
   const trato = tratoId ? (crm.porId.get(tratoId) ?? null) : null
@@ -189,13 +213,25 @@ export default function CrmConPulso(_: RouteProps) {
   // ── «Mover a…» del diálogo: se cierra y la tarjeta se mueve con su efecto en el tablero ──
   const moverDesdeDialogo = async (id: string, destino: Etapa, ancla: HTMLElement | null) => {
     if (vivo.current.pestana !== 'pipeline' || !tarjetaDe(id)) {
-      // Sin el tablero a la vista, el diálogo se queda: Ganado gira en oro desde el menú; lo demás cambia en su lugar.
-      if (destino === 'ganado' && ancla) return void turn(ancla, { tone: 'oro', tune: ORO, change: () => vivo.current.crm.mover(id, 'ganado') })
+      // Sin el tablero a la vista, lo demás cambia en su lugar y el diálogo se queda. Ganado gira en oro
+      // desde el menú y el diálogo se cierra con el giro: la ola pasa sobre toda la página (el diálogo
+      // incluido), y detrás de ella ya están los indicadores subiendo.
+      if (destino === 'ganado' && ancla)
+        return void turn(ancla, {
+          tone: 'oro',
+          tune: ORO,
+          change: () => {
+            vivo.current.crm.mover(id, 'ganado')
+            setAbierto(false)
+          },
+        })
       return vivo.current.crm.mover(id, destino)
     }
+    // Primero el menú vuelve a su botón (≈220 ms) y después el panel se hunde y se va (150 ms): así no
+    // queda vidrio flotando sobre el tablero cuando sale la gota.
+    await sinMenu()
     setAbierto(false)
-    // El panel se hunde y se va (150 ms); el menú, también.
-    await esperar(260)
+    await esperar(190)
     const tarjeta = tarjetaDe(id)
     if (tarjeta && !aLaVista(tarjeta)) tarjeta.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
     const boton = tarjeta?.querySelector<HTMLElement>('[data-sin-arrastre]') ?? tarjeta ?? null
@@ -293,7 +329,12 @@ export default function CrmConPulso(_: RouteProps) {
           conVidrio={conVidrio}
           onCerrar={() => setAbierto(false)}
           onMover={(id, etapa, ancla) => void moverDesdeDialogo(id, etapa, ancla)}
-          onEnviar={(id) => crm.enviarPropuesta(id)}
+          onEnviar={(id) => {
+            // La propuesta salió: el trato queda en Propuesta y el diálogo se cierra con el giro (la ola
+            // cubre la página entera, diálogo incluido; detrás de ella está el tablero ya cambiado).
+            vivo.current.crm.enviarPropuesta(id)
+            setAbierto(false)
+          }}
           onPerder={perder}
           onProgramar={crm.programar}
           onAccion={crm.accion}

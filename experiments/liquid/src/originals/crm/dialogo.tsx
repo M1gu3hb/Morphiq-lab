@@ -78,97 +78,101 @@ function Contenido({ t, ahora, conVidrio, onMover, onEnviar, onPerder, onProgram
   const ganado = t.etapa === 'ganado' && t.ganado !== null
   return (
     <>
-      {/* Encabezado: etapa, empresa, monto con IVA. */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2 pr-1 text-[13px]">
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-current/10 px-2.5 font-semibold">
-            <Punto color={etapa.color} />
-            {etapa.nombre}
-          </span>
-          <span className="opacity-60">{ganado ? `Ganado el ${fechaCorta(t.ganado!)}` : dias === 0 ? 'Entró hoy a la etapa' : `${dias === 1 ? '1 día' : `${dias} días`} en la etapa`}</span>
-          <GlassDialogClose aria-label="Cerrar" className="ml-auto h-9! w-9! shrink-0 px-0!">
-            <Ico icon={Cancel01Icon} size={16} />
-          </GlassDialogClose>
+      {/* En el teléfono se desplaza todo, encabezado incluido, para dejarle sitio al cuerpo; en pantallas
+          más grandes el encabezado se queda y sólo se desplaza el cuerpo. El panel nunca es la caja que se desplaza. */}
+      <div className="-mx-[22px] flex min-h-0 flex-col gap-3.5 overflow-y-auto overscroll-contain px-[22px] sm:mx-0 sm:overflow-visible sm:px-0">
+        {/* Encabezado: etapa, empresa, monto con IVA. */}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2 pr-1 text-[13px]">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-current/10 px-2.5 font-semibold">
+              <Punto color={etapa.color} />
+              {etapa.nombre}
+            </span>
+            <span className="opacity-60">{ganado ? `Ganado el ${fechaCorta(t.ganado!)}` : dias === 0 ? 'Entró hoy a la etapa' : `${dias === 1 ? '1 día' : `${dias} días`} en la etapa`}</span>
+            <GlassDialogClose aria-label="Cerrar" className="ml-auto h-9! w-9! shrink-0 px-0!">
+              <Ico icon={Cancel01Icon} size={16} />
+            </GlassDialogClose>
+          </div>
+          <div className="flex flex-col gap-1">
+            <GlassDialogTitle className="text-[22px]! leading-7! tracking-tight">{t.empresa}</GlassDialogTitle>
+            <GlassDialogDescription className="mt-0! text-[14px]!">
+              {t.giro} · {t.ciudad} · Sistema de {t.kwp} kWp
+            </GlassDialogDescription>
+          </div>
+          <dl className="grid gap-px overflow-hidden rounded-2xl bg-current/10 text-[13px] sm:grid-cols-3">
+            {[
+              ['Subtotal', pesos.format(precio.subtotal)],
+              [`IVA ${Math.round(IVA * 100)}%`, centavos.format(precio.iva)],
+              ['Total', centavos.format(precio.total)],
+            ].map(([k, v], i) => (
+              <div key={k} className="flex items-baseline justify-between gap-3 bg-[color-mix(in_srgb,currentColor_4%,transparent)] px-3 py-2 sm:flex-col sm:items-start sm:justify-start sm:gap-0.5 sm:py-2.5">
+                <dt className="opacity-60">{k}</dt>
+                <dd className={cx('tabular-nums', i === 2 ? 'font-semibold' : 'font-medium')}>{v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <div className="flex flex-col gap-1">
-          <GlassDialogTitle className="text-[22px]! leading-7! tracking-tight">{t.empresa}</GlassDialogTitle>
-          <GlassDialogDescription className="mt-0! text-[14px]!">
-            {t.giro} · {t.ciudad} · Sistema de {t.kwp} kWp
-          </GlassDialogDescription>
-        </div>
-        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-current/10 text-[13px]">
-          {[
-            ['Subtotal', pesos.format(precio.subtotal)],
-            [`IVA ${Math.round(IVA * 100)}%`, centavos.format(precio.iva)],
-            ['Total', centavos.format(precio.total)],
-          ].map(([k, v], i) => (
-            <div key={k} className="flex flex-col gap-0.5 bg-[color-mix(in_srgb,currentColor_4%,transparent)] px-3 py-2.5">
-              <dt className="opacity-60">{k}</dt>
-              <dd className={cx('tabular-nums', i === 2 ? 'font-semibold' : 'font-medium')}>{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
 
-      {/* El cuerpo se desplaza solo (el panel nunca es la caja que se desplaza). */}
-      <div className="-mx-[22px] min-h-0 overflow-y-auto overscroll-contain px-[22px]">
-        <div className="grid gap-5 pb-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-6">
-          <div className="flex min-w-0 flex-col gap-5">
-            <Seccion titulo="Contacto">
-              <div className="flex items-center gap-3">
-                <Avatar nombre={t.contacto.nombre} size={36} className="bg-current/10! text-current!" />
-                <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold">{t.contacto.nombre}</p>
-                  <p className="truncate text-[13px] opacity-60">{t.contacto.puesto}</p>
+        {/* El cuerpo. */}
+        <div className="sm:-mx-[22px] sm:min-h-0 sm:overflow-y-auto sm:overscroll-contain sm:px-[22px]">
+          <div className="grid gap-5 pb-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-6">
+            <div className="flex min-w-0 flex-col gap-5">
+              <Seccion titulo="Contacto">
+                <div className="flex items-center gap-3">
+                  <Avatar nombre={t.contacto.nombre} size={36} className="bg-current/10! text-current!" />
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-semibold">{t.contacto.nombre}</p>
+                    <p className="truncate text-[13px] opacity-60">{t.contacto.puesto}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <a href={`tel:+52${t.contacto.telefono.replace(/\s/g, '')}`} className={PILDORA}>
-                  <Ico icon={Call02Icon} size={14} />
-                  {t.contacto.telefono}
-                </a>
-                <a href={`mailto:${t.contacto.correo}`} className={cx(PILDORA, 'min-w-0')}>
-                  <Ico icon={Mail01Icon} size={14} />
-                  <span className="truncate">{t.contacto.correo}</span>
-                </a>
-              </div>
-              <p className="flex items-center gap-2 text-[13px]">
-                <span className="opacity-60">Responsable</span>
-                <Avatar vendedor={t.vendedor} size={20} />
-                <span className="font-medium">{VENDEDORES[t.vendedor].nombre}</span>
-              </p>
-            </Seccion>
-
-            {!ganado && <SiguienteAccion t={t} conVidrio={conVidrio} onProgramar={onProgramar} onAccion={onAccion} onRecordatorio={onRecordatorio} />}
-            {ganado && (
-              <Seccion titulo="Contrato">
-                <p className="flex items-start gap-2 text-[14px] leading-5">
-                  <Ico icon={Award01Icon} size={16} className="mt-0.5 text-[#c99a2e]" />
-                  Firmado el {fechaCorta(t.ganado!)}. Retorno estimado en {retorno(t)} años; instalación programada para enero.
+                <div className="flex flex-wrap gap-1.5">
+                  <a href={`tel:+52${t.contacto.telefono.replace(/\s/g, '')}`} className={PILDORA}>
+                    <Ico icon={Call02Icon} size={14} />
+                    {t.contacto.telefono}
+                  </a>
+                  <a href={`mailto:${t.contacto.correo}`} className={cx(PILDORA, 'min-w-0')}>
+                    <Ico icon={Mail01Icon} size={14} />
+                    <span className="truncate">{t.contacto.correo}</span>
+                  </a>
+                </div>
+                <p className="flex items-center gap-2 text-[13px]">
+                  <span className="opacity-60">Responsable</span>
+                  <Avatar vendedor={t.vendedor} size={20} />
+                  <span className="font-medium">{VENDEDORES[t.vendedor].nombre}</span>
                 </p>
               </Seccion>
-            )}
-          </div>
 
-          <Seccion titulo="Historial">
-            <ol className="flex flex-col">
-              {[...t.historial].reverse().map((e, i, todos) => (
-                <li key={e.id} className="relative flex gap-3 pb-3.5 last:pb-0">
-                  {i < todos.length - 1 && <span aria-hidden className="absolute top-7 bottom-0 left-[13px] w-px bg-current/15" />}
-                  <span className={cx('grid size-7 shrink-0 place-items-center rounded-full', e.tipo === 'ganado' ? 'bg-[#c99a2e] text-white' : e.tipo === 'perdido' ? 'bg-[#e0364b] text-white' : 'bg-current/10')}>
-                    <Ico icon={ICONOS[e.tipo]} size={14} />
-                  </span>
-                  <div className="min-w-0 pt-0.5">
-                    <p className="text-[13.5px] leading-[18px] text-pretty">{e.texto}</p>
-                    <p className="mt-0.5 text-[12px] opacity-55">
-                      {cuandoEvento(e.cuando, ahora)}
-                      {e.quien ? ` · ${VENDEDORES[e.quien].nombre}` : ' · Automático'}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Seccion>
+              {!ganado && <SiguienteAccion t={t} conVidrio={conVidrio} onProgramar={onProgramar} onAccion={onAccion} onRecordatorio={onRecordatorio} />}
+              {ganado && (
+                <Seccion titulo="Contrato">
+                  <p className="flex items-start gap-2 text-[14px] leading-5">
+                    <Ico icon={Award01Icon} size={16} className="mt-0.5 text-[#c99a2e]" />
+                    Firmado el {fechaCorta(t.ganado!)}. Retorno estimado en {retorno(t)} años; instalación programada para enero.
+                  </p>
+                </Seccion>
+              )}
+            </div>
+
+            <Seccion titulo="Historial">
+              <ol className="flex flex-col">
+                {[...t.historial].reverse().map((e, i, todos) => (
+                  <li key={e.id} className="relative flex gap-3 pb-3.5 last:pb-0">
+                    {i < todos.length - 1 && <span aria-hidden className="absolute top-7 bottom-0 left-[13px] w-px bg-current/15" />}
+                    <span className={cx('grid size-7 shrink-0 place-items-center rounded-full', e.tipo === 'ganado' ? 'bg-[#c99a2e] text-white' : e.tipo === 'perdido' ? 'bg-[#e0364b] text-white' : 'bg-current/10')}>
+                      <Ico icon={ICONOS[e.tipo]} size={14} />
+                    </span>
+                    <div className="min-w-0 pt-0.5">
+                      <p className="text-[13.5px] leading-[18px] text-pretty">{e.texto}</p>
+                      <p className="mt-0.5 text-[12px] opacity-55">
+                        {cuandoEvento(e.cuando, ahora)}
+                        {e.quien ? ` · ${VENDEDORES[e.quien].nombre}` : ' · Automático'}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </Seccion>
+          </div>
         </div>
       </div>
 
