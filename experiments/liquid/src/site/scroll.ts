@@ -5,15 +5,19 @@
 
 const STORE = 'morphiq-liquid-scroll'
 
+const keyNow = () => {
+  const key = (history.state as { scrollKey?: unknown } | null)?.scrollKey
+  return typeof key === 'string' ? key : undefined
+}
+
 /**
  * La clave de la entrada actual del historial, guardada en su `history.state`. Se pone al primer desplazamiento,
  * no al salir: lo que se escribe en el estado mientras la página se descarga no llega a la recarga (Chrome copia la
  * entrada antes), y lo escrito antes sí.
  */
 function entryKey(make: boolean): string | undefined {
-  const key = (history.state as { scrollKey?: unknown } | null)?.scrollKey
-  if (typeof key === 'string') return key
-  if (!make) return undefined
+  const key = keyNow()
+  if (key !== undefined || !make) return key
   const fresh = Math.random().toString(36).slice(2, 10)
   try {
     history.replaceState({ ...history.state, scrollKey: fresh }, '')
@@ -36,62 +40,83 @@ function saved(): Record<string, number> {
 /** El último punto de cada entrada visitada en este documento. */
 const memory: Record<string, number> = {}
 
+function save() {
+  try {
+    sessionStorage.setItem(STORE, JSON.stringify({ ...saved(), ...memory }))
+  } catch {}
+}
+
+/** La entrada que se está devolviendo a su punto: mientras tanto, lo que la página muestre de paso no se anota. */
+let held: string | undefined
 let release = () => {}
+let retime = (_ms: number) => {}
 
 /**
- * Lleva la vista a `y` y la sostiene ahí mientras la página termina de crecer. La suelta en cuanto la persona se
- * mueve, o a los 4 s.
+ * Lleva la vista de la entrada `key` a `y` y la sostiene ahí mientras la página crece. La suelta en cuanto la
+ * persona se mueve, cuando la entrada deja de ser la actual (otra navegación) o al vencer el plazo. Sin punto que
+ * devolver, solo suelta la anterior: Atrás hacia una entrada que nunca se movió no hereda el punto de otra.
  */
-function hold(y: number) {
+function hold(key: string | undefined, y: number | undefined, ms: number) {
   release()
-  if (y <= 0) return
+  if (key === undefined || typeof y !== 'number' || y <= 0) return
+  held = key
+  memory[key] = y
   const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
   // De golpe: el sitio no pide desplazamiento suave (y behavior: 'instant' no existe en todos los navegadores).
-  const grows = new ResizeObserver(() => scrollTo(0, y))
-  const timer = window.setTimeout(() => release(), 4000)
+  const grows = new ResizeObserver(() => (keyNow() === key ? scrollTo(0, y) : release()))
+  let timer = window.setTimeout(() => release(), ms)
+  retime = (next) => {
+    clearTimeout(timer)
+    timer = window.setTimeout(() => release(), next)
+  }
   release = () => {
     grows.disconnect()
     clearTimeout(timer)
     moves.forEach((type) => removeEventListener(type, release, true))
+    held = undefined
     release = () => {}
+    retime = () => {}
   }
   moves.forEach((type) => addEventListener(type, release, { capture: true, passive: true }))
   grows.observe(document.getElementById('app') ?? document.body)
 }
 
-/** Lleva la cuenta del punto de cada entrada y lo devuelve con Atrás y Adelante. */
+/** Lleva la cuenta del punto de cada entrada, lo guarda al salir y lo devuelve al volver. */
 export function rememberScroll() {
   addEventListener(
     'scroll',
     () => {
       const key = entryKey(true)
-      if (key) memory[key] = Math.round(scrollY)
+      if (key !== undefined && key !== held) memory[key] = Math.round(scrollY)
     },
     { passive: true },
   )
-  // Al salir del documento (recargar, irse a otra página), lo de todas sus entradas queda para el siguiente.
-  addEventListener('pagehide', () => {
-    try {
-      sessionStorage.setItem(STORE, JSON.stringify({ ...saved(), ...memory }))
-    } catch {}
+  // Al salir del documento (recargar, irse a otra página) y al ocultarse la pestaña: un teléfono puede cerrarla
+  // estando oculta sin que llegue `pagehide`.
+  addEventListener('pagehide', save)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') save()
   })
   // Corre antes de que el desplazamiento que restaura el navegador avise: `memory` aún tiene el punto de la salida.
   addEventListener('popstate', () => {
     const key = entryKey(false)
-    const y = key === undefined ? undefined : (memory[key] ?? saved()[key])
-    if (typeof y === 'number') hold(y)
+    hold(key, key === undefined ? undefined : (memory[key] ?? saved()[key]), 4000)
   })
+  // Recargado, devuelto con Atrás o Adelante, o reabierto tras descartarse: el punto se sostiene desde ya, también
+  // frente al del navegador, que lo deja en lo que alcanza la página aún sin sección. El plazo corre de verdad
+  // cuando la sección se pinta (`sectionShown`).
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+  if (nav?.type === 'reload' || nav?.type === 'back_forward' || (document as { wasDiscarded?: boolean }).wasDiscarded) {
+    const key = entryKey(false)
+    hold(key, key === undefined ? undefined : saved()[key], 15000)
+  }
 }
 
-let tried = false
+let shown = false
 
-/** Una vez por documento, con la primera sección ya pintada: si se recargó o se volvió a él, vuelve a su punto. */
-export function restoreScroll() {
-  if (tried) return
-  tried = true
-  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-  if (nav?.type !== 'reload' && nav?.type !== 'back_forward') return
-  const key = entryKey(false)
-  const y = key === undefined ? undefined : saved()[key]
-  if (typeof y === 'number') hold(y)
+/** La primera sección ya está pintada: lo que falta por crecer llega enseguida, así que la espera queda en 4 s. */
+export function sectionShown() {
+  if (shown) return
+  shown = true
+  retime(4000)
 }
