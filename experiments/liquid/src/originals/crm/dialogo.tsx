@@ -194,6 +194,7 @@ function Contenido({ t, ahora, conVidrio, onMover, onEnviar, onPerder, onProgram
             <button
               type="button"
               onClick={() => setPerdiendo(true)}
+              aria-label="Marcar como perdido"
               className="press inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-current/8 px-4 text-[14px] font-semibold text-[#d92d42] outline-none hover:bg-current/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] group-data-[glass-tone=dark]/glass:text-[#ff6b78]"
             >
               <Ico icon={ThumbsDownIcon} size={16} />

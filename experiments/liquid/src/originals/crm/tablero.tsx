@@ -51,6 +51,19 @@ export function Tablero({ tratos, ahora, volando, onAbrir, onAvanzar, onSoltar, 
     return () => s.removeEventListener('scroll', leer)
   }, [])
 
+  // La etapa a la vista también se ve en la tira: si el tablero se deslizó hasta Ganado (a mano, o
+  // detrás de la ola de un trato ganado), su botón se asoma en vez de quedarse fuera, a la derecha.
+  const tira = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const t = tira.current
+    const boton = t?.children[activa]
+    if (!t || !boton || !t.clientWidth) return
+    const b = boton.getBoundingClientRect()
+    const r = t.getBoundingClientRect()
+    if (b.left >= r.left && b.right <= r.right) return
+    t.scrollBy({ left: b.left < r.left ? b.left - r.left - 12 : b.right - r.right + 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }, [activa])
+
   const irA = (i: number) => {
     const s = scroller.current
     const col = s?.children[i] as HTMLElement | undefined
@@ -63,7 +76,7 @@ export function Tablero({ tratos, ahora, volando, onAbrir, onAvanzar, onSoltar, 
       {/* La tira de etapas: sólo cuando las columnas no caben (y es donde aterrizan las gotas). */}
       <nav aria-label="Etapas del pipeline" className="relative bg-surface xl:hidden">
         <Raya lado="abajo" />
-        <div data-tira="" className="crm-sin-barra flex gap-1.5 overflow-x-auto px-3 py-2 sm:px-4">
+        <div ref={tira} data-tira="" className="crm-sin-barra flex gap-1.5 overflow-x-auto px-3 py-2 sm:px-4">
           {ETAPAS.map((e, i) => (
             <button
               key={e.id}

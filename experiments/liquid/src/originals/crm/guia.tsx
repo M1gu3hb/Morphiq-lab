@@ -2,7 +2,7 @@
 // botón para volver a empezar.
 
 import { ArrowDown01Icon, ArrowUp01Icon, BookOpen01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
 import { cx } from '@/site/ui'
 import { Ico } from './ui'
@@ -21,6 +21,9 @@ const PASOS: readonly [string, string][] = [
 export function Guia({ onReiniciar }: { onReiniciar: () => void }) {
   const [abierta, setAbierta] = useState(false)
   const id = useId()
+  // El atajo como se teclea aquí (igual que junto al buscador): ⌘K en Mac, Ctrl K en lo demás.
+  const [mac, setMac] = useState(true)
+  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), [])
   return (
     <div className="@container relative bg-surface">
       {abierta && (
@@ -29,7 +32,7 @@ export function Guia({ onReiniciar }: { onReiniciar: () => void }) {
             <li key={i} className="flex gap-2.5">
               <span className="w-4 shrink-0 text-right font-mono text-faint tabular-nums">{i + 1}</span>
               <span>
-                <strong className="font-semibold text-foreground">{lead}</strong> {resto}
+                <strong className="font-semibold text-foreground">{lead === '⌘K' && !mac ? 'Ctrl K' : lead}</strong> {resto}
               </span>
             </li>
           ))}

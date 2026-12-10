@@ -68,6 +68,15 @@ function enfocar(id: string, avanzar = false) {
   boton?.focus({ preventScroll: true })
 }
 
+/**
+ * Pone a la vista la tarjeta de un trato en su columna nueva: en pantallas angostas la columna de
+ * destino (Ganado, sobre todo) suele quedar fuera, a la derecha. Sin animación: corre detrás de la ola.
+ */
+function mostrar(id: string) {
+  const tarjeta = tarjetaDe(id)
+  if (tarjeta && !aLaVista(tarjeta)) tarjeta.scrollIntoView({ block: 'nearest', inline: 'start', behavior: 'instant' })
+}
+
 /** La tarjeta que queda junto a la de un trato que sale del tablero (la de abajo, o la de arriba, o la primera). */
 function vecinoDe(id: string) {
   const li = tarjetaDe(id)?.closest('li')
@@ -182,7 +191,9 @@ export default function CrmConPulso(_: RouteProps) {
   const ganar = (id: string, desde: Element | null) => {
     const gana = () => {
       const t = vivo.current.crm.porId.get(id)
-      vivo.current.crm.mover(id, 'ganado')
+      // La página que deja la ola ya tiene el trato arriba en Ganado, y esa columna a la vista.
+      flushSync(() => vivo.current.crm.mover(id, 'ganado'))
+      mostrar(id)
       if (t) anunciar(`Trato ganado: ${t.empresa}, ${pesos.format(t.monto)} más IVA.`)
       requestAnimationFrame(() => sinFoco() && enfocar(id))
     }
@@ -245,6 +256,9 @@ export default function CrmConPulso(_: RouteProps) {
     if (destino === 'ganado') {
       // Se queda en la columna sin contarse: el giro lo confirma y los indicadores suben con él.
       flushSync(() => c.mover(id, 'ganado', { contar: false }))
+      // La tarjeta se volvió a montar en Ganado: el foco la sigue ya (el giro la deja inerte mientras
+      // dura y le devuelve el foco al terminar; enfocarla después no tomaría).
+      if (sinFoco()) enfocar(id)
       const confirma = () => {
         vivo.current.crm.confirmarGanado(id)
         anunciar(`Trato ganado: ${t.empresa}, ${pesos.format(t.monto)} más IVA.`)
@@ -307,7 +321,7 @@ export default function CrmConPulso(_: RouteProps) {
       change: () => {
         vivo.current.crm.perder(id, motivo)
         setAbierto(false)
-        if (t) anunciar(`${t.empresa} se marcó como perdido: ${motivo.toLowerCase()}.`)
+        if (t) anunciar(`Trato perdido: ${t.empresa}. Motivo: ${motivo.toLowerCase()}.`)
       },
     })
   }
@@ -331,6 +345,8 @@ export default function CrmConPulso(_: RouteProps) {
       description: `${t.contacto.nombre}, ${t.contacto.puesto.toLowerCase()} · ${t.kwp} kWp · ${pesos.format(t.monto)} estimados. Lo atiende ${VENDEDORES[t.vendedor].nombre}.`,
       action: { label: 'Ver', onAction: () => abrir(t.id) },
     })
+    // El aviso de vidrio no se anuncia solo: lo dice la región de estado.
+    anunciar(`Nuevo prospecto: ${t.empresa}, ${pesos.format(t.monto)} estimados. Lo atiende ${VENDEDORES[t.vendedor].nombre}.`)
     try {
       // El aviso se lleva la página un momento: el latido espera a que la suelte.
       await esperar(160)
@@ -408,7 +424,9 @@ export default function CrmConPulso(_: RouteProps) {
           onRecordatorio={crm.recordatorio}
         />
 
-        <GlassToaster toaster={toaster} title="Prospectos" aria-label="Avisos del CRM" labels={{ less: 'Mostrar menos', clear: 'Borrar' }}>
+        {/* Los avisos abajo a la derecha: arriba tapaban «Simular prospecto» (el siguiente clic caía en el
+            aviso) y la navegación del sitio; abajo quedan sobre el espacio libre de la columna Ganado. */}
+        <GlassToaster toaster={toaster} side="bottom" title="Prospectos" aria-label="Avisos del CRM" labels={{ less: 'Mostrar menos', clear: 'Borrar' }}>
           {() => (
             <GlassToast
               icon={
