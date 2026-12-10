@@ -53,14 +53,17 @@ let held: string | undefined
 let release = () => {}
 let recheck = () => {}
 
-/** Lo más que se sostiene un punto: lo que tarde en llegar por una red muy lenta lo que la página necesita. */
-const LONGEST = 30000
+/**
+ * Lo más que se sostiene un punto: lo que tarde en llegar por una red muy lenta lo que la página necesita (con 6 s
+ * por archivo, la última demostración de un documento llega pasados los 36 s).
+ */
+const LONGEST = 60000
 /** Con todo cargado y la vista en su punto, lo que se sigue sosteniendo desde la última vez que la página crece. */
 const SETTLE = 4000
 
 /**
  * Lleva la vista de la entrada `key` a `y` y la sostiene ahí mientras la página crece: hasta que no queda nada en
- * camino, el punto cabe y pasan 4 s sin que crezca más (30 s como mucho). La suelta antes en cuanto la persona se
+ * camino, el punto cabe y pasan 4 s sin que crezca más (60 s como mucho). La suelta antes en cuanto la persona se
  * mueve o la entrada deja de ser la actual (otra navegación). Sin punto que devolver, solo suelta la anterior: Atrás
  * hacia una entrada que nunca se movió no hereda el punto de otra.
  */
