@@ -51,6 +51,8 @@ function Ficha({ onEliminado }: { onEliminado: () => void }) {
   const relleno = useRef<HTMLSpanElement>(null)
   const vivo = useRef(true)
   const timer = useRef(0)
+  // El avance sube mientras se sostiene y baja cuando el botón regresa: sólo la subida cuenta como «sosteniendo».
+  const ultimo = useRef(0)
   useEffect(() => {
     vivo.current = true
     return () => {
@@ -63,7 +65,9 @@ function Ficha({ onEliminado }: { onEliminado: () => void }) {
     duration: HOLD,
     onProgress: (p) => {
       relleno.current?.style.setProperty('scale', `${p.toFixed(4)} 1`)
-      if (p > 0.02 && fase === 'quieto') {
+      const sube = p > ultimo.current
+      ultimo.current = p
+      if (sube && p > 0.02 && fase === 'quieto') {
         window.clearTimeout(timer.current)
         setAviso('')
         setFase('sosteniendo')

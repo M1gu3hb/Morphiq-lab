@@ -35,7 +35,7 @@ const DATOS: Record<Periodo, Panel> = {
     propinas: 1105.5,
     horas: [36, 70, 90, 72, 48, 80, 94, 66, 50, 44, 58, 52, 26],
     top: [
-      { nombre: 'Café de olla', piezas: 92, total: 3864 },
+      { nombre: 'Café de olla', piezas: 96, total: 4032 },
       { nombre: 'Chilaquiles verdes', piezas: 33, total: 3894 },
       { nombre: 'Capuchino', piezas: 51, total: 2805 },
     ],
@@ -155,7 +155,7 @@ export function Cargar() {
       }
       hint="Toca «Cargar datos»: la página espera inclinada hacia arriba y la banda trae los datos. Luego cambia el periodo: eso ya es local."
     >
-      <AppWindow title="Morphiq Panel · Café Tlacuache" className="w-full max-w-[600px]" bodyClassName="@container">
+      <AppWindow title="Panel · Café Tlacuache" className="w-full max-w-[600px] overflow-clip!" bodyClassName="@container">
         <div aria-busy={!panel} className="flex flex-col gap-4 p-4 @md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-col">

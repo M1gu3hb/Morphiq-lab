@@ -9,7 +9,7 @@ import { Inline } from '@/site/chrome'
 import { CodeBlock, CopyButton } from '@/site/code'
 import { cx } from '@/site/ui'
 
-import { iniciales } from '../mx'
+import { hora, iniciales } from '../mx'
 import { Hint, UseChip } from '../parts'
 import type { Level, PatternMeta } from './meta'
 
@@ -23,6 +23,36 @@ import type { Level, PatternMeta } from './meta'
 // ─── Tiempo ─────────────────────────────────────────────────────────────────
 
 export const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms))
+
+/**
+ * El reloj de una escena: arranca en la hora que muestra el teléfono del demo (`'14:06'`) y avanza con
+ * los minutos reales. Así la barra de estado y los sellos («Actualizado 14:06») dicen lo mismo a la
+ * hora que visites la página. Devuelve la hora para pintar y una función para sellar un momento.
+ * En tu app usa `hora()` tal cual.
+ */
+export function useRelojEscena(inicio: string) {
+  const [base] = useState(() => {
+    const [h = 0, m = 0] = inicio.split(':').map(Number)
+    const escena = new Date()
+    escena.setHours(h, m, 0, 0)
+    return { escena: escena.getTime(), real: Date.now() }
+  })
+  const sello = useCallback(() => hora(new Date(base.escena + Date.now() - base.real)), [base])
+  const [texto, setTexto] = useState(sello)
+  useEffect(() => {
+    let id = 0
+    // Cambia justo al pasar el minuto de la escena (arrancó en el segundo 0).
+    const sigue = () => {
+      id = window.setTimeout(() => {
+        setTexto(sello())
+        sigue()
+      }, 60_000 - ((Date.now() - base.real) % 60_000) + 30)
+    }
+    sigue()
+    return () => window.clearTimeout(id)
+  }, [base, sello])
+  return [texto, sello] as const
+}
 
 /** Si queda un efecto de pantalla en curso: un giro o escáner del kit, una inclinación, una sacudida o una gota. */
 export function screenMoving() {
@@ -365,7 +395,12 @@ export function Avatar({ name, color, className = 'size-9 text-caption' }: { nam
   )
 }
 
-/** Un campo de texto plano para los mockups: etiqueta, campo y, si lo hay, el error unido con aria-describedby. */
+/**
+ * Un campo de texto plano para los mockups: etiqueta, campo y, si lo hay, el error unido con aria-describedby.
+ * La foto de la página (la que se inclina o gira) sólo dibuja nodos de texto, y el valor de un <input> no lo
+ * es: sin más, los campos saldrían vacíos mientras la página se mueve. Por eso el valor (o el placeholder)
+ * va también como texto encima del campo, con el relleno transparente: en pantalla se ve el input; en la foto, el texto.
+ */
 export function TextField({
   label,
   error,
@@ -376,23 +411,36 @@ export function TextField({
 }: { label: string; error?: string; note?: string; className?: string; inputClassName?: string; ref?: Ref<HTMLInputElement> } & Omit<InputHTMLAttributes<HTMLInputElement>, 'className'>) {
   const id = useId()
   const help = `${id}-ayuda`
+  const value = input.value == null ? '' : String(input.value)
   return (
     <div className={cx('flex min-w-0 flex-col gap-1.5', className)}>
       <label htmlFor={id} className="text-caption font-medium text-muted-foreground">
         {label}
       </label>
-      <input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || note ? help : undefined}
-        {...input}
-        className={cx(
-          'h-10 w-full min-w-0 rounded-lg border bg-background px-3 text-ui text-foreground placeholder:text-faint',
-          'focus-visible:border-brand focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand/35',
-          error ? 'border-danger' : 'border-border-strong',
-          inputClassName,
-        )}
-      />
+      <div className="relative min-w-0">
+        <input
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || note ? help : undefined}
+          {...input}
+          className={cx(
+            'h-10 w-full min-w-0 rounded-lg border bg-background px-3 text-ui text-foreground placeholder:text-faint',
+            'focus-visible:border-brand focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand/35',
+            error ? 'border-danger' : 'border-border-strong',
+            inputClassName,
+          )}
+        />
+        <span
+          aria-hidden
+          className={cx(
+            'pointer-events-none absolute inset-0 flex items-center overflow-hidden border border-transparent px-3 text-ui whitespace-pre [-webkit-text-fill-color:transparent] select-none',
+            value ? 'text-foreground' : 'text-faint',
+            inputClassName,
+          )}
+        >
+          {value || input.placeholder}
+        </span>
+      </div>
       {error ? (
         <p id={help} className="flex items-start gap-1.5 text-caption text-danger">
           <Ico icon={AlertCircleIcon} size={14} className="mt-px" />

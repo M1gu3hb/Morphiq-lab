@@ -145,7 +145,7 @@ export function Formulario() {
       }
       hint="Toca «Guardar cliente»: la página da un tirón hacia el primer campo con error y el foco queda en él. Corrige y el mensaje se va solo."
     >
-      <AppWindow title="CRM Morphiq · Nuevo cliente" className="w-full max-w-[580px]" bodyClassName="@container">
+      <AppWindow title="CRM Morphiq" className="w-full max-w-[580px] overflow-clip!" bodyClassName="@container">
         <form noValidate onSubmit={enviar} className="flex flex-col">
           <div className="flex flex-col gap-5 px-5 pt-5 pb-6">
             <div className="flex items-start justify-between gap-4">

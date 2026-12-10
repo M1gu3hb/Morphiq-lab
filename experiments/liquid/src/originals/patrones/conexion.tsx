@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { cx } from '@/site/ui'
 
 import { scan } from '../fx'
-import { hora, mxn } from '../mx'
+import { mxn } from '../mx'
 import { OptionChip, PhoneFrame, StatusPill } from '../parts'
-import { Ico, RecipeSection, ToolbarLabel, useLock, wait } from './kit'
+import { Ico, RecipeSection, ToolbarLabel, useLock, useRelojEscena, wait } from './kit'
 import { PATTERNS } from './meta'
 
 // 05 · Sin conexión / Conectado: `scan` desde arriba. Ámbar al perder la señal (con una franja fija que
@@ -58,6 +58,7 @@ export function Conexion() {
   const [enLinea, setEnLinea] = useState(true)
   const [visitas, setVisitas] = useState(VISITAS)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [reloj, sello] = useRelojEscena('11:18')
   const { busy, run, alive } = useLock()
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -81,7 +82,7 @@ export function Conexion() {
         change: () => {
           setEnLinea(true)
           setVisitas((lista) => lista.map((v) => (v.estado === 'cola' ? { ...v, estado: 'enviado' } : v)))
-          setAviso(enviados === 0 ? `Conectado · Todo al día` : `Conectado · ${enviados === 1 ? '1 pedido enviado' : `${enviados} pedidos enviados`} a las ${hora()}`)
+          setAviso(enviados === 0 ? `Conectado · Todo al día` : `Conectado · ${enviados === 1 ? '1 pedido enviado' : `${enviados} pedidos enviados`} a las ${sello()}`)
           window.clearTimeout(timer.current)
           timer.current = window.setTimeout(() => alive.current && setAviso(null), 4500)
         },
@@ -136,7 +137,7 @@ export function Conexion() {
       }
       hint="Quita la señal, registra un pedido (queda en la cola del teléfono) y regrésala: la página espera inclinada mientras se envía y la banda verde lo confirma."
     >
-      <PhoneFrame label="App de ventas en ruta" time="11:18">
+      <PhoneFrame label="App de ventas en ruta" time={reloj}>
         <div className="flex items-start justify-between gap-2 px-4 pt-1 pb-3">
           <div className="flex min-w-0 flex-col">
             <h3 className="text-[15px] leading-tight font-semibold text-foreground">Ruta de hoy</h3>

@@ -17,11 +17,11 @@ import { PATTERNS } from './meta'
 type Pedido = { id: string; folio: number; cliente: string; detalle: string; total: number; estado: 'Listo' | 'En horno' | 'Pendiente' }
 
 const PEDIDOS: Pedido[] = [
-  { id: 'p1042', folio: 1042, cliente: 'Mariana Torres', detalle: '6 conchas, 1 rosca chica', total: 186, estado: 'Listo' },
-  { id: 'p1043', folio: 1043, cliente: 'Jorge Castañeda', detalle: 'Pastel tres leches, 12 bolillos', total: 512, estado: 'En horno' },
-  { id: 'p1044', folio: 1044, cliente: 'Fernanda Ochoa', detalle: 'Caja de 20 polvorones', total: 240, estado: 'Listo' },
-  { id: 'p1045', folio: 1045, cliente: 'Rodrigo Salinas', detalle: '4 cuernitos, 4 orejas', total: 128, estado: 'Pendiente' },
-  { id: 'p1046', folio: 1046, cliente: 'Valeria Méndez', detalle: 'Rosca de reyes mediana', total: 395, estado: 'Pendiente' },
+  { id: 'p1042', folio: 1042, cliente: 'Mariana Torres', detalle: '6 conchas y 1 rosca', total: 186, estado: 'Listo' },
+  { id: 'p1043', folio: 1043, cliente: 'Jorge Castañeda', detalle: 'Tres leches grande', total: 512, estado: 'En horno' },
+  { id: 'p1044', folio: 1044, cliente: 'Fernanda Ochoa', detalle: '20 polvorones', total: 240, estado: 'Listo' },
+  { id: 'p1045', folio: 1045, cliente: 'Rodrigo Salinas', detalle: '8 cuernitos', total: 128, estado: 'Pendiente' },
+  { id: 'p1046', folio: 1046, cliente: 'Valeria Méndez', detalle: 'Rosca de reyes', total: 395, estado: 'Pendiente' },
 ]
 
 const TONO = { Listo: 'ok', 'En horno': 'warn', Pendiente: 'neutral' } as const
@@ -133,9 +133,10 @@ export function Deshacer() {
             <Ico icon={ArrowLeft01Icon} size={18} />
           </span>
           <div className="flex min-w-0 flex-col">
+            <p className="truncate text-micro text-faint">Panadería La Espiga</p>
             <h3 className="text-[15px] leading-tight font-semibold text-foreground">Pedidos para hoy</h3>
             <p aria-live="polite" className="truncate text-micro text-muted-foreground">
-              Panadería La Espiga · {activos} por entregar{archivados > 0 && ` · ${archivados} ${archivados === 1 ? 'archivado' : 'archivados'}`}
+              {activos} por entregar{archivados > 0 && ` · ${archivados} ${archivados === 1 ? 'archivado' : 'archivados'}`}
             </p>
           </div>
         </div>

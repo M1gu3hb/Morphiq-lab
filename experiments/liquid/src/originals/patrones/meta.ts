@@ -235,7 +235,7 @@ export const PATTERNS = {
       'Muestra el resultado en vivo: el ticket de ejemplo cambia con la propina.',
       'Confirma con «Guardado · 13:24» junto al título, sin aviso ni giro.',
     ],
-    still: 'Igual con y sin movimiento: no hay efectos de pantalla que quitar.',
+    still: 'Igual con y sin movimiento. Sin WebGL2, `Switch` y `RangeSlider` no se dibujan (su vidrio es todo el control): la demo cambia a controles planos nativos.',
     avoid: 'En ajustes con consecuencias (cambiar el régimen fiscal, borrar datos): esos llevan confirmación.',
   },
 } satisfies Record<string, PatternMeta>

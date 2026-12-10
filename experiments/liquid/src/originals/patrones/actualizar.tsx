@@ -7,9 +7,9 @@ import { GATHER, leanPage, warmLean, type PageLean } from '@/components/liquid-g
 import { cx } from '@/site/ui'
 
 import { canFx, canMove, type Point } from '../fx'
-import { hora, mxn } from '../mx'
+import { mxn } from '../mx'
 import { PhoneFrame, StatusPill } from '../parts'
-import { Ico, RecipeSection, drive, pageBusy, wait } from './kit'
+import { Ico, RecipeSection, drive, pageBusy, useRelojEscena, wait } from './kit'
 import { PATTERNS } from './meta'
 
 // 08 · Actualizar arrastrando: la página se deja jalar. Con el primer movimiento se abre `leanPage`
@@ -85,7 +85,11 @@ async function alSoltar() {
     suelta?.lean(0.55 * Math.max(0, 1 - t / 260) ** 2)
     suelta?.ripple(GATHER.peek + (1 - GATHER.peek) * (1 - (1 - k) ** 2.4), (1 - k) ** 1.2 * 0.9)
   }).then(() => suelta?.end())
-}`
+}
+
+// 5 · En táctil la lista deja pasar el desplazamiento de la página (touch-action: pan-y) y el primer
+//     movimiento decide: hacia abajo es jalón (se cancela el desplazamiento); hacia arriba, la página.
+lista.addEventListener('touchmove', (e) => modo === 'jalon' && e.preventDefault(), { passive: false })`
 
 type Fase = 'quieto' | 'jalando' | 'cargando' | 'listo'
 
@@ -96,6 +100,7 @@ export function Actualizar() {
   const [basta, setBasta] = useState(false)
   const [nota, setNota] = useState('')
   const [hecho, setHecho] = useState<string | null>(null)
+  const [reloj, sello] = useRelojEscena('14:06')
 
   const lista = useRef<HTMLDivElement>(null)
   const indicador = useRef<HTMLDivElement>(null)
@@ -120,6 +125,34 @@ export function Actualizar() {
       vivo.current = false
       parar.current()
       inclinacion.current?.end()
+    }
+  }, [])
+
+  // En pantallas táctiles la lista deja pasar el desplazamiento vertical de la página (touch-action: pan-y):
+  // con el primer movimiento se decide. Hacia abajo es un jalón (se cancela el desplazamiento y siguen los
+  // eventos de puntero); hacia arriba, la página se desplaza como siempre. Así la demo no atrapa el dedo.
+  useEffect(() => {
+    const el = lista.current
+    if (!el) return
+    let y0 = 0
+    let modo: 'jalon' | 'pagina' | null = null
+    const empieza = (e: TouchEvent) => {
+      y0 = e.touches[0]?.clientY ?? 0
+      modo = e.touches.length > 1 || fases.current !== 'quieto' ? 'pagina' : null
+    }
+    const mueve = (e: TouchEvent) => {
+      if (modo === null) {
+        const dy = (e.touches[0]?.clientY ?? y0) - y0
+        if (Math.abs(dy) < 3) return
+        modo = dy > 0 ? 'jalon' : 'pagina'
+      }
+      if (modo === 'jalon' && e.cancelable) e.preventDefault()
+    }
+    el.addEventListener('touchstart', empieza, { passive: true })
+    el.addEventListener('touchmove', mueve, { passive: false })
+    return () => {
+      el.removeEventListener('touchstart', empieza)
+      el.removeEventListener('touchmove', mueve)
     }
   }, [])
 
@@ -207,7 +240,7 @@ export function Actualizar() {
         setPedidos((lista) => [...tanda.map((p) => ({ ...p, nuevo: true })), ...lista.map((p) => ({ ...p, nuevo: false }))])
         setRonda((r) => r + 1)
       }
-      setHecho(hora())
+      setHecho(sello())
       setNota(tanda ? `${tanda.length} pedidos nuevos` : 'Todo al día')
       cambiaFase('listo')
     })
@@ -307,7 +340,7 @@ export function Actualizar() {
       resetDisabled={fase !== 'quieto'}
       hint="Arrastra la lista hacia abajo y suelta cuando diga «Suelta para actualizar». Sin arrastrar: el botón de actualizar, arriba a la derecha."
     >
-      <PhoneFrame label="Pedidos de Taquería Los Cuates" time="14:06">
+      <PhoneFrame label="Pedidos de Taquería Los Cuates" time={reloj}>
         <div className="flex items-start justify-between gap-2 px-4 pt-1 pb-2">
           <div className="flex min-w-0 flex-col">
             <p className="truncate text-micro text-faint">Taquería Los Cuates</p>
@@ -337,13 +370,13 @@ export function Actualizar() {
           onPointerMove={mueve}
           onPointerUp={suelta}
           onPointerCancel={suelta}
-          className="relative flex-1 touch-none overflow-hidden select-none"
+          className="relative flex-1 touch-pan-y overflow-hidden select-none"
         >
           {/* El indicador: vivo mientras la página se inclina (keep), y fuera de la foto. */}
           <div
             ref={indicador}
             aria-hidden
-            className="absolute top-0 left-1/2 z-10 flex h-9 items-center gap-2 rounded-full border border-border-strong bg-surface pr-3.5 pl-2"
+            className="absolute top-0 left-1/2 z-10 flex h-9 items-center gap-2 rounded-full border border-border-strong bg-surface pr-3.5 pl-2 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)]"
             style={{ translate: `-50% ${-ALTO}px`, opacity: 0 }}
           >
             <span className="relative grid size-5 place-items-center">

@@ -1,13 +1,13 @@
 import { Logout01Icon } from '@hugeicons/core-free-icons'
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { cx } from '@/site/ui'
 
 import { deny, turn, warmPulse, warmTurn } from '../fx'
-import { hora, mxn } from '../mx'
+import { mxn } from '../mx'
 import { Kbd, PhoneFrame } from '../parts'
-import { Avatar, Ico, RecipeSection, wait } from './kit'
+import { Avatar, Ico, RecipeSection, useRelojEscena, wait } from './kit'
 import { PATTERNS } from './meta'
 
 // 07 · Inicio de sesión con PIN: `deny` hacia los puntos al fallar (el PIN se vacía en `change`) y
@@ -71,6 +71,7 @@ export function Pin() {
   const [mensaje, setMensaje] = useState('')
   const [verificando, setVerificando] = useState(false)
   const [entrada, setEntrada] = useState('')
+  const [reloj, sello] = useRelojEscena('07:58')
   const puntos = useRef<HTMLDivElement>(null)
 
   const bloqueada = intentos <= 0
@@ -85,7 +86,7 @@ export function Pin() {
         work: wait(650),
         tune: { gather: 700 },
         change: () => {
-          setEntrada(hora())
+          setEntrada(sello())
           setPantalla('inicio')
           setVerificando(false)
         },
@@ -125,8 +126,8 @@ export function Pin() {
     if (verificando || bloqueada) return
     setPin((p) => p.slice(0, -1))
   }
-  const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (pantalla !== 'pin' || e.metaKey || e.ctrlKey || e.altKey) return
+  const teclado = (e: KeyboardEvent) => {
+    if (pantalla !== 'pin') return
     if (/^\d$/.test(e.key)) {
       e.preventDefault()
       teclear(e.key)
@@ -135,6 +136,26 @@ export function Pin() {
       borrar()
     }
   }
+  const alTeclear = useRef(teclado)
+  alTeclear.current = teclado
+  // El teclado físico escribe el PIN si el foco está en el teclado de la demo, o en ningún lado (el cuerpo
+  // de la página) con los puntos a la vista: así no le quita los dígitos a otro campo.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = puntos.current
+      if (!el || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      const active = document.activeElement
+      const pad = el.closest('[role="group"]')
+      if (!(active && pad?.contains(active))) {
+        if (active && active !== document.body) return
+        const r = el.getBoundingClientRect()
+        if (r.top < 64 || r.bottom > innerHeight) return
+      }
+      alTeclear.current(e)
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [])
   const reiniciar = () => {
     setPantalla('pin')
     setPin('')
@@ -155,7 +176,7 @@ export function Pin() {
         </>
       }
     >
-      <PhoneFrame label="Caja Morphiq: inicio de turno" time="07:58">
+      <PhoneFrame label="Caja Morphiq: inicio de turno" time={reloj}>
         {pantalla === 'inicio' ? (
           <div className="flex flex-1 flex-col gap-4 px-5 pt-4 pb-4">
             <div className="flex items-center gap-3">
@@ -193,7 +214,7 @@ export function Pin() {
             </div>
           </div>
         ) : (
-          <div role="group" aria-label="Teclado del PIN" onKeyDown={teclado} className="flex flex-1 flex-col items-center px-6 pt-4 pb-3">
+          <div role="group" aria-label="Teclado del PIN" className="flex flex-1 flex-col items-center px-6 pt-4 pb-3">
             <span className="font-mono text-micro tracking-[0.12em] text-faint uppercase">Café Tlacuache · Caja 2</span>
             <Avatar name="Diego Hernández" color="#0e7490" className="mt-5 size-12 text-body-sm" />
             <p className="mt-2 text-[15px] font-semibold text-foreground">Diego Hernández</p>

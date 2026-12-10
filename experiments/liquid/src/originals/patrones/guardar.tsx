@@ -139,7 +139,7 @@ export function Guardar() {
       }
       hint="Toca «Guardar cambios». Con «Falla», el botón dice qué pasó y que tocarlo otra vez reintenta."
     >
-      <AppWindow title="Café Tlacuache · Configuración" className="w-full max-w-[580px]" bodyClassName="@container">
+      <AppWindow title="Ajustes del negocio" className="w-full max-w-[580px] overflow-clip!" bodyClassName="@container">
         <div className="flex flex-col gap-5 px-5 pt-5 pb-6">
           <div className="flex flex-col gap-1">
             <h3 className="text-body font-semibold text-foreground">Datos fiscales</h3>
