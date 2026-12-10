@@ -1,0 +1,408 @@
+// CRM con pulso · el trato abierto: un GlassDialog con lo que hace falta para trabajarlo. El
+// contacto (con su teléfono y su correo), el monto con el IVA desglosado, la siguiente acción en un
+// GlassDateReel con su recordatorio, el historial, «Mover a…» (GlassDropdownMenu), «Enviar propuesta»
+// (GlassActionButton: la página espera mientras sale el correo y gira al terminar) y «Marcar como
+// perdido», que pide el motivo y se confirma manteniendo presionado.
+// Dentro del panel el color del texto es el del vidrio (`currentColor`): claro sobre vidrio oscuro,
+// oscuro sobre vidrio claro.
+
+import {
+  Award01Icon,
+  Calendar03Icon,
+  Call02Icon,
+  Cancel01Icon,
+  Delete02Icon,
+  FileAttachmentIcon,
+  Location01Icon,
+  Mail01Icon,
+  MailSend02Icon,
+  MoveIcon,
+  Note01Icon,
+  ThumbsDownIcon,
+  Tick02Icon,
+  UserAdd01Icon,
+  UserGroupIcon,
+  ArrowRight02Icon,
+} from '@hugeicons/core-free-icons'
+import { createDateInputController } from '@ui-sdk/react/date-input'
+import { useId, useState, type ReactNode } from 'react'
+
+import { GlassActionButton } from '@/components/liquid-glass'
+import Switch from '@/components/liquid-glass/controls/Switch'
+import { GlassDateReel } from '@/components/liquid-glass/glass-date-reel'
+import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
+import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuTrigger } from '@/components/liquid-glass/glass-dropdown-menu'
+import { cx } from '@/site/ui'
+import { TONE_COLORS, useHold, warmTurn } from '../fx'
+import { conIva, IVA } from '../mx'
+import { ACCIONES, cuandoEvento, diasEnEtapa, enDias, ETAPA, ETAPAS, fechaCorta, isoLocal, MOTIVOS, retorno, VENDEDORES, type Accion, type Etapa, type TipoEvento, type Trato } from './data'
+import { Avatar, Ico, Interruptor, Punto, esperar } from './ui'
+
+const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 })
+const centavos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** Cuánto tarda en salir el correo con la propuesta (la página se inclina mientras tanto). */
+const ENVIO_MS = 1300
+
+export type DialogoProps = {
+  trato: Trato | null
+  abierto: boolean
+  ahora: number
+  conVidrio: boolean
+  onCerrar: () => void
+  /** «Mover a…»: la ruta cierra el diálogo y mueve la tarjeta con su efecto. */
+  onMover: (id: string, etapa: Etapa, desde: HTMLElement | null) => void
+  /** La propuesta salió (corre dentro del giro del botón). */
+  onEnviar: (id: string) => void
+  /** Se confirmó que se perdió (se mantuvo presionado): la ruta gira en rojo y lo quita. */
+  onPerder: (id: string, motivo: string, boton: HTMLElement) => void
+  onProgramar: (id: string, cuando: string) => void
+  onAccion: (id: string, accion: Accion, cuando: string) => void
+  onRecordatorio: (id: string, encendido: boolean) => void
+}
+
+export function DialogoTrato(props: DialogoProps) {
+  const { trato, abierto, onCerrar } = props
+  return (
+    <GlassDialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
+      <GlassDialogContent className="w-[min(46rem,calc(100%-1.5rem))]! gap-3.5! pb-4!">{trato && <Contenido key={trato.id} t={trato} {...props} />}</GlassDialogContent>
+    </GlassDialog>
+  )
+}
+
+function Contenido({ t, ahora, conVidrio, onMover, onEnviar, onPerder, onProgramar, onAccion, onRecordatorio }: DialogoProps & { t: Trato }) {
+  const [perdiendo, setPerdiendo] = useState(false)
+  const etapa = ETAPA[t.etapa]
+  const dias = diasEnEtapa(t, ahora)
+  const precio = conIva(t.monto)
+  const ganado = t.etapa === 'ganado' && t.ganado !== null
+  return (
+    <>
+      {/* Encabezado: etapa, empresa, monto con IVA. */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2 pr-1 text-[13px]">
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-current/10 px-2.5 font-semibold">
+            <Punto color={etapa.color} />
+            {etapa.nombre}
+          </span>
+          <span className="opacity-60">{ganado ? `Ganado el ${fechaCorta(t.ganado!)}` : dias === 0 ? 'Entró hoy a la etapa' : `${dias === 1 ? '1 día' : `${dias} días`} en la etapa`}</span>
+          <GlassDialogClose aria-label="Cerrar" className="ml-auto h-9! w-9! shrink-0 px-0!">
+            <Ico icon={Cancel01Icon} size={16} />
+          </GlassDialogClose>
+        </div>
+        <div className="flex flex-col gap-1">
+          <GlassDialogTitle className="text-[22px]! leading-7! tracking-tight">{t.empresa}</GlassDialogTitle>
+          <GlassDialogDescription className="mt-0! text-[14px]!">
+            {t.giro} · {t.ciudad} · Sistema de {t.kwp} kWp
+          </GlassDialogDescription>
+        </div>
+        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-current/10 text-[13px]">
+          {[
+            ['Subtotal', pesos.format(precio.subtotal)],
+            [`IVA ${Math.round(IVA * 100)}%`, centavos.format(precio.iva)],
+            ['Total', centavos.format(precio.total)],
+          ].map(([k, v], i) => (
+            <div key={k} className="flex flex-col gap-0.5 bg-[color-mix(in_srgb,currentColor_4%,transparent)] px-3 py-2.5">
+              <dt className="opacity-60">{k}</dt>
+              <dd className={cx('tabular-nums', i === 2 ? 'font-semibold' : 'font-medium')}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      {/* El cuerpo se desplaza solo (el panel nunca es la caja que se desplaza). */}
+      <div className="-mx-[22px] min-h-0 overflow-y-auto overscroll-contain px-[22px]">
+        <div className="grid gap-5 pb-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <Seccion titulo="Contacto">
+              <div className="flex items-center gap-3">
+                <Avatar nombre={t.contacto.nombre} size={36} className="bg-current/10! text-current!" />
+                <div className="min-w-0">
+                  <p className="truncate text-[15px] font-semibold">{t.contacto.nombre}</p>
+                  <p className="truncate text-[13px] opacity-60">{t.contacto.puesto}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <a href={`tel:+52${t.contacto.telefono.replace(/\s/g, '')}`} className={PILDORA}>
+                  <Ico icon={Call02Icon} size={14} />
+                  {t.contacto.telefono}
+                </a>
+                <a href={`mailto:${t.contacto.correo}`} className={cx(PILDORA, 'min-w-0')}>
+                  <Ico icon={Mail01Icon} size={14} />
+                  <span className="truncate">{t.contacto.correo}</span>
+                </a>
+              </div>
+              <p className="flex items-center gap-2 text-[13px]">
+                <span className="opacity-60">Responsable</span>
+                <Avatar vendedor={t.vendedor} size={20} />
+                <span className="font-medium">{VENDEDORES[t.vendedor].nombre}</span>
+              </p>
+            </Seccion>
+
+            {!ganado && <SiguienteAccion t={t} conVidrio={conVidrio} onProgramar={onProgramar} onAccion={onAccion} onRecordatorio={onRecordatorio} />}
+            {ganado && (
+              <Seccion titulo="Contrato">
+                <p className="flex items-start gap-2 text-[14px] leading-5">
+                  <Ico icon={Award01Icon} size={16} className="mt-0.5 text-[#c99a2e]" />
+                  Firmado el {fechaCorta(t.ganado!)}. Retorno estimado en {retorno(t)} años; instalación programada para enero.
+                </p>
+              </Seccion>
+            )}
+          </div>
+
+          <Seccion titulo="Historial">
+            <ol className="flex flex-col">
+              {[...t.historial].reverse().map((e, i, todos) => (
+                <li key={e.id} className="relative flex gap-3 pb-3.5 last:pb-0">
+                  {i < todos.length - 1 && <span aria-hidden className="absolute top-7 bottom-0 left-[13px] w-px bg-current/15" />}
+                  <span className={cx('grid size-7 shrink-0 place-items-center rounded-full', e.tipo === 'ganado' ? 'bg-[#c99a2e] text-white' : e.tipo === 'perdido' ? 'bg-[#e0364b] text-white' : 'bg-current/10')}>
+                    <Ico icon={ICONOS[e.tipo]} size={14} />
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-[13.5px] leading-[18px] text-pretty">{e.texto}</p>
+                    <p className="mt-0.5 text-[12px] opacity-55">
+                      {cuandoEvento(e.cuando, ahora)}
+                      {e.quien ? ` · ${VENDEDORES[e.quien].nombre}` : ' · Automático'}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Seccion>
+        </div>
+      </div>
+
+      {/* El pie: mover, perder, enviar. Al perder, el pie pide el motivo y se confirma manteniendo. */}
+      {perdiendo ? (
+        <Perder t={t} onCancelar={() => setPerdiendo(false)} onPerder={onPerder} />
+      ) : (
+        <div className="-mx-2 flex flex-wrap items-center gap-2 pt-1">
+          <MoverA t={t} onMover={onMover} />
+          {!ganado && (
+            <button
+              type="button"
+              onClick={() => setPerdiendo(true)}
+              className="press inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-current/8 px-4 text-[14px] font-semibold text-[#d92d42] outline-none hover:bg-current/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] group-data-[glass-tone=dark]/glass:text-[#ff6b78]"
+            >
+              <Ico icon={ThumbsDownIcon} size={16} />
+              <span className="hidden sm:inline">Marcar como perdido</span>
+              <span className="sm:hidden">Perdido</span>
+            </button>
+          )}
+          {!ganado && (
+            <GlassActionButton
+              size="md"
+              material="tinted"
+              className="ml-auto bg-[#0088ff] text-white group-data-[glass-tone=dark]/glass:bg-[#0091ff]"
+              icon={<Ico icon={MailSend02Icon} size={16} />}
+              pendingLabel="Enviando"
+              successLabel="Enviada"
+              resetKey={t.id}
+              onAction={() => esperar(ENVIO_MS)}
+              sweep={{ from: 'center', colors: TONE_COLORS.marca, change: () => onEnviar(t.id) }}
+            >
+              {t.propuesta ? 'Reenviar propuesta' : 'Enviar propuesta'}
+            </GlassActionButton>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+const PILDORA =
+  'press inline-flex h-8 items-center gap-1.5 rounded-full bg-current/8 px-3 text-[13px] font-medium tabular-nums outline-none hover:bg-current/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]'
+
+const ICONOS: Record<TipoEvento, Parameters<typeof Ico>[0]['icon']> = {
+  alta: UserAdd01Icon,
+  llamada: Call02Icon,
+  correo: Mail01Icon,
+  reunion: UserGroupIcon,
+  visita: Location01Icon,
+  propuesta: FileAttachmentIcon,
+  etapa: ArrowRight02Icon,
+  ganado: Award01Icon,
+  perdido: ThumbsDownIcon,
+  nota: Note01Icon,
+  agenda: Calendar03Icon,
+}
+
+function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2.5">
+      <h3 id={id} className="text-[11px] font-semibold tracking-[0.08em] uppercase opacity-55">
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+/** La siguiente acción: qué, cuándo (en ruedas) y si te avisa. */
+function SiguienteAccion({
+  t,
+  conVidrio,
+  onProgramar,
+  onAccion,
+  onRecordatorio,
+}: {
+  t: Trato
+  conVidrio: boolean
+  onProgramar: DialogoProps['onProgramar']
+  onAccion: DialogoProps['onAccion']
+  onRecordatorio: DialogoProps['onRecordatorio']
+}) {
+  const [reel] = useState(createDateInputController)
+  const etiqueta = useId()
+  const [inicial] = useState(() => t.siguiente?.cuando ?? isoLocal(enDias(Date.now(), 1, '09:00')))
+  const accion = t.siguiente?.accion ?? 'llamada'
+  const ahora = Date.now()
+  const rapidas: [string, string][] = [
+    ['En una hora', isoLocal(new Date(Math.ceil((ahora + 60 * 60_000) / (15 * 60_000)) * 15 * 60_000))],
+    ['Mañana 9:00', isoLocal(enDias(ahora, 1, '09:00'))],
+    ['Lunes 10:00', isoLocal(enDias(ahora, (8 - new Date(ahora).getDay()) % 7 || 7, '10:00'))],
+  ]
+  return (
+    <Seccion titulo="Siguiente acción">
+      <div role="radiogroup" aria-label="Tipo de acción" className="flex flex-wrap gap-1.5">
+        {(Object.keys(ACCIONES) as Accion[]).map((a) => (
+          <button
+            key={a}
+            type="button"
+            role="radio"
+            aria-checked={accion === a}
+            onClick={() => onAccion(t.id, a, inicial)}
+            className={cx(
+              'press h-8 cursor-pointer rounded-full px-3 text-[13px] font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]',
+              accion === a ? 'bg-[#0088ff] text-white' : 'bg-current/8 hover:bg-current/12',
+            )}
+          >
+            {ACCIONES[a]}
+          </button>
+        ))}
+      </div>
+      <p id={etiqueta} className="sr-only">
+        Fecha y hora de la siguiente acción
+      </p>
+      <div className="flex justify-center rounded-2xl bg-current/[0.04] py-1">
+        <GlassDateReel aria-labelledby={etiqueta} controller={reel} defaultValue={inicial} minuteStep={15} hourCycle={24} locale="es-MX" onValueChange={(v) => v && onProgramar(t.id, v)} />
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {rapidas.map(([nombre, iso]) => (
+          <button key={nombre} type="button" onClick={() => reel.setValue(iso)} className={cx(PILDORA, 'cursor-pointer')}>
+            {nombre}
+          </button>
+        ))}
+      </div>
+      <div className="pt-1 [&_label]:text-current">
+        {conVidrio ? (
+          <Switch size="sm" checked={t.recordatorio} onChange={(v) => onRecordatorio(t.id, v)} label="Recordatorio" description="Te avisa 30 minutos antes" color="#0088ff" />
+        ) : (
+          <Interruptor checked={t.recordatorio} onChange={(v) => onRecordatorio(t.id, v)} label="Recordatorio" description="Te avisa 30 minutos antes" color="#0088ff" />
+        )}
+      </div>
+    </Seccion>
+  )
+}
+
+/** «Mover a…»: el único menú de vidrio de la pantalla (uno por pantalla; varios serían ruido). */
+function MoverA({ t, onMover }: { t: Trato; onMover: DialogoProps['onMover'] }) {
+  const [ancla, setAncla] = useState<HTMLElement | null>(null)
+  return (
+    <span ref={setAncla} className="inline-flex">
+      <GlassDropdownMenu>
+        <GlassDropdownMenuTrigger aria-label={`Mover ${t.empresa} a otra etapa`}>
+          <Ico icon={MoveIcon} size={16} />
+          Mover a…
+        </GlassDropdownMenuTrigger>
+        <GlassDropdownMenuContent align="start">
+          {ETAPAS.map((e) => {
+            const actual = e.id === t.etapa
+            return (
+              <GlassDropdownMenuItem key={e.id} disabled={actual} onSelect={() => onMover(t.id, e.id, ancla)} className={actual ? 'opacity-55' : undefined}>
+                <Punto color={e.color} />
+                <span className="flex-1">{e.nombre}</span>
+                {actual && <Ico icon={Tick02Icon} size={16} />}
+              </GlassDropdownMenuItem>
+            )
+          })}
+        </GlassDropdownMenuContent>
+      </GlassDropdownMenu>
+    </span>
+  )
+}
+
+/** Perder un trato: el motivo, y mantener presionado para confirmarlo (no se pierde de un clic). */
+function Perder({ t, onCancelar, onPerder }: { t: Trato; onCancelar: () => void; onPerder: DialogoProps['onPerder'] }) {
+  const [motivo, setMotivo] = useState<string | null>(null)
+  const [avance, setAvance] = useState(0)
+  const [pista, setPista] = useState(false)
+  const ref = useHold<HTMLButtonElement>({
+    duration: 1300,
+    strength: 0.9,
+    onProgress: setAvance,
+    onCancel: (p) => {
+      setAvance(0)
+      if (p < 0.4) setPista(true)
+    },
+    onDone: () => {
+      setPista(false)
+      if (ref.current && motivo) onPerder(t.id, motivo, ref.current)
+    },
+  })
+  const R = 9
+  const C = 2 * Math.PI * R
+  return (
+    <div className="-mx-1 flex flex-col gap-3 rounded-[24px] bg-current/[0.06] p-3.5" role="group" aria-label="Marcar como perdido">
+      <p className="text-[14px] font-semibold">¿Por qué se perdió {t.empresa}?</p>
+      <div role="radiogroup" aria-label="Motivo" className="flex flex-wrap gap-1.5">
+        {MOTIVOS.map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={motivo === m}
+            onClick={() => {
+              setMotivo(m)
+              setPista(false)
+            }}
+            className={cx(
+              'press h-8 cursor-pointer rounded-full px-3 text-[13px] font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]',
+              motivo === m ? 'bg-[#e0364b] text-white' : 'bg-current/8 hover:bg-current/12',
+            )}
+          >
+            {m}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onCancelar}
+          className="press inline-flex h-10 cursor-pointer items-center rounded-full bg-current/8 px-4 text-[14px] font-semibold outline-none hover:bg-current/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
+        >
+          Cancelar
+        </button>
+        <button
+          ref={ref}
+          type="button"
+          disabled={!motivo}
+          onPointerEnter={(e) => motivo && warmTurn(e.currentTarget)}
+          onFocus={(e) => motivo && warmTurn(e.currentTarget)}
+          aria-label={motivo ? `Marcar ${t.empresa} como perdido: mantén presionado` : 'Elige un motivo para marcarlo como perdido'}
+          className="press relative ml-auto inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#e0364b] pr-4 pl-1.5 text-[14px] font-semibold whitespace-nowrap text-white outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          <span className="relative grid size-7 place-items-center">
+            <svg viewBox="0 0 24 24" className="absolute inset-0 size-7" aria-hidden>
+              <circle cx="12" cy="12" r={R} fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="2" />
+              <circle cx="12" cy="12" r={R} fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - avance)} transform="rotate(-90 12 12)" />
+            </svg>
+            <Ico icon={Delete02Icon} size={12} stroke={2} />
+          </span>
+          <span aria-live="polite">{!motivo ? 'Elige un motivo' : pista ? 'Mantén presionado' : 'Mantén para confirmar'}</span>
+        </button>
+      </div>
+    </div>
+  )
+}
