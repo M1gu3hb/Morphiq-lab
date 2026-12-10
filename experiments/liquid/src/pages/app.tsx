@@ -2,6 +2,7 @@ import { Component, Suspense, use, useEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { GlassStyles } from '../components/liquid-glass'
+import { nameKitInSpanish } from '../site/kit-es'
 import { Footer, Header } from '../site/layout'
 import { cached } from '../site/load'
 import { keyOf, usePath } from '../site/router'
@@ -71,6 +72,8 @@ function App() {
     </>
   )
 }
+
+nameKitInSpanish()
 
 // Sin StrictMode, como el sitio original: el motor del vidrio vive fuera de React y no se monta dos veces.
 createRoot(document.getElementById('app')!).render(<App />)
