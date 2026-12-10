@@ -36,21 +36,6 @@ const RECHAZOS: Record<Exclude<Metodo, 'efectivo'>, Rechazo> = {
 /** Lo que dice el aviso de un pedido en línea, un renglón por dato. */
 type AvisoPedido = { resumen: string; recoge: string; pago: string }
 
-/**
- * La equis de la esquina del aviso la pone el kit con el nombre «Close» (en inglés y sin prop para
- * cambiarlo): en cuanto el aviso aparece, se nombra en español para el lector de pantalla.
- */
-function NombraCerrar() {
-  return (
-    <span
-      hidden
-      ref={(el) => {
-        el?.closest('[data-glass-toast]')?.querySelector('button[aria-label="Close"]')?.setAttribute('aria-label', 'Cerrar el aviso')
-      }}
-    />
-  )
-}
-
 /** El cobro tarda lo que tarda el banco en la demo: la página se inclina mientras tanto. */
 const BANCO_MS = 1500
 const ESCRITORIO = '(min-width: 1024px)'
@@ -431,7 +416,6 @@ export default function PosLiquido(_: RouteProps) {
                   </GlassToastDescription>
                 </div>
                 <GlassToastAction className="focus-visible:outline-solid" />
-                <NombraCerrar />
               </GlassToast>
             )
           }}
