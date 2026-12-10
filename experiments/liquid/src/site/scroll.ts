@@ -61,9 +61,31 @@ function hold(key: string | undefined, y: number | undefined, ms: number) {
   if (key === undefined || typeof y !== 'number' || y <= 0) return
   held = key
   memory[key] = y
+  const root = document.documentElement
+  const anchoring = root.style.overflowAnchor
+  // Sin anclaje mientras se sostiene: el punto ya es el de la página completa, así que compensar lo que crece arriba
+  // sobra. Y así cualquier otro desplazamiento viene de la persona.
+  root.style.overflowAnchor = 'none'
+  /** Donde quedó la vista con el último ajuste (más abajo no llega si la página aún es corta). */
+  let placed: number | undefined
   const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
-  // De golpe: el sitio no pide desplazamiento suave (y behavior: 'instant' no existe en todos los navegadores).
-  const grows = new ResizeObserver(() => (keyNow() === key ? scrollTo(0, y) : release()))
+  const grows = new ResizeObserver(() => {
+    if (keyNow() !== key) return release()
+    // De golpe: el sitio no pide desplazamiento suave (y behavior: 'instant' no existe en todos los navegadores).
+    scrollTo(0, y)
+    placed = scrollY
+  })
+  // Lo que mueve la vista sin pasar por la página (la barra de estado del iPhone, VoiceOver, buscar en la página)
+  // también la suelta, y ese punto se anota. Se reconoce porque deja la vista más lejos de su punto que el último
+  // ajuste, sin ser el fondo de una página aún corta.
+  const away = () => {
+    if (keyNow() !== key) return release()
+    if (placed === undefined) return
+    if (Math.abs(scrollY - y) > Math.abs(placed - y) + 1 && scrollY < root.scrollHeight - innerHeight - 1) {
+      release()
+      memory[key] = Math.round(scrollY)
+    }
+  }
   let timer = window.setTimeout(() => release(), ms)
   retime = (next) => {
     clearTimeout(timer)
@@ -73,11 +95,14 @@ function hold(key: string | undefined, y: number | undefined, ms: number) {
     grows.disconnect()
     clearTimeout(timer)
     moves.forEach((type) => removeEventListener(type, release, true))
+    removeEventListener('scroll', away)
+    root.style.overflowAnchor = anchoring
     held = undefined
     release = () => {}
     retime = () => {}
   }
   moves.forEach((type) => addEventListener(type, release, { capture: true, passive: true }))
+  addEventListener('scroll', away, { passive: true })
   grows.observe(document.getElementById('app') ?? document.body)
 }
 
