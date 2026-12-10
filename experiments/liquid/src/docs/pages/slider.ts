@@ -119,6 +119,12 @@ const page: PageBody = {
           "description": "La perilla en reposo: 1 = una píldora blanca, 0 = vidrio transparente. Sostenida, siempre es vidrio transparente."
         },
         {
+          "name": "lensScale",
+          "type": "number",
+          "default": "1",
+          "description": "El tamaño de la lente mientras sostienes la perilla: 1 es la lente completa; baja hasta 0.57, donde no es más alta que la perilla en reposo. Su óptica se encoge con ella."
+        },
+        {
           "name": "refraction",
           "type": "number",
           "default": "37",
