@@ -600,6 +600,11 @@ export type DenyOptions = {
   page?: number
   /** Color del borde de la pantalla (cualquier color CSS). Por defecto el rojo del tema. */
   color?: string
+  /**
+   * Si se enciende el borde de la orilla de la pantalla. Por defecto `true`; `false` para validar un
+   * campo al vuelo (con `page: 0`): el «no» se queda en el campo, también sin movimiento.
+   */
+  edge?: boolean
   /** Hasta dónde se recoge la página (px CSS). Por defecto 0.6 del lado corto de la pantalla (320–560). */
   span?: number
   /** Lo que cambia con el «no» (se vacía el PIN, aparece el mensaje). Corre antes de fotografiar la página, con React aplicado al momento; también sin movimiento. */
@@ -616,12 +621,14 @@ let denying: (() => void) | null = null
  * segundo; la inclinación, las dos sacudidas y el borde van al mismo reloj.
  *
  * El elemento lleva `data-fx-deny` durante 0.9 s (también sin movimiento): úsalo para tu estado de
- * error. Con movimiento reducido o sin WebGL2 sólo aparece el borde (un fundido, sin movimiento) y
- * devuelve `false`. Llamado otra vez mientras corre, el nuevo toma el relevo. Si la página ya se
- * inclina por otro efecto (un giro, un toast), sólo tiembla el elemento.
+ * error. Con movimiento reducido o sin WebGL2 sólo aparece el borde (un fundido, sin movimiento; nada
+ * con `edge: false`) y devuelve `false`. Llamado otra vez mientras corre, el nuevo toma el relevo. Si
+ * la página ya se inclina por otro efecto (un giro, un toast), sólo tiembla el elemento.
  *
  * @example
  * if (pin !== correcto) deny(campoPin, { change: () => setError('PIN incorrecto. Te quedan 2 intentos.') })
+ * // Validación al vuelo (RFC, correo): sólo el campo.
+ * deny(campoRfc, { page: 0, strength: 0.6, edge: false })
  */
 export function deny(target: Target, options: DenyOptions = {}): boolean {
   if (typeof window === 'undefined') return false
@@ -629,9 +636,10 @@ export function deny(target: Target, options: DenyOptions = {}): boolean {
   apply(options.change)
   const element = isElement(target) && target instanceof HTMLElement ? target : null
   const color = options.color ?? 'var(--danger, #ff5d6c)'
+  const edge = options.edge ?? true
   mark(element, 900)
   if (!canFx()) {
-    if (!document.hidden) flash(color)
+    if (edge && !document.hidden) flash(color)
     return false
   }
   const TIME = 560
@@ -692,7 +700,7 @@ export function deny(target: Target, options: DenyOptions = {}): boolean {
   lean = openLean(point, { span, keep: element ?? undefined, skip: element ? (el) => el === element : undefined })
   shake = lean || !busyElsewhere() ? shakePage(Math.max(0, options.page ?? 5), TIME) : null
   move = element && amount > 0 ? sideways(element) : null
-  veil = edgeVeil(color, false)
+  veil = edge ? edgeVeil(color, false) : null
   // Con la página sacudiéndose, todo empieza cuando su imagen viva ya está en pantalla.
   const begin = () => void (started = true)
   if (shake) shake.ready.then(begin)
