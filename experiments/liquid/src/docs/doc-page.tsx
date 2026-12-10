@@ -381,7 +381,7 @@ export function Toc({ items }: { items: { id: string; label: string }[] }) {
               onClick={(e) => {
                 e.preventDefault()
                 document.getElementById(i.id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-                history.replaceState(null, '', `#${i.id}`)
+                history.replaceState(history.state, '', `#${i.id}`)
               }}
               className={`block py-1 pl-3 transition-colors duration-150 ${active === i.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
             >

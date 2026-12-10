@@ -7,6 +7,7 @@ import { Footer, Header } from '../site/layout'
 import { cached } from '../site/load'
 import { keyOf, usePath } from '../site/router'
 import { ROUTES } from '../site/routes'
+import { rememberScroll, restoreScroll } from '../site/scroll'
 
 // Liquid Animations — Morphiq Lab, EXP·002. Una sola página para /liquid y /liquid/<sección>.
 
@@ -18,6 +19,8 @@ function View() {
   useEffect(() => {
     document.title = key ? `${route.title} · Liquid Animations · Morphiq Lab` : 'Liquid Animations · Morphiq Lab'
   }, [key, route])
+  // La primera sección ya está pintada: si se recargó a media página, vuelve a ese punto (site/scroll.ts).
+  useEffect(restoreScroll, [])
   return <Page slug={key} />
 }
 
@@ -77,6 +80,7 @@ function App() {
 }
 
 nameKitInSpanish()
+rememberScroll()
 
 // Sin StrictMode, como el sitio original: el motor del vidrio vive fuera de React y no se monta dos veces.
 createRoot(document.getElementById('app')!).render(<App />)
