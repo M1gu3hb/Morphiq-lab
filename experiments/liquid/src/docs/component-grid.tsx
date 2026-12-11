@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom'
 import { cached } from '../site/load'
 import { Link, hrefOf } from '../site/router'
 import { CATALOG, type PageMeta } from './catalog'
-import { DEMOS } from './demos'
+import { DEMOS, DemoBoundary } from './demos'
 
 // Los componentes como tarjetas en vivo (el índice de la documentación del sitio original, en español).
 // Cada tarjeta pinta la demo principal de su componente sobre el escenario neutro.
@@ -100,9 +100,11 @@ function Tile({ page, index, wide = false }: { page: PageMeta; index: number; wi
         className={`flex w-full flex-1 items-center justify-center pt-16 pb-2 sm:pt-24 sm:pb-6 has-[>[data-bleed]]:px-0! ${wide ? 'min-h-[360px] px-5 sm:min-h-[480px] sm:px-6' : 'min-h-[280px] px-5 sm:min-h-[420px] sm:px-6'}`}
       >
         {shown && page.hero && (
-          <Suspense fallback={null}>
-            <HeroDemo id={page.hero} />
-          </Suspense>
+          <DemoBoundary brief>
+            <Suspense fallback={null}>
+              <HeroDemo id={page.hero} />
+            </Suspense>
+          </DemoBoundary>
         )}
       </div>
       <Link to={hrefOf(page.slug)} aria-label={`Abrir: ${page.title}`} className="group/link relative flex items-end justify-between gap-6 px-7 pt-4 pb-6">

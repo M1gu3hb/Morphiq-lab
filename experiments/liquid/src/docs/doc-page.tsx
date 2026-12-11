@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { ArrowLeft02Icon, ArrowRight02Icon, ArrowUp02Icon, ArrowUpRight01Icon, CheckIcon, MinusIcon, UnfoldMoreIcon } from '@hugeicons/core-free-icons'
-import { Component, Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Switch } from '../components/liquid-glass/controls/Switch'
 import { setGlassTempo } from '../components/liquid-glass/engine'
@@ -11,7 +11,7 @@ import { cached } from '../site/load'
 import { Link, hrefOf, keyOf, navigate, usePath } from '../site/router'
 import { TextTabs, cx } from '../site/ui'
 import { GROUPS, PAGES, type PageMeta } from './catalog'
-import { DEMOS } from './demos'
+import { DEMOS, DemoBoundary } from './demos'
 import type { Block, DocPage, PropRow } from './types'
 
 // La página de un componente: el renderizador de bloques del sitio de Liquid Glass UI, en español y sin
@@ -132,18 +132,6 @@ function DemoBody({ id }: { id: string }) {
 function DemoSource({ id, quick }: { id: string; quick: boolean }) {
   const { source } = use(cached(`demo:${id}`, DEMOS[id]))
   return <CodeBlock code={quick ? quickSource(source) : source} bare />
-}
-
-/** Si una demo falla, el resto de la página sigue. */
-class DemoBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state = { error: null as Error | null }
-  static getDerivedStateFromError(error: Error) {
-    return { error }
-  }
-  render() {
-    if (!this.state.error) return this.props.children
-    return <p className="p-6 text-center font-mono text-caption text-faint">Esta demo no se pudo mostrar: {this.state.error.message}</p>
-  }
 }
 
 /** Una demo en vivo con «Vista previa / Código». La vista previa sigue montada al ver el código. */
