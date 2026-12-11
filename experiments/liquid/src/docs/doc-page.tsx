@@ -10,7 +10,7 @@ import { Inline, Stage, column } from '../site/chrome'
 import { cached } from '../site/load'
 import { Link, hrefOf, keyOf, navigate, usePath } from '../site/router'
 import { TextTabs, cx } from '../site/ui'
-import { GROUPS, PAGES, type PageMeta } from './catalog'
+import { CATALOG, PAGES, RESOURCES, type PageMeta } from './catalog'
 import { DEMOS, DemoBoundary } from './demos'
 import type { Block, DocPage, PropRow } from './types'
 
@@ -44,18 +44,21 @@ export function DocsSidebar() {
           <Link to={hrefOf('componentes')} className={row(key === 'componentes')}>
             Todos los componentes
           </Link>
+          {RESOURCES.map((p) => (
+            <Link key={p.slug} to={hrefOf(p.slug)} aria-current={key === p.slug ? 'page' : undefined} className={row(key === p.slug)}>
+              {p.title}
+            </Link>
+          ))}
         </div>
-        {GROUPS.map((g) => (
-          <div key={g.id} className="flex flex-col gap-0.5">
-            <p className="pb-2 pl-3 text-caption font-medium text-muted-foreground">{g.title}</p>
-            {PAGES.filter((p) => p.group === g.id).map((p) => (
-              <Link key={p.slug} to={hrefOf(p.slug)} aria-current={key === p.slug ? 'page' : undefined} className={row(key === p.slug)}>
-                <span className="truncate">{p.title}</span>
-                {p.verb && <span className="ml-auto font-mono text-micro text-faint">{p.verb}</span>}
-              </Link>
-            ))}
-          </div>
-        ))}
+        <div className="flex flex-col gap-0.5">
+          <p className="pb-2 pl-3 text-caption font-medium text-muted-foreground">Componentes</p>
+          {CATALOG.map((p) => (
+            <Link key={p.slug} to={hrefOf(p.slug)} aria-current={key === p.slug ? 'page' : undefined} className={row(key === p.slug)}>
+              <span className="truncate">{p.title}</span>
+              {p.verb && <span className="ml-auto font-mono text-micro text-faint">{p.verb}</span>}
+            </Link>
+          ))}
+        </div>
       </nav>
     </aside>
   )
@@ -74,14 +77,10 @@ function DocsMobileNav() {
           className="h-10 w-full appearance-none rounded-xl border border-border bg-surface pr-10 pl-3.5 text-body-sm font-medium text-foreground outline-none focus-visible:border-ring"
         >
           <option value="componentes">Todos los componentes</option>
-          {GROUPS.map((g) => (
-            <optgroup key={g.id} label={g.title}>
-              {PAGES.filter((p) => p.group === g.id).map((p) => (
-                <option key={p.slug} value={p.slug}>
-                  {p.verb ? `${p.title} · ${p.verb}` : p.title}
-                </option>
-              ))}
-            </optgroup>
+          {PAGES.map((p) => (
+            <option key={p.slug} value={p.slug}>
+              {p.verb ? `${p.title} · ${p.verb}` : p.title}
+            </option>
           ))}
         </select>
         <HugeiconsIcon icon={UnfoldMoreIcon} aria-hidden className="pointer-events-none absolute right-3 size-4 text-muted-foreground" />
@@ -235,23 +234,24 @@ export function PropsTable({ rows }: { rows: PropRow[] }) {
 const h2 = 'scroll-mt-24 pt-10 text-title font-semibold tracking-[-0.02em] text-foreground'
 
 function Install({ item }: { item: string }) {
-  // Como el original: el enlace a la instalación a mano y «Sin dependencias» sólo donde es cierto (las que piden @ui-sdk ya lo dicen arriba).
-  const free = !PAGES.find((p) => p.slug === item)?.sdk
   return (
     <div className="flex flex-col gap-3">
       <InstallCommand item={item} />
-      {item !== 'liquid-glass' && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ui text-muted-foreground">
-          {free && <span className="inline-flex h-7 items-center rounded-full border border-border px-2.5 font-mono text-caption">Sin dependencias</span>}
-          <Link to={hrefOf('installation')} className="underline-offset-4 hover:text-foreground hover:underline">
-            O copia los archivos a mano →
-          </Link>
-        </div>
-      )}
       <p className="text-ui text-muted-foreground">
-        Instala desde el registro original de Liquid Glass UI en tu proyecto (React 19 + Tailwind CSS v4 + alias <code className="font-mono">@/</code>). En este
-        laboratorio el kit vive copiado tal cual en <code className="font-mono wrap-anywhere">experiments/liquid/src/components/liquid-glass/</code>.
+        Usa React 19 y Tailwind CSS v4 con el alias <code className="font-mono">@/</code> apuntando a <code className="font-mono">src/</code>.
       </p>
+      <details className="text-ui text-muted-foreground">
+        <summary className="cursor-pointer hover:text-foreground">Copiar el kit completo y usar las demos</summary>
+        <p className="my-3">
+          Copia la{' '}
+          <a href={`${REPO_URL}/tree/476bd84/src/components/liquid-glass`} className="underline underline-offset-4" target="_blank" rel="noreferrer">
+            carpeta liquid-glass
+          </a>{' '}
+          de <code className="font-mono wrap-anywhere">experiments/liquid/src/components/</code> a <code className="font-mono">src/components/</code>.
+          Instala las dependencias y pega el ejemplo de la pestaña Código en un archivo TSX de cliente.
+        </p>
+        <CodeBlock title="Kit y ejemplos" code="npm install @ui-sdk/core@0.1.0-beta.13 @ui-sdk/react@0.1.0-beta.13 @hugeicons/react @hugeicons/core-free-icons @number-flow/react" />
+      </details>
     </div>
   )
 }
@@ -308,15 +308,7 @@ function BlockView({ block }: { block: Block }) {
       return <When use={block.use} avoid={block.avoid} />
     case 'props':
       return <PropsTable rows={block.rows} />
-    case 'index':
-      return <ComponentIndexLazy />
   }
-}
-
-/** El índice de componentes dentro de una página (Introducción): se carga aparte. */
-function ComponentIndexLazy() {
-  const Grid = use(cached('grid', () => import('./component-grid'))).ComponentGrid
-  return <Grid />
 }
 
 // ── Índice de la página ──
@@ -396,10 +388,10 @@ const meta = 'press inline-flex h-7 items-center gap-1.5 rounded-lg border borde
 const sourceOf = (page: PageMeta) => (page.slug === 'sweep' ? 'glass-sweep.ts' : page.slug === 'slider' ? 'controls/RangeSlider.tsx' : page.slug === 'switch' ? 'controls/Switch.tsx' : page.slug === 'checkbox' ? 'controls/Checkbox.tsx' : page.slug === 'toast' ? 'glass-toast.tsx' : `glass-${page.slug}.tsx`)
 
 export function DocArticle({ page }: { page: DocPage }) {
-  const i = PAGES.findIndex((p) => p.slug === page.slug)
-  const prev = PAGES[i - 1]
-  const next = PAGES[i + 1]
-  const group = GROUPS.find((g) => g.id === page.group)!
+  const pages = page.name ? CATALOG : RESOURCES
+  const i = pages.findIndex((p) => p.slug === page.slug)
+  const prev = pages[i - 1]
+  const next = pages[i + 1]
   const toc = useMemo(() => tocOf(page), [page])
   return (
     <div className="flex min-w-0 flex-1 gap-12">
@@ -407,7 +399,7 @@ export function DocArticle({ page }: { page: DocPage }) {
         <header className="flex flex-col gap-3 pb-3">
           <div className="flex items-center justify-between gap-4">
             <p className="flex items-center gap-2 font-mono text-caption text-faint">
-              {group.title}
+              {page.name ? 'Componentes' : 'Liquid Animations'}
               {page.verb && (
                 <>
                   <span aria-hidden>·</span>
@@ -430,16 +422,16 @@ export function DocArticle({ page }: { page: DocPage }) {
           </div>
           <h1 className="flex flex-wrap items-center gap-3 font-display text-[30px] leading-[1.1] tracking-[-0.01em] text-foreground sm:text-[36px]">{page.title}</h1>
           <p className="max-w-[60ch] text-lead text-muted-foreground">{page.description}</p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {page.name && <span className={cx(meta, 'font-mono text-foreground')}>{page.name}</span>}
-            {page.sdk && <span className={meta}>Necesita @ui-sdk/core y @ui-sdk/react</span>}
-            {page.group === 'components' && (
+          {page.name && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              <span className={cx(meta, 'font-mono text-foreground')}>{page.name}</span>
+              {page.sdk && <span className={meta}>Necesita @ui-sdk/core y @ui-sdk/react</span>}
               <a href={`${REPO_URL}/blob/main/src/components/liquid-glass/${sourceOf(page)}`} target="_blank" rel="noreferrer" className={meta}>
                 Código original
                 <HugeiconsIcon icon={ArrowUpRight01Icon} aria-hidden className="size-3" />
               </a>
-            )}
-          </div>
+            </div>
+          )}
         </header>
         {page.hero && <Preview id={page.hero} tempo={page.tempo} />}
         {page.blocks.map((b, k) => (

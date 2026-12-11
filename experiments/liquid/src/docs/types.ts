@@ -17,14 +17,9 @@ export type Block =
   | { type: 'props'; rows: PropRow[] }
   /** «Úsalo para / No lo uses para»: lo que lo distingue de los demás. */
   | { type: 'when'; use: string[]; avoid: string[] }
-  /** Todos los componentes como tarjetas en vivo. */
-  | { type: 'index' }
-
-export type DocGroup = 'start' | 'components'
 
 export type DocPage = {
   slug: string
-  group: DocGroup
   /** Cómo se llama en la documentación ("Button"). */
   title: string
   /** Componentes: lo que se importa (`GlassButton`). */

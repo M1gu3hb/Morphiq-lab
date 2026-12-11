@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 
-import { BODIES, PAGES } from '../docs/catalog'
+import { BODIES, PAGES, type PageMeta } from '../docs/catalog'
 import { DEMOS } from '../docs/demos'
 import { cached } from './load'
 
@@ -17,12 +17,11 @@ export type Route = {
   preload?: (slug: string) => Promise<unknown>
 }
 
-const doc = (slug: string): Route => ({
-  title: PAGES.find((p) => p.slug === slug)!.title,
+const doc = ({ title, hero }: PageMeta): Route => ({
+  title,
   section: 'docs',
   load: () => import('../docs/doc-route'),
   preload: (s) => {
-    const hero = PAGES.find((p) => p.slug === s)?.hero
     return Promise.all([BODIES[s] && cached(`body:${s}`, BODIES[s]), hero && DEMOS[hero] && cached(`demo:${hero}`, DEMOS[hero])])
   },
 })
@@ -33,7 +32,7 @@ const original = (title: string, load: Route['load']): Route => ({ title, sectio
 export const ROUTES: Record<string, Route> = {
   '': { title: 'Liquid Animations', section: 'inicio', load: () => import('../routes/home') },
   componentes: { title: 'Componentes', section: 'docs', load: () => import('../routes/catalog') },
-  ...Object.fromEntries(PAGES.map((p) => [p.slug, doc(p.slug)])),
+  ...Object.fromEntries(PAGES.map((p) => [p.slug, doc(p)])),
 
   // Morphiq Originals: ideas propias sobre el mismo motor.
   efectos: original('Efectos de pantalla', () => import('../routes/originals/efectos')),
@@ -59,6 +58,5 @@ export const ROUTES: Record<string, Route> = {
   'select-lab': lab('Laboratorio de Select', () => import('../routes/labs/select-lab')),
   tune: lab('Afinador del vidrio', () => import('../routes/labs/tune')),
 
-  creditos: { title: 'Créditos', section: 'info', load: () => import('../routes/creditos') },
   '404': { title: 'No existe', section: 'info', load: () => import('../routes/not-found') },
 }

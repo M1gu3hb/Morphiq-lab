@@ -214,22 +214,20 @@
   }
 }
 
-/* ── Cabecera: el panel de «Guía» y la hoja del teléfono (site/layout.tsx) ──
-   Como en el original: el panel entra y sale con una transición (pasar de largo y volver a tiempo lo retoma
-   desde donde va, sin parpadeo); la hoja cae 12 px con desenfoque. Las salidas, más cortas que las entradas.
+/* ── Cabecera: la hoja del teléfono (site/layout.tsx) ──
    Con movimiento reducido, sólo opacidad. */
 /* Con la hoja del teléfono abierta, main es inerte: lo suyo que vive en la capa superior (un aviso de GlassToaster)
    no se ve. Seguiría pintado encima de la hoja, sin responder, y su toque caería en el enlace oculto debajo. */
 #app:has(.menu-sheet[data-state='open']) > main :popover-open {
   visibility: hidden;
 }
-/* La cabecera encima: con la hoja o un panel del dock presentes (también mientras se van), sube sobre lo que se
+/* La cabecera encima: con la hoja presente (también mientras se va), sube sobre lo que se
    pinta encima de la página. Lo fijo de la página (el ticket del POS y su velo, z-50) pintaba sobre la hoja y sus
    clics caían en enlaces ocultos. Los lienzos de los efectos de pantalla (la página que se recoge tras agregar un
    producto o mientras responde el banco, la cola de una ola, la gota, el destello: z 2147482999–2147483001) traen
    una foto de la página de antes: tapaban con ella el menú abierto. El candado (GlassLock, z 2147483002, después
    en el documento) sigue encima. */
-header:has(.menu-sheet, .dock-panel) {
+header:has(.menu-sheet) {
   z-index: 2147483002;
 }
 @keyframes drop-in {
@@ -247,22 +245,6 @@ header:has(.menu-sheet, .dock-panel) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dock-panel {
-    transition:
-      opacity 180ms var(--ease-out),
-      scale 180ms var(--ease-out);
-  }
-  .dock-panel[data-state='open'] {
-    @starting-style {
-      opacity: 0;
-      scale: 0.98;
-    }
-  }
-  .dock-panel[data-state='closed'] {
-    opacity: 0;
-    scale: 0.98;
-    transition-duration: 120ms;
-  }
   .menu-sheet[data-state='open'] {
     animation: drop-in 300ms var(--ease-out);
   }
@@ -271,17 +253,6 @@ header:has(.menu-sheet, .dock-panel) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dock-panel {
-    transition: opacity 150ms ease-out;
-  }
-  .dock-panel[data-state='open'] {
-    @starting-style {
-      opacity: 0;
-    }
-  }
-  .dock-panel[data-state='closed'] {
-    opacity: 0;
-  }
   .menu-sheet[data-state='open'] {
     animation: fade-in 150ms ease-out;
   }
