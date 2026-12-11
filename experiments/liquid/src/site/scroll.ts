@@ -54,8 +54,8 @@ let release = () => {}
 let recheck = () => {}
 
 /**
- * Lo más que se sostiene un punto: lo que tarde en llegar por una red muy lenta lo que la página necesita (con 6 s
- * por archivo, la última demostración de un documento llega pasados los 36 s).
+ * Lo más que se sostiene un punto con la página a la vista: lo que tarde en llegar por una red muy lenta lo que la
+ * página necesita (con 6 s por archivo, la última demostración de un documento llega pasados los 36 s).
  */
 const LONGEST = 60000
 /** Con todo cargado y la vista en su punto, lo que se sigue sosteniendo desde la última vez que la página crece. */
@@ -69,15 +69,20 @@ const SETTLE = 4000
 const TICK = 250
 /**
  * Lo más que un paso espera ese momento libre: en un equipo que no lo tiene nunca (una animación pesada a la vista), la
- * espera termina unos 20 s después. Sin requestIdleCallback (Safari) cada paso cuenta al llegar.
+ * espera termina unos 20 s después.
  */
 const FREE = 1000
+/**
+ * Sin requestIdleCallback (Safari) no hay cómo saber si el hilo está libre, y cada paso cuenta al llegar. La calma dura
+ * entonces más que los 5 s tras los que React deja de repartir lo que prepara y lo termina de una vez.
+ */
+const BLIND = 6000
 
 /**
  * Lleva la vista de la entrada `key` a `y` y la sostiene ahí mientras la página crece: hasta que no queda nada en
- * camino, el punto cabe y pasan 4 s de calma en que pudo crecer y no creció (60 s como mucho). La suelta antes en
- * cuanto la persona se mueve o la entrada deja de ser la actual (otra navegación). Sin punto que devolver, solo
- * suelta la anterior: Atrás hacia una entrada que nunca se movió no hereda el punto de otra.
+ * camino, el punto cabe y pasan 4 s de calma en que pudo crecer y no creció (60 s a la vista como mucho). La suelta
+ * antes en cuanto la persona se mueve o la entrada deja de ser la actual (otra navegación). Sin punto que devolver,
+ * solo suelta la anterior: Atrás hacia una entrada que nunca se movió no hereda el punto de otra.
  */
 function hold(key: string | undefined, y: number | undefined) {
   release()
@@ -97,7 +102,14 @@ function hold(key: string | undefined, y: number | undefined) {
   /** Lo alto de la página (#app) la última vez que se ajustó la vista. */
   let seen = 0
   const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
-  const longest = window.setTimeout(() => release(), LONGEST)
+  // El tope cuenta solo con la página a la vista: oculta (otra pestaña, otra app) no se dibuja, el aviso que pone la
+  // vista no llega y aún no está en su punto. Al volver, cuenta de nuevo.
+  let longest: number | undefined
+  const cap = () => {
+    clearTimeout(longest)
+    longest = document.hidden ? undefined : window.setTimeout(() => release(), LONGEST)
+  }
+  const free = 'requestIdleCallback' in window
   const target = document.getElementById('app') ?? document.body
   let settle: number | undefined
   let idle: number | undefined
@@ -110,7 +122,7 @@ function hold(key: string | undefined, y: number | undefined) {
   }
   const step = () => {
     settle = window.setTimeout(() => {
-      if ('requestIdleCallback' in window) idle = requestIdleCallback(tick, { timeout: FREE })
+      if (free) idle = requestIdleCallback(tick, { timeout: FREE })
       else tick()
     }, TICK)
   }
@@ -118,7 +130,7 @@ function hold(key: string | undefined, y: number | undefined) {
     idle = undefined
     // Al terminar lo que llega, onIdle revisa el punto y la cuenta empieza de nuevo.
     if (loading()) return
-    if (++calm * TICK < SETTLE) return step()
+    if (++calm * TICK < (free ? SETTLE : BLIND)) return step()
     // React pudo mostrar algo justo antes de este paso, y el aviso del cambio llega hasta el siguiente cuadro: con la
     // página de otro alto, la cuenta sigue y ese aviso vuelve a poner la vista.
     if (target.offsetHeight === seen) return release()
@@ -162,6 +174,7 @@ function hold(key: string | undefined, y: number | undefined) {
   release = () => {
     grows.disconnect()
     clearTimeout(longest)
+    document.removeEventListener('visibilitychange', cap)
     pause()
     moves.forEach((type) => removeEventListener(type, release, true))
     removeEventListener('scroll', away)
@@ -174,6 +187,8 @@ function hold(key: string | undefined, y: number | undefined) {
   }
   moves.forEach((type) => addEventListener(type, release, { capture: true, passive: true }))
   addEventListener('scroll', away, { passive: true })
+  cap()
+  document.addEventListener('visibilitychange', cap)
   grows.observe(target)
 }
 
