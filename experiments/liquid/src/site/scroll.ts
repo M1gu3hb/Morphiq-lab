@@ -61,11 +61,17 @@ const LONGEST = 60000
 /** Con todo cargado y la vista en su punto, lo que se sigue sosteniendo desde la última vez que la página crece. */
 const SETTLE = 4000
 /**
- * Esa calma se cuenta a pasos, y un paso que llega tarde vale como mucho dos: mientras el hilo está ocupado (montar
- * las demostraciones lo toma varios segundos en un equipo lento) la página no puede crecer, y React muestra lo que
- * tenía pendiente justo después. Contar ese rato como calma soltaría el punto antes.
+ * Esa calma se cuenta a pasos de 250 ms, y cada paso espera además un momento en que el hilo quede libre: mientras está
+ * ocupado, React aún no termina de mostrar lo que llegó (lo prepara a porciones entre un cuadro y otro, y montar las
+ * demostraciones toma varios segundos en un equipo lento), y la página crece justo después. Contar ese rato como calma
+ * soltaría el punto antes. Un paso que llega tarde vale lo mismo que uno a tiempo.
  */
 const TICK = 250
+/**
+ * Lo más que un paso espera ese momento libre: en un equipo que no lo tiene nunca (una animación pesada a la vista), la
+ * espera termina unos 20 s después. Sin requestIdleCallback (Safari) cada paso cuenta al llegar.
+ */
+const FREE = 1000
 
 /**
  * Lleva la vista de la entrada `key` a `y` y la sostiene ahí mientras la página crece: hasta que no queda nada en
@@ -88,42 +94,56 @@ function hold(key: string | undefined, y: number | undefined) {
   history.scrollRestoration = 'manual'
   /** Donde quedó la vista con el último ajuste (más abajo no llega si la página aún es corta). */
   let placed: number | undefined
+  /** Lo alto de la página (#app) la última vez que se ajustó la vista. */
+  let seen = 0
   const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
   const longest = window.setTimeout(() => release(), LONGEST)
+  const target = document.getElementById('app') ?? document.body
   let settle: number | undefined
-  /** La calma contada desde la última vez que la página creció (con el punto en su sitio y nada en camino). */
-  let quiet = 0
-  let last = 0
+  let idle: number | undefined
+  /** Los pasos de calma desde la última vez que la página cambió (con el punto en su sitio y nada en camino). */
+  let calm = 0
+  const pause = () => {
+    clearTimeout(settle)
+    if (idle !== undefined) cancelIdleCallback(idle)
+    settle = idle = undefined
+  }
+  const step = () => {
+    settle = window.setTimeout(() => {
+      if ('requestIdleCallback' in window) idle = requestIdleCallback(tick, { timeout: FREE })
+      else tick()
+    }, TICK)
+  }
   const tick = () => {
-    const now = performance.now()
-    quiet += Math.min(now - last, 2 * TICK)
-    last = now
+    idle = undefined
     // Al terminar lo que llega, onIdle revisa el punto y la cuenta empieza de nuevo.
     if (loading()) return
-    if (quiet >= SETTLE) release()
-    else settle = window.setTimeout(tick, TICK)
+    if (++calm * TICK < SETTLE) return step()
+    // React pudo mostrar algo justo antes de este paso, y el aviso del cambio llega hasta el siguiente cuadro: con la
+    // página de otro alto, la cuenta sigue y ese aviso vuelve a poner la vista.
+    if (target.offsetHeight === seen) return release()
+    calm = 0
+    step()
   }
   const grows = new ResizeObserver(() => {
     if (keyNow() !== key) return release()
     // De golpe: el sitio no pide desplazamiento suave (y behavior: 'instant' no existe en todos los navegadores).
     scrollTo(0, y)
     placed = scrollY
-    // Nada en camino y el punto cabe: lo que falte (una imagen, una fuente) llega enseguida. Mientras llegue código
-    // (la sección o sus demostraciones, que con una red lenta tardan; tras Atrás sigue en pantalla la sección de
-    // antes) se sigue esperando.
-    if (!loading() && Math.abs(placed - y) <= 1) {
-      clearTimeout(settle)
-      quiet = 0
-      last = performance.now()
-      settle = window.setTimeout(tick, TICK)
-    }
+    seen = target.offsetHeight
+    // Cada cambio cuenta de nuevo, y la cuenta solo corre con nada en camino y el punto en su sitio: lo que falte (una
+    // imagen, una fuente) llega enseguida. Mientras llegue código (la sección o sus demostraciones, que con una red
+    // lenta tardan; tras Atrás sigue en pantalla la sección de antes) se sigue esperando, y mientras el punto no quepa
+    // también: la página aún puede crecer hasta él.
+    pause()
+    calm = 0
+    if (!loading() && Math.abs(placed - y) <= 1) step()
   })
-  const target = document.getElementById('app') ?? document.body
   // Al terminar de llegar lo que faltaba se revisa aunque la página no cambie de tamaño: observar de nuevo avisa. La
   // espera cuenta de nuevo desde ahí: React muestra lo que acaba de llegar un poco después (hasta 300 ms), y una
   // cuenta anterior que venciera en ese hueco soltaría el punto justo antes de que la página crezca.
   recheck = () => {
-    clearTimeout(settle)
+    pause()
     grows.unobserve(target)
     grows.observe(target)
   }
@@ -142,7 +162,7 @@ function hold(key: string | undefined, y: number | undefined) {
   release = () => {
     grows.disconnect()
     clearTimeout(longest)
-    clearTimeout(settle)
+    pause()
     moves.forEach((type) => removeEventListener(type, release, true))
     removeEventListener('scroll', away)
     root.style.overflowAnchor = anchoring
