@@ -5,7 +5,7 @@ import { Suspense, use, useEffect, useRef, type ReactNode } from 'react'
 import { GlassSlideToConfirm } from '../components/liquid-glass'
 import { SWEEP, pullPage, sweepFrom, sweepPage } from '../components/liquid-glass/glass-sweep'
 import { CATALOG } from '../docs/catalog'
-import { DEMOS } from '../docs/demos'
+import { DEMOS, DemoBoundary } from '../docs/demos'
 import { FrameSection, Stage, at, column } from '../site/chrome'
 import { LANDING_TURN } from '../site/landing-turn'
 import { cached } from '../site/load'
@@ -116,9 +116,11 @@ export default function Home() {
           {HIGHLIGHTS.map((h) => (
             <article key={h.demo} className="flex min-w-0 flex-col overflow-hidden rounded-[28px] bg-stage">
               <Stage className="min-h-[380px] px-5 pt-10 pb-4">
-                <Suspense fallback={null}>
-                  <LiveDemo id={h.demo} />
-                </Suspense>
+                <DemoBoundary brief>
+                  <Suspense fallback={null}>
+                    <LiveDemo id={h.demo} />
+                  </Suspense>
+                </DemoBoundary>
               </Stage>
               <Link to={hrefOf(h.href)} className="group/link flex items-end justify-between gap-6 px-7 pt-2 pb-6">
                 <span className="flex flex-col gap-1">

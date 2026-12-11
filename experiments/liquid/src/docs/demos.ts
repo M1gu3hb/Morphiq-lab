@@ -1,9 +1,27 @@
-import type { ComponentType } from 'react'
+import { Component, createElement, type ComponentType, type ReactNode } from 'react'
 
 // Demos en vivo y su código exacto: el código que se ve bajo una demo ES su archivo (docs/demos/<id>.tsx).
 // Cada demo se carga cuando una página la pide (un chunk por demo), no todas a la vez.
 // Una demo nueva: su archivo en docs/demos/ y una línea aquí.
 export type Demo = { Component: ComponentType; source: string }
+
+/**
+ * Si una demo falla (al cargar o al pintarse), el resto de la página sigue. `brief`: sin el detalle del error, para las
+ * tarjetas. Vive aquí y no en su propio archivo porque este ya se carga al arrancar: uno nuevo sería una descarga más
+ * antes de pintar la portada o un documento.
+ */
+export class DemoBoundary extends Component<{ children: ReactNode; brief?: boolean }, { error: Error | null }> {
+  state = { error: null as Error | null }
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+  render() {
+    const { error } = this.state
+    if (!error) return this.props.children
+    const text = this.props.brief ? 'Esta demo no se pudo mostrar.' : `Esta demo no se pudo mostrar: ${error.message}`
+    return createElement('p', { className: 'p-6 text-center font-mono text-caption text-faint' }, text)
+  }
+}
 
 const pair = (m: Promise<{ default: ComponentType }>, s: Promise<{ default: string }>): Promise<Demo> =>
   Promise.all([m, s]).then(([a, b]) => ({ Component: a.default, source: b.default.trimEnd() }))
