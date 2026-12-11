@@ -1,0 +1,114 @@
+:root {
+  --ink: #21213e;
+  --cream: #fff9e4;
+  --pixel: 'Press Start 2P', monospace;
+  --pad: clamp(18px,4.6vw,36px);
+  --safe: max(var(--pad), env(safe-area-inset-bottom));
+  --size: clamp(49px,min(16.6vw,10svh),82px);
+  font: 16px 'Geist',sans-serif;
+  color: var(--ink);
+  background: #0b82f7;
+  -webkit-tap-highlight-color: transparent;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; overflow: hidden; overscroll-behavior: none }
+button { appearance:none; padding:0; border:0; color:inherit; font: inherit; background: none; cursor:pointer }
+button:focus-visible,a:focus-visible { outline: 4px solid #ffbd19; outline-offset: 5px }
+canvas { display:block; image-rendering:pixelated; pointer-events:none }
+#game {
+  max-width:100vw; max-height:100dvh;
+  position:fixed; inset:0; overflow:hidden; touch-action:none; user-select:none;
+  -webkit-user-select:none; -webkit-touch-callout:none;
+}
+#scene,#effects,#sky { position:absolute; inset:0; pointer-events:none }
+#scene {
+  background: url(/pet/assets/lake.png) center / 100% 100% no-repeat;
+  transition: filter .9s;
+}
+@media (max-aspect-ratio: 9/10) {
+  #scene { background-image:url(/pet/assets/lake-mobile.png) }
+}
+.night #scene { filter: brightness(.53) hue-rotate(44deg) saturate(.93) }
+.night #scene:after { content:''; position:absolute; inset:0; background:linear-gradient(#0a0c6fc9, #23239122 64%,#18135566) }
+header {
+  position:absolute; top:max(var(--pad),env(safe-area-inset-top)); left:max(var(--pad),env(safe-area-inset-left));
+  right:max(var(--pad),env(safe-area-inset-right)); display:flex; gap:16px; align-items:center; pointer-events:none;
+}
+header button { pointer-events:auto; width:clamp(41px,10vw,50px); aspect-ratio:1; display:grid; place-items:center }
+header button canvas { width: 70% }
+.status { margin-right:auto; display:grid; justify-items:center; gap:5px }
+h1 {
+  font:clamp(22px,5.7vw,31px)/1.1 var(--pixel); margin:0; color:#fffdf1; letter-spacing:-1px;
+  text-shadow: 0 4px var(--ink),-2px 0 var(--ink),2px 0 var(--ink),0 -2px var(--ink),-2px 3px var(--ink),2px 3px var(--ink);
+}
+#hearts { display:flex; gap:1px }
+#hearts canvas { width:clamp(26px,6.6vw,35px) }
+.panel {
+  background: var(--cream); border:3px solid var(--ink); border-radius:12px;
+  box-shadow: inset 0 3px #fff, inset 0 -5px #e7ce9c, 0 4px var(--ink), 0 7px #1624443b;
+}
+button.panel:active,button.panel[aria-pressed=true] {
+  transform: translateY(4px); box-shadow: inset 0 3px #fff4b5, inset 0 -4px #eeae48,0 1px var(--ink); background:#ffda6e;
+}
+@media (hover:hover) {
+  button.panel:hover { background:#ffea9e }
+}
+nav,form { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(8px + var(--safe)); display:flex }
+nav { gap:clamp(6px,1.9vw,15px) }
+nav button {
+  width:var(--size); height:calc(var(--size) + 8px); font: clamp(7px,1.9vw,10px)/1 var(--pixel);
+  letter-spacing:-.5px; padding-bottom:5px; display:grid; justify-items:center; align-content:center; gap:8px;
+}
+nav canvas { width:54% }
+#morfi,#shadow,#bubble,#ball { position:absolute; left:0; top:0; will-change: transform }
+#morfi { cursor:grab; transform-origin:50% 67%; touch-action:none }
+#morfi:active { cursor:grabbing }
+#morfi canvas { width:100% }
+#shadow { background:#24462c58; border-radius:50%; pointer-events:none }
+#bubble {
+  pointer-events:none; text-align:center; padding:16px 15px; width:max-content; max-width:min(78vw,320px);
+  font:clamp(10px,2.65vw,13px)/1.65 var(--pixel); background:#fffef7;
+  box-shadow: inset 0 -4px #ede6d3,0 3px var(--ink);
+}
+#bubble:before,#bubble:after {
+  content:''; position:absolute; top:100%; left:var(--tail,50%); transform:translateX(-50%);
+  border:13px solid transparent; border-top:16px solid var(--ink);
+}
+#bubble:after { border-width:10px; border-top:12px solid #ede6d3; margin-top:-1px }
+#bubble canvas { width:2em; display:inline-block; vertical-align:middle; margin:-.5em 0 -.4em 4px }
+#sky *, #effects *, #ball { position:absolute; pointer-events:none }
+#ball { pointer-events:auto; cursor:pointer; border-radius:50% }
+#ball canvas { width:100% }
+.butterfly { width:6px; height:9px; background:#332645; animation:drift 13s ease-in-out infinite alternate }
+.butterfly:after,.butterfly:before {
+  content:''; position:absolute; top:-5px; left:5px; width:9px; height:10px;
+  background:var(--wing); box-shadow:0 4px #ff9958,2px -2px #34234e; transform-origin:left; animation:flap .35s steps(3) infinite alternate;
+}
+.butterfly:before { left:auto; right:5px; transform-origin:right; box-shadow:0 4px #ff9958,-2px -2px #34234e }
+.spark { animation:glint 2.7s steps(5) infinite }
+@keyframes flap { to { transform:scaleX(.15) } }
+@keyframes glint { 0%,60%,100% {opacity:0} 80% {opacity:1} }
+@keyframes drift { 0%{transform:translate(-4vw,3vh)} 40% {transform:translate(3vw,-6vh)} 70% {transform:translate(8vw,2vh)} 100%{transform:translate(-4vw,-4vh)} }
+.reduced #sky,.night .butterfly,.typing nav,.typing header { display:none }
+form { width:min(92%,460px); padding:6px 8px 9px; bottom:10px; align-items:center; gap:6px }
+input { width:0; flex:1; padding:8px; color:inherit; font:inherit; border:none; background:transparent; user-select:text; -webkit-user-select:text }
+form button,#close { width:40px; height:40px; font:bold 26px/1 sans-serif }
+form button[type=submit] { background:#1455d8; color:white; border-radius:8px }
+dialog { width:min(90%,360px); padding:26px; color:inherit; line-height:1.5 }
+dialog::backdrop { background:#0f163c73 }
+h2 { font:20px var(--pixel); margin:0 }
+#close { position:absolute; right:10px; top:10px }
+dialog button:not(#close),dialog a { display:block; width:100%; text-align:left; padding:12px 0; border-top:2px solid #e0d6bf; font-weight:650; color:inherit }
+dialog a { padding-bottom:0 }
+#guide { font-size:14px }
+@media (max-height:520px) {
+  :root { --pad:12px; --size:49px }
+  header { gap:10px }
+  header button { width:36px }
+  h1 { font-size:18px }
+  #hearts canvas { width:20px }
+  nav button { font-size:7px; gap:4px }
+  #bubble { font-size:9px; padding:9px }
+}
+#effects span { font:clamp(10px,2.6vw,14px) var(--pixel); color:white; text-shadow:0 2px var(--ink),2px 0 var(--ink),0 -2px var(--ink),-2px 0 var(--ink) }

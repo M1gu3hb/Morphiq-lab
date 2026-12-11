@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
+<title>Morfi · Morphiq Lab</title>
+<meta name="theme-color" content="#0888ff">
+<meta name="description" content="Juega con Morfi, tu compañero de bolsillo en pixel art.">
+<link rel="manifest" href="/pet/assets/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/pet/assets/apple.png">
+<link rel="icon" href="/pet/assets/icon-192.png">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/pet/css/pet.css">
+<script type="module" src="/pet/js/pet.js"></script>
+</head>
+<body>
+<main id="game" aria-label="El lago de Morfi">
+  <div id="scene"></div>
+  <div id="sky" aria-hidden="true"></div>
+  <div id="shadow"></div>
+  <div id="effects" aria-hidden="true"></div>
+  <button id="morfi" aria-label="Acariciar a Morfi" aria-describedby="hint">
+    <canvas width="80" height="98"></canvas>
+  </button>
+  <div id="bubble" class="panel" role="status" hidden></div>
+  <header>
+    <div class="status"><h1>Morfi</h1><div id="hearts" aria-hidden="true"></div></div>
+    <button class="panel" id="audio" aria-label="Activar sonido"></button>
+    <button class="panel" id="menu" aria-label="Menú" aria-haspopup="dialog"></button>
+  </header>
+  <nav aria-label="Jugar con Morfi">
+    <button class="panel" data-action="eat">Comer</button>
+    <button class="panel" data-action="ball">Jugar</button>
+    <button class="panel" data-action="code">Código</button>
+    <button class="panel" data-action="sleep">Dormir</button>
+    <button class="panel" data-action="chat">Hablar</button>
+  </nav>
+  <form hidden class="panel">
+    <input aria-label="Mensaje para Morfi" placeholder="Dile algo a Morfi…" maxlength="96" autocomplete="off" enterkeyhint="send">
+    <button aria-label="Enviar" type="submit">➜</button>
+    <button aria-label="Cerrar conversación" type="button">×</button>
+  </form>
+</main>
+<dialog class="panel" aria-labelledby="title">
+  <h2 id="title">Morfi</h2>
+  <button id="close" aria-label="Cerrar menú">×</button>
+  <p id="hint">Tócame, arrástrame o lánzame. Toca el pasto y correré hacia ti. Si me haces muchas cosquillas, ¡me escapo!</p>
+  <button id="day">Cambiar a noche</button>
+  <button id="motion">Reducir movimiento</button>
+  <button id="install">Instalar en mi teléfono</button>
+  <p id="guide" hidden>En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». En Chrome, abre el menú y elige «Instalar aplicación» o «Añadir a pantalla de inicio». Morfi vive dentro de esta app.</p>
+  <a href="/">Volver a Morphiq Lab</a>
+</dialog>
+</body>
+</html>

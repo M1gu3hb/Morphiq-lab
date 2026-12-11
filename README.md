@@ -8,6 +8,7 @@ Laboratorio de componentes, interfaces y animaciones de Morphiq. Cada idea vive 
 | `/3d-may-effect` | Portada del experimento 001 (la carta predeterminada) |
 | `/3d-may-effect/lab` | Editor de cartas |
 | `/3d-may-effect/<nombre>` | Una carta compartida por enlace (el nombre lo eliges al publicar). Pública |
+| `/pet` | Experimento 003, [Morfi](experiments/pet/README.md), mascota de bolsillo instalable |
 | `/liquid` | Experimento 002, Liquid Animations: vidrio líquido WebGL2 y efectos de pantalla completa |
 | `/liquid/<sección>` | Sus secciones: `componentes`, cada componente (`/liquid/toast`…), `efectos`, `pos`, `crm`, `patrones`, `labs` y cada laboratorio |
 
@@ -42,7 +43,7 @@ npm run dev        # http://localhost:4321 (reconstruye al guardar)
 npm run build      # genera dist/
 npm run check      # sintaxis de las funciones
 npm run typecheck  # tipos de los experimentos en TypeScript (Liquid Animations)
-npm test           # pruebas de las funciones (sesión, origen, rutas)
+npm test           # funciones, rutas y fotogramas de Morfi
 ```
 
 `npm run dev` también ejecuta las funciones de `/api` con las variables de entorno que tenga la terminal. Con `LAB_FAKE_STORE=1 npm run dev` la clave se guarda en memoria, para probar el alta y el acceso sin tocar Vercel. `npm test` comprueba sesión, origen y reglas de rutas sin tocar la red.

@@ -10,6 +10,7 @@ export const config = {
   runtime: 'nodejs',
   matcher: [
     '/', '/index', '/index.html', '/experiments.json',
+    '/pet', '/pet/', '/pet/index', '/pet/index.html',
     '/3d-may-effect', '/3d-may-effect/', '/3d-may-effect/index', '/3d-may-effect/index.html',
     '/3d-may-effect/lab', '/3d-may-effect/lab/', '/3d-may-effect/lab.html',
     // Liquid Animations: una sola página (SPA) que sirve también /liquid/<sección> (reescritura en vercel.json).
