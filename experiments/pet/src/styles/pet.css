@@ -119,8 +119,8 @@ dialog a { padding-bottom:0 }
 .note { font-size:14px; margin:18px 0 0 }
 @media (max-width:365px) { header { gap:8px } header button { width:38px } }
 
-.palm { position:fixed; width:26px; height:26px; border-radius:50%; background:#ffffffa6; border:1px solid #fffd; z-index:12 }
-.hand { width:min(234px,94vw); padding:7px; border-radius:24px; font:500 15px Geist,sans-serif; color:#122034; outline:none }
+.palm { outline:none!important; position:fixed; width:26px; height:26px; border-radius:50%; background:#ffffffa6; border:1px solid #fffd; z-index:12 }
+.hand { border:0; outline:none; width:min(234px,94vw); padding:7px; border-radius:24px; font:500 15px Geist,sans-serif; color:#122034 }
 .hand[data-glass-tone=dark] { color:white }
 .hand .choice { display:flex; align-items:center; gap:12px; position:relative; height:48px; cursor:pointer; border-radius:17px; padding:0 13px; outline:none; user-select:none }
 .choice svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-linejoin:round; stroke-linecap:round; stroke-width:1.8 }

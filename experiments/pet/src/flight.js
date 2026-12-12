@@ -1,5 +1,19 @@
 import { draw, pose, clamp, FPS } from './sprite.js'
 
+// Empieza a decodificar el escenario mientras se despliega el menú.
+let art
+export function prepareFlight() {
+  if (!art) {
+    art = ['sky','flight','crystal'].map(name => {
+      const image = new Image()
+      image.src = '/pet/assets/'+name+'.png'
+      image.decode().catch(() => { art = null })
+      return image
+    })
+  }
+  return art
+}
+
 // Misma escala y pasos de simulación que FlightRun en Android.
 export function flight(onExit) {
   const scene = document.createElement('section')
@@ -17,8 +31,7 @@ export function flight(onExit) {
   const hero = document.createElement('canvas')
   hero.width = 80
   hero.height = 98
-  const crystal = new Image()
-  crystal.src = '/pet/assets/crystal.png'
+  const [,,crystal] = prepareFlight()
   const gates = Array.from({length:6},()=>({}))
   let state, best = 0, score = 0, previous, y = .5, velocity = 0, age = 0, frame, end = 0
   let last = performance.now()

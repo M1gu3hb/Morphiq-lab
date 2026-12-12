@@ -1,6 +1,6 @@
 import { clamp, draw, ease, pose, FPS } from '../sprite.js'
 import { motionSensor } from '../tilt.js'
-import { flight } from '../flight.js'
+import { flight, prepareFlight } from '../flight.js'
 import { icon } from '../icons.js'
 
 const $ = selector => document.querySelector(selector)
@@ -335,6 +335,7 @@ function showHand() {
   tilt = angularSpeed = spring = impulse = vx = vy = 0
   bubble.hidden = ball.hidden = true
   act('present')
+  prepareFlight()
   function done() {
     presenting = false
     game.inert = flying
