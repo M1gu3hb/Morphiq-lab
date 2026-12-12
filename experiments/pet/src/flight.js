@@ -1,10 +1,11 @@
-import { draw, pose, clamp, FPS } from './sprite.js'
+import { Maze } from './maze.js'
+import { draw, pose, clamp, ease, FPS } from './sprite.js'
 
 // Empieza a decodificar el escenario mientras se despliega el menú.
 let art
 export function prepareFlight() {
   if (!art) {
-    art = ['sky','flight','crystal'].map(name => {
+    art = ['sky','flight','crystal','maze'].map(name => {
       const image = new Image()
       image.src = '/pet/assets/'+name+'.png'
       image.decode().catch(() => { art = null })
@@ -15,15 +16,17 @@ export function prepareFlight() {
 }
 
 // Misma escala y pasos de simulación que FlightRun en Android.
-export function flight(onExit) {
+export function flight(onExit,sensor) {
+  const maze = sensor ? new Maze(sensor) : null
+  const key = maze?'morfi-maze-best':'morfi-best'
   const scene = document.createElement('section')
   scene.id = 'flight'
-  scene.ariaLabel = 'Vuelo de Morfi'
+  scene.ariaLabel = maze?'Laberinto':'Vuelo de Morfi'
   scene.innerHTML = `
     <canvas></canvas>
-    <img src="/pet/assets/flight.png" alt="Vuelo">
-    <button class="exit" aria-label="Salir del vuelo">×</button>
-    <button class="pause" aria-label="Pausar vuelo"></button>
+    <img src="/pet/assets/${maze?'maze':'flight'}.png" alt="${scene.ariaLabel}">
+    <button class="exit" aria-label="Salir del juego">×</button>
+    <button class="pause" aria-label="Pausar juego"></button>
     <output></output><strong></strong><button class="start"></button>`
   document.body.append(scene)
   const el = s => scene.querySelector(s)
@@ -35,21 +38,26 @@ export function flight(onExit) {
   const gates = Array.from({length:6},()=>({}))
   let state, best = 0, score = 0, previous, y = .5, velocity = 0, age = 0, frame, end = 0
   let last = performance.now()
-  try { best = Number(localStorage.getItem('morfi-best'))||0 } catch {}
+  try { best = Number(localStorage.getItem(key))||0 } catch {}
   function change(next) {
     state = next
+    if (maze) {
+      maze.drag = null
+      sensor.labyrinth(state==='live')
+    }
     if (next==='lost') {
       end = performance.now()
       best = Math.max(best,score)
-      try { localStorage.setItem('morfi-best',best) } catch {}
+      try { localStorage.setItem(key,best) } catch {}
     }
     el('img').hidden = state!=='ready'
     el('output').hidden = state==='ready'
     el('output').textContent = score
     el('.pause').hidden = state!=='live'
     el('.start').hidden = el('strong').hidden = state==='live'
-    el('.start').textContent = state==='ready'?'Toca para volar':state==='lost'?'Volver a jugar':'Continuar'
-    el('strong').textContent = state==='paused'?'En pausa':(state==='lost'?'Fin del vuelo · ':'')+'Récord '+best
+    el('.start').textContent = state==='ready'?(maze?'Toca para calibrar y jugar':'Toca para volar'):state==='lost'?'Volver a jugar':'Continuar'
+    el('strong').textContent = state==='paused'?'En pausa':(state==='lost'?'Fin · ':'')+'Récord '+best
+    if (maze && state==='ready') el('strong').textContent='Inclina o desliza · Evita el fondo'
     scene.dataset.state = state
   }
   function place(g,x,first) {
@@ -60,6 +68,7 @@ export function flight(onExit) {
     if (state==='lost' && performance.now()-end<380) return
     if (state==='paused') { change('live'); return }
     if (state!=='live') {
+      maze?.reset()
       age = score = 0
       y = .5
       previous = .45
@@ -70,6 +79,12 @@ export function flight(onExit) {
   }
   function advance(dt) {
     age += dt
+    if (maze) {
+      const lost = maze.advance(dt)
+      if (score!==maze.score) el('output').textContent = score = maze.score
+      if (lost) change('lost')
+      return
+    }
     velocity += 1.58*dt
     y += velocity*dt
     if (y<.031 || y>.969) return change('lost')
@@ -109,7 +124,15 @@ export function flight(onExit) {
       ctx.fillRect(x-r,y-1,r*2,2)
       ctx.fillRect(x-1,y-r,2,r*2)
     }
-    if (!ready && crystal.naturalWidth) for (const g of gates) {
+    if (maze && !ready) {
+      maze.draw(ctx,w,h,ratio)
+      const power = maze.shield?'Escudo '+Math.ceil(maze.shield):maze.ice?'Hielo '+Math.ceil(maze.ice):''
+      if (state==='live') {
+        el('strong').hidden = !power
+        if (el('strong').textContent!==power) el('strong').textContent=power
+      }
+    }
+    if (!maze && !ready && crystal.naturalWidth) for (const g of gates) {
       const x = w*.26+g.x*h
       if (x<-.078*h || x>w+.078*h) continue
       for (const dir of [-1,1]) {
@@ -126,16 +149,17 @@ export function flight(onExit) {
     }
     const clock = Math.floor(t*FPS)/FPS
     draw(hero.getContext('2d'),pose(state==='lost'?'land':'soar',state==='lost'?Math.min(.46,(now-end)/1000):clock,clock))
-    const p = ready?0:Math.min(1,age*3)
-    const size = Math.min(h*.205,w*.42)*(1-p)+h*.087*p
+    const p = ready ? 0 : maze ? ease(age*1.65) : Math.min(1,age*3)
+    const size = Math.min(h*.205,w*.42)*(1-p)+(maze?Math.min(w*.164,h*.094):h*.087)*p
     ctx.save()
-    ctx.translate(w*(.5-.24*p),h*(ready?.48+.015*Math.sin(t*3):clamp(y,.052,.948)))
-    ctx.rotate((ready?4:state==='lost'?0:Math.min(28,velocity*40))*Math.PI/180)
+    ctx.translate(w*(.5+(maze?maze.x-.5:-.24)*p),h*(ready?.48+.015*Math.sin(t*3):maze?.48+(maze.y-.48)*p:clamp(y,.052,.948)))
+    ctx.rotate((ready?4:state==='lost'?0:maze?maze.vx*19:Math.min(28,velocity*40))*Math.PI/180)
     ctx.drawImage(hero,-size/2,-size*49/80,size,size*98/80)
     ctx.restore()
   }
   const listeners = new AbortController()
   function close() {
+    sensor?.labyrinth(false)
     listeners.abort()
     cancelAnimationFrame(frame)
     if (document.fullscreenElement===scene) document.exitFullscreen().catch(()=>{})
@@ -145,7 +169,22 @@ export function flight(onExit) {
   el('.exit').onclick = close
   el('.pause').onclick = () => change('paused')
   el('.start').onclick = tap
-  scene.onpointerdown = e => { if (!e.target.closest('button') && e.button===0) tap() }
+  scene.onpointerdown = e => {
+    if (e.target.closest('button') || e.button!==0) return
+    if (maze && state==='live') {
+      scene.setPointerCapture(e.pointerId)
+      maze.drag = {id:e.pointerId,x:0,y:0,left:e.clientX,top:e.clientY}
+    } else tap()
+  }
+  scene.onpointermove = e => {
+    const d = maze?.drag
+    if (d?.id!==e.pointerId) return
+    d.x = (e.clientX-d.left)/54
+    d.y = (e.clientY-d.top)/54
+  }
+  scene.onpointerup = scene.onpointercancel = e => {
+    if (maze?.drag?.id===e.pointerId) maze.drag=null
+  }
   document.addEventListener('keydown',e=>{
     if (e.key==='Escape') close()
     if (e.code==='Space' && !e.repeat) { e.preventDefault(); tap() }

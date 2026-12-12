@@ -105,7 +105,7 @@ public final class Lake extends Activity {
         shadow.setBackground(oval);
         stage.addView(shadow,1,1);
         stage.addView(pet,1,1);
-        pet.setContentDescription("Toca, arrastra o mantén 3 segundos para abrir el menú de Morfi");
+        pet.setContentDescription("Toca, arrastra o mantén pulsado para abrir el menú de Morfi");
         ball=new ImageView(this);
         ball.setImageResource(R.drawable.ball);
         ball.setVisibility(View.GONE);

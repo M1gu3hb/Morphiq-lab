@@ -21,7 +21,7 @@ public final class MainActivity extends Activity {
             handler.postDelayed(this,42);
         }
     };
-    private TextView overlay, alerts, toggle, notice;
+    private TextView overlay, alerts, toggle, notice, glass;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable monitor = new Runnable() {
         public void run() {
@@ -100,25 +100,26 @@ public final class MainActivity extends Activity {
         content.addView(hero,dp(size),dp(size*98/80));
         preview=new Motion(hero,dp(size),false,this::toggle);
         hero.setOnClickListener(v -> preview.play(Sprite.LOVE,1500));
-        hero.setContentDescription("Morfi. Mantén pulsado 3 segundos para abrir su menú.");
+        hero.setContentDescription("Morfi. Mantén pulsado para abrir su menú.");
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14),dp(6),dp(14),dp(16));
         card.setBackground(panel(CREAM));
         content.addView(card,Math.min(dp(410),getResources().getDisplayMetrics().widthPixels-dp(36)),-2);
         label(card,"Morfi en tu pantalla",19,true);
-        label(card,"Mantén a Morfi pulsado 3 segundos para jugar o ajustar el giroscopio.",14,false);
+        label(card,"Mantén pulsado a Morfi para jugar o ajustar el giroscopio.",14,false);
         overlay = button(card,"",this::overlaySettings);
         alerts = button(card,"",this::notificationSettings);
         notice = label(card,"",13,false);
         toggle = button(card,"",this::toggle);
         toggle.setBackground(panel(BLUE));
         toggle.setTextColor(Color.WHITE);
-        button(card,"Vuelo de Morfi",()->Flight.launch(this));
+        button(card,"Vuelo de Morfi",()->Flight.launch(this,false));
         button(card,"Jugar en el lago",() -> {
             stopService(service());
             startActivity(new Intent(this,Lake.class));
         });
+        glass=button(card,"Refracción sobre apps",this::share);
         setContentView(root);
     }
     private Intent service() { return new Intent(this,PetService.class); }
@@ -156,14 +157,37 @@ public final class MainActivity extends Activity {
             }
         }
     }
+    private void share() {
+        if (PetService.glass()!=null) { startService(service().setAction("endGlass")); return; }
+        if (!Settings.canDrawOverlays(this)) { overlaySettings(); return; }
+        new AlertDialog.Builder(this).setTitle("Refracción sobre otras apps")
+            .setMessage("Android te pedirá compartir la pantalla. Morfi iniciará el modo flotante y tomará una imagen al abrir el menú para refractar el fondo. Solo usa el área del menú, sin guardar ni enviar imágenes. La sesión sigue activa hasta que la detengas o apagues la pantalla. También puedes jugar sin compartir.")
+            .setNegativeButton("Cancelar",null)
+            .setPositiveButton("Continuar",(d,id)->{
+                android.media.projection.MediaProjectionManager pm=getSystemService(android.media.projection.MediaProjectionManager.class);
+                Intent ask=Build.VERSION.SDK_INT>=34?
+                    pm.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay()):
+                    pm.createScreenCaptureIntent();
+                startActivityForResult(ask,89);
+            }).show();
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if (request==89 && result==RESULT_OK && data!=null && Settings.canDrawOverlays(this)) {
+            startForegroundService(service().putExtra("consent",data));
+            moveTaskToBack(true);
+        }
+    }
     private void refresh() {
+        String caption=PetService.glass()==null?"Refracción sobre apps":"Dejar de compartir pantalla";
+        if (!caption.contentEquals(glass.getText())) glass.setText(caption);
         boolean ok = Settings.canDrawOverlays(this);
         boolean n = notifications();
         status(overlay, "Sobre otras apps",ok);
         status(alerts, "Avisos opcionales",n);
         String text = !ok ? "En Ajustes, selecciona Morfi y permite que aparezca sobre otras apps. Luego vuelve aquí."
             : !n ? "Los avisos son opcionales. Puedes ocultarme desde el menú de mi mano."
-            : "Arrástrame o inclina el teléfono. No leo la pantalla ni lo que escribes.";
+            : "Arrástrame o inclina el teléfono. La refracción sobre otras apps es opcional.";
         if (!text.contentEquals(notice.getText())) notice.setText(text);
         String action = PetService.running ? "Ocultar a Morfi" : ok ? "Iniciar Morfi flotante" : "Activar permiso en Ajustes";
         if (!action.contentEquals(toggle.getText())) toggle.setText(action);

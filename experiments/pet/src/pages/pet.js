@@ -186,7 +186,7 @@ function update(dt) {
   if (presenting) return
   const lean = !reduced && !typing() ? sensor.lean : 0
   if (!hold && ball.hidden && ['idle','walk'].includes(action)) {
-    if (Math.abs(lean)>.32) {
+    if (Math.abs(lean)>(steering?.22:.32)) {
       steering = true
       goal = lean>0 ? w-edge : edge
       if (action==='idle' && Math.abs(goal-x)>scale) walk(goal)
@@ -235,7 +235,8 @@ function update(dt) {
     }
   } else if (action === 'walk') {
     const diff = goal-x
-    const desired = clamp(diff*8,-72*scale,72*scale)
+    const cap = scale*(steering?32+72*Math.abs(lean):72)
+    const desired = clamp(diff*8,-cap,cap)
     pace += (desired-pace) * (1-Math.exp(-dt*12))
     const step = pace*dt
     x = limit(x+step)
@@ -342,15 +343,20 @@ function showHand() {
     if (y<floor) act('fly')
     else rest()
   }
+  function playArcade(maze) {
+    flying = true
+    sensor.listen(false)
+    flight(() => {
+      flying = false
+      game.inert = presenting
+      sensor.listen(true)
+    },maze?sensor:null)
+  }
   Promise.all([import('../hand.tsx'),new Promise(r=>setTimeout(r,260))]).then(([hand]) => {
     hand.showHand({
       x:x+side*31*scale, y:y-45*scale, reach:scale*48, enabled:sensor.enabled, supported:sensor.supported,
-      toggle:sensor.toggle, done,
-      fly() {
-        flying = true
-        sensor.listen(false)
-        flight(() => { flying = false; game.inert = presenting; sensor.listen(true) })
-      },
+      toggle:sensor.toggle, subscribe:sensor.subscribe, done,
+      fly:()=>playArcade(false), maze:()=>playArcade(true),
       hide() {
         pet.hidden = shadow.hidden = $('nav').hidden = true
         $('#wake').hidden = false
@@ -373,7 +379,7 @@ pet.onpointerdown = e => {
   if (hold || typing() || e.button !== 0) return
   pet.setPointerCapture(e.pointerId)
   pet.classList.add('holding')
-  pressTimer = setTimeout(showHand,3000)
+  pressTimer = setTimeout(showHand,500)
   hold = {id:e.pointerId,ox:e.clientX-x,oy:e.clientY-y,px:e.clientX,py:e.clientY,at:e.timeStamp,updated:now,moved:false}
   vx = vy = 0
 }
@@ -382,6 +388,7 @@ pet.onpointermove = e => {
   if (!hold.moved) {
     if (Math.hypot(e.clientX-hold.px,e.clientY-hold.py) < 5) return
     clearPress()
+    sensor.release()
     hold.moved = true
     ball.hidden = true
     say('')

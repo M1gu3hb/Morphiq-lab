@@ -106,9 +106,10 @@ final class Motion {
     private void physics(float dt) {
         if (menu!=null) return;
         int a=pet.action();
-        float lean=tilt.lean;
+        float lean=tilt.axis(false);
+        if (steering && a!=Sprite.WALK) steering=false;
         if (!touching && !keyboard && (a==Sprite.IDLE || a==Sprite.WALK)) {
-            if (Math.abs(lean)>.32f) {
+            if (Math.abs(lean)>(steering?.22f:.32f)) {
                 steering=true;
                 target=lean>0?screenW:0;
                 if (a==Sprite.IDLE && Math.abs(target-x)>unit*.025f) {
@@ -180,7 +181,7 @@ final class Motion {
             downAt=e.getEventTime();
             vx=vy=0;
             tracker=VelocityTracker.obtain();
-            main.postAtTime(reveal,downAt+3000);
+            main.postAtTime(reveal,downAt+ViewConfiguration.getLongPressTimeout());
         }
         if (!touching) return true;
         // VelocityTracker necesita las coordenadas físicas porque la ventana se desplaza con el dedo.
@@ -191,6 +192,7 @@ final class Motion {
         if (!consumed && type==MotionEvent.ACTION_MOVE) {
             if (!dragging && Math.hypot(rx-downX,ry-downY)>unit*.06) {
                 dragging=true;
+                tilt.balance.release();
                 pet.pressing=0; main.removeCallbacks(reveal);
                 play(Sprite.SWING,0);
             }

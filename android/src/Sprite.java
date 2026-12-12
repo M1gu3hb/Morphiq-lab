@@ -72,7 +72,7 @@ final class Sprite extends View {
         c.drawBitmap(sheet,src,dst,paint);
         c.restore();
         if (pressing!=0) {
-            float held=(SystemClock.uptimeMillis()-pressing)/3000f;
+            float held=(SystemClock.uptimeMillis()-pressing)/(float)android.view.ViewConfiguration.getLongPressTimeout();
             if (held>.12f) {
                 ring.setStyle(Paint.Style.STROKE);
                 ring.setStrokeCap(Paint.Cap.ROUND);

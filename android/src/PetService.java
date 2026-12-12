@@ -22,6 +22,57 @@ public final class PetService extends Service {
         s.pet.setVisibility(playing?View.INVISIBLE:View.VISIBLE);
         s.motion.active(!playing);
     }
+    private Backdrop backdrop;
+    static Backdrop glass() { return instance==null?null:instance.backdrop; }
+    private void endGlass() {
+        if (backdrop==null) return;
+        Backdrop old=backdrop;
+        backdrop=null;
+        if (motion!=null) motion.dismiss();
+        old.close();
+        if (running) foreground(false);
+    }
+    private void foreground(boolean sharing) {
+        int type=Build.VERSION.SDK_INT>=34?ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE:0;
+        if (sharing) type|=ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+        startForeground(42,notification(sharing),type);
+    }
+    private Arcade arcade;
+    private final BroadcastReceiver screen=new BroadcastReceiver() {
+        public void onReceive(Context c,Intent i) {
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+                endGlass();
+                motion.active(false);
+                if (arcade!=null) { arcade.stop(); arcade.field.setVisibility(View.INVISIBLE); }
+            } else if (arcade!=null) {
+                arcade.field.setVisibility(View.VISIBLE);
+                arcade.resume();
+            }
+        }
+    };
+    static void game(boolean maze) {
+        PetService s=instance;
+        if (s==null || s.arcade!=null) return;
+        s.arcade=new Arcade(s.pet.getContext(),maze,true,s::exitGame);
+        WindowManager.LayoutParams p=new WindowManager.LayoutParams(-1,-1,TYPE_APPLICATION_OVERLAY,
+            FLAG_NOT_FOCUSABLE|FLAG_ALT_FOCUSABLE_IM|FLAG_HARDWARE_ACCELERATED,PixelFormat.TRANSLUCENT);
+        p.setTitle("Morfi · "+(maze?"Laberinto":"Vuelo"));
+        p.softInputMode=SOFT_INPUT_ADJUST_RESIZE;
+        p.setFitInsetsTypes(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+        playing(true);
+        try {
+            s.windows.addView(s.arcade.field,p);
+            s.arcade.resume();
+        } catch (SecurityException | WindowManager.BadTokenException ex) { s.exitGame(); }
+    }
+    private void exitGame() {
+        if (arcade==null) return;
+        Arcade previous=arcade;
+        arcade=null;
+        previous.stop();
+        if (previous.field.isAttachedToWindow()) windows.removeViewImmediate(previous.field);
+        if (running) playing(false);
+    }
     private WindowManager windows;
     private WindowManager.LayoutParams params;
     private Sprite pet;
@@ -36,14 +87,14 @@ public final class PetService extends Service {
         channel.setShowBadge(false);
         c.getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
-    private Notification notification() {
+    private Notification notification(boolean sharing) {
         createChannel(this);
         int flags=PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,MainActivity.class),flags);
         PendingIntent stop=PendingIntent.getService(this,2,new Intent(this,PetService.class).setAction("stop"),flags);
         return new Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.notice).setContentTitle("Morfi está contigo")
-            .setContentText("Pulsa a Morfi 3 segundos para ver el menú.")
+            .setContentText(sharing?"Refracción activa · Compartiendo pantalla":"Mantén pulsado a Morfi para ver el menú.")
             .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
             .addAction(new Notification.Action.Builder(Icon.createWithResource(this,R.drawable.notice),"Ocultar",stop).build())
             .build();
@@ -54,11 +105,19 @@ public final class PetService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (running) return START_NOT_STICKY;
+        if ("endGlass".equals(intent.getAction())) { endGlass(); if (!running) stopSelf(); return START_NOT_STICKY; }
+        Intent consent=intent.getParcelableExtra("consent");
         try {
-            if (Build.VERSION.SDK_INT>=34) startForeground(42,notification(),ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-            else startForeground(42,notification());
-            show();
+            if (!running) { foreground(false); show(); }
+            if (consent!=null && backdrop==null) {
+                try {
+                    foreground(true);
+                    backdrop=new Backdrop(this,consent,this::endGlass);
+                } catch (RuntimeException error) {
+                    foreground(false);
+                    Toast.makeText(this,"Android no permitió la refracción",Toast.LENGTH_SHORT).show();
+                }
+            }
         } catch (SecurityException | WindowManager.BadTokenException | IllegalStateException e) {
             Toast.makeText(this,"Android no permitió mostrar a Morfi. Revisa sus permisos.",Toast.LENGTH_LONG).show();
             stopSelf();
@@ -70,7 +129,7 @@ public final class PetService extends Service {
                 .getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(TYPE_APPLICATION_OVERLAY,null);
         windows=context.getSystemService(WindowManager.class);
         pet=new Sprite(context);
-        pet.setContentDescription("Morfi. Toca o arrastra. Mantén pulsado 3 segundos para abrir el menú.");
+        pet.setContentDescription("Morfi. Toca o arrastra. Mantén pulsado para abrir el menú.");
         int unit=Math.round(96*getResources().getDisplayMetrics().density);
         motion=new Motion(pet,unit,true,this::stopSelf);
         params=new WindowManager.LayoutParams(unit,Math.round(unit*1.225f),TYPE_APPLICATION_OVERLAY,
@@ -89,6 +148,9 @@ public final class PetService extends Service {
         params.x=Math.round(motion.x);
         windows.addView(pet,params);
         getSystemService(AppOpsManager.class).startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,getPackageName(),access);
+        IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        filter.addAction(Intent.ACTION_SCREEN_ON);
+        registerReceiver(screen,filter);
         running=true;
         instance=this;
         motion.active(true);
@@ -128,13 +190,16 @@ public final class PetService extends Service {
                 try { windows.updateViewLayout(pet,params); }
                 catch (IllegalArgumentException | SecurityException e) { stopSelf(); return; }
             }
-            if (Math.abs(motion.tilt.lean)>.1f || motion.touching || pet.action()==Sprite.FLY || pet.action()==Sprite.WALK) pet.postOnAnimation(this);
+            if (Math.abs(motion.tilt.axis(false))>.1f || motion.touching || pet.action()==Sprite.FLY || pet.action()==Sprite.WALK) pet.postOnAnimation(this);
             else pet.postDelayed(this,48);
         }
     };
     @Override public void onDestroy() {
+        if (running) unregisterReceiver(screen);
         instance=null;
+        exitGame();
         running=false;
+        endGlass();
         main.removeCallbacksAndMessages(null);
         getSystemService(AppOpsManager.class).stopWatchingMode(access);
         if (motion!=null) motion.close();

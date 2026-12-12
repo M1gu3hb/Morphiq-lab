@@ -8,35 +8,47 @@ const { chromium } = require('playwright')
     const files=await page.evaluate(async font=>{
       document.fonts.add(await new FontFace('Pixel','url(data:font/woff2;base64,'+font+')').load())
       const c=document.createElement('canvas'),g=c.getContext('2d')
-      c.width=32; c.height=240
+      // Torres de observatorio con piedra de lapislázuli y anillos de latón.
+      c.width=48; c.height=480
       const box=(x,y,w,h,color)=>{g.fillStyle=color; g.fillRect(x,y,w,h)}
-      const dark='#241545',gold='#ffad36',light='#fff4a1'
-      box(3,16,26,224,dark)
-      const facets=['#594ed9','#918bff','#5348c4','#6a5cf3','#302680','#493ca6']
-      for(let i=0;i<6;i++) box(5+i*4,18,i===5?2:4,222,facets[i])
-      for(let y=24;y<240;y+=24){
-        for(let i=0;i<12;i++) {
-          box(5+i,y+i,2,4,'#aabfff')
-          box(16+i,y+11-i,1,4,'#353190')
-        }
-        box(7,y,2,9,'#baffff')
-        box(13,y+4,3,3,'#998cff')
-      }
-      for(let i=0;i<15;i++){
-        const r=Math.min(12,i)
-        box(15-r,i,2+2*r,1,dark)
-        if(i>=3) {
-          box(18-r,i,r-2,1,'#63fdff')
-          box(16,i,r-2,1,'#039fe8')
-          if(i>5) box(15,i,2,1,'#e3fff9')
+      const dark='#1b103d',gold='#ffaa34',light='#fff6b0'
+      box(5,29,38,452,dark)
+      for(let j=32;j<480;j+=32){
+        box(8,j,32,30,'#453884')
+        box(9,j,21,28,'#6558bd')
+        box(10,j,5,28,'#9186e6')
+        box(9,j,29,3,'#afa4ff')
+        box(15,j+10,15,20,dark)
+        box(18,j+7,9,4,dark)
+        box(18,j+13,9,15,'#1fa1de')
+        box(21,j+10,3,15,'#9affff')
+        box(16,j+25,14,2,'#344878')
+        box(7,j+29,34,3,dark)
+        if (j%96===0) {
+          box(3,j-5,42,10,dark);box(5,j-3,38,6,'#cf642c')
+          box(5,j-3,36,3,gold);box(8,j-3,10,2,light)
         }
       }
-      box(0,13,32,10,dark); box(2,15,28,6,gold); box(2,15,28,2,light)
-      box(4,17,5,3,'#fff1a1'); box(23,17,5,3,'#e77721')
-      for(let j=-5;j<=5;j++){
-        const r=5-Math.abs(j)
-        box(15-r,18+j,r*2+2,1,dark)
-        if (r>1) box(17-r,18+j,r*2-2,1,j<0?'#afffff':'#20cffc')
+      for(let j=0;j<20;j++){
+        const r=Math.floor(j/2)*2+2
+        box(24-r,j,2*r,2,dark)
+        if(j>3) {
+          box(27-r,j,r-3,2,'#6cfdff')
+          box(24,j,r-3,2,'#098ad9')
+          box(21,j,3,2,'#dbffff')
+        }
+      }
+      for(const x of [0,38]) {
+        box(x,10,10,23,dark);box(x+2,12,6,18,gold);box(x+2,12,3,11,light)
+      }
+      box(0,22,48,16,dark);box(2,24,44,11,'#b2502d')
+      box(2,24,44,7,gold);box(2,24,42,2,light)
+      for(const x of [6,36]) box(x,28,5,4,'#6c3165')
+      for(let j=-11;j<=11;j++){
+        const r=11-Math.abs(j)
+        box(23-r,29+j,2*r+2,1,dark)
+        if(r>2) box(26-r,29+j,r*2-4,1,j<0?'#9afff6':'#00a0ff')
+        if(r>6) box(30-r,29+j,2*r-12,1,'#e3ffff')
       }
       const crystal=c.toDataURL()
       c.width=630; c.height=108
@@ -45,7 +57,14 @@ const { chromium } = require('playwright')
       g.fillStyle='white';g.fillText('VUELO',315,89)
       g.beginPath();g.rect(0,52,630,55);g.clip()
       g.fillStyle='#b9ecff';g.fillText('VUELO',315,89)
-      return {crystal,flight:c.toDataURL()}
+      const flight=c.toDataURL()
+      c.width=630; c.height=108
+      g.font='62px Pixel';g.textAlign='center';g.lineWidth=9;g.strokeStyle=dark
+      g.strokeText('LABERINTO',315,88);g.strokeText('LABERINTO',315,80)
+      g.fillStyle='#71fff4';g.fillText('LABERINTO',315,80)
+      g.beginPath();g.rect(0,0,630,48);g.clip()
+      g.fillStyle='white';g.fillText('LABERINTO',315,80)
+      return {crystal,flight,maze:c.toDataURL()}
     },fs.readFileSync('site/fonts/press-start-2p.woff2').toString('base64'))
     for(const [name,url] of Object.entries(files)) fs.writeFileSync('experiments/pet/assets/'+name+'.png',Buffer.from(url.split(',')[1],'base64'))
   } finally { await browser.close() }

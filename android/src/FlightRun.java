@@ -3,8 +3,7 @@ package mx.com.morphiq.morfi;
 import java.util.Random;
 
 // Unidades de altura de pantalla. El tamaño físico del teléfono no afecta al salto.
-final class FlightRun {
-    static final int READY=0, RUNNING=1, PAUSED=2, LOST=3;
+final class FlightRun extends Run {
     static final float RADIUS=.031f, WIDTH=.078f;
     static final class Gate {
         float x,mid,gap;
@@ -13,8 +12,6 @@ final class FlightRun {
     final Gate[] gates={new Gate(),new Gate(),new Gate(),new Gate(),new Gate(),new Gate()};
     private final Random random=new Random();
     private float previous;
-    float y=.5f,velocity,age;
-    int score,state=READY;
 
     void tap() {
         if (state==PAUSED) { state=RUNNING; return; }

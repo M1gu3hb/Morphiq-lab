@@ -120,7 +120,7 @@ dialog a { padding-bottom:0 }
 @media (max-width:365px) { header { gap:8px } header button { width:38px } }
 
 .palm { outline:none!important; position:fixed; width:26px; height:26px; border-radius:50%; background:#ffffffa6; border:1px solid #fffd; z-index:12 }
-.hand { border:0; outline:none; width:min(234px,94vw); padding:7px; border-radius:24px; font:500 15px Geist,sans-serif; color:#122034 }
+.hand { border:0; outline:none; width:min(252px,94vw); padding:7px; border-radius:24px; font:500 15px Geist,sans-serif; color:#122034 }
 .hand[data-glass-tone=dark] { color:white }
 .hand .choice { display:flex; align-items:center; gap:12px; position:relative; height:48px; cursor:pointer; border-radius:17px; padding:0 13px; outline:none; user-select:none }
 .choice svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-linejoin:round; stroke-linecap:round; stroke-width:1.8 }
@@ -129,12 +129,13 @@ dialog a { padding-bottom:0 }
 .hand .rule { margin:2px 12px; height:1px; background:#657b9b44 }
 .hand .off { color:#b22042 }
 .hand[data-glass-tone=dark] .off { color:#ffc1c6 }
-.switch { margin-left:auto; background:#8290a5; width:34px; padding:2px; border-radius:24px }
-.switch::after { content:''; display:block; background:white; width:16px; height:16px; border-radius:50% }
-.switch[data-on=true] { background:#1574ff }
-.switch[data-on=true]::after { margin-left:auto }
+#game[inert] #bubble { visibility:hidden }
+.sensor>div { display:flex; flex:1; align-items:center; flex-direction:row-reverse; justify-content:space-between }
+.sensor label { flex:1; cursor:pointer }
+.sensor [role=switch] { position:relative; touch-action:none; border-radius:99px }
+.sensor canvas { position:absolute; image-rendering:auto; overflow:visible }
 #wake { position:absolute; left:50%; top:68%; transform:translateX(-50%); padding:14px 20px; font-weight:700 }
-#morfi.holding:after { content:''; position:absolute; top:-2%; left:calc(50% - 15px); width:22px; height:22px; border:4px solid white; border-top-color:#257cff; border-radius:50%; animation:press 1s .35s linear infinite backwards }
+#morfi.holding:after { content:''; position:absolute; top:-2%; left:calc(50% - 15px); width:22px; height:22px; border:4px solid white; border-top-color:#257cff; border-radius:50%; animation:press .35s .15s linear both }
 @keyframes press { from { opacity:0; transform:rotate(0) } 15%,100% { opacity:1 } to { transform:rotate(360deg) } }
 
 #flight { position:fixed; inset:0; z-index:100; background:#292c7d url(/pet/assets/sky.png) center/100% 100%; touch-action:none; user-select:none; color:white; --top:max(16px,env(safe-area-inset-top)) }
@@ -146,7 +147,8 @@ dialog a { padding-bottom:0 }
 #flight output { transform:translateX(-50%); padding:0 12px }
 #flight .exit { left:max(14px,env(safe-area-inset-left)); transform:none; font-size:26px }
 #flight .pause { right:max(14px,env(safe-area-inset-right)); left:auto; transform:none }
-#flight .start { top:69%; padding:0 22px }
+#flight .start { top:69%; white-space:nowrap; max-width:94vw; padding:0 22px }
 #flight strong { top:34%; text-shadow:0 2px 4px #312052; white-space:nowrap }
 #flight[data-state=ready] strong { top:80% }
 #flight .pause::after { content:""; display:block; width:5px; height:17px; border-inline:4px solid white }
+#flight[data-state=live] strong { top:88%; padding:8px 14px; border-radius:24px; background:#281948b8 }

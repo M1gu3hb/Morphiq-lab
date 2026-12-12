@@ -3,6 +3,7 @@ package mx.com.morphiq.morfi;
 import android.content.*;
 import android.hardware.*;
 import android.view.*;
+import android.os.SystemClock;
 
 // El giro rápido inclina la cabeza. La gravedad da la referencia estable para los pasos.
 final class Tilt implements SensorEventListener {
@@ -11,9 +12,14 @@ final class Tilt implements SensorEventListener {
     private final SharedPreferences prefs;
     private final View view;
     private boolean listening;
-    private float roll, twist;
-    private long timestamp;
-    float lean;
+    final Balance balance=new Balance();
+    private boolean maze;
+    void maze(boolean on) { maze=on; listen(on); if (on) balance.center(); }
+    float axis(boolean vertical) {
+        Display d=view.getDisplay();
+        if (d!=null) balance.orient(d.getRotation(),maze);
+        return balance.axis(vertical,SystemClock.elapsedRealtimeNanos());
+    }
 
     Tilt(View target) {
         view=target;
@@ -32,7 +38,7 @@ final class Tilt implements SensorEventListener {
         listen(true);
     }
     void listen(boolean active) {
-        boolean want=active && enabled();
+        boolean want=active && (maze?available():enabled());
         if (want==listening) return;
         listening=want;
         if (want) {
@@ -40,26 +46,14 @@ final class Tilt implements SensorEventListener {
             if (gravity!=null) manager.registerListener(this,gravity,50000);
         } else {
             manager.unregisterListener(this);
-            lean=roll=twist=0;
-            timestamp=0;
+            balance.clear();
         }
     }
     public void onAccuracyChanged(Sensor s,int accuracy) {}
     public void onSensorChanged(SensorEvent e) {
         Display display=view.getDisplay();
         if (!listening || display==null) return;
-        int orientation=display.getRotation();
-        float x=e.values[0], y=e.values[1];
-        if (e.sensor.getType()==Sensor.TYPE_GYROSCOPE) {
-            float dt=timestamp==0?0:Math.min(.1f,(e.timestamp-timestamp)*1e-9f);
-            timestamp=e.timestamp;
-            float side=orientation==Surface.ROTATION_90?-x:orientation==Surface.ROTATION_180?-y:orientation==Surface.ROTATION_270?x:y;
-            twist=twist*(float)Math.exp(-dt*4)+dt*(side-e.values[2])*2.4f;
-        } else {
-            float axis=orientation==Surface.ROTATION_90?-y:orientation==Surface.ROTATION_180?x:orientation==Surface.ROTATION_270?y:-x;
-            roll+=.21f*(axis/5f-roll);
-        }
-        float value=Math.max(-1,Math.min(1,roll+twist));
-        lean=Math.abs(value)<.09f?0:value;
+        balance.orient(display.getRotation(),maze);
+        balance.sample(e.sensor==gyro,e.values[0],e.values[1],e.values[2],e.timestamp);
     }
 }
