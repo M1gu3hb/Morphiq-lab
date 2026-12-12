@@ -1,0 +1,30 @@
+:root { background:transparent }
+#scene, #sky, header, nav, body:has(#flight) #game, body:has(#setup[open]) #game { display:none }
+#flight { background:#18134038 }
+#flight strong { border-radius:30px; background:#21194bc9; padding:8px 18px }
+#flight button { cursor:pointer; background:linear-gradient(#5141a2eb,#271d67e6) }
+#flight button:hover { background:#574bcf }
+#flight .start { font-size:18px; min-width:180px }
+#shadow { background:#110a3544 }
+#setup { width:min(420px,94vw); padding:28px 30px 20px }
+.portrait { display:flex; align-items:center; gap:18px; font-weight:550; font-size:15px }
+.portrait img { width:80px; border:3px solid var(--ink); border-radius:16px; image-rendering:pixelated }
+#setup h2 { font-size:26px; margin-bottom:8px }
+#setup .note { margin:6px 0 18px; color:#53516a; font-size:13px }
+#setup label { display:flex; align-items:center; gap:8px; font-weight:700; padding-top:16px; border-top:2px solid #e0d6bf }
+#setup input { flex:none; width:18px; height:18px; margin:0; accent-color:#174fd1 }
+#setup #activate { text-align:center; color:white; background:#174fd1; border:2px solid var(--ink); border-radius:10px; box-shadow:0 3px var(--ink) }
+#setup #cancelSetup { text-align:center; margin-top:8px; border:none; font-size:14px }
+#sample { position:fixed; mask-image:linear-gradient(transparent,transparent); pointer-events:none }
+.hand .sizing { gap:6px; cursor:default }
+.sizing span { margin-right:auto }
+.sizing button { font-size:20px; width:31px; height:31px; border:1px solid #ffffff98; background:#eff4ff42; border-radius:50% }
+.sizing button:hover { background:#83bbff66 }
+.sizing button:disabled { opacity:.35; cursor:default }
+.sizing output { min-width:44px; text-align:center; font-size:14px; font-variant-numeric:tabular-nums }
+body:not(:has(#sample)) .hand { background:#eef5ffc9; box-shadow:0 8px 28px #0b143033,inset 0 0 0 1px #fff9 }
+body:not(:has(#sample)) .hand[data-glass-tone=dark] { background:#122039b8 }
+
+body.capture { background:rgba(0,0,0,.004) }
+#setup .preferences { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap }
+#setup .preferences label { padding:0; border:none }

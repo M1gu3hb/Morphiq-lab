@@ -6,6 +6,7 @@ let art
 export function prepareFlight() {
   if (!art) {
     art = ['sky','flight','crystal','maze'].map(name => {
+      if (name==='sky' && window.petDesktop) return null
       const image = new Image()
       image.src = '/pet/assets/'+name+'.png'
       image.decode().catch(() => { art = null })
@@ -17,6 +18,15 @@ export function prepareFlight() {
 
 // Misma escala y pasos de simulación que FlightRun en Android.
 export function flight(onExit,sensor) {
+  const desktop = !!window.petDesktop
+  const keys = new Set()
+  const axis = (a,b) => Number(keys.has(a)||keys.has(b))
+  const controls = {
+    get lean() { return axis('ArrowRight','KeyD')-axis('ArrowLeft','KeyA') },
+    get pitch() { return axis('ArrowDown','KeyS')-axis('ArrowUp','KeyW') },
+    labyrinth() { keys.clear() }
+  }
+  if (desktop && sensor) sensor = controls
   const maze = sensor ? new Maze(sensor) : null
   const key = maze?'morfi-maze-best':'morfi-best'
   const scene = document.createElement('section')
@@ -35,7 +45,17 @@ export function flight(onExit,sensor) {
   hero.width = 80
   hero.height = 98
   const [,,crystal] = prepareFlight()
-  const gates = Array.from({length:6},()=>({}))
+  const gates = []
+  // Un tramo invisible a cada lado para reciclar columnas incluso en ultrapanorámica.
+  const extent = () => Math.max(.82,.26*scene.clientWidth/scene.clientHeight+.08)
+  function fillGates() {
+    const count = Math.ceil((scene.clientWidth/scene.clientHeight*.74+extent()+.12)/.414)
+    while (gates.length<Math.max(6,count)) {
+      const g = {}
+      place(g,gates.length ? Math.max(...gates.map(g=>g.x))+.414 : .4,!gates.length)
+      gates.push(g)
+    }
+  }
   let state, best = 0, score = 0, previous, y = .5, velocity = 0, age = 0, frame, end = 0
   let last = performance.now()
   try { best = Number(localStorage.getItem(key))||0 } catch {}
@@ -58,6 +78,10 @@ export function flight(onExit,sensor) {
     el('.start').textContent = state==='ready'?(maze?'Toca para calibrar y jugar':'Toca para volar'):state==='lost'?'Volver a jugar':'Continuar'
     el('strong').textContent = state==='paused'?'En pausa':(state==='lost'?'Fin · ':'')+'Récord '+best
     if (maze && state==='ready') el('strong').textContent='Inclina o desliza · Evita el fondo'
+    if (desktop && state==='ready') {
+      el('.start').textContent = maze?'Jugar':'Volar'
+      el('strong').textContent = (maze?'Flechas, WASD o arrastra':'Clic o espacio')+' · P pausa · Esc salir'
+    }
     scene.dataset.state = state
   }
   function place(g,x,first) {
@@ -72,7 +96,8 @@ export function flight(onExit,sensor) {
       age = score = 0
       y = .5
       previous = .45
-      gates.forEach((g,i)=>place(g,.4+i*.414,i===0))
+      gates.length = 0
+      if (!maze) fillGates()
       change('live')
     }
     velocity = -.49
@@ -96,7 +121,7 @@ export function flight(onExit,sensor) {
         el('output').textContent = ++score
         el('output').animate([{scale:1.24},{scale:1}],210)
       }
-      if (g.x<-.82) place(g,g.x+gates.length*.414,false)
+      if (g.x < -extent()) place(g,g.x+gates.length*.414,false)
     }
   }
   function paint(now) {
@@ -114,6 +139,7 @@ export function flight(onExit,sensor) {
       canvas.width = w
       canvas.height = h
       ctx.imageSmoothingEnabled = false
+      if (!maze && state==='live') fillGates()
     }
     ctx.clearRect(0,0,w,h)
     const t = now/1000, ready = state==='ready'
@@ -186,13 +212,27 @@ export function flight(onExit,sensor) {
     if (maze?.drag?.id===e.pointerId) maze.drag=null
   }
   document.addEventListener('keydown',e=>{
-    if (e.key==='Escape') close()
+    if (e.key==='Escape') return close()
+    if (desktop && !e.repeat && e.code==='KeyP' && (state==='live' || state==='paused')) {
+      change(state==='live'?'paused':'live')
+    }
+    if (desktop && maze && /^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)) {
+      e.preventDefault()
+      if (state==='ready') tap()
+      keys.add(e.code)
+    }
     if (e.code==='Space' && !e.repeat) { e.preventDefault(); tap() }
   },{signal:listeners.signal})
   document.addEventListener('visibilitychange',()=>{
     if (document.hidden && state==='live') change('paused')
   },{signal:listeners.signal})
-  scene.requestFullscreen?.().catch(()=>{})
+  if (desktop) {
+    document.addEventListener('keyup',e=>keys.delete(e.code),{signal:listeners.signal})
+    window.addEventListener('blur',()=>{
+      keys.clear()
+      if (state==='live') change('paused')
+    },{signal:listeners.signal})
+  } else scene.requestFullscreen?.().catch(()=>{})
   change('ready')
   frame = requestAnimationFrame(paint)
 }

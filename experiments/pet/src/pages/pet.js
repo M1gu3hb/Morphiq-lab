@@ -3,6 +3,7 @@ import { motionSensor } from '../tilt.js'
 import { flight, prepareFlight } from '../flight.js'
 import { icon } from '../icons.js'
 
+const desk = window.petDesktop
 const $ = selector => document.querySelector(selector)
 const game = $('#game'), pet = $('#morfi'), bubble = $('#bubble'), shadow = $('#shadow')
 const ctx = pet.firstElementChild.getContext('2d')
@@ -38,12 +39,12 @@ function layout() {
   game.style.width = w+'px'
   game.style.height = h+'px'
   game.style.transform = translate(v?.offsetLeft || 0,v?.offsetTop || 0)
-  scale = Math.min(3.7,w/153,h/(typing() ? 258 : 298))
+  scale = desk ? Math.min(1.65*desk.size/100,h/135,w/105) : Math.min(3.7,w/153,h/(typing() ? 258 : 298))
   edge = 38*scale
   radius = 9*scale
-  floor = typing() ? Math.min(h-85,h*.8) : Math.min(h*.72, $('nav').offsetTop-18)
+  floor = typing() ? Math.min(h-85,h*.8) : desk ? h-8 : Math.min(h*.72, $('nav').offsetTop-18)
   floor = Math.max(floor, 94*scale)
-  x = limit(oldW ? x/oldW*w : w*.5)
+  x = limit(oldW ? x/oldW*w : w*(desk ? .76 : .5))
   y = oldFloor && !typing() ? clamp(y/oldFloor*floor,94*scale,floor) : floor
   goal = limit(oldW ? goal/oldW*w : x)
   if (oldW && Math.abs(oldW-w)>120 && !typing() && !hold && action === 'idle') {
@@ -316,6 +317,15 @@ function loop(stamp) {
       update(dt/steps)
     }
     paint(dt)
+    if (desk && !presenting) {
+      if (hold) desk.mode('drag')
+      else if (typing()) desk.mode('chat')
+      else {
+        const boxes = [[x-34*scale,y-87*scale,x+34*scale,y+3*scale].map(Math.round)]
+        if (!ball.hidden) boxes.push([bx-radius,by-radius,bx+radius,by+radius].map(Math.round))
+        desk.mode('pet',boxes)
+      }
+    }
   }
   requestAnimationFrame(loop)
 }
@@ -338,6 +348,7 @@ function showHand() {
   act('present')
   prepareFlight()
   function done() {
+    document.querySelector('#sample')?.remove()
     presenting = false
     game.inert = flying
     if (y<floor) act('fly')
@@ -345,6 +356,7 @@ function showHand() {
   }
   function playArcade(maze) {
     flying = true
+    desk?.mode('game')
     sensor.listen(false)
     flight(() => {
       flying = false
@@ -352,12 +364,15 @@ function showHand() {
       sensor.listen(true)
     },maze?sensor:null)
   }
-  Promise.all([import('../hand.tsx'),new Promise(r=>setTimeout(r,260))]).then(([hand]) => {
+  const anchorX=x+side*31*scale, anchorY=y-45*scale
+  Promise.all([import('../hand.tsx'),new Promise(r=>setTimeout(r,260)),desk?.sample(anchorX,anchorY).catch(()=>{})]).then(([hand]) => {
     hand.showHand({
-      x:x+side*31*scale, y:y-45*scale, reach:scale*48, enabled:sensor.enabled, supported:sensor.supported,
+      x:anchorX, y:anchorY,
+      desktop:desk && { size:desk.size, resize(value) { desk.size=value; layout() } }, reach:scale*48, enabled:sensor.enabled, supported:sensor.supported,
       toggle:sensor.toggle, subscribe:sensor.subscribe, done,
       fly:()=>playArcade(false), maze:()=>playArcade(true),
       hide() {
+        if (desk) { setTimeout(desk.hide,400); return }
         pet.hidden = shadow.hidden = $('nav').hidden = true
         $('#wake').hidden = false
         sensor.listen(false)
@@ -377,6 +392,7 @@ pet.oncontextmenu = e => e.preventDefault()
 // Velocidad de los últimos 110 ms. Soltar después de parar deja caer a Morfi.
 pet.onpointerdown = e => {
   if (hold || typing() || e.button !== 0) return
+  desk?.mode('drag')
   pet.setPointerCapture(e.pointerId)
   pet.classList.add('holding')
   pressTimer = setTimeout(showHand,500)
@@ -592,7 +608,13 @@ $('#install').onclick = async () => {
     installPrompt = null
   } else $('#guide').hidden = !$('#guide').hidden
 }
-if ('serviceWorker' in navigator) {
+desk?.bind(name=>{
+  if (flying || presenting || hold) return
+  if (typing()) closeChat()
+  if (name==='menu') showHand()
+  else actions.find(b=>b.dataset.action===name)?.click()
+})
+if (!desk && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/pet/js/sw.js',{scope:'/pet'}).catch(console.error)
 }
 window.addEventListener('resize',layout)

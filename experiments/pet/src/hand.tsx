@@ -9,6 +9,7 @@ import {
 
 type Options = {
   x: number, y: number, reach: number, enabled: boolean, supported: boolean,
+  desktop?: {size:number, resize:(size:number)=>void},
   subscribe: (fn:(on:boolean)=>void) => () => void,
   maze: () => void, toggle: () => Promise<boolean>, hide: () => void, fly: () => void, done: () => void
 }
@@ -19,6 +20,12 @@ export function showHand(o: Options) {
   document.body.append(host)
   const root = createRoot(host)
   function Hand() {
+    const [size,setSize] = useState(o.desktop?.size ?? 100)
+    function resize(delta:number) {
+      const next = Math.max(50,Math.min(200,size+delta))
+      setSize(next)
+      o.desktop?.resize(next)
+    }
     const [enabled,setEnabled] = useState(o.enabled)
     useEffect(()=>o.subscribe(setEnabled),[])
     const button = useRef<HTMLButtonElement>(null)
@@ -39,14 +46,19 @@ export function showHand(o: Options) {
           <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 2v12m0-6h5m3 14V11"/></svg>
           Laberinto
         </Item>
-        <div className="choice sensor" data-glass-item="">
+        {o.desktop ? <div className="choice sizing" data-glass-item="" role="group" aria-label="Tamaño de Morfi">
+          <span>Tamaño</span>
+          <button aria-label="Reducir tamaño" disabled={size<=50} onClick={()=>resize(-10)}>−</button>
+          <output aria-live="polite">{size}%</output>
+          <button aria-label="Aumentar tamaño" disabled={size>=200} onClick={()=>resize(10)}>+</button>
+        </div> : <div className="choice sensor" data-glass-item="">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="4" ry="11" transform="rotate(42 12 12)"/></svg>
           <Switch size="md" labelSide="left" label={o.supported?'Giroscopio':'Sin sensor'}
             checked={enabled} disabled={!o.supported} onChange={async next=>{
               setEnabled(next)
               setEnabled(await o.toggle())
             }}/>
-        </div>
+        </div>}
         <Separator className="rule"/>
         <Item className="choice off" onSelect={o.hide}>
           <svg viewBox="0 0 24 24"><path d="M12 2v10m-6-7a9 9 0 1 0 12 0"/></svg>

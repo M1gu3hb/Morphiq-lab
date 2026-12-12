@@ -138,7 +138,7 @@ const toRe = (src) => new RegExp('^' + src.replace(/:[a-z]+/gi, '[^/]+') + '$');
 const gated = (p) => M.some((m) => toRe(m).test(p));
 assert.ok(M.every((m) => !/[*(]/.test(m) && (!m.includes(':') || /^\/liquid\/:[a-z]+$/i.test(m))));
 for (const pub of ['/pet/js/sw.js', '/pet/assets/manifest.webmanifest', '/3d-may-effect/demo', '/3d-may-effect/c/demo', '/gate', '/api/gate', '/3d-may-effect/js/share.js', '/api/3d-may-effect/card', '/liquid/js/app.js', '/liquid/css/app.css', '/liquid/assets/head.js']) assert.ok(!gated(pub), pub);
-for (const priv of ['/', '/pet', '/pet/', '/pet/index', '/pet/index.html', '/pet/assets/morfi.apk', '/experiments.json', '/3d-may-effect', '/3d-may-effect/lab', '/liquid', '/liquid/', '/liquid/pos', '/liquid/toast']) assert.ok(gated(priv), priv);
+for (const priv of ['/', '/pet', '/pet/', '/pet/index', '/pet/index.html', '/pet/assets/morfi.apk', '/pet/assets/morfi.exe', '/experiments.json', '/3d-may-effect', '/3d-may-effect/lab', '/liquid', '/liquid/', '/liquid/pos', '/liquid/toast']) assert.ok(gated(priv), priv);
 ok('los enlaces compartidos y sus archivos quedan fuera del candado; librería, portadas, editor y secciones de /liquid dentro');
 assert.match(visit('/liquid/pos').headers.get('x-middleware-rewrite'), /\/gate$/); assert.equal(visit('/liquid/pos', gc).headers.get('x-middleware-next'), '1'); ok('las secciones de /liquid piden el código y pasan con él');
 delete process.env.GATE_PIN;

@@ -10,6 +10,7 @@ export class Maze {
   reset() {
     this.x = .5
     this.y = .34
+    this.aspect = 1
     this.rx = .064
     this.ry = .032
     this.vx = this.vy = this.ice = this.shield = this.score = this.index = 0
@@ -24,9 +25,11 @@ export class Maze {
     this.index++
   }
   walls(r,paint) {
-    paint(0,r.gap-.161,r.y-.0105,r.y+.0105)
-    paint(r.gap+.161,1,r.y-.0105,r.y+.0105)
-    paint(r.post-.018,r.post+.018,r.y,r.y+.096)
+    const gap = Math.max(.082,Math.min(.161,.155/this.aspect))
+    const pillar = Math.min(.018,.013/this.aspect)
+    paint(0,r.gap-gap,r.y-.0105,r.y+.0105)
+    paint(r.gap+gap,1,r.y-.0105,r.y+.0105)
+    paint(r.post-pillar,r.post+pillar,r.y,r.y+.096)
   }
   wall = (l,r,t,b) => {
     const dx = clamp(this.x,l,r)-this.x, dy = clamp(this.y,t,b)-this.y
@@ -42,7 +45,8 @@ export class Maze {
   advance(dt) {
     this.shield = Math.max(0,this.shield-dt)
     this.ice = Math.max(0,this.ice-dt)
-    this.vx += (clamp(this.drag?.x??this.sensor.lean,-1,1)*.94-this.vx)*dt*9
+    const speed = clamp(.81/this.aspect,.39,.94)
+    this.vx += (clamp(this.drag?.x??this.sensor.lean,-1,1)*speed-this.vx)*dt*9
     this.vy += (clamp(this.drag?.y??this.sensor.pitch,-1,1)*.57-this.vy)*dt*9
     this.x = clamp(this.x+this.vx*dt,this.rx,1-this.rx)
     this.y = clamp(this.y+this.vy*dt,.11,1-this.ry)
@@ -62,6 +66,7 @@ export class Maze {
     return this.y>1-this.ry
   }
   draw(c,w,h,dpr) {
+    this.aspect = w/h
     this.rx = Math.min(.064,.038*h/w)
     this.ry = Math.min(.038,.064*w/h)
     const rail = (l,r,t,b)=>{

@@ -1,0 +1,16 @@
+{
+  "name": "morfi-desktop",
+  "productName": "Morfi",
+  "version": "1.0.0",
+  "author": "Miguel Huerta Bautista",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "bundle": "node bundle.mjs",
+    "build": "node bundle.mjs && node package.mjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "resedit": "3.1.1"
+  }
+}

@@ -25,7 +25,7 @@
   <div id="bubble" class="panel" role="status" hidden></div>
   <header>
     <div class="status"><h1>Morfi</h1><div id="hearts" aria-hidden="true"></div></div>
-    <button class="panel" id="download" aria-label="Descargar Morfi para Android" title="Descargar para Android" aria-haspopup="dialog"></button>
+    <button class="panel" id="download" aria-label="Descargar Morfi" title="Descargar Morfi" aria-haspopup="dialog"></button>
     <button class="panel" id="audio" aria-label="Activar sonido"></button>
     <button class="panel" id="menu" aria-label="Menú" aria-haspopup="dialog"></button>
   </header>
@@ -50,7 +50,7 @@
   <button id="quick">Menú de Morfi</button>
   <button id="day">Cambiar a noche</button>
   <button id="motion">Reducir movimiento</button>
-  <button id="native">Descargar para Android</button>
+  <button id="native">Descargar Morfi</button>
   <button id="install">Instalar versión web</button>
   <p id="guide" hidden>En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». En Chrome, abre el menú y elige «Instalar aplicación» o «Añadir a pantalla de inicio». Morfi vive dentro de esta app.</p>
   <a href="/">Volver a Morphiq Lab</a>
@@ -58,13 +58,18 @@
 <dialog id="android" class="panel" aria-labelledby="android-title">
   <button id="dismiss" aria-label="Cerrar descarga">×</button>
   <h2 id="android-title">Morfi</h2>
-  <p>Ten a Morfi sobre tus otras apps en Android 11 o posterior.</p>
-  <ol>
-    <li>Descarga y abre el APK. Si Android lo pide, permite la instalación desde tu navegador.</li>
-    <li>En Morfi, activa «Mostrar sobre otras apps» y vuelve para iniciar. Las notificaciones y la refracción sobre otras apps son opcionales.</li>
-  </ol>
-  <a id="apk" href="/pet/assets/morfi.apk" download="Morfi.apk">Descargar APK · v1.2</a>
-  <p class="note">¿Usas iPhone? En Safari, elige Compartir y «Añadir a pantalla de inicio». Morfi estará dentro de la app web.</p>
+  <p>Elige dónde quieres tener a Morfi.</p>
+  <a class="platform" id="apk" href="/pet/assets/morfi.apk" download="Morfi.apk">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 2 3m10-3-2 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M1 17a11 11 0 0 1 22 0z"/><circle cx="7" cy="12" r="1" fill="#1646ac"/><circle cx="17" cy="12" r="1" fill="#1646ac"/></svg>
+    <span>Android <small>APK · v1.2 · Android 11+</small></span>
+  </a>
+  <a class="platform" id="exe" href="/pet/assets/morfi.exe" download="Morfi-Setup.exe">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg>
+    <span>Windows <small>EXE · v1.0 · Windows 10/11 x64</small></span>
+  </a>
+  <p class="note"><b>Android</b> · Abre el APK y permite «Mostrar sobre otras apps» para activar a Morfi.</p>
+  <p class="note"><b>Windows</b> · Abre el instalador y pulsa «Activar a Morfi». Mantén el clic sobre él para cambiar su tamaño.</p>
+  <p class="note"><b>iPhone</b> · En Safari, pulsa Compartir y «Añadir a pantalla de inicio» para usar la app web.</p>
 </dialog>
 </body>
 </html>
