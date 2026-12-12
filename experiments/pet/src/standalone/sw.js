@@ -1,6 +1,7 @@
 // Solo recursos del juego. El documento privado y el código de acceso siempre pasan por el servidor.
 const cacheName = 'morfi-assets-v1'
 const allowed = new Set([
+  '/pet/assets/sky.png', '/pet/assets/flight.png', '/pet/assets/crystal.png',
   '/pet/js/pet.js', '/pet/css/pet.css', '/pet/assets/lake.png', '/pet/assets/lake-mobile.png',
   '/pet/assets/icon-192.png', '/pet/assets/icon-512.png', '/pet/assets/manifest.webmanifest',
   '/fonts.css', '/fonts/geist.woff2', '/fonts/press-start-2p.woff2'

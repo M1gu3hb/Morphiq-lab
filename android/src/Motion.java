@@ -6,7 +6,11 @@ import android.view.*;
 // Coordenadas relativas al suelo, compartidas por el lago y la ventana flotante.
 final class Motion {
     final Sprite pet;
-    Runnable longPress;
+    final Tilt tilt;
+    HandMenu menu;
+    private boolean consumed, steering;
+    private final Runnable deactivate;
+    private final boolean floating;
     int screenW,screenH,unit;
     float x,y;
     private float vx,vy,target,spin,squash,speed;
@@ -16,12 +20,44 @@ final class Motion {
     private float originX,originY,downX,downY;
     private VelocityTracker tracker;
     private final Handler main=new Handler(Looper.getMainLooper());
-    private final Runnable hide=() -> { if (touching && !dragging) longPress.run(); };
+    private final Runnable reveal=this::showMenu;
+    private void showMenu() {
+        if (!touching || dragging || !pet.isAttachedToWindow()) return;
+        consumed=true;
+        pet.pressing=0;
+        pet.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        pet.side=x>screenW*.5f?-1:1;
+        pet.stretch=pet.tilt=spin=squash=0;
+        play(Sprite.PRESENT,3000);
+        menu=new HandMenu(pet,tilt,floating,deactivate,()->{
+            menu=null;
+            if (y>0) play(Sprite.FLY,0);
+            else rest();
+        });
+        menu.open();
+    }
+    void dismiss() {
+        main.removeCallbacks(reveal);
+        pet.pressing=0;
+        if (menu!=null) menu.cancel();
+    }
+    void active(boolean value) {
+        tilt.listen(value);
+        if (!value) {
+            dismiss();
+            if (tracker!=null) tracker.recycle();
+            tracker=null;
+            touching=dragging=false;
+            if (pet.action()==Sprite.SWING) play(Sprite.FLY,0);
+        }
+    }
 
-    Motion(Sprite view, int size, Runnable onHide) {
+    Motion(Sprite view, int size, boolean overlay, Runnable onHide) {
         pet=view;
         unit=size;
-        longPress=onHide;
+        tilt=new Tilt(view);
+        floating=overlay;
+        deactivate=onHide;
         pet.controlled=true;
         pet.setOnTouchListener(this::touch);
         play(Sprite.WAVE,2000);
@@ -68,15 +104,32 @@ final class Motion {
         else play(choice<.9?Sprite.SLEEP:Sprite.CODE,6500);
     }
     private void physics(float dt) {
+        if (menu!=null) return;
         int a=pet.action();
+        float lean=tilt.lean;
+        if (!touching && !keyboard && (a==Sprite.IDLE || a==Sprite.WALK)) {
+            if (Math.abs(lean)>.32f) {
+                steering=true;
+                target=lean>0?screenW:0;
+                if (a==Sprite.IDLE && Math.abs(target-x)>unit*.025f) {
+                    walk(target);
+                    a=Sprite.WALK;
+                }
+            } else if (steering) {
+                steering=false;
+                if (a==Sprite.WALK) target=clamp(x+speed*.08f,0,screenW);
+            }
+        }
         boolean air=a==Sprite.SWING || a==Sprite.FLY;
         float angle=air ? clamp(vx/unit*5,-17,17) : a==Sprite.WALK ? speed/unit*5 : 0;
+        if (!touching) angle+=lean*(air?6:11);
         spin+=((angle-pet.tilt)*145-spin*16)*dt;
         pet.tilt+=spin*dt;
         squash+=(-pet.stretch*190 - squash*17)*dt;
         pet.stretch+=squash*dt;
         if (touching) return;
         if (a==Sprite.FLY) {
+            vx+=lean*unit*3*dt;
             vy-=unit*7.8f*dt;
             vx*=Math.exp(-.32*dt);
             x+=vx*dt; y+=vy*dt;
@@ -89,7 +142,8 @@ final class Motion {
                 else { vx=vy=0; play(Sprite.LAND,490); }
             }
         } else if (a==Sprite.WALK) {
-            float desired=clamp((target-x)*8,-unit*.9f,unit*.9f);
+            float cap=unit*(steering?.4f+.9f*Math.abs(lean):.9f);
+            float desired=clamp((target-x)*8,-cap,cap);
             speed+=(desired-speed)*(1-Math.exp(-dt*12));
             x=clamp(x+speed*dt,0,screenW);
             pet.stride+=Math.abs(speed*dt)/(unit*.525f);
@@ -112,21 +166,21 @@ final class Motion {
         return dt;
     }
     void close() {
+        active(false);
         main.removeCallbacksAndMessages(null);
-        if (tracker!=null) tracker.recycle();
-        tracker=null;
-        touching=false;
     }
     private boolean touch(View view, MotionEvent e) {
         float rx=e.getRawX(), ry=e.getRawY();
         int type=e.getActionMasked();
         if (type==MotionEvent.ACTION_DOWN) {
-            touching=true; dragging=false;
+            if (menu!=null) return true;
+            touching=true; dragging=consumed=steering=false;
+            pet.pressing=e.getEventTime();
             originX=x; originY=y; downX=rx; downY=ry;
             downAt=e.getEventTime();
             vx=vy=0;
             tracker=VelocityTracker.obtain();
-            if (longPress!=null) main.postDelayed(hide,750);
+            main.postAtTime(reveal,downAt+3000);
         }
         if (!touching) return true;
         // VelocityTracker necesita las coordenadas físicas porque la ventana se desplaza con el dedo.
@@ -134,10 +188,10 @@ final class Motion {
         raw.setLocation(rx,ry);
         tracker.addMovement(raw);
         raw.recycle();
-        if (type==MotionEvent.ACTION_MOVE) {
+        if (!consumed && type==MotionEvent.ACTION_MOVE) {
             if (!dragging && Math.hypot(rx-downX,ry-downY)>unit*.06) {
                 dragging=true;
-                main.removeCallbacks(hide);
+                pet.pressing=0; main.removeCallbacks(reveal);
                 play(Sprite.SWING,0);
             }
             if (dragging) {
@@ -148,8 +202,13 @@ final class Motion {
             }
         }
         if (type==MotionEvent.ACTION_UP || type==MotionEvent.ACTION_CANCEL) {
-            main.removeCallbacks(hide);
+            pet.pressing=0; main.removeCallbacks(reveal);
             touching=false;
+            if (consumed) {
+                tracker.recycle();
+                tracker=null;
+                return true;
+            }
             if (dragging || y>0 || type==MotionEvent.ACTION_CANCEL) {
                 tracker.computeCurrentVelocity(1000,unit*5);
                 vx=type==MotionEvent.ACTION_UP?tracker.getXVelocity():0;

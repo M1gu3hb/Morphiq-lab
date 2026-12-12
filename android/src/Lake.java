@@ -98,14 +98,14 @@ public final class Lake extends Activity {
             return WindowInsets.CONSUMED;
         });
         pet=new Sprite(this);
-        motion=new Motion(pet,1,null);
+        motion=new Motion(pet,1,false,this::finish);
         shadow=new View(this);
         GradientDrawable oval=new GradientDrawable();
         oval.setShape(GradientDrawable.OVAL); oval.setColor(0x5522393e);
         shadow.setBackground(oval);
         stage.addView(shadow,1,1);
         stage.addView(pet,1,1);
-        pet.setContentDescription("Toca o arrastra a Morfi");
+        pet.setContentDescription("Toca, arrastra o mantén 3 segundos para abrir el menú de Morfi");
         ball=new ImageView(this);
         ball.setImageResource(R.drawable.ball);
         ball.setVisibility(View.GONE);
@@ -259,6 +259,7 @@ public final class Lake extends Activity {
             pet.setX(left); pet.setY(floor-unit*98/80-motion.y);
             shadow.setX(left+unit*.1875f); shadow.setY(floor-unit*.0875f);
             shadow.setAlpha(1-.6f*motion.y/Math.max(1,motion.screenH));
+            if (motion.menu!=null) ball.setVisibility(View.GONE);
             if (playing()) bounce(dt);
             if (now>silence) speech.setVisibility(View.INVISIBLE);
             speech.setX(Math.max(0,Math.min(stage.getWidth()-speech.getWidth(),left+(unit-speech.getWidth())/2f)));
@@ -266,7 +267,7 @@ public final class Lake extends Activity {
             stage.postOnAnimation(this);
         }
     };
-    @Override protected void onResume() { super.onResume(); active=true; stage.postOnAnimation(frame); }
-    @Override protected void onPause() { active=false; stage.removeCallbacks(frame); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); motion.active(true); active=true; stage.postOnAnimation(frame); }
+    @Override protected void onPause() { active=false; motion.active(false); stage.removeCallbacks(frame); super.onPause(); }
     @Override protected void onDestroy() { motion.close(); if (tones!=null) tones.release(); super.onDestroy(); }
 }

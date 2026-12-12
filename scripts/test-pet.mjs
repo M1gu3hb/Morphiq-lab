@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { draw, pose, FPS } from '../experiments/pet/src/sprite.js'
 
-const actions = ['idle','wave','walk','love','grumpy','eat','code','sleep','kick','swing','fly','land']
+const actions = ['idle','wave','walk','love','grumpy','eat','code','sleep','kick','swing','fly','land','present','soar']
 const stack = []
 let x = 0, y = 0, rects = 0, frame
 const canvas = {

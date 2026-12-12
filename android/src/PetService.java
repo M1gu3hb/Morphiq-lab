@@ -14,6 +14,14 @@ import static android.view.WindowManager.LayoutParams.*;
 public final class PetService extends Service {
     static final String CHANNEL="floating";
     static boolean running;
+    private static PetService instance;
+    // El juego sustituye temporalmente la ventana flotante, sin terminar su sesión.
+    static void playing(boolean playing) {
+        PetService s=instance;
+        if (s==null) return;
+        s.pet.setVisibility(playing?View.INVISIBLE:View.VISIBLE);
+        s.motion.active(!playing);
+    }
     private WindowManager windows;
     private WindowManager.LayoutParams params;
     private Sprite pet;
@@ -35,7 +43,7 @@ public final class PetService extends Service {
         PendingIntent stop=PendingIntent.getService(this,2,new Intent(this,PetService.class).setAction("stop"),flags);
         return new Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.notice).setContentTitle("Morfi está contigo")
-            .setContentText("Mantén pulsado a Morfi para ocultarlo.")
+            .setContentText("Pulsa a Morfi 3 segundos para ver el menú.")
             .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
             .addAction(new Notification.Action.Builder(Icon.createWithResource(this,R.drawable.notice),"Ocultar",stop).build())
             .build();
@@ -62,9 +70,9 @@ public final class PetService extends Service {
                 .getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(TYPE_APPLICATION_OVERLAY,null);
         windows=context.getSystemService(WindowManager.class);
         pet=new Sprite(context);
-        pet.setContentDescription("Morfi. Toca o arrastra. Mantén pulsado para ocultar.");
+        pet.setContentDescription("Morfi. Toca o arrastra. Mantén pulsado 3 segundos para abrir el menú.");
         int unit=Math.round(96*getResources().getDisplayMetrics().density);
-        motion=new Motion(pet,unit,this::stopSelf);
+        motion=new Motion(pet,unit,true,this::stopSelf);
         params=new WindowManager.LayoutParams(unit,Math.round(unit*1.225f),TYPE_APPLICATION_OVERLAY,
             FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCH_MODAL | FLAG_ALT_FOCUSABLE_IM,PixelFormat.TRANSLUCENT);
         params.setTitle("Morfi");
@@ -82,6 +90,8 @@ public final class PetService extends Service {
         windows.addView(pet,params);
         getSystemService(AppOpsManager.class).startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,getPackageName(),access);
         running=true;
+        instance=this;
+        motion.active(true);
         pet.postOnAnimation(tick);
     }
     private void bounds(WindowInsets i) {
@@ -95,19 +105,21 @@ public final class PetService extends Service {
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
-        if (running) bounds(windows.getCurrentWindowMetrics().getWindowInsets());
+        if (running) { motion.dismiss(); bounds(windows.getCurrentWindowMetrics().getWindowInsets()); }
     }
     private final Runnable tick=new Runnable() {
         public void run() {
             if (!running) return;
             long now=SystemClock.uptimeMillis();
-            if (pet.getWindowVisibility()!=View.VISIBLE || pet.getDisplay().getState()!=Display.STATE_ON) {
+            if (!pet.isShown() || pet.getDisplay()==null || pet.getDisplay().getState()!=Display.STATE_ON) {
+                motion.tilt.listen(false);
                 pet.postDelayed(this,750);
                 return;
             }
             if (now-lastCheck>=1200) {
                 if (!Settings.canDrawOverlays(PetService.this)) { stopSelf(); return; }
                 lastCheck=now;
+                motion.tilt.listen(true);
             }
             motion.advance(now);
             int px=Math.round(motion.x),py=Math.round(motion.y);
@@ -116,11 +128,12 @@ public final class PetService extends Service {
                 try { windows.updateViewLayout(pet,params); }
                 catch (IllegalArgumentException | SecurityException e) { stopSelf(); return; }
             }
-            if (motion.touching || pet.action()==Sprite.FLY || pet.action()==Sprite.WALK) pet.postOnAnimation(this);
+            if (Math.abs(motion.tilt.lean)>.1f || motion.touching || pet.action()==Sprite.FLY || pet.action()==Sprite.WALK) pet.postOnAnimation(this);
             else pet.postDelayed(this,48);
         }
     };
     @Override public void onDestroy() {
+        instance=null;
         running=false;
         main.removeCallbacksAndMessages(null);
         getSystemService(AppOpsManager.class).stopWatchingMode(access);

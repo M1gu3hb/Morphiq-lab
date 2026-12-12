@@ -14,6 +14,13 @@ import java.io.IOException;
 
 public final class MainActivity extends Activity {
     private static final int INK = 0xff161e3d, BLUE = 0xff194dcc, CREAM = 0xfffff9e4;
+    private Motion preview;
+    private final Runnable animatePreview=new Runnable() {
+        public void run() {
+            preview.advance(SystemClock.uptimeMillis());
+            handler.postDelayed(this,42);
+        }
+    };
     private TextView overlay, alerts, toggle, notice;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable monitor = new Runnable() {
@@ -91,21 +98,23 @@ public final class MainActivity extends Activity {
         Sprite hero = new Sprite(this);
         int size = getResources().getConfiguration().screenHeightDp<660 ? 76 : 100;
         content.addView(hero,dp(size),dp(size*98/80));
-        hero.setOnClickListener(v -> hero.play(Sprite.LOVE));
-        hero.setContentDescription("Acariciar a Morfi");
+        preview=new Motion(hero,dp(size),false,this::toggle);
+        hero.setOnClickListener(v -> preview.play(Sprite.LOVE,1500));
+        hero.setContentDescription("Morfi. Mantén pulsado 3 segundos para abrir su menú.");
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14),dp(6),dp(14),dp(16));
         card.setBackground(panel(CREAM));
         content.addView(card,Math.min(dp(410),getResources().getDisplayMetrics().widthPixels-dp(36)),-2);
         label(card,"Morfi en tu pantalla",19,true);
-        label(card,"Solo responde cuando lo tocas. No lee tu pantalla ni lo que escribes.",14,false);
+        label(card,"Mantén a Morfi pulsado 3 segundos para jugar o ajustar el giroscopio.",14,false);
         overlay = button(card,"",this::overlaySettings);
         alerts = button(card,"",this::notificationSettings);
         notice = label(card,"",13,false);
         toggle = button(card,"",this::toggle);
         toggle.setBackground(panel(BLUE));
         toggle.setTextColor(Color.WHITE);
+        button(card,"Vuelo de Morfi",()->Flight.launch(this));
         button(card,"Jugar en el lago",() -> {
             stopService(service());
             startActivity(new Intent(this,Lake.class));
@@ -153,8 +162,8 @@ public final class MainActivity extends Activity {
         status(overlay, "Sobre otras apps",ok);
         status(alerts, "Avisos opcionales",n);
         String text = !ok ? "En Ajustes, selecciona Morfi y permite que aparezca sobre otras apps. Luego vuelve aquí."
-            : !n ? "Los avisos son opcionales. Para ocultarme, mantenme pulsado."
-            : "Arrástrame o lánzame. Para ocultarme, mantenme pulsado o usa la notificación.";
+            : !n ? "Los avisos son opcionales. Puedes ocultarme desde el menú de mi mano."
+            : "Arrástrame o inclina el teléfono. No leo la pantalla ni lo que escribes.";
         if (!text.contentEquals(notice.getText())) notice.setText(text);
         String action = PetService.running ? "Ocultar a Morfi" : ok ? "Iniciar Morfi flotante" : "Activar permiso en Ajustes";
         if (!action.contentEquals(toggle.getText())) toggle.setText(action);
@@ -166,6 +175,6 @@ public final class MainActivity extends Activity {
             button.setBackground(panel(enabled ? 0xffc1f3bd : 0xffffe6ab));
         }
     }
-    @Override protected void onResume() { super.onResume(); monitor.run(); }
-    @Override protected void onPause() { handler.removeCallbacks(monitor); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); preview.active(true); animatePreview.run(); monitor.run(); }
+    @Override protected void onPause() { handler.removeCallbacks(monitor); handler.removeCallbacks(animatePreview); preview.active(false); super.onPause(); }
 }

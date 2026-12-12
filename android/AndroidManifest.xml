@@ -1,10 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="mx.com.morphiq.morfi" android:versionName="1.0" android:versionCode="1">
+    package="mx.com.morphiq.morfi" android:versionName="1.1" android:versionCode="2">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false"/>
     <application android:label="Morfi" android:icon="@drawable/morfi" android:allowBackup="false"
         android:theme="@style/Morfi" android:usesCleartextTraffic="false" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
@@ -14,6 +15,9 @@
             </intent-filter>
         </activity>
         <activity android:name=".Lake" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".Flight" android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="mx.com.morphiq.morfi.sky" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden"/>
         <service android:name=".PetService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started interactive floating pet, visible until dismissed by the user."/>

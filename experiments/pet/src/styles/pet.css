@@ -12,7 +12,7 @@
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-body { margin: 0; overflow: hidden; overscroll-behavior: none }
+body { height:100dvh; margin: 0; overflow: hidden; overscroll-behavior: none }
 button { appearance:none; padding:0; border:0; color:inherit; font: inherit; background: none; cursor:pointer }
 button:focus-visible,a:focus-visible { outline: 4px solid #ffbd19; outline-offset: 5px }
 canvas { display:block; image-rendering:pixelated; pointer-events:none }
@@ -118,3 +118,35 @@ dialog a { padding-bottom:0 }
 #apk { background:#174fd1; color:white; border:2px solid var(--ink); border-radius:8px; text-align:center; padding:12px; text-decoration:none; box-shadow:0 3px var(--ink) }
 .note { font-size:14px; margin:18px 0 0 }
 @media (max-width:365px) { header { gap:8px } header button { width:38px } }
+
+.palm { position:fixed; width:26px; height:26px; border-radius:50%; background:#ffffffa6; border:1px solid #fffd; z-index:12 }
+.hand { width:min(234px,94vw); padding:7px; border-radius:24px; font:500 15px Geist,sans-serif; color:#122034; outline:none }
+.hand[data-glass-tone=dark] { color:white }
+.hand .choice { display:flex; align-items:center; gap:12px; position:relative; height:48px; cursor:pointer; border-radius:17px; padding:0 13px; outline:none; user-select:none }
+.choice svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-linejoin:round; stroke-linecap:round; stroke-width:1.8 }
+.hand .choice[data-highlighted] { background:#6688b52b }
+.hand .choice[data-disabled] { opacity:.55 }
+.hand .rule { margin:2px 12px; height:1px; background:#657b9b44 }
+.hand .off { color:#b22042 }
+.hand[data-glass-tone=dark] .off { color:#ffc1c6 }
+.switch { margin-left:auto; background:#8290a5; width:34px; padding:2px; border-radius:24px }
+.switch::after { content:''; display:block; background:white; width:16px; height:16px; border-radius:50% }
+.switch[data-on=true] { background:#1574ff }
+.switch[data-on=true]::after { margin-left:auto }
+#wake { position:absolute; left:50%; top:68%; transform:translateX(-50%); padding:14px 20px; font-weight:700 }
+#morfi.holding:after { content:''; position:absolute; top:-2%; left:calc(50% - 15px); width:22px; height:22px; border:4px solid white; border-top-color:#257cff; border-radius:50%; animation:press 1s .35s linear infinite backwards }
+@keyframes press { from { opacity:0; transform:rotate(0) } 15%,100% { opacity:1 } to { transform:rotate(360deg) } }
+
+#flight { position:fixed; inset:0; z-index:100; background:#292c7d url(/pet/assets/sky.png) center/100% 100%; touch-action:none; user-select:none; color:white; --top:max(16px,env(safe-area-inset-top)) }
+#flight>* { position:absolute; left:50%; transform:translate(-50%,-50%) }
+#flight canvas { width:100%; height:100%; top:50% }
+#flight img { top:24%; width:min(100%,76dvh); image-rendering:pixelated }
+#flight button,#flight output { display:grid; place-items:center; font-weight:700; background:linear-gradient(#40397db8,#212056d2); min-width:46px; min-height:46px; border-radius:32px; border:1px solid #ffffffbb; box-shadow:0 4px 15px #2119443b; backdrop-filter:blur(12px) }
+#flight .exit,#flight .pause,#flight output { top:var(--top); font-size:20px }
+#flight output { transform:translateX(-50%); padding:0 12px }
+#flight .exit { left:max(14px,env(safe-area-inset-left)); transform:none; font-size:26px }
+#flight .pause { right:max(14px,env(safe-area-inset-right)); left:auto; transform:none }
+#flight .start { top:69%; padding:0 22px }
+#flight strong { top:34%; text-shadow:0 2px 4px #312052; white-space:nowrap }
+#flight[data-state=ready] strong { top:80% }
+#flight .pause::after { content:""; display:block; width:5px; height:17px; border-inline:4px solid white }

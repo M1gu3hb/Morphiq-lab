@@ -28,6 +28,21 @@ export function pose(action, age, time, gaze = 0, stride = age * 1.5) {
       p.lean = round(sway*1.3)
       if (!gaze) p.look = blink > 2.25 && blink < 2.95 ? 1 : blink > 3.4 ? -1 : 0
       break
+    case 'present':
+      p.right = 2.04*ease(t/.28)
+      p.look = 1
+      p.lean = -round(2*ease(t/.28))
+      p.mouth = 'grin'
+      break
+    case 'soar':
+      p.wings = round(beat*6)
+      p.look = 1
+      p.left = 1.05 + .52*beat
+      p.right = .94 + .42*beat
+      p.step = round(3 + 2*beat)
+      p.lean = 2
+      p.mouth = 'grin'
+      break
     case 'wave':
       p.right = envelope(2, .42) * (1.88 + .36 * Math.sin(t*10-.65))
       p.lean = -round((1.5+.8*beat) * envelope(2,.45))
@@ -136,6 +151,23 @@ export function draw(ctx, p) {
   const y = 15 + round(10 * sit) - lift + p.breath + squash
   const hip = 67 + round(10 * sit) - lift
   const foot = 86 - lift
+  // Alas emplumadas. Las primarias se retrasan respecto del hombro.
+  if (p.wings != null) {
+    for (const s of [-1,1]) for (let k=0;k<3;k++) {
+      const length=26-k*4
+      for (let i=0;i<=length;i++) {
+        const x=40+s*(10+i)
+        const a=i/length
+        const b=54+4*k-round((13-3*k+p.wings)*a*a + 2*a)
+        const r=i===length?2:3
+        box(x,b-r,1,2*r+1,ink)
+        if(i<length-1) {
+          box(x,b-r+1,1,2*r-1,white)
+          box(x,b+r-1,1,1,cyan)
+        }
+      }
+    }
+  }
   // Patas y tenis.
   for (const s of [-1, 1]) {
     const x = 40 + s * (7 + round(sit * 8)) + (p.pass != null ? s*(step+2) : s*step > 0 ? step : round(-step*.35))

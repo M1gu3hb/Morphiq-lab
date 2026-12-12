@@ -1,4 +1,6 @@
 import { clamp, draw, ease, pose, FPS } from '../sprite.js'
+import { motionSensor } from '../tilt.js'
+import { flight } from '../flight.js'
 import { icon } from '../icons.js'
 
 const $ = selector => document.querySelector(selector)
@@ -18,6 +20,8 @@ let x, y, vx = 0, vy = 0, tilt = 0, goal, side = 1, gaze = 0
 let pace = 0, stride = 0, angularSpeed = 0, spring = 0, impulse = 0
 let w, h, scale, floor, edge, radius, bx, by, dx, dy
 let fromPose, currentPose, teaseAt = 24, dodgeUntil = 0
+let presenting = false, flying = false, steering = false, pressTimer
+const sensor = motionSensor(text => say(text,2.8))
 let hold, taps = 0, lastTap = -5, speechEnd = 0, lastFrame = '', sleeping = false
 let audio, sound = false, installPrompt
 let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -179,9 +183,21 @@ function soccer(dt) {
   ball.style.transform = translate(bx-radius,by-radius)+' rotate('+Math.round(bx/radius*5)*11+'deg)'
 }
 function update(dt) {
+  if (presenting) return
+  const lean = !reduced && !typing() ? sensor.lean : 0
+  if (!hold && ball.hidden && ['idle','walk'].includes(action)) {
+    if (Math.abs(lean)>.32) {
+      steering = true
+      goal = lean>0 ? w-edge : edge
+      if (action==='idle' && Math.abs(goal-x)>scale) walk(goal)
+    } else if (steering) {
+      if (action==='walk') goal = limit(x+pace*.08)
+      steering = false
+    }
+  }
   const airborne = action === 'swing' || action === 'fly'
   const target = airborne ? clamp(vx/scale/10,-19,19) : action === 'walk' ? pace/scale*.065 : 0
-  angularSpeed += ((target-tilt)*145 - angularSpeed*16)*dt
+  angularSpeed += ((target+lean*13-tilt)*145 - angularSpeed*16)*dt
   tilt += angularSpeed*dt
   impulse -= (spring*190 + impulse*17)*dt
   spring += impulse*dt
@@ -191,6 +207,7 @@ function update(dt) {
   }
   if (!ball.hidden) soccer(dt)
   if (action === 'fly') {
+    vx += lean*scale*260*dt
     vx *= Math.exp(-.32*dt)
     vy += scale*460*dt
     x += vx*dt
@@ -290,7 +307,7 @@ function paint(dt) {
 function loop(stamp) {
   const dt = Math.min(.08,(stamp-last)/1000)
   last = stamp
-  if (!document.querySelector('dialog[open]') && !document.hidden) {
+  if (!pet.hidden && !flying && !document.querySelector('dialog[open]') && !document.hidden) {
     // Subpasos cortos para que los rebotes sean estables en móviles lentos.
     const steps = Math.max(1, Math.ceil(dt*90))
     for (let i=0; i<steps; i++) {
@@ -302,10 +319,60 @@ function loop(stamp) {
   requestAnimationFrame(loop)
 }
 
+function clearPress() {
+  clearTimeout(pressTimer)
+  pet.classList.remove('holding')
+}
+function showHand() {
+  if (presenting || typing() || flying) return
+  if (pet.hidden) { $('#wake').click(); return }
+  clearPress()
+  hold = null
+  presenting = true
+  game.inert = true
+  side = x>w/2 ? -1 : 1
+  gaze = side
+  tilt = angularSpeed = spring = impulse = vx = vy = 0
+  bubble.hidden = ball.hidden = true
+  act('present')
+  function done() {
+    presenting = false
+    game.inert = flying
+    if (y<floor) act('fly')
+    else rest()
+  }
+  Promise.all([import('../hand.tsx'),new Promise(r=>setTimeout(r,260))]).then(([hand]) => {
+    hand.showHand({
+      x:x+side*31*scale, y:y-45*scale, reach:scale*48, enabled:sensor.enabled, supported:sensor.supported,
+      toggle:sensor.toggle, done,
+      fly() {
+        flying = true
+        sensor.listen(false)
+        flight(() => { flying = false; game.inert = presenting; sensor.listen(true) })
+      },
+      hide() {
+        pet.hidden = shadow.hidden = $('nav').hidden = true
+        $('#wake').hidden = false
+        sensor.listen(false)
+      }
+    })
+  }).catch(() => { done(); say('Conéctate para abrir el menú') })
+}
+$('#wake').onclick = () => {
+  pet.hidden = shadow.hidden = $('nav').hidden = false
+  $('#wake').hidden = true
+  sensor.listen(true)
+  layout()
+  act('wave',2)
+}
+$('#quick').onclick = () => { menu.close(); showHand() }
+pet.oncontextmenu = e => e.preventDefault()
 // Velocidad de los últimos 110 ms. Soltar después de parar deja caer a Morfi.
 pet.onpointerdown = e => {
   if (hold || typing() || e.button !== 0) return
   pet.setPointerCapture(e.pointerId)
+  pet.classList.add('holding')
+  pressTimer = setTimeout(showHand,3000)
   hold = {id:e.pointerId,ox:e.clientX-x,oy:e.clientY-y,px:e.clientX,py:e.clientY,at:e.timeStamp,updated:now,moved:false}
   vx = vy = 0
 }
@@ -313,6 +380,7 @@ pet.onpointermove = e => {
   if (hold?.id !== e.pointerId) return
   if (!hold.moved) {
     if (Math.hypot(e.clientX-hold.px,e.clientY-hold.py) < 5) return
+    clearPress()
     hold.moved = true
     ball.hidden = true
     say('')
@@ -327,6 +395,7 @@ pet.onpointermove = e => {
 }
 function release(e) {
   if (hold?.id !== e.pointerId) return
+  clearPress()
   const moved = hold.moved, stale = e.timeStamp-hold.at > 110 || e.type !== 'pointerup'
   hold = null
   if (moved) {
@@ -369,7 +438,7 @@ game.onpointermove = e => {
   if (!hold) gaze = Math.abs(e.clientX-x) < edge ? 0 : Math.sign(e.clientX-x)
 }
 game.onpointerdown = e => {
-  if (hold || typing() || e.target !== game || action === 'fly') return
+  if (pet.hidden || presenting || hold || typing() || e.target !== game || action === 'fly') return
   gaze = Math.sign(e.clientX-x)
   if (!ball.hidden) {
     dx = clamp((e.clientX-bx)*2,-550,550)
@@ -522,7 +591,9 @@ window.addEventListener('resize',layout)
 window.visualViewport?.addEventListener('resize',layout)
 window.visualViewport?.addEventListener('scroll',layout)
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !hold && !typing() && action === 'idle') {
+  sensor.listen(!pet.hidden && !flying)
+  if (document.hidden && hold) release({pointerId:hold.id,type:'pointercancel'})
+  if (!pet.hidden && !flying && !presenting && !document.hidden && !hold && !typing() && action === 'idle') {
     act('wave',2)
     say('¡Volviste!',2,true)
   }

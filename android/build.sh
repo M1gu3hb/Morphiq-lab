@@ -11,10 +11,11 @@ mkdir -p "$out"/{classes,dex,res/drawable-nodpi,assets/pet/assets}
 cp -r android/res/* "$out/res/"
 cp experiments/pet/assets/icon-512.png "$out/res/drawable-nodpi/morfi.png"
 node android/atlas.cjs "$out/assets/atlas.png" "$out/res/drawable-nodpi/title.png"
-cp experiments/pet/assets/lake*.png "$out/assets/pet/assets/"
+cp experiments/liquid/assets/LICENSE-liquid-glass.txt "$out/assets/"
+cp experiments/pet/assets/{sky,crystal,flight}.png experiments/pet/assets/lake*.png "$out/assets/pet/assets/"
 aapt2 compile --dir "$out/res" -o "$out/res.zip"
 aapt2 link -o "$out/base.apk" -I "$platform" --manifest android/AndroidManifest.xml -A "$out/assets" --java "$out/gen" "$out/res.zip"
-javac --release 8 -encoding UTF-8 -cp "$platform" -d "$out/classes" android/src/*.java "$out/gen/mx/com/morphiq/morfi/R.java"
+javac --release 8 -encoding UTF-8 -cp "$platform" -d "$out/classes" "$out/Before.java" android/src/*.java "$out/gen/mx/com/morphiq/morfi/R.java"
 jar cf "$out/code.jar" -C "$out/classes" .
 d8 --release --min-api 30 --lib "$platform" --output "$out/dex" "$out/code.jar"
 zip -qj "$out/base.apk" "$out/dex/classes.dex"

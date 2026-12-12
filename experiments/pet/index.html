@@ -29,6 +29,7 @@
     <button class="panel" id="audio" aria-label="Activar sonido"></button>
     <button class="panel" id="menu" aria-label="Menú" aria-haspopup="dialog"></button>
   </header>
+  <button class="panel" id="wake" hidden>Activar a Morfi</button>
   <nav aria-label="Jugar con Morfi">
     <button class="panel" data-action="eat">Comer</button>
     <button class="panel" data-action="ball">Jugar</button>
@@ -45,7 +46,8 @@
 <dialog id="options" class="panel" aria-labelledby="title">
   <h2 id="title">Morfi</h2>
   <button id="close" aria-label="Cerrar menú">×</button>
-  <p id="hint">Tócame, arrástrame o lánzame. Toca el pasto y correré hacia ti. Si me haces muchas cosquillas, ¡me escapo!</p>
+  <p id="hint">Mantén pulsado a Morfi 3 segundos para volar o ajustar el giroscopio. También puedes acariciarlo, arrastrarlo o lanzarlo.</p>
+  <button id="quick">Menú de Morfi</button>
   <button id="day">Cambiar a noche</button>
   <button id="motion">Reducir movimiento</button>
   <button id="native">Descargar para Android</button>
@@ -61,7 +63,7 @@
     <li>Descarga y abre el APK. Si Android lo pide, permite la instalación desde tu navegador.</li>
     <li>En Morfi, activa «Mostrar sobre otras apps» y vuelve para iniciar. Las notificaciones son opcionales.</li>
   </ol>
-  <a id="apk" href="/pet/assets/morfi.apk" download="Morfi.apk">Descargar APK · v1.0</a>
+  <a id="apk" href="/pet/assets/morfi.apk" download="Morfi.apk">Descargar APK · v1.1</a>
   <p class="note">¿Usas iPhone? En Safari, elige Compartir y «Añadir a pantalla de inicio». Morfi estará dentro de la app web.</p>
 </dialog>
 </body>
