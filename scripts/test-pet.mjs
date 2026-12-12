@@ -1,7 +1,7 @@
 // El dibujante usa únicamente rectángulos y traslaciones enteras.
 // Recorre las poses sin navegador y detecta recortes, píxeles fraccionarios y NaN.
 import assert from 'node:assert/strict'
-import { draw, pose } from '../experiments/pet/src/sprite.js'
+import { draw, pose, FPS } from '../experiments/pet/src/sprite.js'
 
 const actions = ['idle','wave','walk','love','grumpy','eat','code','sleep','kick','swing','fly','land']
 const stack = []
@@ -20,8 +20,8 @@ const canvas = {
 }
 let count = 0
 for (const name of actions) {
-  for (let i=0; i<36; i++) {
-    const age = i/12
+  for (let i=0; i<4*FPS; i++) {
+    const age = i/FPS
     frame = name+' #'+i
     draw(canvas,pose(name,age,age+.3,(i%3)-1))
     assert.ok(rects > 0,frame)

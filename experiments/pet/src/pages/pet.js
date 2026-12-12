@@ -1,10 +1,10 @@
-import { clamp, draw, ease, pose } from '../sprite.js'
+import { clamp, draw, ease, pose, FPS } from '../sprite.js'
 import { icon } from '../icons.js'
 
 const $ = selector => document.querySelector(selector)
 const game = $('#game'), pet = $('#morfi'), bubble = $('#bubble'), shadow = $('#shadow')
 const ctx = pet.firstElementChild.getContext('2d')
-const menu = $('dialog'), form = $('form'), input = $('input')
+const menu = $('#options'), form = $('form'), input = $('input')
 const actions = [...document.querySelectorAll('[data-action]')]
 const ball = document.createElement('button')
 ball.id = 'ball'
@@ -15,6 +15,7 @@ pet.after(ball)
 
 let now = 0, last = 0, next = 0, start = 0, action = 'idle', retiring = false
 let x, y, vx = 0, vy = 0, tilt = 0, goal, side = 1, gaze = 0
+let pace = 0, stride = 0, angularSpeed = 0, spring = 0, impulse = 0
 let w, h, scale, floor, edge, radius, bx, by, dx, dy
 let fromPose, currentPose, teaseAt = 24, dodgeUntil = 0
 let hold, taps = 0, lastTap = -5, speechEnd = 0, lastFrame = '', sleeping = false
@@ -94,6 +95,8 @@ function burst(kind = 'heart', count = 5) {
 function act(name, duration = Infinity) {
   const resume = name === 'code' && action === 'code' && !retiring
   if (!resume) fromPose = name === 'land' ? null : currentPose
+  if (action !== 'walk' && name === 'walk') pace = 0
+  if (name === 'land') impulse += clamp(vy/scale*.012, .25, 1.8)
   action = name
   if (!resume) start = now
   next = now + duration
@@ -176,13 +179,20 @@ function soccer(dt) {
   ball.style.transform = translate(bx-radius,by-radius)+' rotate('+Math.round(bx/radius*5)*11+'deg)'
 }
 function update(dt) {
+  const airborne = action === 'swing' || action === 'fly'
+  const target = airborne ? clamp(vx/scale/10,-19,19) : action === 'walk' ? pace/scale*.065 : 0
+  angularSpeed += ((target-tilt)*145 - angularSpeed*16)*dt
+  tilt += angularSpeed*dt
+  impulse -= (spring*190 + impulse*17)*dt
+  spring += impulse*dt
   if (hold) {
     if (now - hold.updated > .1) vx = vy = 0
     return
   }
   if (!ball.hidden) soccer(dt)
   if (action === 'fly') {
-    vy += scale*415*dt
+    vx *= Math.exp(-.32*dt)
+    vy += scale*460*dt
     x += vx*dt
     y += vy*dt
     if (x !== limit(x)) {
@@ -197,6 +207,7 @@ function update(dt) {
     if (y >= floor) {
       y = floor
       if (vy > scale*158 && !reduced) {
+        impulse += 1.6
         vy *= -.33
         vx *= .58
         chirp([240])
@@ -207,11 +218,14 @@ function update(dt) {
     }
   } else if (action === 'walk') {
     const diff = goal-x
-    const step = Math.min(Math.abs(diff),dt*scale*68)
-    x += Math.sign(diff)*step
-    if (step) side = Math.sign(diff)
+    const desired = clamp(diff*8,-72*scale,72*scale)
+    pace += (desired-pace) * (1-Math.exp(-dt*12))
+    const step = pace*dt
+    x = limit(x+step)
+    stride += Math.abs(step)/(42*scale)
+    if (Math.abs(pace)>6*scale) side = Math.sign(pace)
     if (!ball.hidden) side = Math.sign(bx-x) || side
-    if (Math.abs(goal-x) < 1 && ball.hidden) rest()
+    if (Math.abs(goal-x)<scale && Math.abs(pace)<10*scale && ball.hidden) rest()
   } else if (now >= next) {
     if (action === 'idle') wander()
     else if (action === 'kick' && !ball.hidden) walk(bx)
@@ -233,11 +247,15 @@ function snippet() {
     {duration:1350,easing:'ease-out'}).onfinish = () => tag.remove()
 }
 function paint(dt) {
-  const frame = Math.floor(now*12)
+  const frame = Math.floor(now*FPS)
   const age = retiring ? next-now : now-start
   const key = [action,frame,gaze,side].join('/')
   if (lastFrame !== key) {
-    const p = pose(action,age,now,gaze*side)
+    const p = pose(action,age,now,gaze*side,stride)
+    if (action === 'walk') {
+      const weight = ease(Math.abs(pace)/(50*scale))
+      for (const part of ['step','pass','lift','left','right','lean']) p[part] *= weight
+    }
     // Conserva la pose de salida si un gesto interrumpe la animación actual.
     if (fromPose && now-start < .25) {
       const blend = ease((now-start)/.25)
@@ -248,13 +266,18 @@ function paint(dt) {
     currentPose = p
     if (reduced && action === 'idle') p.float = p.breath = 0
     draw(ctx,p)
-    if (action === 'code' && age > 1 && !retiring && frame%18 === 0) snippet()
+    if (action === 'code' && age > 1 && !retiring && frame%(FPS*1.5) === 0) snippet()
     lastFrame = key
-    if (sleeping && !retiring && age > 1 && frame%24 === 0) say('Zzz…',1.2)
+    if (sleeping && !retiring && age > 1 && frame%(FPS*2) === 0) say('Zzz…',1.2)
   }
-  const angle = (action === 'swing' || action === 'fly') && !reduced ? clamp(vx/scale/9,-21,21) : 0
-  tilt += (angle-tilt)*Math.min(1,dt*13)
-  pet.style.transform = translate(x-40*scale,y-94*scale)+' rotate('+tilt.toFixed(1)+'deg) scaleX('+side+')'
+  const idle = action === 'idle' || sleeping
+  const sway = idle ? Math.sin(now*2.1)*1.7 : 0
+  const stretch = action === 'fly' ? Math.min(.06,Math.abs(vy)/scale*.00018) : 0
+  const squash = reduced ? 0 : clamp(spring-stretch + (idle ? .012*Math.sin(now*2.7) : 0),-.09,.09)
+  const angle = reduced ? 0 : tilt + sway
+  const shift = reduced ? 0 : Math.sin(angle*Math.PI/180)*16*scale
+  pet.style.transform = translate(x-40*scale+shift,y-94*scale+28*scale*squash)+
+    ' rotate('+angle.toFixed(2)+'deg) scale('+side*(1+squash)+','+(1-squash)+')'
   shadow.style.transform = translate(x-25*scale,floor-4*scale)+' scale('+(.45+.55*y/floor)+')'
   if (now > speechEnd && !bubble.hidden) bubble.hidden = true
   if (!bubble.hidden) {
@@ -267,7 +290,7 @@ function paint(dt) {
 function loop(stamp) {
   const dt = Math.min(.08,(stamp-last)/1000)
   last = stamp
-  if (!menu.open && !document.hidden) {
+  if (!document.querySelector('dialog[open]') && !document.hidden) {
     // Subpasos cortos para que los rebotes sean estables en móviles lentos.
     const steps = Math.max(1, Math.ceil(dt*90))
     for (let i=0; i<steps; i++) {
@@ -317,7 +340,7 @@ pet.onpointerup = pet.onpointercancel = pet.onlostpointercapture = release
 pet.onclick = e => { if (e.detail === 0) poke() }
 function poke() {
   if (typing()) return
-  if (y < floor) y = floor
+  if (y < floor) { vy = -80*scale; act('fly'); burst(); return }
   if (action === 'walk' && now < dodgeUntil && ball.hidden && !reduced) {
     dodgeUntil = 0
     say('¡Casi!',1.4)
@@ -446,6 +469,13 @@ for (let i=0;i<22;i++) {
   else el.style.width = random(20,45)+'px'
   $('#sky').append(el)
 }
+const download = $('#download')
+download.append(icon('download'))
+download.onclick = $('#native').onclick = () => {
+  menu.close()
+  $('#android').showModal()
+}
+$('#dismiss').onclick = () => $('#android').close()
 $('#audio').append(icon('mute'))
 $('#audio').onclick = () => {
   audio ||= new AudioContext()

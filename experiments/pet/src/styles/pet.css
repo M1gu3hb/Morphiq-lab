@@ -93,13 +93,13 @@ nav canvas { width:54% }
 .reduced #sky,.night .butterfly,.typing nav,.typing header { display:none }
 form { width:min(92%,460px); padding:6px 8px 9px; bottom:10px; align-items:center; gap:6px }
 input { width:0; flex:1; padding:8px; color:inherit; font:inherit; border:none; background:transparent; user-select:text; -webkit-user-select:text }
-form button,#close { width:40px; height:40px; font:bold 26px/1 sans-serif }
+form button,#close,#dismiss { width:40px; height:40px; font:bold 26px/1 sans-serif }
 form button[type=submit] { background:#1455d8; color:white; border-radius:8px }
 dialog { width:min(90%,360px); padding:26px; color:inherit; line-height:1.5 }
 dialog::backdrop { background:#0f163c73 }
 h2 { font:20px var(--pixel); margin:0 }
-#close { position:absolute; right:10px; top:10px }
-dialog button:not(#close),dialog a { display:block; width:100%; text-align:left; padding:12px 0; border-top:2px solid #e0d6bf; font-weight:650; color:inherit }
+#close,#dismiss { position:absolute; right:10px; top:10px }
+dialog button:not(#close,#dismiss),dialog a { display:block; width:100%; text-align:left; padding:12px 0; border-top:2px solid #e0d6bf; font-weight:650; color:inherit }
 dialog a { padding-bottom:0 }
 #guide { font-size:14px }
 @media (max-height:520px) {
@@ -112,3 +112,9 @@ dialog a { padding-bottom:0 }
   #bubble { font-size:9px; padding:9px }
 }
 #effects span { font:clamp(10px,2.6vw,14px) var(--pixel); color:white; text-shadow:0 2px var(--ink),2px 0 var(--ink),0 -2px var(--ink),-2px 0 var(--ink) }
+
+#android ol { padding-left:22px; margin:12px 0 20px }
+#android li { margin:10px 0 }
+#apk { background:#174fd1; color:white; border:2px solid var(--ink); border-radius:8px; text-align:center; padding:12px; text-decoration:none; box-shadow:0 3px var(--ink) }
+.note { font-size:14px; margin:18px 0 0 }
+@media (max-width:365px) { header { gap:8px } header button { width:38px } }

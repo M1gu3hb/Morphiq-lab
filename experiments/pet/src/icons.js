@@ -37,6 +37,11 @@ const icons = {
     'xwwxxwwxxwwxxwwx','xwwxxwwxxwwxxwwx','xwwwwwwwwwwwwwwx','xwwwwwwwwwwwwwlx',
     'xwwwwwwwwwwwwllx','.xllllllllllllx.','..xxlllxxxxxxx..','...xllx.........','...xlx..........','...xx...........'
   ],
+  download: [
+    '.....xxx.....','.....xbx.....','.....xbx.....','.....xbx.....','..xxxxbxxxx..',
+    '..xbbbbbbbx..','...xbbbbbx...','....xbbbx....','.....xbx.....','......x......',
+    'xx.........xx','xx.........xx','xxxxxxxxxxxxx','xxxxxxxxxxxxx'
+  ],
   menu: ['xxxxxxxxxxxx','xxxxxxxxxxxx','............','............','xxxxxxxxxxxx','xxxxxxxxxxxx','............','............','xxxxxxxxxxxx','xxxxxxxxxxxx'],
   sound: ['......xx......','.....xxx...x..','....xxxx....x.','...xxxxx.x..xx','xxxxxxxx.xx..x','xxxxxxxx..x..x','xxxxxxxx..x..x','xxxxxxxx.xx..x','...xxxxx.x..xx','....xxxx....x.','.....xxx...x..','......xx......'],
   mute: ['......xx.......','.....xxx.......','....xxxx.......','...xxxxx.x...x.','xxxxxxxx.xx.xx.','xxxxxxxx..xxx..','xxxxxxxx..xxx..','xxxxxxxx.xx.xx.','...xxxxx.x...x.','....xxxx.......','.....xxx.......','......xx.......'],

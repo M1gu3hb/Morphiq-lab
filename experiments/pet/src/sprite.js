@@ -6,38 +6,53 @@ const round = Math.round
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const ease = t => (1 - Math.cos(Math.PI * clamp(t, 0, 1))) / 2
 
-// Cada capa tiene su propio arco y desfase. Solo las poses se cuantizan a 12 fps.
-export function pose(action, age, time, gaze = 0) {
-  const t = Math.floor((age + .0001) * 12) / 12
-  const clock = Math.floor(time * 12) / 12
+// Cada capa tiene su propio arco y desfase. Solo las poses se cuantizan a 18 fps. El desplazamiento sigue la frecuencia de la pantalla.
+export const FPS = 18
+export function pose(action, age, time, gaze = 0, stride = age * 1.5) {
+  const t = Math.floor((age + .0001) * FPS) / FPS
+  const clock = Math.floor((time + .0001) * FPS) / FPS
   const beat = Math.sin(t * Math.PI * 3)
-  const breath = Math.sin(clock * 3.2)
-  const blink = clock % 3.75
+  const breath = Math.sin(clock * 2.7 + .32*Math.sin(clock*1.8))
+  const sway = Math.sin(clock * 2.15)
+  const drift = Math.sin(clock*3.1-.8)
+  const blink = (clock + 1.3) % 4
   const p = {
-    breath: round(breath * .85), float: round(Math.sin(clock * 4.2)),
-    eyes: blink < .085 ? 'shut' : blink < .17 ? 'half' : 'open',
+    breath: round(breath), float: round(drift*1.35),
+    eyes: blink < .06 || (blink >= .17 && blink < .23) ? 'half' : blink < .17 ? 'shut' : 'open',
     mouth: 'smile', look: round(gaze), down: 0, lean: 0, step: 0, lift: 0,
-    left: 0, right: 0, sit: 0, lid: 0, apple: 0, squash: 0
+    left: .07*sway, right: .08*Math.sin(clock*2.15-.7), sit: 0, lid: 0, apple: 0, squash: 0
   }
   const envelope = (length, attack = .25) => ease(t / attack) * ease((length - t) / attack)
   switch (action) {
+    case 'idle':
+      p.lean = round(sway*1.3)
+      if (!gaze) p.look = blink > 2.25 && blink < 2.95 ? 1 : blink > 3.4 ? -1 : 0
+      break
     case 'wave':
-      p.right = envelope(2, .33) * (1.95 + .3 * beat)
-      p.lean = -round(2 * envelope(2))
+      p.right = envelope(2, .42) * (1.88 + .36 * Math.sin(t*10-.65))
+      p.lean = -round((1.5+.8*beat) * envelope(2,.45))
       p.mouth = 'grin'
       break
-    case 'walk':
-      p.step = round(4 * beat)
+    case 'walk': {
+      // Los pies se apoyan por turnos. El balanceo sigue la distancia recorrida.
+      const phase = stride*2*Math.PI
+      p.step = round(4*Math.cos(phase))
+      p.pass = round(5*Math.sin(phase))
       p.look = 1
-      p.lift = round(2 * beat ** 2)
-      p.right = -.5 * beat
-      p.left = .5 * beat
+      p.lean = round(1.5 + Math.sin(phase-.7))
+      p.lift = round(2*(Math.sin(phase)**2))
+      p.breath = round(.9*Math.cos(2*phase-.65))
+      p.right = -.57*Math.cos(phase-.34)
+      p.left = .57*Math.cos(phase-.34)
       break
+    }
     case 'love':
       p.eyes = 'happy'
-      p.left = p.right = envelope(1.5) * (1.65 + .26 * beat)
+      p.left = envelope(1.5,.35) * (1.62 + .3 * beat)
+      p.right = envelope(1.5,.32) * (1.62 + .34 * Math.sin(t*9.4-.62))
       p.mouth = 'grin'
-      p.lift = round(5 * envelope(1.5) * Math.abs(beat))
+      p.squash = round(3*envelope(.27,.13))
+      p.lift = round(6 * envelope(1.5) * (.5-.5*Math.cos((t-.18)*10.5)))
       break
     case 'grumpy':
       p.eyes = 'mad'
@@ -47,14 +62,14 @@ export function pose(action, age, time, gaze = 0) {
       break
     case 'swing':
     case 'fly':
-      p.left = 1.1 + .4 * beat
-      p.right = 1.1 - .4 * beat
+      p.left = 1 + .43 * beat
+      p.right = 1.1 - .36 * Math.sin(t*9.4-.62)
       p.step = round(3 * beat)
       p.mouth = 'o'
       p.eyes = action === 'swing' ? 'open' : 'shut'
       break
     case 'land':
-      p.squash = [6, 5, 2, -1, -1, 0][round(t * 12)] || 0
+      p.squash = round(6 * Math.exp(-t*7)*Math.cos(t*15))
       p.eyes = t < .25 ? 'shut' : 'open'
       p.left = p.right = Math.max(0, 1 - t * 3)
       break
@@ -70,7 +85,8 @@ export function pose(action, age, time, gaze = 0) {
       }
       if (action === 'code' && age > .7) {
         p.eyes = blink < .1 ? 'shut' : 'open'
-        p.look = round(Math.sin(clock * 4))
+        p.look = round(Math.sin(clock * 3.5))
+        p.lean = round(Math.sin(clock*2.1-.35))
         p.type = Math.sign(Math.sin(clock * 13))
       }
       break
@@ -122,8 +138,8 @@ export function draw(ctx, p) {
   const foot = 86 - lift
   // Patas y tenis.
   for (const s of [-1, 1]) {
-    const x = 40 + s * (7 + round(sit * 8)) + (s*step > 0 ? step : round(-step*.35))
-    const b = foot - (s * step > 0 ? round(Math.abs(step)*1.1) : 0)
+    const x = 40 + s * (7 + round(sit * 8)) + (p.pass != null ? s*(step+2) : s*step > 0 ? step : round(-step*.35))
+    const b = p.pass != null ? 86 - Math.max(0,-s*p.pass) : foot - (s * step > 0 ? round(Math.abs(step)*1.1) : 0)
     for (let n = 0; n < 3; n++) {
       const a = 40 + s*7 + round(n * (x - 40 - s*7) / 3)
       const top = hip - 3 + round(n * (b - hip - 5) / 3)
@@ -165,7 +181,8 @@ export function draw(ctx, p) {
     const b = s === -1 && p.apple ? round(y+58-21*p.apple) : round(top + 14*Math.cos(angle) - 3*Math.max(0,angle-1))
     for (const [radius, c] of [[6, ink],[4, slate],[3, coal]]) {
       for (let i = 0; i <= 10; i++) {
-        tile(shoulder + (x-shoulder)*i/12 - radius, top+(b-top)*i/12-radius, radius*2, radius*2,c,[2,1])
+        const bend = Math.sin(Math.PI*i/12)
+        tile(shoulder + (x-shoulder)*i/12 + s*bend*2 - radius, top+(b-top)*i/12 + bend*2 - radius, radius*2, radius*2,c,[2,1])
       }
     }
     if (!(p.apple && s === -1)) hand(x,b+1 - round(lid * (3 - s*(p.type || 0)*2)))
@@ -183,7 +200,7 @@ export function draw(ctx, p) {
   box(-16,5,5,1,cyan)
   const drift = p.float
   cube(-8,-9+drift,8)
-  cube(1,-7+drift,6)
+  cube(1,-7+Math.sign(drift),6)
   cube(0,-13+drift,7)
   ctx.translate(p.look, p.down > 0 ? 1 : 0)
   tile(-20,15,40,21,sky,[7,4,2,1])

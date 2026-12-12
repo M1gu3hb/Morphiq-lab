@@ -25,6 +25,7 @@
   <div id="bubble" class="panel" role="status" hidden></div>
   <header>
     <div class="status"><h1>Morfi</h1><div id="hearts" aria-hidden="true"></div></div>
+    <button class="panel" id="download" aria-label="Descargar Morfi para Android" title="Descargar para Android" aria-haspopup="dialog"></button>
     <button class="panel" id="audio" aria-label="Activar sonido"></button>
     <button class="panel" id="menu" aria-label="Menú" aria-haspopup="dialog"></button>
   </header>
@@ -41,15 +42,27 @@
     <button aria-label="Cerrar conversación" type="button">×</button>
   </form>
 </main>
-<dialog class="panel" aria-labelledby="title">
+<dialog id="options" class="panel" aria-labelledby="title">
   <h2 id="title">Morfi</h2>
   <button id="close" aria-label="Cerrar menú">×</button>
   <p id="hint">Tócame, arrástrame o lánzame. Toca el pasto y correré hacia ti. Si me haces muchas cosquillas, ¡me escapo!</p>
   <button id="day">Cambiar a noche</button>
   <button id="motion">Reducir movimiento</button>
-  <button id="install">Instalar en mi teléfono</button>
+  <button id="native">Descargar para Android</button>
+  <button id="install">Instalar versión web</button>
   <p id="guide" hidden>En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». En Chrome, abre el menú y elige «Instalar aplicación» o «Añadir a pantalla de inicio». Morfi vive dentro de esta app.</p>
   <a href="/">Volver a Morphiq Lab</a>
+</dialog>
+<dialog id="android" class="panel" aria-labelledby="android-title">
+  <button id="dismiss" aria-label="Cerrar descarga">×</button>
+  <h2 id="android-title">Morfi</h2>
+  <p>Ten a Morfi sobre tus otras apps en Android 11 o posterior.</p>
+  <ol>
+    <li>Descarga y abre el APK. Si Android lo pide, permite la instalación desde tu navegador.</li>
+    <li>En Morfi, activa «Mostrar sobre otras apps» y vuelve para iniciar. Las notificaciones son opcionales.</li>
+  </ol>
+  <a id="apk" href="/pet/assets/morfi.apk" download="Morfi.apk">Descargar APK · v1.0</a>
+  <p class="note">¿Usas iPhone? En Safari, elige Compartir y «Añadir a pantalla de inicio». Morfi estará dentro de la app web.</p>
 </dialog>
 </body>
 </html>
