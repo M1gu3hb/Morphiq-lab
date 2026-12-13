@@ -22,30 +22,10 @@ import { MesaObjeto, SelectorMesa } from '~/ui/mesa'
 import { Perilla } from '~/ui/perilla'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
+import { Estado, Seccion } from './piezas/marco'
+
 // La librería: cada pieza aislada, con sus estados. Lo que es vidrio del kit se muestra directo
 // sobre el gradiente (sin tarjeta detrás) para que se vea qué refracta.
-
-function Seccion({ i, titulo, nota, children }: { i: number; titulo: string; nota: string; children: ReactNode }) {
-  return (
-    <section className="grid gap-x-10 gap-y-5 border-t border-raya py-10 lg:grid-cols-[17rem_1fr] lg:py-12">
-      <Suelta i={i}>
-        <h2 className="text-[1.5rem] leading-tight font-light tracking-[-0.03em]">{titulo}</h2>
-        <p className="a-etiqueta mt-2 max-w-[40ch] text-pretty">{nota}</p>
-      </Suelta>
-      <div className="min-w-0">{children}</div>
-    </section>
-  )
-}
-
-/** El nombre de un estado, bajo su muestra. */
-function Estado({ nombre, children, className }: { nombre: string; children: ReactNode; className?: string }) {
-  return (
-    <div className={cx('flex flex-col items-start gap-2.5', className)}>
-      {children}
-      <span className="text-[0.6875rem] text-tenue">{nombre}</span>
-    </div>
-  )
-}
 
 // ─── Tarjeta de métrica ─────────────────────────────────────────────────────
 
