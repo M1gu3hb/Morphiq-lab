@@ -42,8 +42,12 @@ function Relleno({ texto }: { texto: string }) {
   }, [])
   return (
     <span aria-hidden className="col-start-1 row-start-1 inline-flex select-none whitespace-pre [-webkit-text-fill-color:transparent]">
-      <span ref={medida} className="invisible absolute whitespace-nowrap">
-        0123456789
+      {/* La muestra se mide fuera de vista, dentro de una caja de 0 × 0 que la recorta: sin ella, cerca del borde derecho
+          sus diez dígitos se salían de la pantalla y en el teléfono la página se podía desplazar de lado (25 px en el Día). */}
+      <span className="pointer-events-none absolute size-0 overflow-hidden">
+        <span ref={medida} className="invisible absolute whitespace-nowrap">
+          0123456789
+        </span>
       </span>
       {medido.ancho > 0
         ? [...texto].map((c, i) =>
