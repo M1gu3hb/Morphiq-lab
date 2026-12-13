@@ -1,10 +1,10 @@
 import { Add01Icon, ArrowRight01Icon, ChefHatIcon, Invoice01Icon, SlidersHorizontalIcon, Table01Icon } from '@hugeicons/core-free-icons'
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 
 import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
 import { enServicio, esperaCobro, MESEROS, mxn, mxn0 } from '~/data/restaurante'
 import { estadoVisual } from '~/data/salon'
-import { usePrefs } from '~/site/prefs'
+import { seMueve, usePrefs } from '~/site/prefs'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, vars } from '~/ui/base'
@@ -91,7 +91,7 @@ function destinoDe(lineas: readonly Linea[], platillo: string): Destino | null {
     const a = linea.getBoundingClientRect()
     const d = a.bottom + 12 - lista.getBoundingClientRect().bottom
     const u = a.top - 12 - lista.getBoundingClientRect().top
-    if (d > 0 || u < 0) lista.scrollBy({ top: d > 0 ? d : u, behavior: 'smooth' })
+    if (d > 0 || u < 0) lista.scrollBy({ top: d > 0 ? d : u, behavior: seMueve() ? 'smooth' : 'auto' })
   }
   return {
     alLlegar: muestra, x: r.left + 34, y: Math.min(v.bottom - 20, Math.max(v.top + 20, r.top + Math.min(r.height / 2, 28))), absorbe: [...absorbe, { el: linea, escala: 1.025, origen: '0% 50%' }] }
@@ -102,6 +102,11 @@ function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Pl
   const construye = useConstruye()
   // De dónde sale la gota: la seña «+» o la tecla «+» del contador.
   const origen = () => origenDe(ficha.current)
+  // Al bajar a cero el contador se desmonta: el foco pasa al toque de la ficha en vez de caer en <body>.
+  const cambiar = (n: number) => {
+    if (n <= 0 && ficha.current?.contains(document.activeElement)) ficha.current.querySelector<HTMLElement>('.a-platillo-toque')?.focus({ preventScroll: true })
+    alCambiar(n, origen())
+  }
   return (
     <li className="a-hueco" data-construye={construye ? '' : undefined} style={vars({ '--i': i })}>
       <article ref={ficha} data-ficha={p.id} className="a-cristal a-entra a-platillo flex min-h-[10.75rem] flex-col p-4" data-talla="ficha" data-categoria={p.categoria} data-tiene={cantidad > 0 ? '' : undefined} data-agotado={p.agotado ? '' : undefined}>
@@ -131,7 +136,7 @@ function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Pl
               </button>
             )}
             {cantidad > 0 ? (
-              <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={(n) => alCambiar(n, origen())} quita />
+              <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={cambiar} quita />
             ) : (
               !p.agotado && (
                 // Sólo es la seña: el toque es toda la ficha.
@@ -236,16 +241,34 @@ function Opcionero({ p, abierta, alCerrar, alAgregar }: { p: Platillo; abierta: 
 
 // ─── La comanda ─────────────────────────────────────────────────────────────
 
+/**
+ * Antes de quitar una línea, si el foco estaba en ella, se lo pasa a un lugar lógico: la tecla de la línea que le
+ * sigue, o la anterior, o el encabezado de la comanda si se queda vacía. Así nunca cae en <body>.
+ */
+function adonde(linea: HTMLElement | null) {
+  if (!linea?.contains(document.activeElement)) return
+  const todas = [...(linea.closest('[data-lista-comanda]')?.querySelectorAll<HTMLElement>('.a-linea:not([data-fantasma])') ?? [])]
+  const i = todas.indexOf(linea)
+  const vecina = todas[i + 1] ?? todas[i - 1]
+  const destino = vecina?.querySelector<HTMLElement>('.a-contador-tecla') ?? document.getElementById('comanda')
+  destino?.focus({ preventScroll: false })
+}
+
 function LineaComanda({ l, mesa, marca }: { l: Linea; mesa: number; marca: boolean }) {
   const p = platilloDe(l.platillo)
   const resumen = resumenDe(l)
+  const li = useRef<HTMLLIElement>(null)
+  const cambiar = (n: number) => {
+    if (n <= 0) adonde(li.current)
+    cambiarCantidad(mesa, l.id, n)
+  }
   return (
     // Con el color por categoría, un punto del color de la sección marca la línea (categorias.css).
-    <li data-e={l.id} data-linea={l.id} data-categoria={marca ? p.categoria : undefined} className={cx('grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3', !l.enviada && 'a-linea', marca && 'a-linea-cat')}>
+    <li ref={li} data-e={l.id} data-linea={l.id} data-categoria={marca ? p.categoria : undefined} className={cx('grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3', !l.enviada && 'a-linea', marca && 'a-linea-cat')}>
       {l.enviada ? (
         <span className="mt-px min-w-6 text-[0.875rem] font-medium text-suave tabular-nums">{l.cantidad} ×</span>
       ) : (
-        <Contador etiqueta={p.nombre} valor={l.cantidad} alCambiar={(n) => cambiarCantidad(mesa, l.id, n)} quita />
+        <Contador etiqueta={p.nombre} valor={l.cantidad} alCambiar={cambiar} quita />
       )}
       <span className={cx('min-w-0', !l.enviada && 'pt-1.5')}>
         <span className={cx('block text-[0.875rem] leading-snug text-pretty', l.enviada ? 'text-suave' : 'font-medium')}>
@@ -306,6 +329,32 @@ function Grupo({ g, mesa }: { g: { id: Categoria; nombre: string; lineas: Linea[
   )
 }
 
+/**
+ * Mide cuánto aire le queda a la comanda: dónde empieza la retícula (para que a scrollY=0 todo quepa entre el
+ * encabezado y la barra flotante) y cuánto ocupa la barra desde el borde de abajo, más una holgura. Las deja en
+ * `--comanda-y` y `--comanda-barra` (las lee partes/cobro.css). No cambia nada de la barra: sólo la lee.
+ */
+function useEspacioComanda(rejilla: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const el = rejilla.current
+    if (!el) return
+    const mide = () => {
+      const barra = document.querySelector('nav.a-barra-flotante')?.getBoundingClientRect()
+      el.style.setProperty('--comanda-y', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
+      if (barra) el.style.setProperty('--comanda-barra', `${Math.round(window.innerHeight - barra.top + 16)}px`)
+    }
+    mide()
+    const ro = new ResizeObserver(mide)
+    ro.observe(document.body)
+    if (el.previousElementSibling) ro.observe(el.previousElementSibling)
+    window.addEventListener('resize', mide)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', mide)
+    }
+  }, [rejilla])
+}
+
 export default function Orden() {
   const s = useSesion()
   const { colorCategoria } = usePrefs()
@@ -319,6 +368,17 @@ export default function Orden() {
   const [personaliza, setPersonaliza] = useState<Platillo | null>(null)
   const [cambiaMesa, setCambiaMesa] = useState(false)
   const idPanel = useId()
+  const rejilla = useRef<HTMLDivElement>(null)
+  useEspacioComanda(rejilla)
+  // En el teléfono, cuando el pie de la comanda ya está a la vista el carrito sobra (y taparía «Pedir la cuenta»).
+  const [pieVisto, setPieVisto] = useState(false)
+  useEffect(() => {
+    const pie = rejilla.current?.querySelector('.a-comanda-pie')
+    if (!pie) return
+    const io = new IntersectionObserver(([e]) => setPieVisto(e.isIntersecting), { rootMargin: '0px 0px -120px 0px' })
+    io.observe(pie)
+    return () => io.disconnect()
+  }, [enServicio(mesa.estado)])
 
   const cuantas = (id: string) => nuevas.reduce((t, l) => t + (l.platillo === id ? l.cantidad : 0), 0)
   const porCategoria = (c: Categoria) => nuevas.reduce((t, l) => t + (platilloDe(l.platillo).categoria === c ? l.cantidad : 0), 0)
@@ -361,7 +421,7 @@ export default function Orden() {
           <span aria-hidden className="grid size-14 place-items-center rounded-full bg-hundido text-suave">
             <Ico icon={Table01Icon} size={24} />
           </span>
-          <p className="mt-5 text-[1.25rem] font-light tracking-[-0.02em]">La mesa {mesa.n} no tiene gente sentada</p>
+          <p className="mt-5 text-[1.25rem] font-light tracking-[-0.02em] text-balance">La mesa {mesa.n} no tiene gente sentada</p>
           <p className="a-etiqueta mt-2 max-w-[38ch] text-pretty">Ábrela desde el mapa de mesas o elige otra para tomarle la orden.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <BotonEnlace a="mesas" icono={ArrowRight01Icon}>
@@ -378,13 +438,13 @@ export default function Orden() {
 
   return (
     <>
-      <Suelta i={0} className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-4 pb-6 sm:pt-8 sm:pb-8">
+      <Suelta i={0} className="a-orden-cab flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-4 pb-6 sm:pt-8 sm:pb-8">
         <div>
           <p className="a-etiqueta">Tomar orden</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mesa {mesa.n}</h1>
             <Boton tono="secundario" talla="chico" antes={Table01Icon} onClick={() => setCambiaMesa(true)}>
-              Cambiar
+              Cambiar mesa
             </Boton>
           </div>
         </div>
@@ -407,7 +467,7 @@ export default function Orden() {
         </ul>
       </Suelta>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      <div ref={rejilla} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7 xl:col-span-8">
           <h2 className="sr-only">Carta</h2>
           <Suelta i={0}>
@@ -420,9 +480,11 @@ export default function Orden() {
           </ul>
         </div>
 
-        <Tarjeta i={1} hueco="lg:sticky lg:top-4 lg:col-span-5 xl:col-span-4" className="flex flex-col p-5 sm:p-6 lg:max-h-[calc(100dvh-7.5rem)]">
-          <div id="comanda" className="flex scroll-mt-4 items-center justify-between gap-3">
-            <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Comanda</h2>
+        <Tarjeta i={1} hueco="a-comanda-hueco lg:col-span-5 xl:col-span-4" className="a-comanda flex flex-col p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="comanda" tabIndex={-1} className="scroll-mt-9 rounded-control text-[1.375rem] font-light tracking-[-0.025em] outline-offset-4 sm:scroll-mt-10">
+              Comanda
+            </h2>
             {lineas.length > 0 && (
               <Pildora key={piezasDe(lineas)} tono="solido" className="a-brinca">
                 <span className="tabular-nums">{piezas(piezasDe(lineas))}</span>
@@ -430,11 +492,15 @@ export default function Orden() {
             )}
           </div>
 
+          <p className="sr-only" role="status">
+            {nuevas.length > 0 ? `${piezas(piezasDe(nuevas))} por enviar. Total de la mesa ${mxn(total)}.` : ''}
+          </p>
+
           <div data-lista-comanda className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
             {/* Un solo contenedor que se estira: las secciones entran, salen y se deslizan en vez de saltar (ui/estirar.ts). */}
             <div ref={cuerpo} {...estiraCuerpo}>
               {vacia && (
-                <div data-e="vacia" className="grid place-items-center py-10 text-center">
+                <div data-e="vacia" className="a-comanda-vacia grid place-items-center py-10 text-center">
                   <span aria-hidden className="grid size-12 place-items-center rounded-full bg-hundido text-suave">
                     <Ico icon={ChefHatIcon} size={22} />
                   </span>
@@ -474,7 +540,7 @@ export default function Orden() {
             </div>
           </div>
 
-          <dl className="mt-4 grid gap-1.5 border-t border-raya pt-4 text-[0.8125rem]">
+          <dl className="a-comanda-pie mt-4 grid gap-1.5 border-t border-raya pt-4 text-[0.8125rem]">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-suave">Subtotal</dt>
               <dd className="tabular-nums">{mxn(sinIva(total))}</dd>
@@ -486,12 +552,12 @@ export default function Orden() {
             <div className="mt-1 flex items-end justify-between gap-3">
               <dt className="pb-1 text-[0.9375rem] font-medium">Total</dt>
               <dd>
-                <Cifra key={mesa.n} valor={total} decimales={2} prefijo="$" lectura={mxn(total)} className="text-[2.5rem]" />
+                <Cifra key={mesa.n} valor={total} decimales={2} prefijo="$" lectura={mxn(total)} className="a-comanda-total text-[2.5rem]" />
               </dd>
             </div>
           </dl>
 
-          <div className="mt-5 grid gap-2.5">
+          <div className="a-comanda-acciones mt-5 grid gap-2.5">
             <BotonLiquido icono={ChefHatIcon} disabled={nuevas.length === 0} onClick={enviar} className="w-full">
               Enviar a cocina{nuevas.length > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(totalDe(nuevas))}</span>}
             </BotonLiquido>
@@ -517,8 +583,8 @@ export default function Orden() {
       </div>
 
       {/* En pantallas angostas la comanda queda abajo: un carrito de vidrio avisa que hay algo por enviar y lleva a ella. */}
-      <div className="a-carrito" data-oculto={nuevas.length === 0 ? '' : undefined}>
-        <BotonLiquido tabIndex={nuevas.length === 0 ? -1 : undefined} onClick={() => document.getElementById('comanda')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+      <div className="a-carrito" data-oculto={nuevas.length === 0 || pieVisto ? '' : undefined}>
+        <BotonLiquido tabIndex={nuevas.length === 0 || pieVisto ? -1 : undefined} onClick={() => document.getElementById('comanda')?.scrollIntoView({ behavior: seMueve() ? 'smooth' : 'auto', block: 'start' })}>
           <span className="flex items-center gap-2.5">
             <span key={piezasDe(nuevas)} className="a-brinca grid h-6 min-w-6 place-items-center rounded-full bg-tinta px-1.5 text-[0.75rem] font-semibold text-papel tabular-nums">
               {piezasDe(nuevas)}
