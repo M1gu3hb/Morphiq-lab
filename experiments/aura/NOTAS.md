@@ -43,7 +43,8 @@ Se toma **estructura y sensación**; ninguna pantalla se copia.
 
 ## 2. Traducción a Aura
 
-- **Negocio de ejemplo:** «Lumbre · cocina de brasa», restaurante mexicano con 22 mesas. Datos falsos
+- **Negocio de ejemplo:** Morphiq POS (en la ronda 1 se llamó «Lumbre · cocina de brasa»), restaurante
+  mexicano con 22 mesas. Datos falsos
   pero creíbles (pesos mexicanos con IVA, meseros, propinas, tickets), en `src/data/`.
 - **Tipografía:** Geist variable (ya está en `/fonts.css`), pesos 200 a 500. Cifras en peso 200/300.
   Numerales de matriz de puntos como componente propio (SVG), para relojes, contadores y perillas.
@@ -296,3 +297,67 @@ Tensiones resueltas a favor del encargo: `impeccable` veta el cristal, la «cifr
 retículas de tarjetas como reflejo; aquí son el encargo explícito. Se conserva de esas skills lo que
 no choca: contraste ≥ 4.5:1, nada de texto en gradiente, sombras teñidas (no negras), un solo sistema
 de radios, estados completos, movimiento con propósito y alternativa de movimiento reducido.
+
+## 8. Ronda 2
+
+Encargo: subir el nivel en personalización (todo se puede activar y ajustar), UX fluida y continua en
+todo el POS, y más y mejores componentes. Referencias nuevas (cuatro grabaciones cortas, bajadas fuera
+del repo): Metria de rondesignlab (tarjeta blanca con brillo lila en el canto, tarjeta de gradiente
+completo, cifras de matriz de puntos), «Your whole financial picture» de rondesignlab (fichas de vidrio
+transparente que refractan, calendario de gradiente naranja a rosa), AI Cooking de sogaso (vidrio
+ahumado, deslizadores tipo horno y de bloque) y Goals de tamal215529 (la pantalla que se construye por
+secciones y la píldora que se vuelve barra).
+
+### Bloque 1: cambios rápidos
+
+- **Marca.** Todo dice Morphiq POS: títulos, metadatos, el beneficiario de Cobrar y el folio (`MP-`).
+  Con espacio duro, para que el nombre no se parta entre líneas. Los platillos y datos se quedan.
+- **Giro de tema como en Liquid.** `site/tema.ts` llama a `sweepPage` del kit con los mismos números y
+  las mismas dos paletas que `experiments/liquid/src/site/theme.ts` (la demo «Toggle the theme» de
+  glimm), desde el mismo botón de la cabecera. El kit no se tocó; lo que hubo que resolver en Aura:
+  - **La foto salía vacía.** El giro inclina una foto de la página que el kit pinta en un lienzo, y pinta
+    lo fijo (`position: fixed`) al final, encima de todo, para que se vea lo que va pegado a la ventana.
+    El fondo de Aura es fijo y opaco: la foto era sólo la malla. Mientras dura el giro el fondo pasa a
+    `absolute`, en el scroll actual y del alto de la ventana (ocupa lo mismo y no se mueve), y vuelve a
+    `fixed` cuando `<html>` suelta `data-sweep` (con un tope de 9 s por si acaso).
+  - **La cifra grande se corría en la foto.** El lienzo no aplica `tabular-nums`, así que el número de
+    respaldo que el kit pinta salía con dígitos proporcionales, más angostos que los de NumberFlow.
+    `ui/cifra.tsx` pone cada dígito del respaldo en una celda del ancho tabular medido en el DOM:
+    ahora miden lo mismo (314.56 px los dos en la cifra de Cobrar).
+  - **Una costura cruzaba las tarjetas.** El campo que inclina la página acaba a 1.15 veces el alcance
+    alrededor del clic, y el alcance de serie (el lado corto de la ventana) dejaba ese borde a media
+    tarjeta, partiendo una cifra. El alcance es ahora el mínimo que cubre toda la ventana desde el botón.
+    (Con la diagonal tampoco había costura, pero toda la página hacía zoom y el giro iba más lento.)
+  - Al acercar el puntero o enfocar el botón se precarga el giro (`warmSweep`), como en Liquid. Con
+    movimiento reducido, en «calma» o si el navegador no puede, el tema cambia al instante.
+  - Medido sin GPU (Chromium con render por software): la inclinación se ve a ~1.8–2 s del clic y la
+    banda entre ~2.8 y 4 s; en Liquid, ~1 s. En algunas corridas con la máquina cargada la banda no
+    llega a verse y la página pasa directo al tema nuevo; el tema siempre queda bien. Falta medirlo en
+    la tableta y en la terminal reales.
+- **Pantalla completa.** Botón en la cabecera (Fullscreen API sobre `<html>`, con los prefijos de
+  Safari), ícono de entrar y salir, estado sincronizado con `fullscreenchange`. Se oculta donde el
+  navegador no deja (Safari en iPhone).
+- **Por qué F11 no funciona bien.** F11 es la pantalla completa del navegador, no la de la página: son
+  dos estados distintos. Con F11, `document.fullscreenElement` sigue en `null`, no se dispara
+  `fullscreenchange` y `exitFullscreen()` no puede sacar de ahí (sólo el usuario, con F11 otra vez).
+  Un botón que sólo mire la API diría «Pantalla completa» estando ya en pantalla completa, y al
+  pulsarlo entraría a la de la API encima de la de F11. No hay API para leer F11: el botón la deduce con
+  `matchMedia('(display-mode: fullscreen)')` (Firefox la marca con la ventana en pantalla completa; en
+  Chrome no está comprobado) y, con puntero fino, comparando el área de la ventana con la de la
+  pantalla. En ese caso se muestra como «Salir» y avisa «Sal con F11». La comparación puede dar falso
+  positivo en un kiosco o una ventana sin marco que ocupe toda la pantalla. Además, entrar o salir de
+  F11 cambia el tamaño de la ventana, y eso hacía parpadear el fondo (siguiente punto).
+- **Parpadeo del fondo.** Reasignar `canvas.width/height` borra el lienzo de la malla y ésta sólo se
+  repinta a 30 fps, así que cada cambio de tamaño (F11, arrastrar la ventana, la barra de URL del
+  teléfono) dejaba uno o dos cuadros en negro: medido, 6 cambios de 30 px = 6 cuadros vacíos.
+  `medir()` ya no reasigna el búfer si el cambio es menor al 6 % (el navegador estira el lienzo y la
+  malla es de baja frecuencia) y, cuando sí lo reasigna, repinta en el mismo cuadro: 0 cuadros vacíos.
+  Al llegar al tope o al fondo del scroll no cambia nada en el lienzo ni en el DOM (ni ResizeObserver,
+  ni búfer, ni atributos de `<html>`), así que ni el ResizeObserver ni el vidrio de la barra son la
+  causa del tirón en los extremos. La sospecha que queda es el rebote elástico de Chrome en Windows
+  con touchpad, que desplaza la página y deja ver `--a-papel` detrás del fondo fijo: `html` lleva
+  ahora `overscroll-behavior: none`, y el fondo fijo lleva por arriba y por abajo bandas de 60vh con el
+  color de su borde, para que si algún navegador rebota igual no se asome el papel. Ese rebote no se
+  puede reproducir en Linux sin pantalla (es del compositor y pide gestos de touchpad con fases): está
+  sin demostrar y conviene confirmarlo en la máquina con Windows.
+
