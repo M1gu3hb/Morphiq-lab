@@ -1,0 +1,105 @@
+import { useId, type ReactNode } from 'react'
+
+import { Deslizador } from '~/ui/entradas'
+import { cx } from '~/ui/base'
+
+import { RANGOS } from '../prefs'
+import { useMedido } from './costo'
+
+// Las piezas con las que se arma el panel: sección, campo con su explicación, deslizador con su valor y
+// la etiqueta de costo (fija y, tras un cambio, medida).
+
+/** Una sección del panel: título, una línea que explica para qué sirve y sus campos. */
+export function Seccion({ id, titulo, nota, children }: { id: string; titulo: string; nota?: string; children: ReactNode }) {
+  return (
+    <section id={`panel-${id}`} aria-labelledby={`panel-${id}-t`} className="a-panel-seccion">
+      <h3 id={`panel-${id}-t`} className="a-panel-titulo">
+        {titulo}
+      </h3>
+      {nota && <p className="a-etiqueta mt-1 text-pretty">{nota}</p>}
+      <div className="mt-2">{children}</div>
+    </section>
+  )
+}
+
+/** Un campo: su nombre y explicación arriba, el control abajo. `rotulo` es lo que lo nombra para lectores de pantalla. */
+export function Campo({ nombre, nota, extra, children, className }: { nombre: string; nota?: ReactNode; extra?: ReactNode; children: ReactNode; className?: string }) {
+  const id = useId()
+  return (
+    <div role="group" aria-labelledby={`${id}-n`} aria-describedby={nota ? `${id}-d` : undefined} className={cx('a-panel-campo', className)}>
+      <div className="flex items-baseline justify-between gap-3">
+        <p id={`${id}-n`} className="text-[0.9375rem] font-medium">
+          {nombre}
+        </p>
+        {extra}
+      </div>
+      {nota && (
+        <p id={`${id}-d`} className="a-etiqueta mt-0.5 text-pretty">
+          {nota}
+        </p>
+      )}
+      <div className="mt-2.5">{children}</div>
+    </div>
+  )
+}
+
+type ClaveRango = keyof typeof RANGOS
+
+/** Un deslizador construido con los límites de `RANGOS`; muestra el valor a la derecha y lo dice en palabras. */
+export function CampoDeslizador({
+  nombre,
+  nota,
+  clave,
+  valor,
+  alCambiar,
+  mostrar,
+  decir,
+  marcas,
+}: {
+  nombre: string
+  nota?: ReactNode
+  clave: ClaveRango
+  valor: number
+  alCambiar: (v: number) => void
+  /** Cómo se ve el valor: «40 %». */
+  mostrar: (v: number) => string
+  /** Cómo se dice: «40 por ciento». */
+  decir: (v: number) => string
+  marcas?: readonly { valor: number; texto: string }[]
+}) {
+  const r = RANGOS[clave]
+  return (
+    <Campo nombre={nombre} nota={nota} extra={<output className="a-panel-valor">{mostrar(valor)}</output>}>
+      <Deslizador valor={valor} alCambiar={alCambiar} min={r.min} max={r.max} paso={r.paso} etiqueta={nombre} texto={decir(valor)} marcas={marcas} />
+    </Campo>
+  )
+}
+
+export type NivelCosto = 'bajo' | 'medio' | 'alto'
+const TEXTO_COSTO: Record<NivelCosto, string> = { bajo: 'Costo bajo', medio: 'Costo medio', alto: 'Costo alto' }
+
+/** La etiqueta fija de lo que cuesta la opción y, después de cambiarla, lo que se midió: «58 → 41 cuadros por segundo». */
+export function Costo({ nivel, clave, className }: { nivel: NivelCosto | null; clave?: string; className?: string }) {
+  const medido = useMedido(clave ?? '')
+  let medida: string | null = null
+  if (clave && medido) {
+    if (medido.despues === 'midiendo') medida = 'Midiendo el efecto…'
+    else if (medido.antes && medido.despues) medida = `${medido.antes} → ${medido.despues} cuadros por segundo`
+    else medida = 'No se pudo medir el efecto'
+  }
+  if (!nivel && !medida) return null
+  return (
+    <p className={cx('a-panel-costo', className)}>
+      {nivel && (
+        <span className="a-panel-costo-pildora" data-nivel={nivel}>
+          {TEXTO_COSTO[nivel]}
+        </span>
+      )}
+      {clave && (
+        <span role="status" className="a-panel-medida">
+          {medida}
+        </span>
+      )}
+    </p>
+  )
+}

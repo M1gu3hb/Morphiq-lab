@@ -1,0 +1,404 @@
+import { useRef, type ReactNode } from 'react'
+
+import { CATEGORIAS } from '~/data/menu'
+import { useFondoMedida } from '~/fondo/fondo'
+import { mallaCss } from '~/fondo/malla'
+import { PALETA_IDS, PALETAS, type Movimiento, type Tema } from '~/tokens'
+import { Cifra } from '~/ui/cifra'
+import { Boton, Segmentado } from '~/ui/controles'
+import { FilaInterruptor } from '~/ui/entradas'
+
+import { Muestra } from '../ajustes'
+import { girarTema } from '../tema'
+import {
+  movimientoForzado,
+  setAhorro,
+  setAnimacion,
+  setBarra,
+  setFondo,
+  setMovimiento,
+  setPaleta,
+  setPersonal,
+  setTransicion,
+  useAhorro,
+  usePrefs,
+  type Alcance,
+  type EstiloCifras,
+  type ModoFondo,
+  type TecnicaBorde,
+  type Transicion,
+  type VidrioBarra,
+} from '../prefs'
+import { usePaletaPantalla } from '../router'
+import { ANIMACIONES_PANEL } from './animaciones'
+import { medirCambio } from './costo'
+import { Campo, CampoDeslizador, Costo, Seccion, type NivelCosto } from './piezas'
+
+// Las seis secciones del panel de personalización, en el orden en que se explican al usuario.
+
+const TEMAS: { value: Tema; label: string }[] = [
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Oscuro cálido' },
+]
+const ALCANCES: { value: Alcance; label: string }[] = [
+  { value: 'no', label: 'Ninguna' },
+  { value: 'destacadas', label: 'Destacadas' },
+  { value: 'todas', label: 'Todas' },
+]
+const TECNICAS: { value: TecnicaBorde; label: string; nota: string }[] = [
+  { value: 'mascara', label: 'Máscara', nota: 'Un anillo continuo de gradiente alrededor de la tarjeta.' },
+  { value: 'esquina', label: 'Esquina', nota: 'Brilla a lo largo del borde y se enciende en una esquina.' },
+  { value: 'bisel', label: 'Bisel', nota: 'Un borde grueso en relieve, como el canto de un vidrio biselado.' },
+]
+const MOVIMIENTOS: { value: Movimiento; label: string }[] = [
+  { value: 'calma', label: 'Calma' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'viva', label: 'Viva' },
+]
+const TRANSICIONES: { value: Transicion; label: string }[] = [
+  { value: 'gradiente', label: 'Gradiente' },
+  { value: 'liquida', label: 'Líquida' },
+]
+const CIFRAS: { value: EstiloCifras; label: string; corto: string }[] = [
+  { value: 'delgada', label: 'Delgada', corto: 'Delgada' },
+  { value: 'matriz', label: 'Matriz de puntos', corto: 'Matriz' },
+  { value: 'cursiva', label: 'Delgada cursiva', corto: 'Cursiva' },
+]
+const FONDOS: { value: ModoFondo; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'webgl', label: 'WebGL' },
+  { value: 'css', label: 'CSS' },
+]
+const BARRAS: { value: VidrioBarra; label: string }[] = [
+  { value: 'vivo', label: 'Vivo' },
+  { value: 'quieto', label: 'Quieto' },
+  { value: 'cristal', label: 'Cristal' },
+]
+
+const porciento = (v: number) => `${Math.round(v * 100)} %`
+const enPorciento = (v: number) => `${Math.round(v * 100)} por ciento`
+
+/** Un interruptor con su costo: mide los cuadros por segundo antes y después de cambiarlo. */
+function FilaCostosa({ clave, nivel, titulo, nota, activo, alCambiar, aviso }: { clave: string; nivel: NivelCosto; titulo: string; nota: string; activo: boolean; alCambiar: (v: boolean) => void; aviso?: string | false }) {
+  return (
+    <div>
+      <FilaInterruptor
+        titulo={titulo}
+        nota={nota}
+        activo={activo}
+        alCambiar={(v) => {
+          medirCambio(clave)
+          alCambiar(v)
+        }}
+      />
+      <Costo nivel={nivel} clave={clave} className="-mt-1.5 pb-1.5" />
+      {aviso && <p className="a-etiqueta pb-1.5 text-pretty">{aviso}</p>}
+    </div>
+  )
+}
+
+// ─── 1 · Apariencia ─────────────────────────────────────────────────────────
+
+function Apariencia() {
+  const { tema, paleta } = usePrefs()
+  // El giro de página sale del botón que se presionó (o del mismo selector si se usó el teclado).
+  const caja = useRef<HTMLDivElement>(null)
+  const pulsado = useRef<Element | null>(null)
+  const cambiarTema = (t: Tema) => {
+    const control = pulsado.current?.isConnected ? pulsado.current : (document.activeElement?.closest('[role=radio]') ?? caja.current)
+    pulsado.current = null
+    if (control) girarTema(t, control)
+  }
+  return (
+    <Seccion id="apariencia" titulo="Apariencia" nota="Los colores de toda la aplicación.">
+      <Campo nombre="Tema" nota="Claro, o un oscuro de tonos cálidos para ambientes con poca luz.">
+        <div ref={caja} onPointerDownCapture={(e) => (pulsado.current = (e.target as HTMLElement).closest('[role=radio]') ?? null)}>
+          <Segmentado etiqueta="Tema" opciones={TEMAS} valor={tema} alCambiar={cambiarTema} talla="md" />
+        </div>
+      </Campo>
+      <Campo nombre="Paleta" nota={paleta ? `${PALETAS[paleta].nombre}: ${PALETAS[paleta].lema}.` : 'Cada pantalla trae la suya.'}>
+        <div role="radiogroup" aria-label="Paleta del fondo" className="flex flex-wrap items-center gap-2.5">
+          <Muestra id={null} tema={tema} elegida={paleta === null} alElegir={() => setPaleta(null)} />
+          {PALETA_IDS.map((id) => (
+            <Muestra key={id} id={id} tema={tema} elegida={paleta === id} alElegir={() => setPaleta(id)} />
+          ))}
+        </div>
+      </Campo>
+    </Seccion>
+  )
+}
+
+// ─── 2 · Tarjetas y vidrio ──────────────────────────────────────────────────
+
+/** Dos tarjetas de verdad (una destacada, una normal) sobre la malla: siempre muestran el material actual. */
+function VistaTarjetas() {
+  const { paleta, tema } = usePrefs()
+  const pantalla = usePaletaPantalla()
+  return (
+    <div aria-hidden className="a-panel-escena" style={{ background: mallaCss(PALETAS[paleta ?? pantalla][tema]) }}>
+      <div className="a-cristal a-panel-mini" data-destacada data-talla="ficha">
+        <span className="a-etiqueta">Destacada</span>
+        <span className="a-cifra mt-1 block text-[1.5rem]">$12,480</span>
+      </div>
+      <div className="a-cristal a-panel-mini" data-talla="ficha">
+        <span className="a-etiqueta">Normal</span>
+        <span className="a-cifra mt-1 block text-[1.5rem]">148</span>
+      </div>
+    </div>
+  )
+}
+
+function Tarjetas() {
+  const p = usePrefs()
+  const nivel = useAhorro()
+  const tecnica = TECNICAS.find((t) => t.value === p.bordeTecnica)!
+  return (
+    <Seccion id="tarjetas" titulo="Tarjetas y vidrio" nota="El material de las tarjetas: qué tanto deja ver el fondo, sus bordes y su brillo.">
+      <VistaTarjetas />
+      <CampoDeslizador
+        nombre="Transparencia"
+        nota="Cuánto deja ver el fondo a través del cristal. Al subirla, el texto se refuerza solo para seguir legible."
+        clave="transparencia"
+        valor={p.transparencia}
+        alCambiar={(v) => setPersonal('transparencia', v)}
+        mostrar={porciento}
+        decir={enPorciento}
+      />
+      <FilaCostosa
+        clave="desenfoque"
+        nivel="alto"
+        titulo="Desenfoque real"
+        nota="Difumina lo que hay detrás de cada tarjeta, como un vidrio esmerilado."
+        activo={p.desenfoque}
+        alCambiar={(v) => setPersonal('desenfoque', v)}
+        aviso={p.desenfoque && nivel >= 2 && 'Auto lo apagó por ahora para cuidar la fluidez.'}
+      />
+      {p.desenfoque && (
+        <CampoDeslizador
+          nombre="Radio del desenfoque"
+          nota="Más radio difumina más y cuesta más."
+          clave="desenfoqueRadio"
+          valor={p.desenfoqueRadio}
+          alCambiar={(v) => setPersonal('desenfoqueRadio', v)}
+          mostrar={(v) => `${v} px`}
+          decir={(v) => `${v} píxeles`}
+        />
+      )}
+      <Campo nombre="Bordes de gradiente" nota="Un contorno con los colores de la paleta. ¿En qué tarjetas?">
+        <Segmentado etiqueta="Tarjetas con borde de gradiente" opciones={ALCANCES} valor={p.bordes} alCambiar={(v) => setPersonal('bordes', v)} talla="md" />
+      </Campo>
+      {p.bordes !== 'no' && (
+        <>
+          <Campo nombre="Técnica del borde" nota={tecnica.nota}>
+            <Segmentado etiqueta="Técnica del borde" opciones={TECNICAS} valor={p.bordeTecnica} alCambiar={(v) => setPersonal('bordeTecnica', v)} talla="md" />
+          </Campo>
+          <CampoDeslizador nombre="Fuerza del borde" clave="bordeFuerza" valor={p.bordeFuerza} alCambiar={(v) => setPersonal('bordeFuerza', v)} mostrar={porciento} decir={enPorciento} />
+          <CampoDeslizador
+            nombre="Grosor del borde"
+            clave="bordeGrosor"
+            valor={p.bordeGrosor}
+            alCambiar={(v) => setPersonal('bordeGrosor', v)}
+            mostrar={(v) => `${v} px`}
+            decir={(v) => `${v} píxeles`}
+          />
+        </>
+      )}
+      <Campo nombre="Relleno de gradiente" nota="Tiñe toda la tarjeta con un gradiente de la paleta. ¿En cuáles?">
+        <Segmentado etiqueta="Tarjetas con relleno de gradiente" opciones={ALCANCES} valor={p.relleno} alCambiar={(v) => setPersonal('relleno', v)} talla="md" />
+      </Campo>
+      <FilaInterruptor titulo="Brillo en el filo" nota="Un destello fino en el borde de arriba, como luz sobre el canto del cristal." activo={p.brillo} alCambiar={(v) => setPersonal('brillo', v)} />
+      <FilaCostosa
+        clave="fichas"
+        nivel="alto"
+        titulo="Fichas de vidrio líquido"
+        nota="Las fichas de la retícula refractan el fondo como vidrio de verdad."
+        activo={p.fichasLiquidas}
+        alCambiar={(v) => setPersonal('fichasLiquidas', v)}
+        aviso={p.fichasLiquidas && nivel >= 1 && 'Auto las apagó por ahora para cuidar la fluidez.'}
+      />
+    </Seccion>
+  )
+}
+
+// ─── 3 · Color ──────────────────────────────────────────────────────────────
+
+/** Los gradientes de las seis secciones de la carta: se apagan si el color por categoría está apagado. */
+function VistaCategorias({ activo }: { activo: boolean }) {
+  return (
+    <ul aria-hidden className="a-panel-cats" data-activo={activo ? '' : undefined}>
+      {CATEGORIAS.map((c) => (
+        <li key={c.id} className="a-panel-cat" data-categoria={c.id}>
+          <span className="a-panel-cat-punto" />
+          {c.nombre}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Color() {
+  const p = usePrefs()
+  return (
+    <Seccion id="color" titulo="Color" nota="Qué tanto color lleva la pantalla.">
+      <FilaInterruptor
+        titulo="Color por categoría"
+        nota="Cada sección del menú de «Tomar orden» tiene su gradiente, y la comanda agrupa las líneas por categoría."
+        activo={p.colorCategoria}
+        alCambiar={(v) => setPersonal('colorCategoria', v)}
+      />
+      <VistaCategorias activo={p.colorCategoria} />
+      <CampoDeslizador
+        nombre="Intensidad del fondo"
+        nota="De papel liso a la malla de color completa."
+        clave="fondoIntensidad"
+        valor={p.fondoIntensidad}
+        alCambiar={(v) => setPersonal('fondoIntensidad', v)}
+        mostrar={porciento}
+        decir={enPorciento}
+      />
+      <CampoDeslizador
+        nombre="Saturación del fondo"
+        nota="Colores más grises o más vivos."
+        clave="fondoSaturacion"
+        valor={p.fondoSaturacion}
+        alCambiar={(v) => setPersonal('fondoSaturacion', v)}
+        mostrar={porciento}
+        decir={enPorciento}
+      />
+    </Seccion>
+  )
+}
+
+// ─── 4 · Movimiento ─────────────────────────────────────────────────────────
+
+function Movimiento_() {
+  const { movimiento, transicion, animaciones } = usePrefs()
+  const forzado = movimientoForzado()
+  const disponibles = ANIMACIONES_PANEL.filter((a) => a.disponible)
+  return (
+    <Seccion id="movimiento" titulo="Movimiento" nota="Cuánto se mueve la aplicación y con qué animaciones.">
+      <Campo nombre="Intensidad" nota={forzado ? 'Tu sistema pide menos movimiento: se queda en calma.' : 'Calma sólo funde. Viva exagera distancias y rebote.'}>
+        <Segmentado etiqueta="Intensidad de movimiento" opciones={MOVIMIENTOS} valor={movimiento} alCambiar={setMovimiento} talla="md" />
+      </Campo>
+      <Campo nombre="Cambio de pantalla" nota="Gradiente: el fondo se funde y las tarjetas se relevan. Líquida: un giro de vidrio.">
+        <Segmentado etiqueta="Transición entre pantallas" opciones={TRANSICIONES} valor={transicion} alCambiar={setTransicion} talla="md" />
+      </Campo>
+      {disponibles.length > 0 && (
+        <div role="group" aria-label="Animaciones" className="a-panel-campo">
+          <p className="text-[0.9375rem] font-medium">Animaciones</p>
+          <p className="a-etiqueta mt-0.5 text-pretty">Se apagan una por una. Con la intensidad en Calma ninguna se mueve.</p>
+          <div className="mt-1 -mb-3.5">
+            {disponibles.map((a) => (
+              <FilaInterruptor key={a.id} titulo={a.nombre} nota={a.nota} activo={animaciones[a.id]} alCambiar={(v) => setAnimacion(a.id, v)} />
+            ))}
+          </div>
+        </div>
+      )}
+    </Seccion>
+  )
+}
+
+// ─── 5 · Tipografía ─────────────────────────────────────────────────────────
+
+function Tipografia() {
+  const { cifras } = usePrefs()
+  return (
+    <Seccion id="tipografia" titulo="Tipografía" nota="Cómo se dibujan las cifras: ventas, totales y cuentas.">
+      <Campo nombre="Estilo de cifras">
+        <Segmentado etiqueta="Estilo de cifras" opciones={CIFRAS} valor={cifras} alCambiar={(v) => setPersonal('cifras', v)} talla="md" className="max-w-full" />
+        <div aria-hidden className="a-panel-cifras">
+          {CIFRAS.map((c) => (
+            // `data-cifras` en la muestra: cada una se dibuja con su estilo aunque no sea el elegido.
+            <button key={c.value} type="button" tabIndex={-1} data-cifras={c.value} data-elegida={c.value === cifras ? '' : undefined} onClick={() => setPersonal('cifras', c.value)}>
+              <Cifra valor={47386} prefijo="$" className="text-[1.5rem]" />
+              <span className="a-etiqueta mt-1 block">{c.corto}</span>
+            </button>
+          ))}
+        </div>
+      </Campo>
+    </Seccion>
+  )
+}
+
+// ─── 6 · Rendimiento ────────────────────────────────────────────────────────
+
+const PASOS_AHORRO = [
+  'Todo encendido, como lo elegiste.',
+  'Apagó las fichas de vidrio líquido.',
+  'Apagó las fichas de vidrio líquido y el desenfoque real.',
+  'Apagó las fichas, el desenfoque real y puso la barra flotante en cristal simple.',
+  'Apagó las fichas, el desenfoque, puso la barra en cristal simple y el fondo en CSS, quieto.',
+]
+
+const COSTO_FONDO: Record<ModoFondo, NivelCosto | null> = { auto: null, webgl: 'medio', css: 'bajo' }
+const COSTO_BARRA: Record<VidrioBarra, NivelCosto> = { vivo: 'alto', quieto: 'medio', cristal: 'bajo' }
+
+function Rendimiento() {
+  const { fondo, barra } = usePrefs()
+  const medida = useFondoMedida()
+  const nivel = useAhorro()
+  return (
+    <Seccion id="rendimiento" titulo="Rendimiento" nota="Si la pantalla se siente pesada, aquí se decide qué se pinta y cuánto cuesta.">
+      <div className="a-panel-campo">
+        <p className="text-[0.9375rem] font-medium">Ahora</p>
+        <p className="a-etiqueta mt-0.5 text-pretty">
+          {medida.fps ? (
+            <>
+              <span className="a-panel-valor">{medida.fps}</span> cuadros por segundo
+            </>
+          ) : (
+            'Midiendo…'
+          )}
+          {` · fondo ${medida.modo === 'webgl' ? 'en WebGL' : 'en CSS'}.`}
+        </p>
+      </div>
+      <Campo nombre="Fondo" nota="WebGL: la malla viva. CSS: una versión ligera y quieta. Auto elige solo y baja de nivel por pasos si la página va por debajo de 50 cuadros por segundo.">
+        <Segmentado
+          etiqueta="Cómo se pinta el fondo"
+          opciones={FONDOS}
+          valor={fondo}
+          alCambiar={(v) => {
+            medirCambio('fondo')
+            setFondo(v)
+          }}
+          talla="md"
+        />
+        <Costo nivel={COSTO_FONDO[fondo]} clave="fondo" className="mt-2" />
+      </Campo>
+      {fondo === 'auto' && (
+        <div className="a-panel-campo" role="status">
+          <p className="text-[0.9375rem] font-medium">Ahorro automático</p>
+          <p className="a-etiqueta mt-0.5 text-pretty">{PASOS_AHORRO[nivel]}</p>
+          {nivel > 0 && (
+            <Boton tono="secundario" talla="chico" className="mt-2.5" onClick={() => setAhorro(0)}>
+              Volver a intentar al máximo
+            </Boton>
+          )}
+        </div>
+      )}
+      <Campo nombre="Barra flotante" nota="Vivo: vidrio líquido que mira la página en cada cuadro. Quieto: sólo al moverse. Cristal: lechoso de CSS, sin WebGL.">
+        <Segmentado
+          etiqueta="Vidrio de la barra flotante"
+          opciones={BARRAS}
+          valor={barra}
+          alCambiar={(v) => {
+            medirCambio('barra')
+            setBarra(v)
+          }}
+          talla="md"
+        />
+        <Costo nivel={COSTO_BARRA[barra]} clave="barra" className="mt-2" />
+      </Campo>
+    </Seccion>
+  )
+}
+
+export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[] = [
+  { id: 'apariencia', nombre: 'Apariencia', Vista: Apariencia },
+  { id: 'tarjetas', nombre: 'Tarjetas y vidrio', Vista: Tarjetas },
+  { id: 'color', nombre: 'Color', Vista: Color },
+  { id: 'movimiento', nombre: 'Movimiento', Vista: Movimiento_ },
+  { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
+  { id: 'rendimiento', nombre: 'Rendimiento', Vista: Rendimiento },
+]
+
