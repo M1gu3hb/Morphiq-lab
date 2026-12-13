@@ -36,6 +36,8 @@ export function Capsula<T extends string>({
   className?: string
 }) {
   const despierto = useVidrioDespierto()
+  // Con muchas paradas, en el teléfono van todas en icono y más juntas; en tableta sólo la elegida lleva nombre.
+  const muchas = paradas.length > 6
   const nodos = useRef(new Map<T, HTMLElement>())
   const [marca, setMarca] = useState<{ x: number; w: number; lista: boolean }>({ x: 0, w: 0, lista: false })
 
@@ -57,7 +59,7 @@ export function Capsula<T extends string>({
   }, [actual, paradas.length])
 
   return (
-    <div data-glass-host="" data-vidrio={vidrio ? '' : undefined} className={cx('a-flotante relative inline-flex items-center gap-0.5 rounded-full p-1.5', className)}>
+    <div data-glass-host="" data-vidrio={vidrio ? '' : undefined} className={cx('a-flotante relative inline-flex items-center gap-0.5 rounded-full p-1.5', muchas && 'max-sm:gap-0 max-sm:p-1', className)}>
       {vidrio && despierto && <GlassLayer material="clear" live={vivo} blur={7} tint={0.22} swell={false} pull={false} />}
       <span aria-hidden className="a-barra-marca" style={{ transform: `translateX(${marca.x}px)`, width: marca.w, transition: marca.lista ? undefined : 'none' }} />
       {paradas.map((p) => {
@@ -66,11 +68,12 @@ export function Capsula<T extends string>({
           p,
           cx(
             'relative z-10 flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-[0.875rem] font-medium whitespace-nowrap outline-offset-2 transition-colors duration-300 select-none sm:px-4',
+            muchas && 'max-sm:min-w-10 max-sm:px-0',
             aqui ? 'text-papel' : 'text-tinta',
           ),
           <>
             <Ico icon={p.icono} size={19} />
-            <span className={cx(!aqui && 'max-sm:sr-only')}>{p.nombre}</span>
+            <span className={cx(muchas ? (aqui ? 'max-sm:sr-only' : 'max-lg:sr-only') : !aqui && 'max-sm:sr-only')}>{p.nombre}</span>
           </>,
           (el) => {
             if (el) nodos.current.set(p.id, el)

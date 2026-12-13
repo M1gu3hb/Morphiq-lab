@@ -67,6 +67,14 @@ export const RUTAS = {
     icono: ChefHatIcon,
     carga: () => import('~/routes/cocina'),
   },
+  corte: {
+    titulo: 'Corte de caja',
+    corto: 'Corte',
+    resumen: 'La venta del turno, lo que debe haber en el cajón contra lo contado billete por billete, y dos perillas para cerrar.',
+    paleta: 'uva',
+    icono: Invoice01Icon,
+    carga: () => import('~/routes/corte'),
+  },
   componentes: {
     titulo: 'Componentes',
     corto: 'Piezas',
@@ -78,10 +86,5 @@ export const RUTAS = {
 } as const satisfies Record<string, Ruta>
 
 export type RutaId = keyof typeof RUTAS
-
-/** Lo que sigue: pantallas anunciadas en el índice que aún no existen. */
-export const PROXIMAS: readonly { titulo: string; resumen: string; paleta: PaletaId; icono: Icono }[] = [
-  { titulo: 'Corte de caja', resumen: 'Efectivo esperado contra contado, con perillas y contadores.', paleta: 'uva', icono: Invoice01Icon },
-]
 
 export const esRuta = (k: string): k is RutaId => k in RUTAS
