@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import { cached } from '@/site/load'
 import { PALETAS, TIEMPOS, type PaletaId } from '~/tokens'
 
-import { prefs } from './prefs'
+import { prefs, seMueve } from './prefs'
 import { esRuta, RUTAS, type RutaId } from './routes'
 
 // El enrutador de Aura: una sola página que sirve /aura y /aura/<sección> (reescritura en vercel.json).
@@ -72,19 +72,49 @@ export function precargar(k: RutaId): Promise<void> {
   )
 }
 
-function asentar(k: RutaId) {
+// Cuál navegación es la vigente: si llegan dos seguidas, sólo la última asienta su pantalla (la otra, aunque su código
+// llegue después, ya no es lo que se pidió). `urlEnVuelo`: la URL ya cambió pero la pantalla aún no; la siguiente la reemplaza
+// en vez de apilar una entrada del historial a la que nunca se llegó a ver.
+let vuelo = 0
+let urlEnVuelo = false
+let pendiente: RutaId | null = null
+/** Dónde estaba el scroll en cada pantalla al irse: atrás lo recupera, ir hacia delante empieza arriba. */
+const posiciones = new Map<RutaId, number>()
+if (typeof history !== 'undefined' && 'scrollRestoration' in history) history.scrollRestoration = 'manual'
+
+/** El aviso discreto para el lector de pantalla: una región `status` fuera de vista que dice a qué pantalla se llegó. */
+function anunciar(titulo: string) {
+  let r = document.getElementById('a-anuncio')
+  if (!r) {
+    r = document.createElement('div')
+    r.id = 'a-anuncio'
+    r.setAttribute('role', 'status')
+    r.setAttribute('aria-live', 'polite')
+    r.style.cssText = 'position:fixed;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none'
+    document.body.appendChild(r)
+  }
+  r.textContent = ''
+  window.setTimeout(() => void (r!.textContent = titulo), 60)
+}
+
+function asentar(k: RutaId, v: number, atras = false) {
+  if (v !== vuelo) return
+  urlEnVuelo = false
   const d = document.documentElement
   d.removeAttribute('data-primera')
   d.removeAttribute('data-saliendo')
   flushSync(() => {
     clave = k
-    rumbo = k
+    // Si ya se pidió otro destino, la barra lo sigue marcando (no regresa un instante a esta pantalla).
+    rumbo = pendiente ?? k
     asomo = null
     paletaPantalla = RUTAS[k].paleta
     avisar()
   })
-  document.title = k ? `${RUTAS[k].titulo} · Aura` : 'Aura · Morphiq Lab'
-  window.scrollTo(0, 0)
+  const titulo = k ? `${RUTAS[k].titulo} · Aura` : 'Aura · Morphiq Lab'
+  document.title = titulo
+  anunciar(titulo)
+  window.scrollTo(0, atras ? (posiciones.get(k) ?? 0) : 0)
   // El foco no se queda en un enlace que ya no existe: va al contenido de la pantalla nueva.
   document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
 }
@@ -93,8 +123,24 @@ const esperar = (ms: number) => new Promise<void>((listo) => window.setTimeout(l
 
 /** Va a otra pantalla. `desde` es el control presionado: de ahí nace el giro de la transición líquida. */
 export function navegar(k: RutaId, desde?: Element | null) {
-  if (k === clave || enCamino) return
+  // Con una transición a medias, el último destino pedido se guarda y se va ahí al terminar (no se pierde ni se apila).
+  if (enCamino) {
+    if (k === rumbo) return
+    pendiente = k
+    rumbo = k
+    avisar()
+    return
+  }
+  if (k === clave) {
+    if (rumbo !== clave) {
+      rumbo = clave
+      avisar()
+    }
+    return
+  }
+  posiciones.set(clave, window.scrollY)
   const { movimiento, transicion, tema, paleta } = prefs()
+  const v = ++vuelo
   // Una hoja abierta no viaja a la otra pantalla: se cierra ya, con su propia salida, a la par de las tarjetas.
   const hoja = desde?.closest<HTMLDialogElement>('dialog[open]')
   hoja?.close()
@@ -102,21 +148,36 @@ export function navegar(k: RutaId, desde?: Element | null) {
   // hoja modal: si el control estaba en una, el giro nace de la parada de la pantalla destino en la barra.
   const origen = hoja ? document.querySelector(`.a-barra-flotante a[href="${hrefDe(k)}"]`) : desde
   const codigo = precargar(k)
-  const empujar = () => history.pushState(null, '', hrefDe(k))
+  const empujar = () => {
+    if (urlEnVuelo) history.replaceState(null, '', hrefDe(k))
+    else history.pushState(null, '', hrefDe(k))
+    urlEnVuelo = true
+  }
   rumbo = k
   asomo = null
   avisar()
-  if (movimiento === 'calma') {
+  if (!seMueve()) {
     empujar()
-    return void codigo.then(() => asentar(k))
+    return void codigo.then(() => asentar(k, v))
   }
   enCamino = true
-  const fin = () => void (enCamino = false)
+  const fin = () => {
+    enCamino = false
+    const sigue = pendiente
+    pendiente = null
+    if (!sigue) return
+    if (sigue !== clave) window.setTimeout(() => navegar(sigue), 0)
+    else if (rumbo !== clave) {
+      rumbo = clave
+      avisar()
+    }
+  }
   if (transicion === 'liquida' && origen?.isConnected) {
     const colores = PALETAS[paleta ?? RUTAS[k].paleta][tema].malla
     import('@/originals/fx').then(
       ({ turn }) => {
         empujar()
+        // El giro dura varios cientos de ms: hasta que asienta no se acepta otro destino (queda pendiente).
         turn(origen, {
           tone: 'marca',
           colors: [colores[1], colores[2], colores[4], colores[3]],
@@ -126,14 +187,16 @@ export function navegar(k: RutaId, desde?: Element | null) {
             // partes/construccion.css) para verse mientras la ola la destapa y no debajo de la foto de la anterior.
             document.documentElement.setAttribute('data-giro', '')
             window.setTimeout(() => document.documentElement.removeAttribute('data-giro'), 1500)
-            asentar(k)
+            asentar(k, v)
+            fin()
           },
         })
-        fin()
+        // Si el giro no pudo ni empezar y `work` falló, `change` nunca corre: no dejar la navegación colgada.
+        void codigo.then(() => esperar(2500)).then(() => enCamino && v === vuelo && fin())
       },
       () => {
         empujar()
-        codigo.then(() => asentar(k)).finally(fin)
+        codigo.then(() => asentar(k, v)).finally(fin)
       },
     )
     return
@@ -144,14 +207,21 @@ export function navegar(k: RutaId, desde?: Element | null) {
   avisar()
   empujar()
   Promise.all([codigo, esperar(TIEMPOS.salida)])
-    .then(() => asentar(k))
+    .then(() => asentar(k, v))
     .finally(fin)
 }
 
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => {
     const k = claveDe(location.pathname)
-    if (k !== clave) void precargar(k).then(() => asentar(k))
+    if (k === clave && !enCamino) return
+    posiciones.set(clave, window.scrollY)
+    const v = ++vuelo
+    pendiente = null
+    urlEnVuelo = false
+    rumbo = k
+    avisar()
+    void precargar(k).then(() => asentar(k, v, true))
   })
 }
 
