@@ -95,6 +95,12 @@ const esperar = (ms: number) => new Promise<void>((listo) => window.setTimeout(l
 export function navegar(k: RutaId, desde?: Element | null) {
   if (k === clave || enCamino) return
   const { movimiento, transicion, tema, paleta } = prefs()
+  // Una hoja abierta no viaja a la otra pantalla: se cierra ya, con su propia salida, a la par de las tarjetas.
+  const hoja = desde?.closest<HTMLDialogElement>('dialog[open]')
+  hoja?.close()
+  // El giro líquido del kit se dibuja debajo de la capa superior del navegador, que es donde vive una
+  // hoja modal: si el control estaba en una, el giro nace de la parada de la pantalla destino en la barra.
+  const origen = hoja ? document.querySelector(`.a-barra-flotante a[href="${hrefDe(k)}"]`) : desde
   const codigo = precargar(k)
   const empujar = () => history.pushState(null, '', hrefDe(k))
   rumbo = k
@@ -106,12 +112,12 @@ export function navegar(k: RutaId, desde?: Element | null) {
   }
   enCamino = true
   const fin = () => void (enCamino = false)
-  if (transicion === 'liquida' && desde?.isConnected) {
+  if (transicion === 'liquida' && origen?.isConnected) {
     const colores = PALETAS[paleta ?? RUTAS[k].paleta][tema].malla
     import('@/originals/fx').then(
       ({ turn }) => {
         empujar()
-        turn(desde, { tone: 'marca', colors: [colores[1], colores[2], colores[4], colores[3]], work: codigo, change: () => asentar(k) })
+        turn(origen, { tone: 'marca', colors: [colores[1], colores[2], colores[4], colores[3]], work: codigo, change: () => asentar(k) })
         fin()
       },
       () => {
