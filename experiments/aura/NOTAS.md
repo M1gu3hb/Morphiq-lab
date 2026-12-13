@@ -154,10 +154,39 @@ nada de animación en acciones de teclado; hover sólo con puntero fino; «calma
    métrica, cifra animada con su matriz de puntos, mini gráficas, píldoras, botones, botón líquido,
    control segmentado, barra flotante) + galería de fondos. Revisado a 1440, 1024 y 390 px, en claro
    y oscuro, con teclado y en «calma».
-2. **Bloque 2:** Mapa de mesas y Tomar orden (carrito líquido), stepper, selector de mesa, hoja/modal.
+2. **Bloque 2 (hecho):** **Mapa de mesas** y **Tomar orden**, con contador de cantidad, hoja y modal,
+   avisos, la mesa como objeto y el selector de mesa. Revisado a 1440, 1024 y 390 px (táctil), en
+   claro y oscuro, con teclado y en «calma».
 3. **Bloque 3:** Cobrar (deslizador de propina, teclado, éxito), Cocina (KDS) y Corte de caja
-   (perillas), interruptor, perilla, toast.
+   (perillas), interruptor, deslizador y perilla.
 4. **Cierre:** transición líquida, revisión de accesibilidad (`web-design-guidelines`), mediciones.
+
+### Bloque 2: cómo quedó
+
+- **Las pantallas comparten turno.** `src/site/sesion.ts` guarda en memoria el estado de las mesas, la
+  mesa que se atiende y la comanda de cada una. Abrir una mesa en el mapa, tomarle la orden, mandarla
+  a cocina o pedir la cuenta se ve en las dos pantallas. Al recargar vuelve al ejemplo: no se guarda nada.
+- **La mesa es un objeto, no una ficha.** Vista desde arriba, con sus sillas. El estado se lee por la
+  forma y el relleno además del color: libre es hueca, ocupada es sólida con las sillas de sus
+  comensales oscuras, por cobrar va en el acento y late, reservada es una silueta punteada con su hora.
+  Todo el plano se mide con una sola unidad (`--a-mesa-u`), así que escala entero de la tablet al monitor.
+- **El plano cambia de forma, no de tamaño.** De 640 px en adelante es el salón dibujado; en el
+  teléfono las zonas se apilan como filas de mesas. El detalle de la mesa es una tarjeta al lado del
+  plano desde 1280 px, un panel a la derecha en la tablet y una hoja que sube desde abajo en el teléfono.
+- **Hoja y modal son un `<dialog>` nativo.** El foco se queda dentro, Esc cierra y lo de atrás no se
+  puede tocar, sin escribir nada de eso a mano. Una sola pieza con tres posturas: centrada, panel a la
+  derecha y hoja inferior.
+- **Los avisos viven en la capa superior del navegador** (`popover="manual"`): un aviso que nace con
+  una hoja abierta sale encima de ella y no borroso detrás. Entran por arriba, se van solos a los
+  4 s (el reloj espera mientras el puntero o el foco están encima) y se pueden cerrar.
+- **Tomar orden: tocar la ficha agrega uno.** Es lo que un mesero hace cien veces por turno, así que
+  no abre nada ni anima de más; el contador aparece en la ficha y la línea se abre paso en la comanda.
+  «Personalizar» (término, picante, sin…, nota para cocina) es un segundo botón, sólo en los platillos
+  que tienen opciones. La comanda separa lo que ya está en cocina de lo que falta por enviar.
+- **En el teléfono la comanda es un botón líquido flotante** («Ver comanda · $260») encima de la barra;
+  desde 1024 px la comanda siempre está a la vista y ese botón no existe.
+- **Sin fotos de platillos.** Las fichas son tipográficas (nombre, descripción, precio y marcas como
+  «Popular» o «Agotado»). Una carta real traerá fotos; aquí habrían sido fotos de archivo.
 
 ## 6. Dependencias y licencias
 
