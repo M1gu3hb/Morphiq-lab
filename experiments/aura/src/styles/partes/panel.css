@@ -114,10 +114,13 @@
   outline: 2px solid var(--a-anillo);
   outline-offset: 2px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .a-panel-nav button:hover {
     background: color-mix(in srgb, var(--a-tinta) 12%, transparent);
   }
+}
+[data-movimiento='calma'] :is(.a-panel-nav button, .a-panel-cifras button):active {
+  transform: none;
 }
 
 /* La lista que se desplaza */
