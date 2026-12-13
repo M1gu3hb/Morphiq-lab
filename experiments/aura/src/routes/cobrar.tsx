@@ -128,7 +128,9 @@ function ConTransferencia({ mesa, aPagar }: { mesa: number; aPagar: number }) {
   return (
     <div className="py-1">
       <dl className="a-hundido grid gap-3 rounded-control p-4">
-        <Renglon nombre="Beneficiario">{NEGOCIO.nombre}</Renglon>
+        <Renglon nombre="Beneficiario">
+          <span translate="no">{NEGOCIO.nombre}</span>
+        </Renglon>
         <Renglon nombre="Cuenta">terminada en 4821</Renglon>
         <Renglon nombre="Referencia">M{mesa}-1940</Renglon>
         <Renglon nombre="Importe" fuerte>
@@ -207,7 +209,7 @@ function Exito({ recibo }: { recibo: Recibo }) {
             Imprimir ticket
           </Boton>
           <Boton tono="fantasma" antes={WhatsappIcon} onClick={() => avisar({ titulo: 'Ticket enviado por WhatsApp', detalle: 'Al número que dejó el cliente', icono: WhatsappIcon })}>
-            Enviar
+            Enviar por WhatsApp
           </Boton>
         </div>
       </Tarjeta>
@@ -252,7 +254,7 @@ export default function Cobrar() {
         <span aria-hidden className="grid size-14 place-items-center rounded-full bg-hundido text-suave">
           <Ico icon={Invoice01Icon} size={24} />
         </span>
-        <h2 className="mt-5 text-[1.5rem] font-light tracking-[-0.03em]">No hay nada que cobrar en la mesa {mesa.n}</h2>
+        <h2 className="mt-5 text-[1.5rem] font-light tracking-[-0.03em] text-balance">No hay nada que cobrar en la mesa {mesa.n}</h2>
         <p className="a-etiqueta mt-2 max-w-[44ch] text-pretty">{porCobrar.length ? 'Estas mesas ya pidieron la cuenta:' : 'Ninguna mesa ha pedido la cuenta. Puedes cobrar cualquiera que tenga consumo.'}</p>
         {porCobrar.length > 0 && (
           <ul className="mt-5 flex flex-wrap justify-center gap-2">
@@ -383,7 +385,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mesa {mesa.n}</h1>
             <Boton tono="secundario" talla="chico" antes={Table01Icon} disabled={empezada || ocupado} onClick={alCambiarMesa}>
-              Cambiar
+              Cambiar mesa
             </Boton>
           </div>
           <ul className="mt-4 flex flex-wrap gap-2">
@@ -418,7 +420,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
           </p>
         </Suelta>
 
-        <div inert={empezada || ocupado} className={cx('grid min-w-0 gap-4 transition-opacity duration-300 lg:col-span-7 lg:col-start-1', (empezada || ocupado) && 'opacity-55')}>
+        <div inert={empezada || ocupado} data-apagado={empezada || ocupado ? '' : undefined} className="a-cobro-lado grid min-w-0 gap-4 lg:col-span-7 lg:col-start-1">
           <Tarjeta i={2} className="p-6 sm:p-7">
             <div className="flex items-end justify-between gap-4">
               <div>
