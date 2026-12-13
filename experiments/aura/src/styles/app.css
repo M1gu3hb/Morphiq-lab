@@ -52,9 +52,11 @@
   --color-hundido: var(--a-cristal-hundido);
   --color-solido: var(--a-solido);
   --color-solido-tinta: var(--a-solido-tinta);
-  --color-bien: var(--a-bien);
-  --color-alerta: var(--a-alerta);
-  --color-mal: var(--a-mal);
+  /* `text-bien`, `text-alerta` y `text-mal` son para letras: llevan el tono hondo (`-texto`), que llega a 4.5:1.
+     Lo que no es texto (ícono, barra, punto) usa el crudo con `var(--a-bien)` y compañía. */
+  --color-bien: var(--a-bien-texto);
+  --color-alerta: var(--a-alerta-texto);
+  --color-mal: var(--a-mal-texto);
   --radius-tarjeta: var(--a-r-tarjeta);
   --radius-ficha: var(--a-r-ficha);
   --radius-control: var(--a-r-control);
