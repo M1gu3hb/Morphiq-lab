@@ -7,8 +7,9 @@ import { Ico } from '~/ui/base'
 import { Ajustes } from './ajustes'
 import { BarraFlotante } from './barra'
 import { BotonPantallaCompleta } from './pantalla-completa'
-import { setTema, usePrefs } from './prefs'
+import { usePrefs } from './prefs'
 import { Enlace } from './router'
+import { calentarTema, girarTema } from './tema'
 
 // El marco de Aura: una cabecera ligera (marca, tema y ajustes), la pantalla y la barra flotante.
 // La cabecera y la barra no entran ni salen con las pantallas: son lo que se queda.
@@ -75,7 +76,7 @@ function Cabecera() {
         </a>
       </div>
       <div className="flex items-center gap-2">
-        <button type="button" className="a-redondo" aria-label={oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro cálido'} onClick={() => setTema(oscuro ? 'light' : 'dark')}>
+        <button type="button" className="a-redondo" aria-label={oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro cálido'} onPointerEnter={(e) => calentarTema(e.currentTarget)} onFocus={(e) => calentarTema(e.currentTarget)} onClick={(e) => girarTema(oscuro ? 'light' : 'dark', e.currentTarget)}>
           <Ico icon={oscuro ? Sun03Icon : Moon02Icon} size={18} />
         </button>
         <BotonPantallaCompleta />

@@ -1,5 +1,5 @@
 import NumberFlow, { continuous, type Format } from '@number-flow/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { usePrefs } from '~/site/prefs'
 
@@ -19,12 +19,52 @@ const enteroTexto = new Intl.NumberFormat('es-MX', ENTERO)
 const GIRO = { duration: 1150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
 const OPACO = { duration: 420, easing: 'ease-out' }
 
+/**
+ * Lo que la foto del kit pinta de la cifra. El texto de relleno va en un <canvas> 2D, que no conoce
+ * `font-variant-numeric: tabular-nums` ni `font-feature-settings` (los dígitos salen proporcionales, más
+ * angostos que los de NumberFlow, que sí los lleva): bajo el giro del tema el número de la foto quedaba
+ * corrido contra el vivo («47,3» + «86» desfasado). Cada dígito va en una celda del ancho tabular real
+ * (medido en el DOM, que sí aplica los rasgos), centrada, y el resto de los signos con su texto de siempre.
+ */
+function Relleno({ texto }: { texto: string }) {
+  const medida = useRef<HTMLSpanElement>(null)
+  const [medido, setMedido] = useState({ ancho: 0, corre: 0 })
+  useLayoutEffect(() => {
+    const el = medida.current
+    if (!el) return
+    const leer = () => setMedido({ ancho: (parseFloat(getComputedStyle(el).width) || 0) / 10, corre: -(parseFloat(getComputedStyle(el).letterSpacing) || 0) / 2 })
+    // (El ancho de diseño, no el del rectángulo: la tarjeta aterriza escalada y el rectángulo sale más chico.)
+    leer()
+    // (Al cargar la tipografía el ancho cambia: se vuelve a medir cada vez que la muestra cambia de tamaño.)
+    const ro = new ResizeObserver(leer)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <span aria-hidden className="col-start-1 row-start-1 inline-flex select-none whitespace-pre [-webkit-text-fill-color:transparent]">
+      <span ref={medida} className="invisible absolute whitespace-nowrap">
+        0123456789
+      </span>
+      {medido.ancho > 0
+        ? [...texto].map((c, i) =>
+            /\d/.test(c) ? (
+              // (El ancho medido ya trae el tracking, que resta a cada dígito: la celda se corre la mitad de vuelta.)
+              <span key={i} className="relative inline-block text-center tracking-[0]" style={{ width: medido.ancho, left: medido.corre }}>
+                {c}
+              </span>
+            ) : (
+              <span key={i}>{c}</span>
+            ),
+          )
+        : texto}
+    </span>
+  )
+}
+
 function Rueda({ valor, formato, anima }: { valor: number; formato: Format; anima: boolean }) {
   return (
     <span className="inline-grid">
-      <span aria-hidden className="col-start-1 row-start-1 [-webkit-text-fill-color:transparent] select-none">
-        {new Intl.NumberFormat('es-MX', formato).format(valor)}
-      </span>
+      <Relleno texto={new Intl.NumberFormat('es-MX', formato).format(valor)} />
       <NumberFlow
         value={valor}
         locales="es-MX"
