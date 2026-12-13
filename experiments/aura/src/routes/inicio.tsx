@@ -1,6 +1,8 @@
 import { ArrowRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons'
 
+import { CATEGORIAS, COMANDA_EJEMPLO, MESA_EJEMPLO, piezasDe, totalDe } from '~/data/menu'
 import { DIAS, mxn, NEGOCIO } from '~/data/restaurante'
+import { SALON_INICIAL } from '~/data/salon'
 import { mallaCss } from '~/fondo/malla'
 import { Ajustes } from '~/site/ajustes'
 import { usePrefs } from '~/site/prefs'
@@ -10,16 +12,21 @@ import { PALETAS } from '~/tokens'
 import { Ico } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
 import { Boton, BotonLiquido, Delta, Pildora } from '~/ui/controles'
-import { Barras } from '~/ui/graficas'
+import { AnilloMesas, Barras } from '~/ui/graficas'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // El índice de Aura: qué es, lo que ya se puede abrir, lo que viene y los ajustes a la vista.
 
-const PIEZAS = ['Tarjeta de métrica', 'Cifra animada', 'Matriz de puntos', 'Mini gráficas', 'Píldoras', 'Botones', 'Botón líquido', 'Segmentado', 'Barra flotante', 'Fondos']
+const PIEZAS = ['Tarjeta de métrica', 'Cifra animada', 'Matriz de puntos', 'Mini gráficas', 'Píldoras', 'Botones', 'Botón líquido', 'Segmentado', 'Contador', 'Hoja y modal', 'Avisos', 'Mesa y selector', 'Barra flotante', 'Fondos']
 
 export default function Inicio() {
   const { tema } = usePrefs()
   const hoy = DIAS.hoy
+  const cuenta = (e: string) => SALON_INICIAL.filter((m) => m.estado === e).length
+  const porCobrar = cuenta('cuenta')
+  const libres = cuenta('libre')
+  const reservadas = cuenta('reservada')
+  const ocupadas = cuenta('ocupada') + porCobrar
   return (
     <>
       <section className="pt-8 pb-10 sm:pt-14 sm:pb-14 lg:pt-20">
@@ -76,6 +83,72 @@ export default function Inicio() {
         <Tarjeta i={5} hueco="lg:col-span-5" className="flex flex-col p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div>
+              <Pildora tono="acento">Pantalla 2</Pildora>
+              <h2 className="mt-3.5 text-[1.75rem] leading-tight font-light tracking-[-0.03em]">
+                <Enlace a="mesas" className="rounded-control outline-offset-4 after:absolute after:inset-0 after:rounded-[inherit]">
+                  {RUTAS.mesas.titulo}
+                </Enlace>
+              </h2>
+              <p className="a-etiqueta mt-1.5 text-pretty">{RUTAS.mesas.resumen}</p>
+            </div>
+            <span aria-hidden className="a-redondo" data-tono="tinta">
+              <Ico icon={ArrowUpRight01Icon} size={18} />
+            </span>
+          </div>
+          <div className="mt-auto flex flex-wrap items-center gap-x-7 gap-y-4 pt-10">
+            <AnilloMesas mesas={SALON_INICIAL} etiqueta={`${ocupadas} de ${SALON_INICIAL.length} mesas ocupadas`} className="size-[7.25rem]">
+              <span className="block text-[1.75rem] leading-none font-light tracking-[-0.03em] tabular-nums">{ocupadas}</span>
+              <span className="mt-1 block text-[0.6875rem] text-suave">de {SALON_INICIAL.length}</span>
+            </AnilloMesas>
+            <ul className="flex flex-wrap gap-1.5">
+              <li>
+                <Pildora tono="alerta" punto>
+                  {porCobrar} por cobrar
+                </Pildora>
+              </li>
+              <li>
+                <Pildora>{libres} libres</Pildora>
+              </li>
+              <li>
+                <Pildora>{reservadas} reservadas</Pildora>
+              </li>
+            </ul>
+          </div>
+        </Tarjeta>
+
+        <Tarjeta i={6} hueco="lg:col-span-5" className="flex flex-col p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <Pildora tono="acento">Pantalla 3</Pildora>
+              <h2 className="mt-3.5 text-[1.75rem] leading-tight font-light tracking-[-0.03em]">
+                <Enlace a="orden" className="rounded-control outline-offset-4 after:absolute after:inset-0 after:rounded-[inherit]">
+                  {RUTAS.orden.titulo}
+                </Enlace>
+              </h2>
+              <p className="a-etiqueta mt-1.5 text-pretty">{RUTAS.orden.resumen}</p>
+            </div>
+            <span aria-hidden className="a-redondo" data-tono="tinta">
+              <Ico icon={ArrowUpRight01Icon} size={18} />
+            </span>
+          </div>
+          <div className="mt-auto pt-10">
+            <p className="a-etiqueta">
+              Mesa {MESA_EJEMPLO} · {piezasDe(COMANDA_EJEMPLO)} piezas
+            </p>
+            <Cifra valor={totalDe(COMANDA_EJEMPLO)} decimales={2} prefijo="$" lectura={mxn(totalDe(COMANDA_EJEMPLO))} className="mt-1 text-[clamp(2.25rem,5vw,3.25rem)]" />
+            <ul className="mt-4 flex flex-wrap gap-1.5">
+              {CATEGORIAS.map((c) => (
+                <li key={c.id}>
+                  <Pildora tono="cristal">{c.nombre}</Pildora>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Tarjeta>
+
+        <Tarjeta i={7} hueco="lg:col-span-7" className="flex flex-col p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <div>
               <Pildora>{PIEZAS.length} piezas</Pildora>
               <h2 className="mt-3.5 text-[1.75rem] leading-tight font-light tracking-[-0.03em]">
                 <Enlace a="componentes" className="rounded-control outline-offset-4 after:absolute after:inset-0 after:rounded-[inherit]">
@@ -97,20 +170,20 @@ export default function Inicio() {
           </ul>
         </Tarjeta>
 
-        <Tarjeta i={6} hueco="lg:col-span-12" className="p-6 sm:p-8">
+        <Tarjeta i={8} hueco="lg:col-span-12" className="p-6 sm:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Lo que sigue</h2>
             <p className="a-etiqueta hidden [@media(hover:hover)]:block">Pasa el cursor por una pantalla: el fondo adelanta su gradiente.</p>
           </div>
-          <ul className="mt-6 grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-5" onPointerLeave={() => asomar(null)}>
+          <ul className="mt-6 grid gap-x-8 gap-y-7 sm:grid-cols-3" onPointerLeave={() => asomar(null)}>
             {PROXIMAS.map((p) => (
-              <li key={p.titulo} onPointerEnter={(e) => e.pointerType === 'mouse' && asomar(p.paleta)} className="flex gap-4 lg:flex-col lg:gap-0">
+              <li key={p.titulo} onPointerEnter={(e) => e.pointerType === 'mouse' && asomar(p.paleta)} className="flex gap-4 sm:flex-col sm:gap-0">
                 <span aria-hidden className="relative block size-14 shrink-0 rounded-full" style={{ background: mallaCss(PALETAS[p.paleta][tema]), boxShadow: 'inset 0 0 0 1px var(--a-raya), var(--a-sombra-control)' }}>
                   <span className="absolute inset-0 grid place-items-center text-tinta">
                     <Ico icon={p.icono} size={20} />
                   </span>
                 </span>
-                <span className="min-w-0 lg:mt-4">
+                <span className="min-w-0 sm:mt-4">
                   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span className="text-[0.9375rem] font-medium">{p.titulo}</span>
                     <Pildora>En camino</Pildora>
@@ -122,7 +195,7 @@ export default function Inicio() {
           </ul>
         </Tarjeta>
 
-        <Tarjeta i={7} hueco="lg:col-span-12" className="p-6 sm:p-8">
+        <Tarjeta i={9} hueco="lg:col-span-12" className="p-6 sm:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Ajustes</h2>
             <p className="a-etiqueta">Se recuerdan en este navegador. También están en el engrane de arriba.</p>
@@ -131,7 +204,7 @@ export default function Inicio() {
         </Tarjeta>
       </div>
 
-      <Suelta i={8}>
+      <Suelta i={10}>
         <p className="a-etiqueta mt-8 max-w-[70ch] text-pretty">
           Todos los datos son de mentira. El vidrio líquido es el kit del experimento 002, importado sin tocarlo. Los colores, radios, desenfoques y resortes salen de un solo archivo de tokens.
         </p>

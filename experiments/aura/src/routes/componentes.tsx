@@ -1,16 +1,21 @@
-import { Add01Icon, ArrowRight01Icon, ChefHatIcon, CreditCardIcon, DashboardSquare01Icon, Invoice01Icon, NoteEditIcon, RefreshIcon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { useState, type ReactNode } from 'react'
+import { Add01Icon, Alert02Icon, ArrowRight01Icon, ChefHatIcon, CreditCardIcon, DashboardSquare01Icon, Invoice01Icon, NoteEditIcon, RefreshIcon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 
 import { DIAS, MESAS, mxn, PAGOS, SEMANA } from '~/data/restaurante'
+import { SALON_INICIAL } from '~/data/salon'
 import { useFondoMedida } from '~/fondo/fondo'
 import { mallaCss } from '~/fondo/malla'
 import { Capsula } from '~/site/barra'
 import { setFondo, setPaleta, usePrefs, type ModoFondo } from '~/site/prefs'
 import { PALETA_IDS, PALETAS } from '~/tokens'
+import { avisar } from '~/ui/aviso'
 import { cx, Ico } from '~/ui/base'
 import { Cifra, Matriz, MatrizCuenta } from '~/ui/cifra'
 import { Boton, BotonLiquido, Delta, Pildora, Segmentado } from '~/ui/controles'
+import { Contador } from '~/ui/entradas'
 import { AnilloMesas, Barras, Linea, Reparto } from '~/ui/graficas'
+import { Hoja } from '~/ui/hoja'
+import { MesaObjeto, SelectorMesa } from '~/ui/mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // La librería: cada pieza aislada, con sus estados. Lo que es vidrio del kit se muestra directo
@@ -258,6 +263,155 @@ const ICONOS = [
   { value: 'cocina', label: 'Cocina', icon: <Ico icon={ChefHatIcon} size={16} /> },
 ] as const
 
+// ─── Contador, hoja, avisos y mesas ─────────────────────────────────────────
+
+function Contadores({ i }: { i: number }) {
+  const [piezas, setPiezas] = useState(2)
+  const [ultima, setUltima] = useState(1)
+  const [comensales, setComensales] = useState(4)
+  return (
+    <Tarjeta i={i} className="flex flex-wrap items-end gap-x-10 gap-y-7 p-6 sm:p-8">
+      <Estado nombre="Cantidad">
+        <Contador etiqueta="Tacos de rib eye" valor={piezas} alCambiar={setPiezas} />
+      </Estado>
+      <Estado nombre="Última pieza: el menos quita">
+        <Contador etiqueta="Guacamole" valor={ultima} alCambiar={(v) => setUltima(Math.max(1, v))} quita />
+      </Estado>
+      <Estado nombre="Grande, de 1 a 12">
+        <Contador talla="grande" etiqueta="Comensales" valor={comensales} min={1} max={12} alCambiar={setComensales} />
+      </Estado>
+      <Estado nombre="En el tope">
+        <Contador etiqueta="Mezcal" valor={6} max={6} alCambiar={() => {}} />
+      </Estado>
+    </Tarjeta>
+  )
+}
+
+function Hojas({ i }: { i: number }) {
+  const [cuadro, setCuadro] = useState(false)
+  const [panel, setPanel] = useState(false)
+  const [porciones, setPorciones] = useState(2)
+  return (
+    <Tarjeta i={i} className="flex flex-wrap items-end gap-x-8 gap-y-6 p-6 sm:p-8">
+      <Estado nombre="Cuadro centrado">
+        <Boton tono="secundario" onClick={() => setCuadro(true)}>
+          Cancelar un platillo
+        </Boton>
+      </Estado>
+      <Estado nombre="Panel a la derecha (en el teléfono sube desde abajo)">
+        <Boton tono="secundario" onClick={() => setPanel(true)}>
+          Ver la reserva
+        </Boton>
+      </Estado>
+
+      <Hoja
+        abierta={cuadro}
+        alCerrar={() => setCuadro(false)}
+        titulo="Cancelar platillo"
+        nota="Ya está en cocina. Se le avisa al chef y sale de la cuenta."
+        pie={
+          <>
+            <Boton tono="fantasma" onClick={() => setCuadro(false)}>
+              Dejarlo
+            </Boton>
+            <Boton
+              onClick={() => {
+                setCuadro(false)
+                avisar({ titulo: 'Platillo cancelado', detalle: `${porciones} × Aguachile negro · Mesa 5`, tono: 'alerta', icono: Alert02Icon })
+              }}
+            >
+              Cancelar {porciones === 1 ? '1 porción' : `${porciones} porciones`}
+            </Boton>
+          </>
+        }
+      >
+        <div className="flex items-center justify-between gap-4 rounded-ficha bg-hundido px-4 py-3.5">
+          <div className="min-w-0">
+            <p className="text-[0.9375rem] font-medium">Aguachile negro de camarón</p>
+            <p className="a-etiqueta mt-0.5">Mesa 5 · picante bravo</p>
+          </div>
+          <Contador etiqueta="Porciones a cancelar" valor={porciones} min={1} max={3} alCambiar={setPorciones} />
+        </div>
+      </Hoja>
+
+      <Hoja abierta={panel} alCerrar={() => setPanel(false)} lado="derecha" titulo="Familia Robles" nota="Reserva de esta noche · mesa 7">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
+          <div>
+            <dt className="a-etiqueta">Hora</dt>
+            <dd className="mt-1.5">
+              <Matriz texto="20:30" alto={34} lectura="8 y media de la noche" />
+            </dd>
+          </div>
+          <div>
+            <dt className="a-etiqueta">Personas</dt>
+            <dd className="mt-1 text-[1.75rem] leading-none font-light tracking-[-0.03em] tabular-nums">8</dd>
+          </div>
+          <div className="col-span-2">
+            <dt className="a-etiqueta">Nota</dt>
+            <dd className="mt-1 text-[0.9375rem] text-pretty">Cumpleaños. Piden la mesa larga del salón y una silla alta.</dd>
+          </div>
+        </dl>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Boton icono={ArrowRight01Icon} onClick={() => setPanel(false)}>
+            Sentar ahora
+          </Boton>
+          <Boton tono="fantasma" onClick={() => setPanel(false)}>
+            Cerrar
+          </Boton>
+        </div>
+      </Hoja>
+    </Tarjeta>
+  )
+}
+
+function AvisosDeMuestra({ i }: { i: number }) {
+  return (
+    <Tarjeta i={i} className="flex flex-wrap items-end gap-x-8 gap-y-6 p-6 sm:p-8">
+      <Estado nombre="Salió bien">
+        <Boton tono="secundario" antes={ChefHatIcon} onClick={() => avisar({ titulo: 'Comanda enviada a cocina', detalle: 'Mesa 5 · 3 piezas', icono: ChefHatIcon })}>
+          Enviar comanda
+        </Boton>
+      </Estado>
+      <Estado nombre="Pide atención">
+        <Boton tono="secundario" antes={Invoice01Icon} onClick={() => avisar({ titulo: 'La mesa 3 pidió la cuenta', detalle: mxn(1284), tono: 'alerta', icono: Invoice01Icon })}>
+          Pedir la cuenta
+        </Boton>
+      </Estado>
+      <Estado nombre="Algo falló">
+        <Boton tono="secundario" antes={Alert02Icon} onClick={() => avisar({ titulo: 'Sin conexión con cocina', detalle: 'La comanda se guarda y se manda al volver.', tono: 'mal', icono: Alert02Icon })}>
+          Perder la conexión
+        </Boton>
+      </Estado>
+    </Tarjeta>
+  )
+}
+
+const MUESTRAS = [1, 4, 3, 7].map((n) => SALON_INICIAL.find((m) => m.n === n)!)
+
+function MesasDeMuestra({ i }: { i: number }) {
+  const [elegida, setElegida] = useState(5)
+  const [suelta, setSuelta] = useState(1)
+  return (
+    <div className="grid gap-4 xl:grid-cols-2">
+      <Tarjeta i={i} className="p-6 sm:p-8">
+        <p className="a-etiqueta">La mesa como objeto</p>
+        <div className="mt-6 flex flex-wrap items-end gap-x-9 gap-y-7 pl-2" style={{ '--a-mesa-u': '8.5px' } as CSSProperties}>
+          {MUESTRAS.map((m) => (
+            <Estado key={m.n} nombre={m.estado === 'cuenta' ? 'Por cobrar' : m.estado === 'ocupada' ? 'Ocupada' : m.estado === 'libre' ? 'Libre' : 'Reservada'} className="items-center gap-5">
+              <MesaObjeto mesa={m} elegida={suelta === m.n} alElegir={(x) => setSuelta(x.n)} />
+            </Estado>
+          ))}
+        </div>
+        <p className="a-etiqueta mt-7 max-w-[46ch] text-pretty">Las sillas oscuras están ocupadas. La que está por cobrar late despacio; la reservada va en línea punteada con su hora.</p>
+      </Tarjeta>
+      <Tarjeta i={i + 1} className="p-6 sm:p-8">
+        <p className="a-etiqueta">Selector de mesa</p>
+        <SelectorMesa className="mt-5" mesas={SALON_INICIAL} valor={elegida} alElegir={setElegida} puede={(m) => m.estado === 'ocupada' || m.estado === 'cuenta'} />
+      </Tarjeta>
+    </div>
+  )
+}
+
 export default function Componentes() {
   const [vista, setVista] = useState<(typeof VISTAS)[number]['value']>('semana')
   const [zona, setZona] = useState<(typeof ICONOS)[number]['value']>('mesas')
@@ -405,14 +559,30 @@ export default function Componentes() {
         </Tarjeta>
       </Seccion>
 
-      <Seccion i={15} titulo="Barra flotante" nota="Una cápsula de vidrio vivo. La marca oscura viaja con resorte hasta la pantalla elegida. La de abajo es la real; ésta es una muestra con las seis pantallas del POS.">
-        <Suelta i={16}>
+      <Seccion i={15} titulo="Contador" nota="Menos, número y más dentro de un carril hundido; las teclas sobresalen y se hunden. El número rueda al cambiar.">
+        <Contadores i={16} />
+      </Seccion>
+
+      <Seccion i={17} titulo="Hoja y modal" nota="Un diálogo nativo: el foco queda dentro, Esc lo cierra y tocar fuera también. Centrado, o como panel a la derecha; en el teléfono sube desde abajo.">
+        <Hojas i={18} />
+      </Seccion>
+
+      <Seccion i={19} titulo="Avisos" nota="Dicen qué acaba de pasar y se van solos. Se detienen mientras el cursor o el foco estén encima, y se pueden cerrar.">
+        <AvisosDeMuestra i={20} />
+      </Seccion>
+
+      <Seccion i={21} titulo="Mesas" nota="La mesa del mapa y el selector compacto. Cada estado lleva forma además de color: relleno, anillo, línea punteada.">
+        <MesasDeMuestra i={22} />
+      </Seccion>
+
+      <Seccion i={24} titulo="Barra flotante" nota="Una cápsula de vidrio vivo. La marca oscura viaja con resorte hasta la pantalla elegida. La de abajo es la real; ésta es una muestra con las seis pantallas del POS.">
+        <Suelta i={25}>
           <BarraDeMuestra />
         </Suelta>
       </Seccion>
 
-      <Seccion i={17} titulo="Fondos" nota="Seis mallas de gradiente. Aquí van en su versión ligera (CSS); el fondo de la página es la malla en WebGL, que respira y se funde al cambiar.">
-        <Fondos i={18} />
+      <Seccion i={26} titulo="Fondos" nota="Seis mallas de gradiente. Aquí van en su versión ligera (CSS); el fondo de la página es la malla en WebGL, que respira y se funde al cambiar.">
+        <Fondos i={27} />
       </Seccion>
     </>
   )
