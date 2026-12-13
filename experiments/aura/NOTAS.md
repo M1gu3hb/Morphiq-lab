@@ -589,3 +589,50 @@ secciones y la píldora que se vuelve barra).
     sobrante) y el resumen del turno.
   - En Componentes hay una sección con sus estados: normal, abierta, cargando y deshabilitada.
   - Apagado o en «calma», la barra no viaja: se funde.
+- **Gráficas animadas y nuevas** (`ui/graficas.tsx`, `ui/graficas2.tsx`, `styles/partes/graficas.css`, `data/metas.ts`;
+  interruptor «Gráficas animadas»).
+  - Cuándo arranca la entrada: cada gráfica espera dos cosas. Que su tarjeta termine de entrar (cualquier
+    animación finita de sus ancestros, sea `a-entra` o la cortina de «pantalla por secciones») y estar a la
+    vista (IntersectionObserver al 20 %). Las de abajo arrancan al hacer scroll hasta ellas. No hay tiempos
+    fijos.
+  - Cómo entra cada una:
+    - Las columnas crecen desde la base con el resorte firme, 30 ms una de otra.
+    - Las barras horizontales crecen desde la izquierda, 70 ms una de otra.
+    - Las líneas se trazan en 1.1 s; el área aparece a los 0.7 s y los puntos brotan a lo largo de la línea.
+    - El medidor y los anillos barren en 1.1 s; los anillos, 130 ms uno de otro.
+    - El mapa de calor aparece en una ola diagonal (24 ms por paso).
+    - El reparto se destapa de izquierda a derecha en 0.9 s.
+  - Al cambiar los datos («Hoy / Ayer») la entrada no se repite: cada marca va de su valor viejo al nuevo.
+    Columnas y barras usan el resorte firme, los trazos 700 ms, y el medidor y los anillos 1.1 s.
+  - Sólo hay transiciones de transform, opacidad, `clip-path`, `stroke-dashoffset` y la forma del trazo (`d`).
+    Safari no anima `d`: ahí el trazo cambia de golpe.
+  - Nuevas en el Día, cada una para una pregunta del dueño:
+    - Meta del día: un medidor de media luna contra $65,000. ¿Llego a la meta?
+    - Hoy contra ayer: la venta acumulada, con ayer como línea fantasma. ¿Voy mejor que ayer a esta hora?
+    - Metas del turno: anillos de comensales, ticket promedio y comandas en menos de 14 min.
+    - Cuándo se llena el salón: un mapa de calor de día por hora, con la celda de ahora marcada.
+    - Lo más pedido pasa a barras horizontales, y los últimos 7 días a un área con gradiente.
+
+    La gráfica por hora ganó la etiqueta «AHORA», el pronóstico con rayas y las marcas de ayer, que se
+    deslizan con los datos.
+  - Estados: cada gráfica tiene «cargando» (su silueta, sin números inventados) y «vacía» (un mensaje que
+    dice por qué y qué pasa después). Todo está en Componentes → Gráficas, con un botón «Repetir la entrada».
+  - Accesibilidad: cada gráfica dice sus cifras clave (`role="img"`). El área, hoy contra ayer, la gráfica
+    por hora y el mapa de calor se leen con el puntero y con las flechas. El mapa de calor tiene además su
+    tabla completa, oculta. El color nunca va solo: «AHORA», rayas en el pronóstico, palomita y texto en los
+    anillos cumplidos, y un aro en la celda de ahora.
+  - Contraste: las marcas secundarias y la línea de ayer son tinta al 48 % (3.1:1 en claro, 4.0:1 en
+    oscuro); la marca destacada da 16.5:1 y 12.8:1. Las celdas más pálidas del mapa de calor no llegan a 3:1
+    (1.2–2.7 en claro, 1.3–2.1 en oscuro): son las de «pocas mesas», pálidas a propósito, y su valor está en
+    la lectura, la leyenda y la tabla.
+  - Una tabla con `sr-only` no se encoge, porque las tablas ignoran el tamaño de 1 px: en el teléfono la
+    página se desplazaba de lado. La tabla va dentro de un `div` con `sr-only`.
+- **Arreglos de paso.**
+  - La muestra de dígitos de la cifra (bloque 1) empujaba la página 25 px de lado en el teléfono. Ahora se
+    mide dentro de una caja de 0 × 0 que la recorta.
+  - La barra de muestra de seis paradas, en Componentes, no cabía a 390 px. Seis paradas ya cuentan como
+    «muchas»: en el teléfono van todas en ícono.
+
+  Medido en las ocho pantallas a 390 px: ninguna se desplaza de lado.
+- **Pendiente para la revisión final.** En `app.css` siguen las clases `.a-barra`, `.a-traza` y `.a-brota`, que
+  las gráficas ya no usan. En la muestra de anillos de Componentes sobra aire arriba.
