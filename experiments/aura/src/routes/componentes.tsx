@@ -1,7 +1,8 @@
 import { Add01Icon, Alert02Icon, ArrowRight01Icon, ChefHatIcon, CreditCardIcon, DashboardSquare01Icon, Delete02Icon, Edit02Icon, Invoice01Icon, MoreHorizontalIcon, NoteEditIcon, RefreshIcon, Share08Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 
-import { DIAS, MESAS, mxn, PAGOS, SEMANA } from '~/data/restaurante'
+import { ACUM_AYER, ACUM_HOY, HORAS_SALON, META_DIA, OCUPACION, SEMANA_CORTA, SEMANA_LARGA } from '~/data/metas'
+import { AHORA, DIAS, hora, MESAS, mxn, mxn0, PAGOS, PLATILLOS, SEMANA } from '~/data/restaurante'
 import { SALON_INICIAL } from '~/data/salon'
 import { useFondoMedida } from '~/fondo/fondo'
 import { mallaCss } from '~/fondo/malla'
@@ -14,7 +15,8 @@ import { cx, Ico } from '~/ui/base'
 import { Cifra, Matriz, MatrizCuenta } from '~/ui/cifra'
 import { Boton, BotonLiquido, Delta, Pildora, Segmentado } from '~/ui/controles'
 import { Contador, Deslizador, FilaInterruptor, Interruptor, Teclado, teclear } from '~/ui/entradas'
-import { AnilloMesas, Barras, Linea, Reparto } from '~/ui/graficas'
+import { AnilloMesas, Barras, GraficaHoras, Linea, Reparto } from '~/ui/graficas'
+import { Anillos, Area, BarrasH, LineaAyer, MapaCalor, Medidor } from '~/ui/graficas2'
 import { Hoja } from '~/ui/hoja'
 import { MesaObjeto, SelectorMesa } from '~/ui/mesa'
 import { Perilla } from '~/ui/perilla'
@@ -163,6 +165,164 @@ function Graficas({ i }: { i: number }) {
         <p className="a-etiqueta">Reparto</p>
         <Reparto className="mt-auto" partes={PAGOS.map((p) => ({ nombre: p.metodo, parte: p.parte }))} etiqueta="Formas de pago: tarjeta 62 por ciento, efectivo 27, transferencia 11" />
       </Tarjeta>
+    </div>
+  )
+}
+
+// ─── Gráficas ───────────────────────────────────────────────────────────────
+
+const ETIQUETAS_CARGANDO = 'Cargando'
+
+/** Una tarjeta de muestra: nombre arriba y la gráfica abajo. */
+function MuestraGrafica({ i, nombre, nota, hueco, children }: { i: number; nombre: string; nota?: string; hueco?: string; children: ReactNode }) {
+  return (
+    <Tarjeta i={i} talla="ficha" hueco={hueco} className="flex flex-col p-5">
+      <p className="a-etiqueta">{nombre}</p>
+      {nota && <p className="mt-0.5 text-[0.75rem] text-tenue">{nota}</p>}
+      <div className="mt-auto pt-5">{children}</div>
+    </Tarjeta>
+  )
+}
+
+function GraficasNuevas({ i }: { i: number }) {
+  // «Repetir la entrada» vuelve a montar las gráficas: así se ve cómo entran sin recargar la página.
+  const [vez, setVez] = useState(0)
+  const [dia, setDia] = useState<'hoy' | 'ayer'>('hoy')
+  const d = DIAS[dia]
+  const ticket = d.venta / d.tickets
+  const barras = d.horas.map((h, j) => ({
+    clave: String(h.hora),
+    valor: h.venta,
+    antes: d.id === 'hoy' && !h.pronostico ? DIAS.ayer.horas[j].venta : undefined,
+    pronostico: h.pronostico,
+    ahora: h.parcial,
+    texto: `${hora(h.hora)} · ${mxn0(h.venta)}${h.pronostico ? ' estimado' : h.parcial ? ' hasta ahora' : ''}`,
+  }))
+  const factor = d.tickets / DIAS.hoy.tickets
+  const ahora = { fila: (new Date().getDay() + 6) % 7, col: HORAS_SALON.indexOf(AHORA.hora) }
+  const hoy = DIAS.hoy
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmentado
+          etiqueta="Día de las gráficas"
+          opciones={[
+            { value: 'hoy', label: 'Hoy' },
+            { value: 'ayer', label: 'Ayer' },
+          ]}
+          valor={dia}
+          alCambiar={setDia}
+          talla="sm"
+        />
+        <Boton tono="secundario" talla="chico" onClick={() => setVez((v) => v + 1)}>
+          Repetir la entrada
+        </Boton>
+        <p className="a-etiqueta">Hoy / Ayer cambia los datos: las gráficas pasan de uno al otro sin volver a entrar.</p>
+      </div>
+
+      <div key={vez} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <MuestraGrafica i={i} nombre="Barras por hora" nota="La hora en curso lleva tinta y su nombre; lo que viene, rayas." hueco="md:col-span-2 xl:col-span-2">
+          <GraficaHoras barras={barras} etiqueta={`Venta por hora de ${d.nombre.toLowerCase()}, de las 9 a las 22 horas`} />
+        </MuestraGrafica>
+        <MuestraGrafica i={i + 1} nombre="Medidor de media luna" nota="Venta contra la meta del día.">
+          <Medidor valor={d.venta / META_DIA} inicio="$0" fin={mxn0(META_DIA)} etiqueta={`${mxn0(d.venta)} de la meta de ${mxn0(META_DIA)}, ${Math.round((d.venta / META_DIA) * 100)} por ciento`}>
+            <Cifra valor={Math.round((d.venta / META_DIA) * 100)} sufijo="%" className="text-[2.5rem]" />
+          </Medidor>
+        </MuestraGrafica>
+
+        <MuestraGrafica i={i + 2} nombre="Área con gradiente" nota="Pasa el cursor o usa las flechas para leer cada día.">
+          <Area
+            datos={SEMANA.map((x) => x.venta)}
+            textos={SEMANA.map((x) => `${x.nombre} · ${mxn0(x.venta)}`)}
+            marcas={SEMANA.map((x) => x.dia)}
+            ancho={280}
+            alto={110}
+            etiqueta={`Venta de los últimos siete días; hoy va en ${mxn0(DIAS.hoy.venta)}`}
+          />
+        </MuestraGrafica>
+        <MuestraGrafica i={i + 3} nombre="Hoy contra ayer" nota="Ayer se queda de fondo, como línea fantasma." hueco="md:col-span-2">
+          <LineaAyer
+            hoy={ACUM_HOY}
+            ayer={ACUM_AYER}
+            ayerAhora={hoy.referencia.venta}
+            ticksX={[9, 12, 15, 18, 21]}
+            ticksY={[0, 20000, 40000, 60000]}
+            formato={mxn0}
+            formatoEje={(v) => `$${v / 1000}k`}
+            etiqueta={`Venta acumulada. Hoy lleva ${mxn0(hoy.venta)} a las ${AHORA.texto}; ayer a esta hora llevaba ${mxn0(hoy.referencia.venta)} y cerró con ${mxn0(DIAS.ayer.venta)}`}
+          />
+        </MuestraGrafica>
+
+        <MuestraGrafica i={i + 4} nombre="Anillos de progreso" nota="Metas del turno; con la meta lograda, palomita y texto." hueco="md:col-span-2 xl:col-span-1">
+          <Anillos
+            etiqueta="Metas del turno"
+            metas={[
+              { clave: 'a', nombre: 'Comensales', valor: d.comensales / 400, centro: <Cifra valor={d.comensales} className="text-[1.5rem]" />, pie: d.comensales >= 400 ? 'Meta lograda' : `Faltan ${400 - d.comensales}` },
+              { clave: 'b', nombre: 'Ticket promedio', valor: ticket / 330, centro: <Cifra valor={Math.round(ticket)} prefijo="$" className="text-[1.5rem]" />, pie: ticket >= 330 ? 'Meta lograda' : 'Meta $330' },
+              { clave: 'c', nombre: 'Venta del día', valor: d.venta / META_DIA, centro: <Cifra valor={Math.round((d.venta / META_DIA) * 100)} sufijo="%" className="text-[1.5rem]" />, pie: 'Meta $65,000' },
+            ]}
+          />
+        </MuestraGrafica>
+        <MuestraGrafica i={i + 5} nombre="Barras horizontales" nota="Lo más pedido: crecen desde la izquierda." hueco="md:col-span-2 xl:col-span-2">
+          <BarrasH
+            max={PLATILLOS[0].vendidos * 1.32}
+            etiqueta="Lo más pedido"
+            filas={PLATILLOS.slice(0, 4).map((p) => ({ clave: p.nombre, nombre: p.nombre, detalle: p.categoria, valor: p.vendidos * factor, texto: <Cifra valor={Math.round(p.vendidos * factor)} /> }))}
+          />
+        </MuestraGrafica>
+        <MuestraGrafica i={i + 6} nombre="Mapa de calor" nota="Día por hora: las celdas aparecen en una ola diagonal." hueco="md:col-span-2 xl:col-span-3">
+          <MapaCalor
+            filas={SEMANA_LARGA.map((nombre, j) => ({ nombre, corto: SEMANA_CORTA[j] }))}
+            columnas={HORAS_SALON}
+            valores={OCUPACION}
+            ahora={ahora}
+            unidad="de las mesas ocupadas"
+            etiqueta="Ocupación del salón por día y hora, promedio de ocho semanas"
+          />
+        </MuestraGrafica>
+      </div>
+
+      <div>
+        <p className="a-etiqueta mb-3">Cargando: la silueta de cada gráfica, sin números inventados</p>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MuestraGrafica i={i + 7} nombre="Barras">
+            <GraficaHoras barras={[]} cargando etiqueta={ETIQUETAS_CARGANDO} alto={100} />
+          </MuestraGrafica>
+          <MuestraGrafica i={i + 7} nombre="Área y líneas">
+            <Area datos={[]} textos={[]} cargando etiqueta={ETIQUETAS_CARGANDO} alto={100} />
+          </MuestraGrafica>
+          <MuestraGrafica i={i + 8} nombre="Medidor">
+            <Medidor valor={0} cargando etiqueta={ETIQUETAS_CARGANDO} />
+          </MuestraGrafica>
+          <MuestraGrafica i={i + 8} nombre="Anillos">
+            <Anillos metas={[]} cargando etiqueta={ETIQUETAS_CARGANDO} />
+          </MuestraGrafica>
+          <MuestraGrafica i={i + 9} nombre="Mapa de calor" hueco="sm:col-span-2">
+            <MapaCalor filas={[]} columnas={[]} valores={[]} unidad="" cargando etiqueta={ETIQUETAS_CARGANDO} />
+          </MuestraGrafica>
+          <MuestraGrafica i={i + 9} nombre="Barras horizontales" hueco="sm:col-span-2">
+            <BarrasH filas={[]} cargando etiqueta={ETIQUETAS_CARGANDO} />
+          </MuestraGrafica>
+        </div>
+      </div>
+
+      <div>
+        <p className="a-etiqueta mb-3">Sin datos: dice por qué y qué pasa después, en el mismo espacio</p>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MuestraGrafica i={i + 10} nombre="Barras por hora">
+            <GraficaHoras barras={[]} vacia="Aún no hay ventas hoy. Las horas aparecen con el primer cobro." etiqueta="Sin ventas" alto={110} />
+          </MuestraGrafica>
+          <MuestraGrafica i={i + 10} nombre="Hoy contra ayer">
+            <LineaAyer hoy={[]} ayer={[]} ticksX={[]} ticksY={[]} formato={mxn0} vacia="Ayer no hay con qué comparar: no abrió la caja." etiqueta="Sin datos" alto={110} />
+          </MuestraGrafica>
+          <MuestraGrafica i={i + 11} nombre="Anillos de progreso">
+            <Anillos metas={[]} vacia="Define las metas del turno en Ajustes para verlas aquí." etiqueta="Sin metas" />
+          </MuestraGrafica>
+          <MuestraGrafica i={i + 11} nombre="Mapa de calor">
+            <MapaCalor filas={[]} columnas={[]} valores={[]} unidad="" vacia="Se llena con ocho semanas de ventas; aún van dos." etiqueta="Sin datos" />
+          </MuestraGrafica>
+        </div>
+      </div>
     </div>
   )
 }
@@ -838,6 +998,10 @@ export default function Componentes() {
 
       <Seccion i={38} titulo="Barra de acción" nota="Una píldora que se transforma en una barra con 2–4 acciones: la misma superficie cambia de tamaño, radio y color, y las etiquetas se cruzan con un desenfoque corto. Esc, Cancelar, tocar fuera o correr una acción la devuelven; cerrar a medias vuelve desde donde va. Con «Morph» apagado o en «calma» no viaja: se funde. La barra flotante de arriba usa la misma lente del segmentado.">
         <BarrasDeAccion i={39} />
+      </Seccion>
+
+      <Seccion i={40} titulo="Gráficas" nota="Entran cuando su tarjeta ya llegó y se ven en pantalla: las barras crecen desde la base, las líneas se trazan y luego se funde su área, los anillos y el medidor barren, el mapa de calor aparece en diagonal. Al cambiar los datos pasan del valor viejo al nuevo. Cada una trae su lectura para lector de pantalla, su silueta de carga y su estado vacío. Panel → Movimiento → «Gráficas animadas» las deja en su estado final.">
+        <GraficasNuevas i={41} />
       </Seccion>
     </>
   )
