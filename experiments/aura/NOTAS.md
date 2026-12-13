@@ -636,3 +636,111 @@ secciones y la píldora que se vuelve barra).
   Medido en las ocho pantallas a 390 px: ninguna se desplaza de lado.
 - **Pendiente para la revisión final.** En `app.css` siguen las clases `.a-barra`, `.a-traza` y `.a-brota`, que
   las gráficas ya no usan. En la muestra de anillos de Componentes sobra aire arriba.
+
+### Bloque 5: estados de mesa
+
+El mapa se queda como estaba. Ahora cada mesa tiene uno de once estados (`EstadoMesa` en `data/restaurante.ts`).
+`data/salon.ts` le da a cada uno su nombre, su momento del servicio, lo que significa y el paso que sigue. Las
+formas viven en `styles/partes/mesas.css`. Cada estado se distingue por la forma o el relleno, no sólo por el color:
+
+| Estado | Cómo se ve |
+| --- | --- |
+| Libre | Hueca, con las sillas tenues |
+| Reservada | Silueta punteada que se cierra, con la hora de la reserva |
+| Sentados sin pedir | Tabla hueca con filo de tinta; las sillas se oscurecen |
+| Esperando comida | Un relleno que sube desde abajo según lo que llevan esperando |
+| Comiendo | Sólida |
+| Pidieron la cuenta | Sólida, con filo de tinta y la marca del ticket |
+| Por cobrar | El color de alerta de Aura, y late despacio |
+| Pagada / por limpiar | Tenue, con rayas diagonales que barren de izquierda a derecha |
+| Llamando / tiempo excedido | Un doble anillo que late alrededor de la mesa, encima de su estado de antes, con la campana |
+| Unida | Contorno doble y la marca de cadena; el plano dibuja el contorno común y un puente entre las mesas |
+| Fuera de servicio | Apagada, con una tacha diagonal que se dibuja |
+
+- **Transiciones.** Cada estado enciende o apaga capas con transiciones de CSS. Si el estado cambia a media
+  transición, la capa sigue desde donde va. Sólo se animan transform, opacidad, `clip-path` y colores. En
+  «calma» o con movimiento reducido nada late ni barre: las capas sólo se funden.
+- **Leyenda.** Agrupa los estados en cinco momentos: Antes, En servicio, Cierre, Atención y Otras. Cada estado
+  lleva su figura chica y cuántas mesas lo tienen. Tocarlo resalta esas mesas en el plano (`aria-pressed`).
+- **Tarjeta lateral.** Dice el estado, qué significa y qué sigue, con los datos que importan en ese momento.
+  Llamando también dice qué había antes («Antes estaba comiendo»), unida dice con qué mesa, y por limpiar
+  cuánto se cobró y quién atendió. Las acciones van con el estado: sentar, servir, llevar la cuenta, cobrar,
+  marcar la mesa limpia, atender, unir y separar, y poner o quitar fuera de servicio con su motivo.
+- **Sesión** (`site/sesion.ts`). Una acción por cada paso: `abrirMesa`, `servirMesa`, `pedirCuenta`,
+  `llevarCuenta`, `cobrarMesa`, `limpiarMesa`, `llamar`, `atender`, `unirMesas`, `separarMesas`, `ponerFuera` y
+  `quitarFuera`. Cobrar ya no libera la mesa: la deja por limpiar. Orden, Cobrar e Inicio preguntan con los
+  mismos predicados (`enServicio`, `esperaCobro`, `sePuedeSentar`).
+- **Accesibilidad.** Cada mesa dice su estado con palabras en su nombre accesible, y el color nunca va solo
+  (hay forma, relleno y marca). Sobre las rayas y la tacha, el texto lleva un halo del color del papel. Sin el
+  halo, la cifra chica bajaba a 3.5:1 donde cruza una raya; con él, se lee contra el papel (5.7:1).
+- **Ajustes al integrar.** El puente de las mesas unidas era una barra sólida de tinta que pesaba más que las
+  mesas: ahora tiene el mismo trazo que el contorno común (tinta al 40 %). En la figura chica de la leyenda, el
+  anillo de «Llaman» invadía la fila de arriba en el teléfono: ahora queda más cerca de la mesa. Una mesa recién
+  cobrada decía «se cobró hace 0 minutos»: ahora dice «se acaba de cobrar».
+- **Pendiente.** Una mesa que espera no pasa sola a «tiempo excedido», porque la hora de la muestra está fija.
+  Al separar dos mesas unidas, el puente desaparece sin animación de salida.
+
+### Bloque 6: componentes rehechos y nuevos
+
+Componentes se partió en archivos: `routes/piezas/marco.tsx` (`Seccion` y `Estado`), `routes/piezas/controles.tsx`,
+`routes/piezas/mesas.tsx` y `routes/piezas/superficies.tsx`. Los estilos viven en
+`styles/partes/piezas-controles.css` y `styles/partes/piezas-superficies.css`.
+
+- **Estados de cada pieza.** Todas tienen estos estados, y la galería los enseña uno junto a otro:
+  - Normal.
+  - Encima: sólo con puntero fino.
+  - Presionado: se hunde en 160 ms o menos.
+  - Deshabilitado: se lee igual, sin bajar la opacidad del texto.
+  - Cargando: una silueta, o un indicador que conserva el ancho del control.
+
+  Para enseñar «encima» y «presionado» sin cursor, cada pieza acepta `forzar`, que pone
+  `data-forzar='encima'|'presionado'`. Todas respetan «calma», el brillo, el ahorro y los colores del panel.
+- **Controles rehechos.**
+  - Botones: primario, acento, secundario y fantasma, más el chico y el redondo.
+  - Botón líquido.
+  - Píldoras: el texto de las tonales se mezcla con la tinta para llegar a 4.5:1.
+  - Segmentado, contador, interruptor y deslizador de barras tipo horno.
+  - Perilla, con anillo de marcas o punteado y la cifra en matriz.
+  - Teclado de cobro.
+- **Controles nuevos** (`ui/chips.tsx`, `ui/bloque.tsx`, `ui/dial.tsx`, `ui/progreso.tsx`, `ui/linea-tiempo.tsx`,
+  `ui/calendario.tsx`):
+  - Chips de estado: con punto (el punto vivo late), con ícono y como filtro.
+  - Deslizador de bloque: la cifra va dos veces y la capa de arriba se recorta con `clip-path`, así que nada
+    se redimensiona.
+  - Dial de temperatura: el brillo es un degradado que gira con transform y se apaga con «brillo: no».
+  - Barra de progreso con punto y meta.
+  - Línea de tiempo: una regla de horas que se arrastra y cae en cuartos de hora.
+  - Selector de fecha: rejilla de seis semanas, la fecha elegida en una píldora que viaja con resorte, y
+    manejo completo con teclado.
+- **Superficies nuevas** (`ui/barra-iconos.tsx`, `ui/pila.tsx`, `ui/carrusel.tsx`, `ui/avatares.tsx`,
+  `ui/servicio.tsx`, `ui/recibo.tsx`, `ui/sugerencias.tsx`, `ui/hexagonos.tsx`, `ui/metrica.tsx`,
+  `ui/figura-matriz.tsx`):
+  - Barra vertical de íconos de vidrio.
+  - Pila de tarjetas, con una que asoma detrás de otra.
+  - Carrusel con puntos.
+  - Fila de avatares con «>>» y «+».
+  - Tarjeta de servicio y tarjeta de ticket.
+  - Burbujas de sugerencias.
+  - Mapa de calor en panal.
+  - Tarjeta métrica con mini gráfica.
+  - Figura en matriz de puntos.
+
+  Ninguna usa `backdrop-filter`.
+- **Arreglos al integrar.**
+  - La regla nueva `.a-pildora { position: relative }` no tiene capa, así que le ganaba a la utilidad
+    `absolute` de Tailwind. La etiqueta flotante de las gráficas (que también es una píldora) quedaba fuera de
+    su lugar, y Dashboard y Componentes se desplazaban de lado entre 72 y 200 px. Se quitó la regla.
+  - El bloque deshabilitado se pintaba con tinta llena y se veía más fuerte que el normal. Ahora es gris de
+    tinta.
+  - En claro, el interruptor apagado casi no se veía. Ahora su carril lleva tinta al 13 % y una orilla.
+- **Revisión.** Las ocho pantallas, a 1440, 1024 y 390 px, en claro y en oscuro: ninguna se desplaza de lado y
+  no hay errores de consola. Se revisaron desde la carpeta compilada, sin servidor.
+- **Dependencias.** Ninguna nueva.
+- **Pendiente para la revisión final.**
+  - Borrar en `app.css` las reglas viejas de botones, píldoras, contador, interruptor, deslizador, teclado y
+    perilla, que `piezas-controles.css` ya rehace.
+  - El verde de «bien» (`--a-bien`) da 3.7–4.4:1 en texto chico sobre fondos teñidos.
+  - La máscara de la línea de tiempo repinta mientras se arrastra.
+  - El canto de la pila de tarjetas se ve como una losa café.
+  - Arriba en Componentes quedan secciones viejas que repiten piezas nuevas (tarjeta de métrica, mini
+    gráficas).
