@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type SVGProps } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type SVGProps } from 'react'
 
 import type { EstadoMesa } from '~/data/restaurante'
 import { animacionActiva, useAnimacion } from '~/site/prefs'
@@ -396,6 +396,11 @@ export function GraficaHoras({ barras, etiqueta, alto = 168, className, cargando
   }
   // La etiqueta sigue a la barra sin salirse de la gráfica.
   const centro = ((i + 0.5) / n) * 100
+  const alPuntero = (ev: PointerEvent<HTMLDivElement>) => {
+    const r = ev.currentTarget.getBoundingClientRect()
+    setConTeclado(false)
+    setActiva(Math.min(n - 1, Math.max(0, Math.floor(((ev.clientX - r.left) / r.width) * n))))
+  }
   // Y se posa sobre la más alta de sus vecinas, para no tapar ninguna.
   const techo = Math.max(...barras.slice(Math.max(0, i - 2), i + 3).map((b) => Math.max(b.valor, b.antes ?? 0)))
   return (
@@ -409,15 +414,17 @@ export function GraficaHoras({ barras, etiqueta, alto = 168, className, cargando
           setActiva(null)
           setConTeclado(false)
         }}
-        onPointerLeave={() => setActiva(null)}
-        className="relative rounded-control outline-offset-8"
+        onPointerMove={alPuntero}
+        onPointerDown={alPuntero}
+        onPointerLeave={(ev) => ev.pointerType === 'mouse' && setActiva(null)}
+        className="relative touch-pan-y rounded-control outline-offset-8"
       >
-        <div className="relative flex items-end border-b border-raya" style={{ height: alto }}>
+        <div className="relative flex items-end border-b border-raya" style={{ height: alto, containerType: 'inline-size' }}>
           {barras.map((b, j) => {
             const activaEsta = j === i
             const fondo = b.pronostico ? 'color-mix(in srgb, var(--a-tinta) 13%, transparent)' : activaEsta ? 'var(--a-tinta)' : b.ahora ? 'color-mix(in srgb, var(--a-tinta) 72%, transparent)' : 'var(--g-tenue)'
             return (
-              <div key={b.clave} onPointerEnter={() => setActiva(j)} onPointerDown={() => setActiva(j)} className="relative flex h-full flex-1 items-end justify-center">
+              <div key={b.clave} className="relative flex h-full flex-1 items-end justify-center">
                 <span
                   className="g-col w-[42%] max-w-[13px] min-w-[5px]"
                   style={vars({ '--g-v': Math.max(0.03, b.valor / max), '--g-c': fondo, '--g-r': b.pronostico ? 1 : 0, '--g-ray': activaEsta ? 'var(--a-tinta)' : 'color-mix(in srgb, var(--a-tinta) 62%, transparent)', '--j': j })}
@@ -432,13 +439,12 @@ export function GraficaHoras({ barras, etiqueta, alto = 168, className, cargando
             )
           })}
           <div
-            className="a-pildora pointer-events-none absolute z-10 transition-[left,bottom] duration-300 ease-out"
+            className="a-pildora g-flota pointer-events-none absolute bottom-0 left-0 z-10"
             data-tono="solido"
             data-talla="grande"
+            // Se posa con translate: el centro sigue a la barra y nunca pasa de los bordes, sea cual sea el ancho de la etiqueta.
             style={{
-              left: `clamp(var(--mitad, 5.75rem), ${centro}%, calc(100% - var(--mitad, 5.75rem)))`,
-              translate: '-50% 0',
-              bottom: `calc(${Math.max(3, (techo / max) * 100)}% + 10px)`,
+              translate: `calc(clamp(50%, ${centro}cqw, 100cqw - 50%) - 50%) ${-(Math.max(0.03, techo / max) * (alto - 1) + 10)}px`,
             }}
           >
             <span aria-live={conTeclado ? 'polite' : 'off'} className="tabular-nums">
@@ -459,7 +465,8 @@ export function GraficaHoras({ barras, etiqueta, alto = 168, className, cargando
             </span>
           ))}
         </div>
-        {enCurso >= 0 && <div aria-hidden className="h-4" />}
+        {/* El sitio de «Ahora» se reserva siempre: al pasar de hoy a ayer la gráfica no se corre. */}
+        <div aria-hidden className="h-4" />
       </div>
     </div>
   )

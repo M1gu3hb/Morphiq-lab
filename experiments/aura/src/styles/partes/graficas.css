@@ -190,6 +190,11 @@
   transition-delay: calc(var(--g-esc) * (var(--r, 0) + var(--c, 0)) * 24ms), calc(var(--g-esc) * (var(--r, 0) + var(--c, 0)) * 24ms), 0ms;
 }
 
+/* ── Etiqueta flotante: se posa con transform (translate) y sólo se desliza si hay movimiento ── */
+[data-mov] .g-flota {
+  transition: translate 260ms var(--ease-out);
+}
+
 /* ── Esqueleto de una línea ── */
 .a-hueso-trazo {
   stroke: color-mix(in srgb, var(--a-tinta) 11%, transparent);
