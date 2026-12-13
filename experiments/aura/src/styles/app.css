@@ -1955,3 +1955,4 @@ html:has(.a-dialogo[open]) {
 @import './partes/fichas.css';
 @import './partes/cifras.css';
 @import './partes/panel.css';
+@import './partes/listas.css';

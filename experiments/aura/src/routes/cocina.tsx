@@ -1,16 +1,16 @@
 import { Notification01Icon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 
 import { comandaDe, ESTACIONES, estacionDe, LLEGADAS, reloj, RITMO, urgenciaDe, type Comanda, type Estacion, type Urgencia } from '~/data/cocina'
 import { platillo } from '~/data/menu'
 import { COCINA, MESEROS } from '~/data/restaurante'
-import { seMueve } from '~/site/prefs'
 import { alternarPieza, entraComanda, regresarComanda, sacarComanda, terminarPiezas, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
 import { Boton, Pildora, Segmentado } from '~/ui/controles'
 import { Interruptor } from '~/ui/entradas'
+import { useEstirar } from '~/ui/estirar'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // Cocina: lo que se lee a dos metros. Cada comanda es una ficha con su reloj en matriz de puntos, que
@@ -33,27 +33,6 @@ function useAhora() {
   return t
 }
 
-/** Cuando una ficha sale o entra, las demás se deslizan a su nuevo lugar en vez de saltar. */
-function useAcomodo(ref: RefObject<HTMLElement | null>, clave: string) {
-  const antes = useRef(new Map<string, { x: number; y: number }>())
-  useLayoutEffect(() => {
-    const lista = ref.current
-    if (!lista) return
-    const origen = lista.getBoundingClientRect()
-    const ahora = new Map<string, { x: number; y: number }>()
-    for (const el of lista.children) {
-      const id = (el as HTMLElement).dataset.comanda
-      if (!id) continue
-      const r = el.getBoundingClientRect()
-      const aqui = { x: r.left - origen.left, y: r.top - origen.top }
-      ahora.set(id, aqui)
-      const venia = antes.current.get(id)
-      if (venia && seMueve() && (venia.x !== aqui.x || venia.y !== aqui.y)) el.animate([{ transform: `translate(${venia.x - aqui.x}px, ${venia.y - aqui.y}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
-    }
-    antes.current = ahora
-  }, [ref, clave])
-}
-
 // Las llegadas de ejemplo siguen donde iban aunque se salga de la pantalla y se vuelva.
 let llegadas = 0
 
@@ -64,6 +43,10 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
   const hechas = mias.filter((p) => p.hecha).length
   const completa = hechas === mias.length
   const total = mias.reduce((s, p) => s + p.cantidad, 0)
+
+  const piezasUl = useRef<HTMLUListElement>(null)
+  // Las piezas que se filtran por estación se pliegan y la ficha se estira o encoge con ellas.
+  const estiraPiezas = useEstirar(piezasUl, mias.map((p) => p.id).join())
 
   const sale = (e: MouseEvent<HTMLButtonElement>) => {
     if (filtro !== 'todo') return terminarPiezas(c.id, mias.map((p) => p.id))
@@ -77,7 +60,7 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
   }
 
   return (
-    <li data-comanda={c.id} tabIndex={-1} aria-label={`Comanda de la mesa ${c.mesa}`} className="min-w-0 rounded-ficha outline-offset-2">
+    <li data-e={c.id} data-comanda={c.id} tabIndex={-1} aria-label={`Comanda de la mesa ${c.mesa}`} className="min-w-0 rounded-ficha outline-offset-2">
       <Tarjeta i={i} talla="ficha" silueta={false} hueco="h-full" className={cx('a-comanda flex h-full flex-col p-3.5', filtro !== 'todo' && completa && 'opacity-60')}>
         <header className="flex items-start justify-between gap-3 px-1.5 pt-1.5">
           <div className="min-w-0">
@@ -94,11 +77,11 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
         <div className="a-tiempo mx-1.5 mt-3" data-urgencia={urgencia} aria-hidden>
           <span style={vars({ '--p': Math.min(1, segundos / (RITMO.meta * 60)) })} />
         </div>
-        <ul className="mt-2 grid gap-0.5">
+        <ul ref={piezasUl} {...estiraPiezas} className="mt-2 grid gap-0.5">
           {mias.map((p) => {
             const alergia = /alergi/i.test(p.detalle)
             return (
-              <li key={p.id}>
+              <li key={p.id} data-e={p.id}>
                 <button type="button" className="a-pieza" aria-pressed={p.hecha} onClick={() => alternarPieza(c.id, p.id)}>
                   <span className="a-pieza-marca" aria-hidden>
                     <svg viewBox="0 0 16 16" fill="none">
@@ -154,7 +137,10 @@ export default function Cocina() {
   const enCurso = s.cocina.filter((c) => !c.salio)
   const visibles = filtro === 'todo' ? enCurso : enCurso.filter((c) => c.piezas.some((p) => estacionDe(p.platillo) === filtro))
   const salieron = s.cocina.filter((c) => c.salio).sort((a, b) => b.salio! - a.salio!)
-  useAcomodo(lista, visibles.map((c) => c.id).join())
+  // Las fichas que salen se pliegan, las demás se deslizan a su lugar y la rejilla se estira (las nuevas traen su propia entrada).
+  const estiraLista = useEstirar(lista, visibles.map((c) => c.id).join(), { entra: false })
+  const salidas = useRef<HTMLUListElement>(null)
+  const estiraSalidas = useEstirar(salidas, salieron.slice(0, 6).map((c) => c.id).join())
 
   const urgencias = enCurso.map((c) => urgenciaDe((ahora - c.entro) / 1000))
   const atrasadas = urgencias.filter((u) => u === 'mal').length
@@ -234,13 +220,13 @@ export default function Cocina() {
         </div>
       </Suelta>
 
-      {visibles.length > 0 ? (
-        <ul ref={lista} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18.5rem),1fr))] gap-3 sm:gap-4">
-          {visibles.map((c, k) => (
-            <Ficha key={c.id} c={c} ahora={ahora} filtro={filtro} i={deInicio.current.has(c.id) ? 3 + k : 0} />
-          ))}
-        </ul>
-      ) : (
+      {/* La rejilla siempre está: al salir la última ficha se pliega en su sitio y entonces aparece el aviso. */}
+      <ul ref={lista} {...estiraLista} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18.5rem),1fr))] gap-3 sm:gap-4">
+        {visibles.map((c, k) => (
+          <Ficha key={c.id} c={c} ahora={ahora} filtro={filtro} i={deInicio.current.has(c.id) ? 3 + k : 0} />
+        ))}
+      </ul>
+      {visibles.length === 0 && (
         <Tarjeta i={3} className="grid place-items-center px-6 py-16 text-center">
           <span aria-hidden className="grid size-14 place-items-center rounded-full bg-hundido text-bien">
             <Ico icon={Tick02Icon} size={26} />
@@ -253,9 +239,9 @@ export default function Cocina() {
       {salieron.length > 0 && (
         <Suelta i={4} className="pt-8">
           <h2 className="a-etiqueta">Salieron hace poco</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul ref={salidas} {...estiraSalidas} className="mt-3 flex flex-wrap gap-2">
             {salieron.slice(0, 6).map((c) => (
-              <li key={c.id} className="a-salida">
+              <li key={c.id} data-e={c.id} className="a-salida">
                 <span className="font-medium">Mesa {c.mesa}</span>
                 <span className="text-suave tabular-nums">{reloj((c.salio! - c.entro) / 1000)}</span>
                 <button type="button" className="a-salida-regresa" aria-label={`Regresar la comanda de la mesa ${c.mesa} a la cola`} onClick={() => regresarComanda(c.id)}>
