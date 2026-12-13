@@ -231,15 +231,24 @@ html .s-toca[data-forzar='presionado'] {
   user-select: none;
   -webkit-user-select: none;
 }
-/* Las de atrás se apagan un poco con papel encima: se ve que están detrás sin bajar el texto de la de enfrente. */
+/* Las de atrás son vidrio que asoma: se aclaran hacia el papel (menos cuerpo cuanto más lejos), canto fino, luz arriba y
+   sombra teñida con el acento. Sin bloque de color: el velo sólo roza el canto de abajo. */
+.s-carta[data-atras] {
+  background: color-mix(in srgb, var(--a-solido) calc(100% - var(--d) * 16%), transparent);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--a-acento) 14%, rgb(var(--a-sombra) / 0.1)),
+    0 8px 14px -10px color-mix(in srgb, var(--a-acento) 30%, rgb(var(--a-sombra) / 0.24)),
+    inset 0 0 0 1px color-mix(in srgb, var(--a-filo) 80%, transparent),
+    inset 0 1px 0 var(--a-brillo);
+}
 .s-carta::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: color-mix(in srgb, var(--a-acento) 34%, var(--a-solido));
-  opacity: min(1, calc(var(--d) * 0.6));
+  background: linear-gradient(to bottom, transparent 55%, color-mix(in srgb, var(--a-acento) 12%, transparent));
+  opacity: min(1, calc(var(--d) * 1));
 }
 .s-carta:not([data-frente]) {
   pointer-events: none;

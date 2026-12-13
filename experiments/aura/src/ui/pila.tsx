@@ -83,7 +83,7 @@ export function Pila({
         <span className="sr-only">Cargando las tarjetas</span>
         <div aria-hidden className="s-pila-escena">
           {[2, 1, 0].map((d) => (
-            <div key={d} className="s-carta" style={vars({ '--d': d })}>
+            <div key={d} className="s-carta" data-atras={d > 0 ? '' : undefined} style={vars({ '--d': d })}>
               <span className="a-hueso h-3 w-16 rounded-full" />
               <span className="a-hueso mt-4 h-5 w-4/5 rounded-full" />
               <span className="a-hueso mt-2.5 h-3 w-full rounded-full" />
@@ -108,6 +108,7 @@ export function Pila({
               aria-hidden={!esFrente}
               aria-label={esFrente ? `${c.titulo}. Tarjeta ${j + 1} de ${n}. Flechas para pasar.` : undefined}
               data-frente={esFrente ? '' : undefined}
+              data-atras={esFrente ? undefined : ''}
               data-vuela={vuela?.id === c.id ? '' : undefined}
               data-forzar={esFrente ? forzar : undefined}
               className="s-carta"
