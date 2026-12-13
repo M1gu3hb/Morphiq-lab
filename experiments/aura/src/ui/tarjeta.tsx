@@ -1,0 +1,130 @@
+import { ArrowExpand01Icon, ArrowShrink01Icon } from '@hugeicons/core-free-icons'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+
+import { cx, Ico, Orden, vars } from './base'
+
+// La tarjeta de cristal lechoso. Dos capas: el «hueco» (su lugar en la retícula, que nunca se anima al
+// entrar y es el que vuela cuando la tarjeta se despega) y el cristal (el material, que entra escalonado).
+//
+// Momento «héroe»: una tarjeta con `despega` trae un botón que la separa de la retícula y la deja flotando
+// sola sobre el gradiente; todo lo demás se desenfoca y se apaga. Esc, tocar fuera o el mismo botón la regresan.
+
+type Heroe = { activo: string | null; alternar: (id: string, hueco: HTMLElement | null) => void }
+const HeroeCtx = createContext<Heroe>({ activo: null, alternar: () => {} })
+
+/** Envuelve una pantalla cuyas tarjetas pueden despegarse. */
+export function Heroes({ children }: { children: ReactNode }) {
+  const [activo, setActivo] = useState<string | null>(null)
+  const hueco = useRef<HTMLElement | null>(null)
+
+  const cerrar = useCallback(() => {
+    hueco.current?.removeAttribute('data-flota')
+    hueco.current = null
+    document.documentElement.removeAttribute('data-heroe')
+    setActivo(null)
+  }, [])
+
+  const alternar = useCallback(
+    (id: string, el: HTMLElement | null) => {
+      if (hueco.current) return cerrar()
+      if (!el) return
+      // A dónde vuela: al centro de la ventana, tan grande como quepa sin pasar de 1.16.
+      const r = el.getBoundingClientRect()
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      const s = Math.max(0.7, Math.min(1.16, (vw - 40) / r.width, (vh - 170) / r.height))
+      el.style.setProperty('--hx', `${Math.round(vw / 2 - (r.left + r.width / 2))}px`)
+      el.style.setProperty('--hy', `${Math.round((vh - 40) / 2 - (r.top + r.height / 2))}px`)
+      el.style.setProperty('--hs', s.toFixed(3))
+      el.setAttribute('data-flota', '')
+      document.documentElement.setAttribute('data-heroe', '')
+      hueco.current = el
+      setActivo(id)
+    },
+    [cerrar],
+  )
+
+  useEffect(() => {
+    if (!activo) return
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && cerrar()
+    // La tarjeta vuela respecto a su sitio: si la página se moviera, se iría con ella.
+    const quieto = (e: Event) => e.preventDefault()
+    window.addEventListener('keydown', tecla)
+    window.addEventListener('wheel', quieto, { passive: false })
+    window.addEventListener('touchmove', quieto, { passive: false })
+    window.addEventListener('resize', cerrar)
+    return () => {
+      window.removeEventListener('keydown', tecla)
+      window.removeEventListener('wheel', quieto)
+      window.removeEventListener('touchmove', quieto)
+      window.removeEventListener('resize', cerrar)
+    }
+  }, [activo, cerrar])
+  // Al salir de la pantalla no se queda nada flotando.
+  useEffect(() => cerrar, [cerrar])
+
+  return (
+    <HeroeCtx.Provider value={{ activo, alternar }}>
+      {children}
+      {activo && (
+        <>
+          <button type="button" aria-label="Regresar la tarjeta a su lugar" onClick={cerrar} className="fixed inset-0 z-50 cursor-zoom-out" tabIndex={-1} />
+          <p className="a-heroe-pie a-etiqueta px-6">Toca fuera o presiona Esc para regresarla</p>
+        </>
+      )}
+    </HeroeCtx.Provider>
+  )
+}
+
+export type TarjetaProps = {
+  /** Su lugar en el orden de entrada de la pantalla (0, 1, 2…). */
+  i?: number
+  /** Clases del hueco: dónde va en la retícula. */
+  hueco?: string
+  /** Clases del cristal: relleno y lo de adentro. */
+  className?: string
+  talla?: 'tarjeta' | 'ficha'
+  material?: 'cristal' | 'solido'
+  /** Si la primera carga dibuja su silueta antes de que llegue (el «esqueleto blanco»). */
+  silueta?: boolean
+  /** Un nombre único: la tarjeta puede despegarse y flotar sola. */
+  despega?: string
+  /** Cómo se llama la tarjeta, para el botón de despegar. */
+  nombre?: string
+  children: ReactNode
+}
+
+export function Tarjeta({ i = 0, hueco, className, talla = 'tarjeta', material = 'cristal', silueta = true, despega, nombre, children }: TarjetaProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const { activo, alternar } = useContext(HeroeCtx)
+  const flota = despega !== undefined && activo === despega
+  return (
+    <div ref={ref} className={cx('a-hueco', hueco)} data-silueta={silueta ? '' : undefined} data-despegable={despega ? '' : undefined} style={vars({ '--i': i })}>
+      <Orden.Provider value={i}>
+        <section className={cx('a-cristal a-entra', className)} data-talla={talla} data-material={material}>
+          {children}
+          {despega && (
+            <button
+              type="button"
+              className="a-redondo a-despega"
+              aria-pressed={flota}
+              aria-label={flota ? `Regresar ${nombre ?? 'la tarjeta'} a su lugar` : `Despegar ${nombre ?? 'la tarjeta'}`}
+              onClick={() => alternar(despega, ref.current)}
+            >
+              <Ico icon={flota ? ArrowShrink01Icon : ArrowExpand01Icon} size={17} />
+            </button>
+          )}
+        </section>
+      </Orden.Provider>
+    </div>
+  )
+}
+
+/** Algo suelto sobre el gradiente (un título, una fila de controles) que entra en el mismo orden que las tarjetas. */
+export function Suelta({ i = 0, className, children }: { i?: number; className?: string; children: ReactNode }) {
+  return (
+    <div className={cx('a-suelta a-entra', className)} style={vars({ '--i': i })}>
+      <Orden.Provider value={i}>{children}</Orden.Provider>
+    </div>
+  )
+}

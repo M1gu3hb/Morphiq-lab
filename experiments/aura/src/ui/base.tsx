@@ -1,0 +1,78 @@
+import { HugeiconsIcon } from '@hugeicons/react'
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type CSSProperties } from 'react'
+
+import { prefs, usePrefs } from '~/site/prefs'
+import { MOVIMIENTOS, TIEMPOS } from '~/tokens'
+
+// Lo que comparten todas las piezas: unir clases, íconos y el reloj de la coreografía.
+
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
+
+/** Variables CSS en `style` sin pelear con los tipos. */
+export const vars = (v: Record<`--${string}`, string | number | undefined>) => v as CSSProperties
+
+export type IconoDe = ComponentProps<typeof HugeiconsIcon>['icon']
+
+/** Un ícono de Hugeicons con el trazo fino de Aura. */
+export function Ico({ icon, size = 18, stroke = 1.6, className }: { icon: IconoDe; size?: number; stroke?: number; className?: string }) {
+  return <HugeiconsIcon icon={icon} size={size} strokeWidth={stroke} className={cx('shrink-0', className)} aria-hidden />
+}
+
+/** El lugar de una tarjeta en el orden de entrada de su pantalla. Lo pone `Tarjeta`; lo leen cifras y gráficas. */
+export const Orden = createContext(0)
+
+/** Milisegundos hasta que aterriza lo que entra en el lugar `i` (lo mismo que calcula el CSS con --a-llega). */
+export function llegada(i: number) {
+  const { movimiento } = prefs()
+  if (movimiento === 'calma') return 0
+  const base = document.documentElement.hasAttribute('data-primera') ? TIEMPOS.revelarTarjetas : 40
+  return base + i * MOVIMIENTOS[movimiento].escalon
+}
+
+/**
+ * El valor que se muestra mientras la pantalla se arma: cero hasta que su tarjeta aterriza, y luego el
+ * valor real (la cifra rueda hasta él). Después, cada cambio pasa directo. En «calma» nunca hay cero.
+ */
+export function useConteo(valor: number, extra = 0) {
+  const i = useContext(Orden)
+  const calma = usePrefs().movimiento === 'calma'
+  const [listo, setListo] = useState(calma)
+  const hasta = useRef(0)
+  useEffect(() => {
+    if (listo) return
+    if (calma) return setListo(true)
+    if (!hasta.current) hasta.current = performance.now() + llegada(i) + TIEMPOS.conteo + extra
+    const t = window.setTimeout(() => setListo(true), Math.max(0, hasta.current - performance.now()))
+    return () => window.clearTimeout(t)
+  }, [listo, calma, i, extra])
+  return listo ? valor : 0
+}
+
+/** `true` cuando la tarjeta ya aterrizó: para lo que empieza después (un conteo propio, una gráfica). */
+export function useAterrizo(extra = 0) {
+  return useConteo(1, extra) === 1
+}
+
+/**
+ * El vidrio del kit tarda en encenderse: compila sus shaders y toma la primera foto de la página, y eso
+ * ocupa el hilo principal. Por eso espera a que la pantalla ya se haya armado y a un rato libre; mientras
+ * tanto la pieza se ve como cristal lechoso de Aura, que es su aspecto sin WebGL.
+ */
+export function useVidrioDespierto() {
+  const [despierto, setDespierto] = useState(false)
+  useEffect(() => {
+    const calma = prefs().movimiento === 'calma'
+    const primera = document.documentElement.hasAttribute('data-primera')
+    const espera = calma ? 240 : (primera ? TIEMPOS.revelar : 0) + TIEMPOS.vidrio
+    let libre = 0
+    const t = window.setTimeout(() => {
+      if (typeof requestIdleCallback === 'function') libre = requestIdleCallback(() => setDespierto(true), { timeout: 600 })
+      else setDespierto(true)
+    }, espera)
+    return () => {
+      window.clearTimeout(t)
+      if (libre) cancelIdleCallback(libre)
+    }
+  }, [])
+  return despierto
+}
