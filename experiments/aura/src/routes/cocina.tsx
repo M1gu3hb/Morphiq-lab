@@ -136,6 +136,8 @@ export default function Cocina() {
 
   const enCurso = s.cocina.filter((c) => !c.salio)
   const visibles = filtro === 'todo' ? enCurso : enCurso.filter((c) => c.piezas.some((p) => estacionDe(p.platillo) === filtro))
+  // Orden de llegada (ui/construir.ts): cuántas hay y las atrasadas (0), los filtros (1) y las comandas de la más vieja a la más nueva (1…).
+  const antiguedad = [...visibles].sort((a, b) => a.entro - b.entro).map((c) => c.id)
   const salieron = s.cocina.filter((c) => c.salio).sort((a, b) => b.salio! - a.salio!)
   // Las fichas que salen se pliegan, las demás se deslizan a su lugar y la rejilla se estira (las nuevas traen su propia entrada).
   const estiraLista = useEstirar(lista, visibles.map((c) => c.id).join(), { entra: false })
@@ -174,7 +176,7 @@ export default function Cocina() {
             </p>
           </div>
         </Suelta>
-        <Suelta i={1} className="min-w-0">
+        <Suelta i={0} className="min-w-0">
           <ul className="flex flex-wrap gap-2 lg:justify-end" aria-live="polite">
             {atrasadas > 0 && (
               <li>
@@ -210,7 +212,7 @@ export default function Cocina() {
         </Suelta>
       </div>
 
-      <Suelta i={2} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4">
+      <Suelta i={1} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4">
         <Segmentado etiqueta="Estación" opciones={opciones} valor={filtro} alCambiar={setFiltro} talla="md" />
         <div className="flex items-center gap-3">
           <span id="cocina-entran" className="text-[0.875rem] text-suave">
@@ -223,7 +225,7 @@ export default function Cocina() {
       {/* La rejilla siempre está: al salir la última ficha se pliega en su sitio y entonces aparece el aviso. */}
       <ul ref={lista} {...estiraLista} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18.5rem),1fr))] gap-3 sm:gap-4">
         {visibles.map((c, k) => (
-          <Ficha key={c.id} c={c} ahora={ahora} filtro={filtro} i={deInicio.current.has(c.id) ? 3 + k : 0} />
+          <Ficha key={c.id} c={c} ahora={ahora} filtro={filtro} i={deInicio.current.has(c.id) ? 1 + Math.max(0, antiguedad.indexOf(c.id)) : 0} />
         ))}
       </ul>
       {visibles.length === 0 && (

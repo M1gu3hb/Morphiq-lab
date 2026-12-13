@@ -374,6 +374,7 @@ export default function Mesas() {
 
   return (
     <>
+      {/* Orden de llegada (ui/construir.ts): el plano y su título primero, luego el resumen de la mesa. */}
       <Suelta i={0} className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-4 pb-6 sm:pt-8 sm:pb-8">
         <div>
           <p className="a-etiqueta tabular-nums">
@@ -385,14 +386,14 @@ export default function Mesas() {
       </Suelta>
 
       <div className="grid items-start gap-4 xl:grid-cols-12">
-        <Tarjeta i={1} hueco="xl:col-span-8" className="p-5 sm:p-7">
+        <Tarjeta i={0} hueco="xl:col-span-8" className="p-5 sm:p-7">
           <Plano mesas={s.mesas} filtro={filtro} elegida={elegida} alElegir={alElegir} />
           <Leyenda mesas={s.mesas} />
         </Tarjeta>
 
         <div className="grid gap-4 md:max-xl:grid-cols-2 xl:col-span-4">
           {ancha && mesa ? (
-            <Tarjeta key={mesa.n} i={0} silueta={false} className="p-6 sm:p-7">
+            <Tarjeta key={mesa.n} i={1} silueta={false} className="p-6 sm:p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-[2rem] leading-none font-light tracking-[-0.035em]">Mesa {mesa.n}</h2>

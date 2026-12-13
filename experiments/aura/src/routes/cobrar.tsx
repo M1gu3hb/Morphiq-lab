@@ -377,6 +377,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
         <p className="sr-only" role="status" aria-live="polite">
           {aviso}
         </p>
+        {/* Orden de llegada (ui/construir.ts): el total (0), la forma de pago (1), propina (2), dividir (3) y la cuenta (4). */}
         <Suelta i={0} className="min-w-0 lg:col-span-7 lg:col-start-1 lg:pt-4">
           <p className="a-etiqueta">Cobrar</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -407,7 +408,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
         </Suelta>
 
         {/* El total: enorme y directo sobre el gradiente. */}
-        <Suelta i={1} className="min-w-0 pt-3 pb-2 lg:col-span-7 lg:col-start-1 lg:pt-6 lg:pb-5">
+        <Suelta i={0} className="min-w-0 pt-3 pb-2 lg:col-span-7 lg:col-start-1 lg:pt-6 lg:pb-5">
           <p className="a-etiqueta">{empezada ? `Falta por cobrar · van ${pagadas} de ${partes} partes` : 'Total a cobrar'}</p>
           <Cifra key={mesa.n} valor={centavos(total - pagado)} decimales={2} prefijo="$" lectura={mxn(total - pagado)} className="-my-[0.07em] text-[clamp(4rem,9.6vw,8.5rem)]" />
           <p className="text-[0.9375rem] text-suave">
@@ -452,7 +453,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
           </Tarjeta>
         </div>
 
-        <Tarjeta i={4} hueco="a-cobro-pago lg:sticky lg:top-4 lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1" className="flex flex-col p-5 sm:p-6 lg:max-h-[calc(100dvh-11rem)]">
+        <Tarjeta i={1} hueco="a-cobro-pago lg:sticky lg:top-4 lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1" className="flex flex-col p-5 sm:p-6 lg:max-h-[calc(100dvh-11rem)]">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Forma de pago</h2>
             {partes > 1 && (
@@ -479,7 +480,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
           </BotonLiquido>
         </Tarjeta>
 
-        <Tarjeta i={5} hueco="lg:col-span-7 lg:col-start-1" className="p-6 sm:p-7">
+        <Tarjeta i={4} hueco="lg:col-span-7 lg:col-start-1" className="p-6 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">La cuenta</h2>
             {sinEnviar > 0 && (

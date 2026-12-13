@@ -147,7 +147,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={6} hueco="lg:col-span-5" a="orden" marca={<Pildora tono="acento">Pantalla 3</Pildora>}>
+        <Pantalla i={5} hueco="lg:col-span-5" a="orden" marca={<Pildora tono="acento">Pantalla 3</Pildora>}>
           <div className="mt-auto pt-10">
             <p className="a-etiqueta">
               Mesa {MESA_EJEMPLO} · {piezasDe(COMANDA_EJEMPLO)} piezas
@@ -163,7 +163,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={7} hueco="lg:col-span-7" a="cobrar" marca={<Pildora tono="acento">Pantalla 4</Pildora>}>
+        <Pantalla i={6} hueco="lg:col-span-7" a="cobrar" marca={<Pildora tono="acento">Pantalla 4</Pildora>}>
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10">
             <div>
               <p className="a-etiqueta">
@@ -179,7 +179,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={8} hueco="lg:col-span-7" a="cocina" marca={<Pildora tono="acento">Pantalla 5</Pildora>}>
+        <Pantalla i={6} hueco="lg:col-span-7" a="cocina" marca={<Pildora tono="acento">Pantalla 5</Pildora>}>
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10">
             <div>
               <p className="a-etiqueta">De la comanda a la mesa, en promedio</p>
@@ -198,7 +198,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={9} hueco="lg:col-span-5" a="corte" marca={<Pildora tono="acento">Pantalla 6</Pildora>}>
+        <Pantalla i={7} hueco="lg:col-span-5" a="corte" marca={<Pildora tono="acento">Pantalla 6</Pildora>}>
           <div className="mt-auto pt-10">
             <p className="a-etiqueta">Debe haber en el cajón</p>
             <Cifra valor={debeHaber} decimales={2} prefijo="$" lectura={mxn(debeHaber)} className="mt-1 text-[clamp(2.25rem,5vw,3.25rem)]" />
@@ -218,7 +218,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={10} hueco="lg:col-span-12" a="componentes" tinta={false} marca={<Pildora>{PIEZAS.length} piezas</Pildora>}>
+        <Pantalla i={7} hueco="lg:col-span-12" a="componentes" tinta={false} marca={<Pildora>{PIEZAS.length} piezas</Pildora>}>
           <ul className="mt-auto flex flex-wrap gap-1.5 pt-8">
             {PIEZAS.map((p) => (
               <li key={p}>
@@ -228,7 +228,7 @@ export default function Inicio() {
           </ul>
         </Pantalla>
 
-        <Tarjeta i={11} hueco="lg:col-span-12" className="p-6 sm:p-8">
+        <Tarjeta i={8} hueco="lg:col-span-12" className="p-6 sm:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Personalización</h2>
             <p className="a-etiqueta">Se recuerda en este navegador. También está en el engrane de arriba.</p>
@@ -237,7 +237,7 @@ export default function Inicio() {
         </Tarjeta>
       </div>
 
-      <Suelta i={12}>
+      <Suelta i={8}>
         <p className="a-etiqueta mt-8 max-w-[70ch] text-pretty">
           Todos los datos son de mentira. El vidrio líquido es el kit del experimento 002, importado sin tocarlo. Los colores, radios, desenfoques y resortes salen de un solo archivo de tokens.
         </p>

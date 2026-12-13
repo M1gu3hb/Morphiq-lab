@@ -190,7 +190,8 @@ export default function Corte() {
         </Suelta>
 
         {/* La venta del turno, directa sobre el gradiente, y cómo se cobró. */}
-        <Suelta i={1} className="min-w-0 pt-3 lg:col-span-7 lg:col-start-1 lg:pt-6 lg:pb-3">
+        {/* Orden de llegada (ui/construir.ts): lo esperado (venta y «debe haber») primero, luego el conteo y al final lo de mañana. */}
+        <Suelta i={0} className="min-w-0 pt-3 lg:col-span-7 lg:col-start-1 lg:pt-6 lg:pb-3">
           <p className="a-etiqueta">Venta del turno</p>
           <Cifra valor={venta} decimales={2} prefijo="$" lectura={mxn(venta)} className="-my-[0.07em] text-[clamp(3.5rem,8.6vw,7.5rem)]" />
           <Reparto className="mt-7 max-w-[34rem]" etiqueta="Cómo se cobró el turno" partes={ORDEN.map((m) => ({ nombre: METODOS[m].nombre, parte: porMetodo[m] / venta }))} />
@@ -204,7 +205,7 @@ export default function Corte() {
           </dl>
         </Suelta>
 
-        <Tarjeta i={2} hueco="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1" className="p-6 sm:p-7">
+        <Tarjeta i={1} hueco="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1" className="p-6 sm:p-7">
           <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Efectivo en el cajón</h2>
           <p className="a-etiqueta mt-1">Lo que entró y salió además de las ventas.</p>
           <dl className="mt-5 grid gap-2.5">
@@ -233,7 +234,7 @@ export default function Corte() {
           </div>
         </Tarjeta>
 
-        <Tarjeta i={3} hueco="lg:col-span-12" className="p-6 sm:p-7">
+        <Tarjeta i={2} hueco="lg:col-span-12" className="p-6 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
             <div>
               <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Conteo del cajón</h2>
@@ -263,7 +264,7 @@ export default function Corte() {
           </div>
         </Tarjeta>
 
-        <Tarjeta i={4} hueco="lg:col-span-7 lg:self-stretch" className="p-6 sm:p-7">
+        <Tarjeta i={3} hueco="lg:col-span-7 lg:self-stretch" className="p-6 sm:p-7">
           <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Para mañana</h2>
           <div className="mt-6 grid justify-items-center gap-x-6 gap-y-10 sm:grid-cols-2">
             <div className="grid justify-items-center text-center">
@@ -291,7 +292,7 @@ export default function Corte() {
           </div>
         </Tarjeta>
 
-        <Tarjeta i={5} hueco="lg:col-span-5 lg:self-stretch" className="flex flex-col p-6 sm:p-7">
+        <Tarjeta i={3} hueco="lg:col-span-5 lg:self-stretch" className="flex flex-col p-6 sm:p-7">
           <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Al cerrar</h2>
           <div className="mt-2 mb-5 divide-y divide-raya">
             <FilaInterruptor titulo="Imprimir el corte" nota="Sale en la impresora de la barra." activo={imprimir} alCambiar={setImprimir} />

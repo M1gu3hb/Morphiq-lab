@@ -10,6 +10,7 @@ import { cx, Ico, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
 import { Boton, BotonEnlace, BotonLiquido, Pildora } from '~/ui/controles'
 import { Contador } from '~/ui/entradas'
+import { useConstruye } from '~/ui/construir'
 import { useEstirar } from '~/ui/estirar'
 import { soltarGota, type Destino } from '~/ui/gota'
 import { Hoja } from '~/ui/hoja'
@@ -98,10 +99,11 @@ function destinoDe(lineas: readonly Linea[], platillo: string): Destino | null {
 
 function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Platillo; i: number; cantidad: number; alAgregar: (origen: Element | null) => void; alCambiar: (n: number, origen: Element | null) => void; alPersonalizar: () => void }) {
   const ficha = useRef<HTMLElement>(null)
+  const construye = useConstruye()
   // De dónde sale la gota: la seña «+» o la tecla «+» del contador.
   const origen = () => origenDe(ficha.current)
   return (
-    <li className="a-hueco" style={vars({ '--i': i })}>
+    <li className="a-hueco" data-construye={construye ? '' : undefined} style={vars({ '--i': i })}>
       <article ref={ficha} data-ficha={p.id} className="a-cristal a-entra a-platillo flex min-h-[10.75rem] flex-col p-4" data-talla="ficha" data-categoria={p.categoria} data-tiene={cantidad > 0 ? '' : undefined} data-agotado={p.agotado ? '' : undefined}>
         {(p.marcas || p.agotado) && (
           <p className="mb-2.5 flex flex-wrap gap-1.5">
@@ -408,17 +410,17 @@ export default function Orden() {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7 xl:col-span-8">
           <h2 className="sr-only">Carta</h2>
-          <Suelta i={1}>
+          <Suelta i={0}>
             <Pestanas valor={categoria} alCambiar={setCategoria} cuenta={porCategoria} idPanel={idPanel} />
           </Suelta>
           <ul key={categoria} id={idPanel} role="tabpanel" aria-label={CATEGORIAS.find((c) => c.id === categoria)!.nombre} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {CARTA.filter((p) => p.categoria === categoria).map((p, j) => (
-              <Ficha key={p.id} p={p} i={2 + j} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alPersonalizar={() => setPersonaliza(p)} />
+              <Ficha key={p.id} p={p} i={1 + Math.floor(j / 3)} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alPersonalizar={() => setPersonaliza(p)} />
             ))}
           </ul>
         </div>
 
-        <Tarjeta i={3} hueco="lg:sticky lg:top-4 lg:col-span-5 xl:col-span-4" className="flex flex-col p-5 sm:p-6 lg:max-h-[calc(100dvh-7.5rem)]">
+        <Tarjeta i={1} hueco="lg:sticky lg:top-4 lg:col-span-5 xl:col-span-4" className="flex flex-col p-5 sm:p-6 lg:max-h-[calc(100dvh-7.5rem)]">
           <div id="comanda" className="flex scroll-mt-4 items-center justify-between gap-3">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Comanda</h2>
             {lineas.length > 0 && (
