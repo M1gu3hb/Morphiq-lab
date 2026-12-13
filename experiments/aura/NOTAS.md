@@ -1,0 +1,182 @@
+# Aura · notas de diseño
+
+Laboratorio visual para definir la UI final de MorphiqPOS (restaurante). Todo vive aquí, en
+`experiments/aura/`; el repo del POS no se toca. Este archivo se escribió **antes** de construir y se
+actualiza al cerrar cada bloque.
+
+## 1. Lectura del estilo (video «UI Inspiration», 10 min)
+
+Se bajó fuera del repo, se sacaron sus 600 cuadros clave con ffmpeg y se revisaron los 514 distintos
+en hojas de contacto. Se ignoraron los reels de código; se leyeron fotos y carruseles.
+
+### Lo que se repite en todos
+
+- **El gradiente es el material principal.** Nunca es un fondo plano con un degradado encima: es una
+  malla de 3 a 5 manchas de color muy desenfocadas que ocupan todo el lienzo, con una zona casi blanca
+  por donde «entra la luz». Las tarjetas flotan encima o directamente dentro de él.
+- **Tarjeta de cristal lechoso.** Blanca o translúcida, radio de 24 a 40 px, un filo interior claro de
+  1 px y sombras largas y muy difusas. Por dentro siempre la misma anatomía: etiqueta chica arriba a la
+  izquierda, botón redondo arriba a la derecha (icono o flecha), cifra enorme y delgada abajo a la
+  izquierda con la unidad o los decimales más chicos, y una mini gráfica abajo a la derecha.
+- **Cifras delgadas.** Peso 200 a 300, tracking apretado, símbolo de moneda y decimales a la mitad del
+  tamaño. Dos variantes de carácter: numerales en *matriz de puntos* (Metria, Orbix) y cursiva fina
+  (rondesignlab).
+- **Mini gráficas de trazo fino.** Barras delgadas con punta redonda y una sola resaltada; línea
+  ondulada con puntos (uno negro, uno de acento) sobre una base punteada; barras rayadas para lo que
+  aún no pasa (pronóstico).
+- **Píldoras.** Estado («En tiempo», «Por cobrar»), filtros y botones son cápsulas completas. El botón
+  primario es negro o del acento; el secundario es blanco con sombra suave.
+- **Barra flotante.** La navegación es una cápsula suelta (arriba o abajo), nunca una barra pegada.
+
+### Por perfil
+
+| Perfil | Qué se toma |
+| --- | --- |
+| **rondesignlab** (el principal): Metria, Wise/PayPal, Campaign Insights, CreditKarma, Neko | Lima→blanco→lila; naranja→magenta→rosa; cifras blancas flotando directo sobre el gradiente; tarjeta que se despega y flota girada sobre el fondo en el cierre («Save this design»); mosaico de fichas blancas con una ficha protagonista en gradiente; barra inferior en cápsula. |
+| **juicelab.uiux** (smart home, Zenva, Realto) | Modo oscuro cálido: cristal ahumado, acento naranja, dial circular «24 °C» con anillo de marcas, deslizadores con regla de marcas. |
+| **sogaso** (AI Cooking, Domus, DINEOS) | Deslizador de horno hecho de barras verticales (blancas las activas, grises las demás), deslizador de bloque grande, ficha de platillo con foto y botón redondo, interruptores con volumen, barras rayadas. |
+| **Orbix Studio** (Coffee Brewing) | Perilla circular grande con anillo punteado y la cifra en matriz de puntos al centro; fila de fichas chicas de estado; botón negro en cápsula. |
+| juli_fella («Gradient Reveal») | La transición literal: un borde de gradiente en forma de domo, muy desenfocado, que sube y descubre la sección. |
+| Restro (dashboard de restaurante) | Estructura de datos de un restaurante: ganancias, órdenes, estado de órdenes, ocupación por día con una barra resaltada. |
+
+Se toma **estructura y sensación**; ninguna pantalla se copia.
+
+## 2. Traducción a Aura
+
+- **Negocio de ejemplo:** «Lumbre · cocina de brasa», restaurante mexicano con 22 mesas. Datos falsos
+  pero creíbles (pesos mexicanos con IVA, meseros, propinas, tickets), en `src/data/`.
+- **Tipografía:** Geist variable (ya está en `/fonts.css`), pesos 200 a 500. Cifras en peso 200/300.
+  Numerales de matriz de puntos como componente propio (SVG), para relojes, contadores y perillas.
+- **Paletas** (cada pantalla la suya; al navegar se funden, no se cortan):
+
+  | Paleta | Colores | Pantalla |
+  | --- | --- | --- |
+  | `lima` | lima → blanco → lila | Dashboard del día |
+  | `electrico` | azul eléctrico → cielo → blanco | Mapa de mesas |
+  | `cielo` | cielo pastel → crema → durazno | Tomar orden |
+  | `brasa` | naranja → magenta → rosa | Cobrar |
+  | `uva` | morado → magenta → rosa | Corte de caja |
+  | `humo` | ahumado cálido con brasa naranja | Cocina (KDS) y todo el modo oscuro |
+
+- **Temas:** claro (por defecto) y **oscuro cálido** (cristal ahumado + naranja). Cada paleta tiene sus
+  dos versiones.
+- **Intensidad de movimiento:** calma / normal / viva. `prefers-reduced-motion` fuerza «calma».
+- **Tokens en un solo archivo:** `src/tokens.ts` (paletas, radios, desenfoques, sombras, resortes,
+  tiempos). De ahí salen las variables CSS (se inyectan al arrancar) y los números que usa el código.
+  Cambiar un radio, un resorte o un color es tocar ese archivo y nada más.
+
+## 3. Gradiente + Liquid (experimento 002)
+
+**El problema que anunciaba el README:** el kit de vidrio WebGL2 no «ve» gradientes ni filtros.
+
+**Lo que se encontró leyendo `dom-snapshot.ts`:** la foto del DOM que el kit refracta sí pinta colores
+de fondo, degradados lineales y radiales, imágenes, texto, SVG en línea, **elementos `<canvas>`** (con
+`drawImage`) y velos de `backdrop-filter: blur()`. No pinta sombras, degradados cónicos, máscaras,
+rotaciones, pseudo-elementos ni filtros CSS.
+
+**Solución (sin editar el kit):**
+
+- **A. El gradiente es un `<canvas>` propio en el DOM.** `src/fondo/` pinta la malla con un shader
+  WebGL pequeño a baja resolución (≈ 1/6 del viewport, lo estira el navegador: el contenido es de baja
+  frecuencia y no se nota) con `preserveDrawingBuffer`, para que la foto del kit lo pueda leer. El
+  vidrio transparente del kit con `live` refracta ese lienzo en movimiento. Es lo que usan la barra
+  flotante, el botón líquido, el control segmentado y, más adelante, cobrar, avisos y el selector de mesa.
+- **B. Las tarjetas son cristal CSS**, no vidrio WebGL: son estructura, no controles (regla del
+  propio kit: vidrio para controles, paneles planos para estructura), hay muchas en pantalla y deben
+  costar poco en una tablet. Relleno translúcido lechoso, filo interior claro, brillo arriba y sombras
+  largas teñidas. **No llevan `backdrop-filter`** (ver mediciones): detrás de una tarjeta sólo hay un
+  gradiente suave, y desenfocar algo que ya es suave no cambia lo que se ve, pero era lo más caro de
+  toda la página. Sólo desenfoca lo que flota sobre contenido: la barra (cuando no es vidrio del kit)
+  y la hoja de ajustes.
+- **La barra flotante, en tres versiones para comparar** (Ajustes → Barra flotante): **vivo** (vidrio
+  del kit que mira la página en cada cuadro; refracta la malla que respira y las tarjetas que pasan
+  por debajo), **quieto** (el mismo vidrio, pero sólo vuelve a mirar al desplazarse) y **cristal**
+  (lechoso de CSS, sin WebGL). El botón líquido tiene las mismas dos primeras.
+- **El vidrio se enciende tarde, a propósito.** Encender el kit (compilar shaders y tomar la primera
+  foto de la página) ocupa el hilo principal; si se hacía al montar, retrasaba la primera pintura. Ahora
+  cada pieza de vidrio espera a que la pantalla se arme (`TIEMPOS.vidrio`) y a un rato libre; mientras
+  tanto se ve como cristal claro de CSS, parecido al vidrio para que el relevo no salte.
+- **Versión ligera, por pasos.** En «Auto» el fondo se mide solo (ignora los primeros 3 s) y, si baja de
+  50 fps sostenidos, ahorra en este orden: 1) el vidrio de la barra deja de mirar en cada cuadro;
+  2) el fondo pasa a degradados radiales CSS estáticos y la barra a cristal. También se puede forzar
+  «WebGL» o «CSS» a mano.
+
+### Mediciones
+
+Chromium sin GPU (render por software, el peor caso posible: sirven para comparar entre sí, no como
+cifra absoluta), `/aura/dashboard` a 1440 × 900:
+
+| Configuración | fps |
+| --- | --- |
+| Malla WebGL, tarjetas **con** `backdrop-filter`, barra de cristal | 17 |
+| Malla WebGL, tarjetas sin `backdrop-filter`, barra de cristal | 55 |
+| Lo mismo + barra de vidrio **vivo** | 38 |
+| Lo mismo + barra de vidrio **quieto** | 60 |
+| Malla WebGL sola, sin desenfoques ni vidrio | 60 |
+| Fondo CSS animado + tarjetas con `backdrop-filter` | 18 |
+| Fondo CSS animado, sin desenfoques | 46 |
+
+Lo que salió de ahí: el desenfoque de las tarjetas costaba más que todo lo demás junto; la malla en
+WebGL a baja resolución es **más barata** que la capa CSS animada (por eso la versión ligera es
+estática); y el vidrio vivo es el único lujo con costo real, así que es lo primero que se apaga.
+Primera pintura del dashboard: 3.2 s con el vidrio encendido al montar → 0.45 s encendiéndolo después.
+Falta medir en la tablet real del POS.
+
+Paper Shaders (MeshGradient / GrainGradient) fue la referencia visual. No se instaló: con un shader
+propio de ~150 líneas se controla lo que aquí importa (fundir paletas entre pantallas, la revelación
+inicial, resolución baja y 30 fps para la tablet) sin sumar dependencia. Si se prefiere su aspecto, es
+un cambio de un archivo.
+
+## 4. Movimiento
+
+Coreografía de entrada de pantalla («gradient reveal»):
+
+1. Esqueleto blanco: la página en blanco con las siluetas de las tarjetas.
+2. El gradiente sube en forma de domo desenfocado desde abajo y llena la pantalla.
+3. Las tarjetas entran escalonadas (desenfoque + escala 0.94 + resorte), en orden de importancia.
+4. Las cifras cuentan y las gráficas se dibujan.
+
+Entre pantallas el gradiente **se funde** hacia la paleta siguiente mientras las tarjetas salen (rápido)
+y entran (escalonadas). Variante con el vidrio líquido del kit (`sweepPage` vía `turn`) elegible.
+
+Momento «hero»: una tarjeta se despega de la retícula y flota sola, un poco girada, sobre el gradiente
+(botón de la esquina de la venta, los platillos y las propinas; Esc o tocar fuera la regresa). Lo
+demás se desenfoca y se apaga sin moverse de su sitio.
+
+Reglas: resortes con rebote suave (0.1 a 0.3) generados desde los tokens como `linear()` de CSS (corren
+fuera del hilo principal); sólo `transform`, `opacity` y `filter`; salidas más rápidas que entradas;
+nada de animación en acciones de teclado; hover sólo con puntero fino; «calma» deja sólo fundidos.
+
+## 5. Plan
+
+1. **Bloque 1 (hecho):** andamiaje, tokens, fondo de malla, índice con ajustes (tema, movimiento,
+   cambio de pantalla, fondo, barra y paleta), **Dashboard del día** y 8 componentes (tarjeta de
+   métrica, cifra animada con su matriz de puntos, mini gráficas, píldoras, botones, botón líquido,
+   control segmentado, barra flotante) + galería de fondos. Revisado a 1440, 1024 y 390 px, en claro
+   y oscuro, con teclado y en «calma».
+2. **Bloque 2:** Mapa de mesas y Tomar orden (carrito líquido), stepper, selector de mesa, hoja/modal.
+3. **Bloque 3:** Cobrar (deslizador de propina, teclado, éxito), Cocina (KDS) y Corte de caja
+   (perillas), interruptor, perilla, toast.
+4. **Cierre:** transición líquida, revisión de accesibilidad (`web-design-guidelines`), mediciones.
+
+## 6. Dependencias y licencias
+
+Ninguna nueva hasta ahora. Se usa lo que el repo ya trae: React 19, Tailwind 4, `@number-flow/react`
+(MIT), `@hugeicons/react` + `core-free-icons` (MIT), `@ui-sdk/*` y el kit Liquid Glass UI (MIT, se
+importa de `experiments/liquid/src/components/liquid-glass/` sin editarlo).
+
+## 7. Skills consultadas
+
+`emil-design-eng`, `impeccable` (animate, colorize, polish), `high-end-visual-design`,
+`design-taste-frontend`, `vercel-react-view-transitions`, `ui-ux-pro-max`, `21st-ui-explore` + 21st
+(búsquedas de tarjeta de cristal, malla de gradiente, número animado y deslizador como punto de
+partida de estructura; no se copió código). De MengTo/Skills (MIT, clonado fuera del repo):
+`refract-liquid-glass`, `skeuomorphic-ui`, `high-contrast-skeuomorphic-clean`,
+`mesh-gradient-dark-blue-clean`, `masked-reveal`, `staggered-word-reveal`, `beautiful-shadows`,
+`progressive-blur`, `gradient-border-flashlight`, `liquid-metal-border`, `number-details`,
+`no-ai-design-slop`. No se usaron `minimalist-ui` ni `base44-minimalist`.
+
+Tensiones resueltas a favor del encargo: `impeccable` veta el cristal, la «cifra héroe» y las
+retículas de tarjetas como reflejo; aquí son el encargo explícito. Se conserva de esas skills lo que
+no choca: contraste ≥ 4.5:1, nada de texto en gradiente, sombras teñidas (no negras), un solo sistema
+de radios, estados completos, movimiento con propósito y alternativa de movimiento reducido.
