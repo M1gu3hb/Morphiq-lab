@@ -4,6 +4,7 @@ import { GlassLayer, type GlassOptics } from '@/components/liquid-glass'
 import { useEfectivo } from '~/site/prefs'
 
 import { cx, Orden, useVidrioDespierto, vars } from './base'
+import { useConstruye } from './construir'
 
 // Ficha de vidrio líquido (ronda 2): una de las cuatro fichas pequeñas del dashboard hecha con el vidrio
 // del kit, que dobla la malla viva que hay detrás (refracción fuerte en el borde y franja cromática,
@@ -65,8 +66,10 @@ export function FichaLiquida({ i = 0, hueco, className, solida = false, vivo = f
   const despierto = useVidrioDespierto()
   const vidrio = fichasLiquidas && !solida
   const optica = useMemo(() => OPTICA, [])
+  // Igual que `Tarjeta`: el cristal llega y luego se revela lo de adentro. Todo termina antes de que el vidrio despierte (TIEMPOS.vidrio), así que su primera foto ya ve la ficha en su sitio.
+  const construye = useConstruye()
   return (
-    <div className={cx('a-hueco', hueco)} data-silueta="" style={vars({ '--i': i })}>
+    <div className={cx('a-hueco', hueco)} data-construye={construye ? '' : undefined} data-silueta="" style={vars({ '--i': i })}>
       <Orden.Provider value={i}>
         <section
           className={cx('a-cristal a-entra a-ficha', className)}

@@ -2,6 +2,7 @@ import { ArrowExpand01Icon, ArrowShrink01Icon } from '@hugeicons/core-free-icons
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { cx, Ico, Orden, vars } from './base'
+import { useConstruye } from './construir'
 
 // La tarjeta de cristal lechoso. Dos capas: el «hueco» (su lugar en la retícula, que nunca se anima al
 // entrar y es el que vuela cuando la tarjeta se despega) y el cristal (el material, que entra escalonado).
@@ -77,7 +78,7 @@ export function Heroes({ children }: { children: ReactNode }) {
 }
 
 export type TarjetaProps = {
-  /** Su lugar en el orden de entrada de la pantalla (0, 1, 2…). */
+  /** Su lugar en el orden de entrada de la pantalla (0, 1, 2…; los que comparten número llegan juntos). */
   i?: number
   /** Clases del hueco: dónde va en la retícula. */
   hueco?: string
@@ -100,8 +101,10 @@ export function Tarjeta({ i = 0, hueco, className, talla = 'tarjeta', material =
   const ref = useRef<HTMLDivElement>(null)
   const { activo, alternar } = useContext(HeroeCtx)
   const flota = despega !== undefined && activo === despega
+  // «Pantalla por secciones»: el cristal llega y luego se revela lo de adentro (ver ui/construir.ts).
+  const construye = useConstruye()
   return (
-    <div ref={ref} className={cx('a-hueco', hueco)} data-silueta={silueta ? '' : undefined} data-despegable={despega ? '' : undefined} style={vars({ '--i': i })}>
+    <div ref={ref} className={cx('a-hueco', hueco)} data-construye={construye ? '' : undefined} data-silueta={silueta ? '' : undefined} data-despegable={despega ? '' : undefined} style={vars({ '--i': i })}>
       <Orden.Provider value={i}>
         <section className={cx('a-cristal a-entra', className)} data-talla={talla} data-material={material} data-destacada={destacada ? '' : undefined}>
           {children}
@@ -124,8 +127,9 @@ export function Tarjeta({ i = 0, hueco, className, talla = 'tarjeta', material =
 
 /** Algo suelto sobre el gradiente (un título, una fila de controles) que entra en el mismo orden que las tarjetas. */
 export function Suelta({ i = 0, className, children }: { i?: number; className?: string; children: ReactNode }) {
+  const construye = useConstruye()
   return (
-    <div className={cx('a-suelta a-entra', className)} style={vars({ '--i': i })}>
+    <div className={cx('a-suelta a-entra', className)} data-construye={construye ? '' : undefined} style={vars({ '--i': i })}>
       <Orden.Provider value={i}>{children}</Orden.Provider>
     </div>
   )

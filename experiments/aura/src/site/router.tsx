@@ -117,7 +117,18 @@ export function navegar(k: RutaId, desde?: Element | null) {
     import('@/originals/fx').then(
       ({ turn }) => {
         empujar()
-        turn(origen, { tone: 'marca', colors: [colores[1], colores[2], colores[4], colores[3]], work: codigo, change: () => asentar(k) })
+        turn(origen, {
+          tone: 'marca',
+          colors: [colores[1], colores[2], colores[4], colores[3]],
+          work: codigo,
+          change: () => {
+            // La pantalla nueva se monta con el giro a medias: su construcción por secciones espera un poco (`data-giro`,
+            // partes/construccion.css) para verse mientras la ola la destapa y no debajo de la foto de la anterior.
+            document.documentElement.setAttribute('data-giro', '')
+            window.setTimeout(() => document.documentElement.removeAttribute('data-giro'), 1500)
+            asentar(k)
+          },
+        })
         fin()
       },
       () => {
