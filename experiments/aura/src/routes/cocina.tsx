@@ -54,14 +54,14 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
     // para que un segundo Enter no saque otra comanda sin querer).
     const ficha = e.currentTarget.closest('li')
     const vecina = (ficha?.nextElementSibling ?? ficha?.previousElementSibling) as HTMLElement | null
-    requestAnimationFrame(() => vecina?.focus({ preventScroll: true }))
+    requestAnimationFrame(() => (vecina ?? document.getElementById('contenido'))?.focus({ preventScroll: true }))
     sacarComanda(c.id)
     avisar({ titulo: `Mesa ${c.mesa} sale de cocina`, detalle: `${piezasDe(total)} en ${reloj(segundos)}`, tono: urgencia === 'mal' ? 'alerta' : 'bien', icono: Tick02Icon })
   }
 
   return (
     <li data-e={c.id} data-comanda={c.id} tabIndex={-1} aria-label={`Comanda de la mesa ${c.mesa}`} className="min-w-0 rounded-ficha outline-offset-2">
-      <Tarjeta i={i} talla="ficha" silueta={false} hueco="h-full" className={cx('a-comanda flex h-full flex-col p-3.5', filtro !== 'todo' && completa && 'opacity-60')}>
+      <Tarjeta i={i} talla="ficha" silueta={false} hueco="h-full" className={cx('flex h-full flex-col p-3.5 transition-opacity duration-200 ease-out motion-reduce:transition-none [[data-movimiento=calma]_&]:transition-none', filtro !== 'todo' && completa && 'opacity-60')}>
         <header className="flex items-start justify-between gap-3 px-1.5 pt-1.5">
           <div className="min-w-0">
             <h2 className="text-[1.625rem] leading-none font-light tracking-[-0.03em]">Mesa {c.mesa}</h2>
@@ -246,7 +246,11 @@ export default function Cocina() {
               <li key={c.id} data-e={c.id} className="a-salida">
                 <span className="font-medium">Mesa {c.mesa}</span>
                 <span className="text-suave tabular-nums">{reloj((c.salio! - c.entro) / 1000)}</span>
-                <button type="button" className="a-salida-regresa" aria-label={`Regresar la comanda de la mesa ${c.mesa} a la cola`} onClick={() => regresarComanda(c.id)}>
+                <button type="button" className="a-salida-regresa" aria-label={`Regresar la comanda de la mesa ${c.mesa} a la cola`} onClick={() => {
+                  regresarComanda(c.id)
+                  // El botón se va con su ficha: el foco sigue a la comanda, que vuelve a la rejilla.
+                  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-comanda="${c.id}"]`)?.focus({ preventScroll: true }))
+                }}>
                   <Ico icon={Undo02Icon} size={15} stroke={1.8} />
                 </button>
               </li>
