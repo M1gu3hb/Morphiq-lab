@@ -61,22 +61,30 @@ function Venta({ dia }: { dia: Dia }) {
         barras={barrasDe(dia)}
         etiqueta={`Venta por hora de ${dia.nombre.toLowerCase()}, de las 9 a las 22 horas. La mejor hora fue las ${mejor.hora} con ${mxn0(mejor.venta)}`}
       />
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[0.75rem] text-suave">
-        {hoy && (
-          <>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden className="h-2.5 w-1.5 rounded-full bg-tinta" /> Esta hora
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden className="a-rayado h-2.5 w-1.5 rounded-full shadow-[inset_0_0_0_1px_var(--a-raya)]" style={vars({ '--a-rayado': 'var(--a-tinta-suave)' })} /> Pronóstico
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden className="h-0.5 w-3 rounded-full bg-tinta/45" /> Ayer
-            </li>
-          </>
-        )}
-        <li className="ml-auto tabular-nums">Corte {hoy ? AHORA.texto : '23:10'}</li>
-      </ul>
+      {/* Las dos leyendas comparten sitio: la tarjeta no cambia de alto al pasar de hoy a ayer. */}
+      <div className="mt-4 grid text-[0.75rem] text-suave">
+        <ul aria-hidden={hoy ? undefined : true} className={cx('col-start-1 row-start-1 flex flex-wrap gap-x-5 gap-y-1.5', !hoy && 'invisible')}>
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden className="h-2.5 w-1.5 rounded-full bg-tinta" /> Esta hora
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden className="a-rayado h-2.5 w-1.5 rounded-full shadow-[inset_0_0_0_1px_var(--a-raya)]" style={vars({ '--a-rayado': 'var(--a-tinta-suave)' })} /> Pronóstico
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden className="h-0.5 w-3 rounded-full bg-tinta/55" /> Ayer
+          </li>
+          <li className="ml-auto tabular-nums">Corte {AHORA.texto}</li>
+        </ul>
+        <ul aria-hidden={hoy ? true : undefined} className={cx('col-start-1 row-start-1 flex flex-wrap gap-x-5 gap-y-1.5', hoy && 'invisible')}>
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden className="h-2.5 w-1.5 rounded-full bg-tinta" /> Mejor hora
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden className="h-2.5 w-1.5 rounded-full bg-[var(--g-tenue)]" /> Otras horas
+          </li>
+          <li className="ml-auto tabular-nums">Corte 23:10</li>
+        </ul>
+      </div>
     </Tarjeta>
   )
 }
@@ -130,7 +138,7 @@ function Fichas({ dia }: { dia: Dia }) {
       <FichaLiquida i={3} className="flex flex-col p-5">
         <p className="a-etiqueta">Comanda a mesa</p>
         <div className="mt-4 flex min-w-0 items-end gap-1.5">
-          <Matriz texto={`${COCINA.minutos}:${COCINA.segundos}`} alto={52} lectura={`${COCINA.minutos} minutos ${COCINA.segundos} segundos`} />
+          <Matriz texto={`${COCINA.minutos}:${String(COCINA.segundos).padStart(2, '0')}`} alto={52} lectura={`${COCINA.minutos} minutos ${COCINA.segundos} segundos`} />
           <span className="a-etiqueta pb-0.5">min</span>
         </div>
         <p className="mt-auto pt-5 text-[0.8125rem] text-suave">
@@ -232,12 +240,37 @@ function Semana() {
         </div>
       </dl>
       <p className="a-etiqueta mt-auto pt-6">Cómo se pagó la semana</p>
-      <Reparto className="mt-3" partes={PAGOS.map((p) => ({ nombre: p.metodo, parte: p.parte }))} etiqueta="Formas de pago de la semana: tarjeta 62 por ciento, efectivo 27 y transferencia 11" />
+      <Reparto className="mt-3" partes={PAGOS.map((p) => ({ nombre: p.metodo, parte: p.parte }))} etiqueta={`Formas de pago de la semana: ${PAGOS.map((p) => `${p.metodo.toLowerCase()} ${Math.round(p.parte * 100)} por ciento`).join(', ')}`} />
     </Tarjeta>
   )
 }
 
 const pctTexto = (n: number) => `${Math.round(n * 100)} %`
+/** Las horas del acumulado: «15 h» en el eje y «19:40» cuando el punto cae a media hora. */
+const horaAcum = (x: number) => (Number.isInteger(x) ? `${x} h` : `${Math.floor(x)}:${String(Math.round((x % 1) * 60)).padStart(2, '0')}`)
+
+function pildorasMeta(dia: Dia) {
+  const falta = META_DIA - dia.venta
+  const hoy = dia.id === 'hoy'
+  return (
+    <>
+      {falta > 0 ? (
+        <Pildora tono="cristal">
+          {hoy ? 'Faltan' : 'Faltaron'} <span className="tabular-nums">{mxn0(falta)}</span>
+        </Pildora>
+      ) : (
+        <Pildora tono="bien" punto>
+          Meta cumplida
+        </Pildora>
+      )}
+      {dia.cierreEstimado && (
+        <Pildora tono={dia.cierreEstimado >= META_DIA ? 'bien' : 'alerta'} punto>
+          Cierre estimado <span className="tabular-nums">{mxn0(dia.cierreEstimado)}</span>
+        </Pildora>
+      )}
+    </>
+  )
+}
 
 /** ¿Voy a llegar a la meta? El medidor de media luna contra la meta de venta del día. */
 function Meta({ dia }: { dia: Dia }) {
@@ -257,20 +290,13 @@ function Meta({ dia }: { dia: Dia }) {
           <Cifra valor={Math.round(avance * 100)} sufijo="%" lectura={pctTexto(avance)} className="text-[clamp(2.25rem,3.4vw,3rem)]" />
         </Medidor>
       </div>
-      <div className="flex flex-wrap items-center gap-2 pt-5">
-        {falta > 0 ? (
-          <Pildora tono="cristal">
-            {hoy ? 'Faltan' : 'Faltaron'} <span className="tabular-nums">{mxn0(falta)}</span>
-          </Pildora>
-        ) : (
-          <Pildora tono="bien" punto>
-            Meta cumplida
-          </Pildora>
-        )}
-        {dia.cierreEstimado && (
-          <Pildora tono={dia.cierreEstimado >= META_DIA ? 'bien' : 'alerta'} punto>
-            Cierre estimado <span className="tabular-nums">{mxn0(dia.cierreEstimado)}</span>
-          </Pildora>
+      {/* Si ayer lleva menos píldoras, se reserva el sitio de las de hoy: la tarjeta no cambia de alto al cambiar de día. */}
+      <div className="grid pt-5">
+        <div className="col-start-1 row-start-1 flex flex-wrap items-start gap-2">{pildorasMeta(dia)}</div>
+        {!hoy && (
+          <div aria-hidden className="invisible col-start-1 row-start-1 flex flex-wrap items-start gap-2">
+            {pildorasMeta(DIAS.hoy)}
+          </div>
         )}
       </div>
     </Tarjeta>
@@ -300,6 +326,7 @@ function ContraAyer() {
         ticksX={[9, 12, 15, 18, 21]}
         ticksY={[0, 20000, 40000, 60000]}
         formato={mxn0}
+        textoX={horaAcum}
         formatoEje={(v) => `$${v / 1000}k`}
         nombreHoy="Hoy"
         nombreAyer="Ayer"

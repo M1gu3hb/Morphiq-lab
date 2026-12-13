@@ -1,4 +1,4 @@
-import { DIAS, type Dia, type Hora } from './restaurante'
+import { AHORA, DIAS, type Dia, type Hora } from './restaurante'
 
 // Lo que alimenta las gráficas de la ronda 2: metas del día y del turno, el acumulado de la venta hora por hora
 // y la ocupación del salón por día de la semana y hora. Todo parte de lo que ya existe en restaurante.ts.
@@ -31,7 +31,17 @@ export function acumulado(horas: readonly Hora[], minutoCorte = 0): PuntoAcum[] 
 }
 
 export const ACUM_HOY = acumulado(DIAS.hoy.horas, 40)
-export const ACUM_AYER = acumulado(DIAS.ayer.horas)
+/**
+ * Ayer lleva además un punto a la hora del corte de hoy, con lo que dice `referencia.venta` («ayer a esta hora»):
+ * así la marca hueca de la gráfica cae sobre la línea y el cursor puede comparar a las 19:40.
+ */
+export const ACUM_AYER = (() => {
+  const pts = acumulado(DIAS.ayer.horas)
+  const x = AHORA.hora + AHORA.minuto / 60
+  const j = pts.findIndex((p) => p.x > x)
+  pts.splice(j < 0 ? pts.length : j, 0, { x, y: DIAS.hoy.referencia.venta, hora: AHORA.texto })
+  return pts
+})()
 
 // ─── Ocupación del salón: promedio de las últimas ocho semanas ──────────────
 

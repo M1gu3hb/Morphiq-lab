@@ -149,7 +149,7 @@ export default function Inicio() {
 
         <Pantalla i={5} hueco="lg:col-span-5" a="orden" marca={<Pildora tono="acento">Pantalla 3</Pildora>}>
           <div className="mt-auto pt-10">
-            <p className="a-etiqueta">
+            <p className="a-etiqueta tabular-nums">
               Mesa {MESA_EJEMPLO} · {piezasDe(COMANDA_EJEMPLO)} piezas
             </p>
             <Cifra valor={consumo} decimales={2} prefijo="$" lectura={mxn(consumo)} className="mt-1 text-[clamp(2.25rem,5vw,3.25rem)]" />
@@ -166,7 +166,7 @@ export default function Inicio() {
         <Pantalla i={6} hueco="lg:col-span-7" a="cobrar" marca={<Pildora tono="acento">Pantalla 4</Pildora>}>
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10">
             <div>
-              <p className="a-etiqueta">
+              <p className="a-etiqueta tabular-nums">
                 Mesa {MESA_EJEMPLO} · con {PROPINA} % de propina
               </p>
               <Cifra valor={consumo * (1 + PROPINA / 100)} decimales={2} prefijo="$" lectura={mxn(consumo * (1 + PROPINA / 100))} className="mt-1 text-[clamp(2.5rem,6vw,4rem)]" />
