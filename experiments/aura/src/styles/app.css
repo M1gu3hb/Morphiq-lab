@@ -669,6 +669,14 @@
     inset 0 1px 2px rgb(var(--a-sombra) / 0.1),
     inset 0 -1px 0 var(--a-filo);
 }
+/* El segmentado del kit pinta la opción sin elegir en gris neutro (≈4.3:1 en claro): en Aura va en la tinta suave
+   (≥ 4.7:1 sobre las tarjetas y ≥ 6:1 en el panel) y se oscurece a la tinta al pasar el puntero. */
+.a-segmentado [role='radio']:not([aria-checked='true']) {
+  color: var(--a-tinta-suave);
+}
+.a-segmentado [role='radio']:not([aria-checked='true']):hover {
+  color: var(--a-tinta);
+}
 
 /* Hueso: lo que aún no llega. Late despacio; en calma se queda quieto. */
 @keyframes a-late {

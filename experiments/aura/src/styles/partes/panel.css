@@ -300,20 +300,24 @@
   color: var(--a-tinta);
   background: var(--a-cristal-hundido);
 }
+/* El tono del mensaje va en un punto al inicio (no en una franja al costado) y en su rol: status o alert. */
 .a-panel-mensaje {
-  padding-left: 10px;
-  border-left: 3px solid var(--a-bien);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 0.8125rem;
   line-height: 1.35;
 }
-.a-panel-mensaje[data-tono='mal'] {
-  border-left-color: var(--a-mal);
+.a-panel-mensaje::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 0.36em;
+  border-radius: 999px;
+  background: var(--a-bien);
+}
+.a-panel-mensaje[data-tono='mal']::before {
+  background: var(--a-mal);
 }
 
-/* El segmentado del kit pone la opción sin elegir en gris neutro (≈4.3:1 sobre el papel del panel): aquí, la tinta suave (≥ 6:1). */
-.a-panel .a-segmentado [role='radio']:not([aria-checked='true']) {
-  color: var(--a-tinta-suave);
-}
-.a-panel .a-segmentado [role='radio']:not([aria-checked='true']):hover {
-  color: var(--a-tinta);
-}
