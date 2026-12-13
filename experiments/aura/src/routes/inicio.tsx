@@ -6,7 +6,7 @@ import { ESTACIONES } from '~/data/cocina'
 import { CATEGORIAS, COMANDA_EJEMPLO, MESA_EJEMPLO, piezasDe, totalDe } from '~/data/menu'
 import { COCINA, DIAS, mxn, NEGOCIO } from '~/data/restaurante'
 import { SALON_INICIAL } from '~/data/salon'
-import { Ajustes } from '~/site/ajustes'
+import { ResumenPersonalizacion } from '~/site/ajustes'
 import { asomar, BASE, Enlace } from '~/site/router'
 import { esRuta, RUTAS, type RutaId } from '~/site/routes'
 import { useSesion } from '~/site/sesion'
@@ -230,10 +230,10 @@ export default function Inicio() {
 
         <Tarjeta i={11} hueco="lg:col-span-12" className="p-6 sm:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Ajustes</h2>
-            <p className="a-etiqueta">Se recuerdan en este navegador. También están en el engrane de arriba.</p>
+            <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Personalización</h2>
+            <p className="a-etiqueta">Se recuerda en este navegador. También está en el engrane de arriba.</p>
           </div>
-          <Ajustes className="mt-5" columnas />
+          <ResumenPersonalizacion className="mt-5" />
         </Tarjeta>
       </div>
 
