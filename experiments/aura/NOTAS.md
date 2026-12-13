@@ -399,10 +399,10 @@ secciones y la píldora que se vuelve barra).
   - Pegar funciona igual, con una caja para pegar y «Aplicar». Lista lo que no reconoce (p. ej.
     «colorinche, animaciones.zzz») y ajusta los números fuera de rango a su límite.
   - Restablecer se puede deshacer desde el aviso.
-- **Contraste del panel.** La superficie es papel al 91 %; el peor caso de la tinta suave es 6.6:1 en
-  claro y 8.6:1 en oscuro. El segmentado pinta las opciones no elegidas en un gris de ~4.3:1; dentro
-  del panel van en tinta suave (≥ 6:1). Queda pendiente el mismo segmentado fuera del panel (revisión
-  final).
+- **Contraste del panel y del segmentado.** La superficie del panel es papel al 91 %; el peor caso de la
+  tinta suave es 6.6:1 en claro y 8.6:1 en oscuro. El segmentado del kit pinta las opciones no elegidas en
+  un gris de ~4.3:1. Ahora, en todo Aura, van en tinta suave (la que pasa 4.5:1 sobre las tarjetas) y en
+  tinta al pasar el puntero. Es una regla global en `app.css`, junto a `.a-segmentado`.
 - **La cabecera sube de capa** (`z-[45]`): el panel vive dentro de ella y la barra flotante (capa 40) le
   tapaba el pie. Las tarjetas despegadas (60) y los avisos (60) siguen encima de todo.
 - **Material de tarjeta** (`styles/partes/materiales.css`, colores en `tokens.ts` → «Material de
@@ -445,3 +445,90 @@ secciones y la píldora que se vuelve barra).
   Ignora los primeros 4 s tras cargar, 2.5 s tras cambiar de pantalla o de tema y 1.5 s al volver a la
   pestaña. Probado con la CPU 6 veces más lenta: subió 0→1→2→3→4 a los ~10, 22, 31 y 41 s y luego midió
   ~60 fps estables sin oscilar. Pendiente: una pantalla de 30 Hz contaría como lenta.
+
+- **Fichas de vidrio líquido** (`ui/ficha-liquida.tsx`, `styles/partes/fichas.css`; panel → Tarjetas y
+  vidrio, apagadas de serie). En el Día, tres de las cuatro fichas pequeñas pasan a vidrio del kit
+  (`GlassLayer`) y doblan la malla de atrás.
+  - El vidrio: refracción de bisel en el borde, franja de color y un hilo de luz en el filo. El centro queda
+    casi plano, con un velo lechoso para que el texto se lea sobre cualquier mancha.
+  - La ficha sólida: la cuarta, «Tickets», va del color de la paleta, para que el vidrio tenga con qué
+    contrastar. Su letra es blanca o casi negra según lo claro del acento (corte en L = 0.58 de oklch), así
+    pasa 4.5:1 en las seis paletas.
+  - Tienen el mismo marco y la misma retícula que `Tarjeta`: al encender o apagar sólo se monta o se
+    desmonta la capa de vidrio, nada se mueve. El vidrio espera a que la pantalla se arme y, sin WebGL2, la
+    ficha se queda en cristal lechoso.
+  - Costo, medido sin GPU en tres rondas:
+
+    | Fichas | Cuadros por segundo |
+    | --- | --- |
+    | Sin fichas de vidrio | 60 |
+    | Tres de vidrio, quieto | 12–14 |
+    | Tres de vidrio, al desplazar | ~2 |
+    | Vidrio en `live` | ~2 siempre |
+
+    Por eso no va en `live`: se vuelve a fotografiar sólo cuando la página se mueve o cambia de tamaño, y
+    como la malla respira lento no se nota. El modo Auto las apaga en su escalón 1.
+- **Estilos de cifra** (`ui/cifra.tsx`, `styles/partes/cifras.css`; panel → Tipografía, con una muestra de cada
+  uno).
+  - **Delgada**: la de siempre.
+  - **Matriz de puntos**: cada dígito es una rejilla de puntos del alto de las mayúsculas (0.72em), así que
+    ocupa el lugar del número delgado y se alinea con su línea base. Los puntos apagados se ven tenues,
+    como en el visor de un aparato. Al cambiar un dígito, los puntos se encienden o se apagan con un
+    barrido en diagonal (14 ms por paso, fundido de 240 ms); en «calma», el cambio es directo.
+  - **Delgada cursiva**: Geist no trae cursiva, así que el navegador inclina la delgada. Lleva un respiro a
+    la derecha y la máscara de NumberFlow es más chica, para que la rueda de dígitos no recorte el rabo
+    del 6 y del 0.
+
+  Las tres se leen igual con lector de pantalla: la cifra es una imagen con su valor dicho
+  (`role="img"`).
+
+### Bloque 3: gota líquida, listas que se estiran y cobro continuo
+
+- **Gota líquida** (`ui/gota.tsx`, `styles/partes/gota.css`; interruptor «Gota»). En Tomar orden, al agregar
+  un platillo, una gota del color de su categoría se despega del control tocado. Viaja en arco hasta la
+  comanda (en el teléfono, hasta la píldora «Ver comanda»), se estira con la velocidad y deja una estela de
+  gotitas que se funden con ella. Al llegar, el destino la absorbe con un abultamiento y un aro. La línea
+  nueva aparece justo antes de que la gota toque, y la comanda se desplaza hasta ella.
+  - Vuelo de 560 a 720 ms según la distancia, más 380 ms de remate.
+  - El efecto gotoso es un filtro SVG (desenfoque de 5.5 y umbral del alfa) sobre círculos que sólo se
+    mueven con `transform` (Web Animations API). Vive en una capa del tamaño del recorrido, no de la
+    pantalla, y fuera de la foto del vidrio líquido.
+  - Hay como máximo tres a la vez; las demás no se dibujan. El platillo se agrega siempre, con o sin gota.
+  - En «calma», la línea aparece al instante (medido: menos de 60 ms).
+- **Listas que se estiran** (`ui/estirar.ts`, `styles/partes/listas.css`; interruptor «Listas»). Al agregar,
+  quitar, reordenar o cambiar de alto una línea, las demás se deslizan a su lugar (FLIP). El alto del
+  contenedor sigue con el resorte firme (~410 ms).
+  - La línea nueva crece desde cero con un fundido.
+  - La que sale se pliega, y su nodo se queda, inerte y sin divisor, hasta que termina.
+  - Se usa en la comanda (líneas y grupos por categoría) y en Cocina (las piezas, las comandas y
+    «Salieron»).
+  - En las líneas sólo cambian `translate`, `scale` y la opacidad; además, el alto de un único contenedor.
+- **Cobro continuo** (`ui/cobro/`, `styles/partes/cobro.css`, `routes/cobrar.tsx`; interruptor «Cobro»). Cobrar
+  es una sola secuencia por forma de pago:
+  - Tarjeta: la tarjeta se acerca a la terminal y salen ondas NFC durante la espera (1.5 s simulados).
+  - Efectivo: caen los billetes y, si hay cambio, se cuenta y sale en billetes y monedas.
+  - SPEI: un aro que respira.
+
+  Todo se pliega en una palomita (550 ms), hay una pausa breve, el resto de la pantalla se desvanece (240 ms)
+  y llega el recibo, que recibe la palomita.
+
+  | Forma de pago | Duración total |
+  | --- | --- |
+  | Tarjeta | ~3.1 s (1.5 s son la terminal) |
+  | SPEI | ~2.3 s |
+  | Efectivo exacto | ~1.9 s |
+  | Efectivo con cambio | ~2.5 s |
+
+  - Cada fase es un `data-fase` que el CSS anima con los resortes (sólo transform, opacidad y `clip-path`).
+    Un guion de temporizadores (`useGuion`) cambia de fase; nada corre por cuadro desde JS.
+  - El fondo se funde a una paleta por forma de pago (tarjeta eléctrico, efectivo cielo, SPEI uva) y a la
+    lima al confirmar. Si el usuario fijó una paleta, no cambia. Si sales a media secuencia, vuelve.
+  - Cada paso se anuncia (`aria-live`) y el foco cae en «Cobro completado».
+  - Apagado o en «calma», queda el cobro de antes.
+- **Resortes donde no hay `linear()`** (`tokens.ts`). Los resortes son curvas CSS `linear()`. Safari anterior a
+  17.2 no las entiende, y la Web Animations API lanza un error con ellas. `resorteCss` lo detecta y devuelve
+  una curva de respaldo con la misma duración: con rebote si el resorte rebota y ease-out si no.
+- **Costo** (medido sin GPU; sólo indicativo).
+  - Una ráfaga de gotas o de listas cuesta de 0 a 5 cuadros por segundo.
+  - La secuencia del efectivo a 1440 px midió ~14 cuadros por segundo en esa máquina: es la que hay que
+    medir en la tableta.
