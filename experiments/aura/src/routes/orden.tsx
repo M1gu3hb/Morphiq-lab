@@ -10,6 +10,8 @@ import { cx, Ico, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
 import { Boton, BotonEnlace, BotonLiquido, Pildora } from '~/ui/controles'
 import { Contador } from '~/ui/entradas'
+import { useEstirar } from '~/ui/estirar'
+import { soltarGota, type Destino } from '~/ui/gota'
 import { Hoja } from '~/ui/hoja'
 import { SelectorMesa } from '~/ui/mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
@@ -56,10 +58,51 @@ function Pestanas({ valor, alCambiar, cuenta, idPanel }: { valor: Categoria; alC
   )
 }
 
-function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Platillo; i: number; cantidad: number; alAgregar: () => void; alCambiar: (n: number) => void; alPersonalizar: () => void }) {
+/** El control de una ficha de donde sale la gota: la seña «+», la tecla «+» del contador, o la ficha entera. */
+function origenDe(ficha: Element | null | undefined) {
+  if (!ficha) return null
+  return ficha.querySelector('[data-mas]') ?? ficha.querySelectorAll('.a-contador-tecla')[1] ?? ficha
+}
+
+/**
+ * Adónde llega la gota. En pantalla ancha: la línea de la comanda que la recibe (o, si aún no existe, la entrada de
+ * la lista), sin salirse de lo que se ve de ella. En el teléfono: la píldora «Ver comanda».
+ */
+function destinoDe(lineas: readonly Linea[], platillo: string): Destino | null {
+  if (!window.matchMedia('(min-width: 1024px)').matches) {
+    const pildora = document.querySelector<HTMLElement>('.a-carrito > *')
+    if (!pildora) return null
+    const r = pildora.getBoundingClientRect()
+    const globo = pildora.querySelector('.a-brinca')?.getBoundingClientRect()
+    return { x: globo ? globo.left + globo.width / 2 : r.left + 36, y: r.top + r.height / 2, absorbe: [{ el: pildora, escala: 1.07 }] }
+  }
+  const lista = document.querySelector<HTMLElement>('[data-lista-comanda]')
+  if (!lista) return null
+  const v = lista.getBoundingClientRect()
+  const nueva = [...lineas].reverse().find((l) => l.platillo === platillo && !l.enviada)
+  const linea = nueva ? document.querySelector<HTMLElement>(`[data-linea="${nueva.id}"]`) : null
+  const panel = lista.closest<HTMLElement>('.a-cristal')
+  const absorbe = panel ? [{ el: panel, escala: 1.008, origen: '0% 50%' }] : []
+  if (!linea) return { x: v.left + 34, y: v.top + 44, absorbe }
+  const r = linea.getBoundingClientRect()
+  // Si la línea queda fuera de lo que se ve de la lista, al llegar la gota la lista se desliza hasta ella.
+  const muestra = () => {
+    const a = linea.getBoundingClientRect()
+    const d = a.bottom + 12 - lista.getBoundingClientRect().bottom
+    const u = a.top - 12 - lista.getBoundingClientRect().top
+    if (d > 0 || u < 0) lista.scrollBy({ top: d > 0 ? d : u, behavior: 'smooth' })
+  }
+  return {
+    alLlegar: muestra, x: r.left + 34, y: Math.min(v.bottom - 20, Math.max(v.top + 20, r.top + Math.min(r.height / 2, 28))), absorbe: [...absorbe, { el: linea, escala: 1.025, origen: '0% 50%' }] }
+}
+
+function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Platillo; i: number; cantidad: number; alAgregar: (origen: Element | null) => void; alCambiar: (n: number, origen: Element | null) => void; alPersonalizar: () => void }) {
+  const ficha = useRef<HTMLElement>(null)
+  // De dónde sale la gota: la seña «+» o la tecla «+» del contador.
+  const origen = () => origenDe(ficha.current)
   return (
     <li className="a-hueco" style={vars({ '--i': i })}>
-      <article className="a-cristal a-entra a-platillo flex min-h-[10.75rem] flex-col p-4" data-talla="ficha" data-categoria={p.categoria} data-tiene={cantidad > 0 ? '' : undefined} data-agotado={p.agotado ? '' : undefined}>
+      <article ref={ficha} data-ficha={p.id} className="a-cristal a-entra a-platillo flex min-h-[10.75rem] flex-col p-4" data-talla="ficha" data-categoria={p.categoria} data-tiene={cantidad > 0 ? '' : undefined} data-agotado={p.agotado ? '' : undefined}>
         {(p.marcas || p.agotado) && (
           <p className="mb-2.5 flex flex-wrap gap-1.5">
             {p.agotado && <Pildora tono="mal">Agotado</Pildora>}
@@ -71,7 +114,7 @@ function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Pl
           </p>
         )}
         <h3 className="text-[0.9375rem] leading-snug font-medium text-pretty">
-          <button type="button" disabled={p.agotado} onClick={alAgregar} className="a-platillo-toque cursor-pointer rounded-ficha text-left after:absolute after:inset-0 after:rounded-[inherit] disabled:cursor-not-allowed">
+          <button type="button" disabled={p.agotado} onClick={() => alAgregar(origen())} className="a-platillo-toque cursor-pointer rounded-ficha text-left after:absolute after:inset-0 after:rounded-[inherit] disabled:cursor-not-allowed">
             <span className="sr-only">Agregar </span>
             {p.nombre}
           </button>
@@ -86,11 +129,11 @@ function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Pl
               </button>
             )}
             {cantidad > 0 ? (
-              <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={alCambiar} quita />
+              <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={(n) => alCambiar(n, origen())} quita />
             ) : (
               !p.agotado && (
                 // Sólo es la seña: el toque es toda la ficha.
-                <span aria-hidden className="a-redondo pointer-events-none" data-tono="tinta">
+                <span aria-hidden data-mas className="a-redondo pointer-events-none" data-tono="tinta">
                   <Ico icon={Add01Icon} size={18} />
                 </span>
               )
@@ -196,7 +239,7 @@ function LineaComanda({ l, mesa, marca }: { l: Linea; mesa: number; marca: boole
   const resumen = resumenDe(l)
   return (
     // Con el color por categoría, un punto del color de la sección marca la línea (categorias.css).
-    <li data-categoria={marca ? p.categoria : undefined} className={cx('grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3', !l.enviada && 'a-linea', marca && 'a-linea-cat')}>
+    <li data-e={l.id} data-linea={l.id} data-categoria={marca ? p.categoria : undefined} className={cx('grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3', !l.enviada && 'a-linea', marca && 'a-linea-cat')}>
       {l.enviada ? (
         <span className="mt-px min-w-6 text-[0.875rem] font-medium text-suave tabular-nums">{l.cantidad} ×</span>
       ) : (
@@ -227,25 +270,37 @@ function Lineas({ lineas, mesa, color, antes }: { lineas: readonly Linea[]; mesa
     const orden = [...lineas].sort((a, b) => ordenCategoria(a) - ordenCategoria(b))
     return CATEGORIAS.map((c) => ({ ...c, lineas: orden.filter((l) => platilloDe(l.platillo).categoria === c.id) })).filter((g) => g.lineas.length > 0)
   }, [lineas, color])
+  const ul = useRef<HTMLUListElement>(null)
+  // Con el color, las líneas se agrupan (el ul de cada grupo estira las suyas); aquí se acomodan los grupos.
+  const estira = useEstirar(ul, color ? `${antes ? 'p,' : ''}${grupos.map((g) => g.id).join()}` : `${antes ? 'p,' : ''}${lineas.map(claveLinea).join()}`, { base: color ? 'grupos' : 'plana' })
   return (
-    <ul className="divide-y divide-raya">
+    <ul ref={ul} {...estira} className="divide-y divide-raya">
       {antes}
       {color
-        ? grupos.map((g) => (
-            <li key={g.id} data-categoria={g.id} className="a-grupo">
-              <p className="a-grupo-cab a-etiqueta">
-                <span aria-hidden className="a-grupo-punto" />
-                {g.nombre}
-              </p>
-              <ul className="divide-y divide-raya">
-                {g.lineas.map((l) => (
-                  <LineaComanda key={l.id} l={l} mesa={mesa} marca />
-                ))}
-              </ul>
-            </li>
-          ))
+        ? grupos.map((g) => <Grupo key={g.id} g={g} mesa={mesa} />)
         : lineas.map((l) => <LineaComanda key={l.id} l={l} mesa={mesa} marca={false} />)}
     </ul>
+  )
+}
+
+/** Lo que cambia la altura o el lugar de una línea (no su cantidad). */
+const claveLinea = (l: Linea) => `${l.id}:${l.enviada ? 'e' : 'n'}:${resumenDe(l)}`
+
+function Grupo({ g, mesa }: { g: { id: Categoria; nombre: string; lineas: Linea[] }; mesa: number }) {
+  const ul = useRef<HTMLUListElement>(null)
+  const estira = useEstirar(ul, g.lineas.map(claveLinea).join())
+  return (
+    <li data-e={g.id} data-categoria={g.id} className="a-grupo">
+      <p className="a-grupo-cab a-etiqueta">
+        <span aria-hidden className="a-grupo-punto" />
+        {g.nombre}
+      </p>
+      <ul ref={ul} {...estira} className="divide-y divide-raya">
+        {g.lineas.map((l) => (
+          <LineaComanda key={l.id} l={l} mesa={mesa} marca />
+        ))}
+      </ul>
+    </li>
   )
 }
 
@@ -266,12 +321,28 @@ export default function Orden() {
   const cuantas = (id: string) => nuevas.reduce((t, l) => t + (l.platillo === id ? l.cantidad : 0), 0)
   const porCategoria = (c: Categoria) => nuevas.reduce((t, l) => t + (platilloDe(l.platillo).categoria === c ? l.cantidad : 0), 0)
   // El contador de la ficha suma todas las variantes del platillo; al bajar, quita de la más reciente.
-  const cambiarEnFicha = (p: Platillo, n: number) => {
+  const cambiarEnFicha = (p: Platillo, n: number, origen: Element | null) => {
     const actual = cuantas(p.id)
-    if (n > actual) return agregar(mesa.n, p.id, opcionesDe(p))
+    if (n > actual) return agregarConGota(p, opcionesDe(p), origen)
     const ultima = [...nuevas].reverse().find((l) => l.platillo === p.id)
     if (ultima) cambiarCantidad(mesa.n, ultima.id, ultima.cantidad - 1)
   }
+  // La comanda tal como quedó tras el último pintado: la gota busca ahí la línea que la recibe.
+  const vigentes = useRef(lineas)
+  vigentes.current = lineas
+  const agregarConGota = (p: Platillo, opciones: Opciones, origen: Element | null, cantidad = 1, nota?: string, espera = 0) =>
+    soltarGota({
+      origen,
+      categoria: colorCategoria ? p.categoria : undefined,
+      espera,
+      destino: () => destinoDe(vigentes.current, p.id),
+      alAgregar: () => agregar(mesa.n, p.id, opciones, cantidad, nota),
+    })
+  const cuerpo = useRef<HTMLDivElement>(null)
+  const vacia = lineas.length === 0 && previo === 0
+  const hayCocina = enCocina.length > 0 || previo > 0
+  const todoEnCocina = nuevas.length === 0 && hayCocina
+  const estiraCuerpo = useEstirar(cuerpo, `${vacia ? 'v' : ''}${hayCocina ? 'c' : ''}${nuevas.length > 0 ? 'n' : ''}${todoEnCocina ? 'l' : ''}`)
   const enviar = () => {
     const n = enviarACocina(mesa.n)
     if (n) avisar({ titulo: 'Comanda enviada a cocina', detalle: `Mesa ${mesa.n} · ${piezas(n)}`, icono: ChefHatIcon })
@@ -342,7 +413,7 @@ export default function Orden() {
           </Suelta>
           <ul key={categoria} id={idPanel} role="tabpanel" aria-label={CATEGORIAS.find((c) => c.id === categoria)!.nombre} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {CARTA.filter((p) => p.categoria === categoria).map((p, j) => (
-              <Ficha key={p.id} p={p} i={2 + j} cantidad={cuantas(p.id)} alAgregar={() => agregar(mesa.n, p.id, opcionesDe(p))} alCambiar={(n) => cambiarEnFicha(p, n)} alPersonalizar={() => setPersonaliza(p)} />
+              <Ficha key={p.id} p={p} i={2 + j} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alPersonalizar={() => setPersonaliza(p)} />
             ))}
           </ul>
         </div>
@@ -357,41 +428,48 @@ export default function Orden() {
             )}
           </div>
 
-          <div className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
-            {lineas.length === 0 && previo === 0 && (
-              <div className="grid place-items-center py-10 text-center">
-                <span aria-hidden className="grid size-12 place-items-center rounded-full bg-hundido text-suave">
-                  <Ico icon={ChefHatIcon} size={22} />
-                </span>
-                <p className="mt-4 text-[0.9375rem] font-medium">La comanda está vacía</p>
-                <p className="a-etiqueta mt-1">Toca un platillo para agregarlo.</p>
-              </div>
-            )}
-            {(enCocina.length > 0 || previo > 0) && (
-              <>
-                <p className="a-etiqueta pt-1">En cocina o servido</p>
-                <Lineas
-                  lineas={enCocina}
-                  mesa={mesa.n}
-                  color={colorCategoria}
-                  antes={
-                    previo > 0 && (
-                      <li className="flex items-baseline justify-between gap-3 py-3 text-[0.875rem] text-suave">
-                        <span>Rondas anteriores</span>
-                        <span className="tabular-nums">{mxn0(previo)}</span>
-                      </li>
-                    )
-                  }
-                />
-              </>
-            )}
-            {nuevas.length > 0 && (
-              <>
-                <p className={cx('a-etiqueta', (enCocina.length > 0 || previo > 0) && 'mt-3 border-t border-raya pt-4')}>Por enviar</p>
-                <Lineas lineas={nuevas} mesa={mesa.n} color={colorCategoria} />
-              </>
-            )}
-            {nuevas.length === 0 && (enCocina.length > 0 || previo > 0) && <p className="a-etiqueta mt-2 border-t border-raya pt-4 text-pretty">Todo está en cocina. Agrega platillos para la siguiente ronda.</p>}
+          <div data-lista-comanda className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
+            {/* Un solo contenedor que se estira: las secciones entran, salen y se deslizan en vez de saltar (ui/estirar.ts). */}
+            <div ref={cuerpo} {...estiraCuerpo}>
+              {vacia && (
+                <div data-e="vacia" className="grid place-items-center py-10 text-center">
+                  <span aria-hidden className="grid size-12 place-items-center rounded-full bg-hundido text-suave">
+                    <Ico icon={ChefHatIcon} size={22} />
+                  </span>
+                  <p className="mt-4 text-[0.9375rem] font-medium">La comanda está vacía</p>
+                  <p className="a-etiqueta mt-1">Toca un platillo para agregarlo.</p>
+                </div>
+              )}
+              {hayCocina && (
+                <div data-e="cocina">
+                  <p className="a-etiqueta pt-1">En cocina o servido</p>
+                  <Lineas
+                    lineas={enCocina}
+                    mesa={mesa.n}
+                    color={colorCategoria}
+                    antes={
+                      previo > 0 && (
+                        <li data-e="previo" className="flex items-baseline justify-between gap-3 py-3 text-[0.875rem] text-suave">
+                          <span>Rondas anteriores</span>
+                          <span className="tabular-nums">{mxn0(previo)}</span>
+                        </li>
+                      )
+                    }
+                  />
+                </div>
+              )}
+              {nuevas.length > 0 && (
+                <div data-e="nuevas">
+                  <p className={cx('a-etiqueta', hayCocina && 'mt-3 border-t border-raya pt-4')}>Por enviar</p>
+                  <Lineas lineas={nuevas} mesa={mesa.n} color={colorCategoria} />
+                </div>
+              )}
+              {todoEnCocina && (
+                <p data-e="listo" className="a-etiqueta mt-2 border-t border-raya pt-4 text-pretty">
+                  Todo está en cocina. Agrega platillos para la siguiente ronda.
+                </p>
+              )}
+            </div>
           </div>
 
           <dl className="mt-4 grid gap-1.5 border-t border-raya pt-4 text-[0.8125rem]">
@@ -450,7 +528,7 @@ export default function Orden() {
         </BotonLiquido>
       </div>
 
-      <Personalizar p={personaliza} alCerrar={() => setPersonaliza(null)} alAgregar={(p, opciones, cantidad, nota) => agregar(mesa.n, p.id, opciones, cantidad, nota)} />
+      <Personalizar p={personaliza} alCerrar={() => setPersonaliza(null)} alAgregar={(p, opciones, cantidad, nota) => agregarConGota(p, opciones, origenDe(document.querySelector(`[data-ficha="${p.id}"]`)), cantidad, nota, 320)} />
       <CambiarMesa abierta={cambiaMesa} alCerrar={() => setCambiaMesa(false)} />
     </>
   )

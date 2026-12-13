@@ -1,0 +1,33 @@
+/* Aura · La gota líquida: del platillo a la comanda, con el color de su categoría (panel → Movimiento → gota).
+   Se importa al final de app.css: lo de aquí gana a la base por orden. */
+
+/* La capa de una gota: fija, del tamaño del recorrido, sin eventos. Se crea y se retira desde ui/gota.tsx. */
+.a-gota {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  contain: layout style paint;
+}
+.a-gota svg {
+  display: block;
+  overflow: visible;
+}
+/* Sin color por categoría, el acento de la paleta; con él, el punto fuerte de la sección (ver categorias.css). */
+.a-gota-masa circle {
+  fill: var(--a-acento);
+}
+.a-gota[data-categoria] .a-gota-masa circle {
+  fill: var(--a-cat-punto);
+}
+.a-gota-brillo {
+  fill: #fff;
+  opacity: 0.55;
+}
+.a-gota-aro {
+  fill: none;
+  stroke: var(--a-acento);
+  stroke-width: 2;
+}
+.a-gota[data-categoria] .a-gota-aro {
+  stroke: var(--a-cat-punto);
+}
