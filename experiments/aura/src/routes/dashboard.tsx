@@ -1,16 +1,21 @@
 import { useState } from 'react'
 
+import { ACUM_AYER, ACUM_HOY, COMANDAS_A_TIEMPO, HORAS_SALON, META_DIA, METAS_TURNO, OCUPACION, SEMANA_CORTA, SEMANA_LARGA } from '~/data/metas'
 import { AHORA, COCINA, DIAS, fechaLarga, hora, MESAS, MESEROS, miles, mxn, mxn0, NEGOCIO, PAGOS, PLATILLOS, SALON, SEMANA, type Dia } from '~/data/restaurante'
 import { cx, vars } from '~/ui/base'
 import { Cifra, Matriz, MatrizCuenta } from '~/ui/cifra'
 import { Delta, Pildora, Segmentado } from '~/ui/controles'
-import { AnilloMesas, Barras, GraficaHoras, Linea, Reparto, type BarraHora } from '~/ui/graficas'
+import { AnilloMesas, Barras, GraficaHoras, Reparto, type BarraHora } from '~/ui/graficas'
+import { Anillos, Area, BarraFila, BarrasH, GrupoGrafica, LineaAyer, MapaCalor, Medidor, type MetaAnillo } from '~/ui/graficas2'
 import { FichaLiquida } from '~/ui/ficha-liquida'
 import { Heroes, Suelta, Tarjeta } from '~/ui/tarjeta'
 
-// Dashboard del día: lo que el dueño de Morphiq POS quiere saber de un vistazo un sábado a las 19:40.
-// Orden de entrada: título, la venta (la cifra grande y sus horas), las cuatro fichas de la derecha,
-// y abajo lo más pedido, las propinas y la semana. Las tarjetas grandes se pueden despegar.
+// Dashboard del día: lo que el dueño de Morphiq POS quiere saber de un vistazo a las 19:40.
+// Cada gráfica responde una pregunta: ¿a qué hora vendo? (barras por hora) · ¿voy a llegar a la meta? (medidor) ·
+// ¿voy mejor que ayer? (acumulado con ayer fantasma) · ¿qué se pide? (barras horizontales) · ¿cómo va la semana? (área) ·
+// ¿cómo va el turno? (anillos) · ¿cuándo se llena el salón? (mapa de calor).
+// Orden de entrada (las del mismo número llegan juntas): 0 título · 1 la venta · 2–3 las fichas, la meta y el contra-ayer ·
+// 4 lo más pedido, propinas y semana · 5 el turno y el mapa. Las tarjetas grandes se pueden despegar. Al cambiar «Hoy / Ayer» las gráficas pasan de un valor al otro.
 
 const RANGOS = [
   { value: 'hoy', label: 'Hoy' },
@@ -86,10 +91,15 @@ function Fichas({ dia }: { dia: Dia }) {
         <div className="mt-2.5">
           <Delta cambio={ticket / dia.ticketPromedioAntes - 1} />
         </div>
-        <Barras className="mt-auto pt-5" alto={64} datos={[301, 312, 296, 322, 318, dia.ticketPromedioAntes, ticket]} etiqueta={`Ticket promedio de los últimos siete días; el último, ${mxn(ticket)}`} />
+        <Barras
+          className="mt-auto pt-5"
+          alto={64}
+          datos={[301, 312, 296, 322, 318, dia.ticketPromedioAntes, ticket]}
+          etiqueta={`Ticket promedio de los últimos siete días; el último, ${mxn(ticket)}`}
+        />
       </FichaLiquida>
 
-      <FichaLiquida i={3} solida className="flex flex-col p-5">
+      <FichaLiquida i={2} solida className="flex flex-col p-5">
         <p className="a-etiqueta">Tickets</p>
         <MatrizCuenta valor={dia.tickets} alto={68} lectura={`${dia.tickets} tickets`} className="mt-4" />
         <p className="mt-auto pt-5 text-[0.8125rem] text-suave">
@@ -99,7 +109,7 @@ function Fichas({ dia }: { dia: Dia }) {
         </p>
       </FichaLiquida>
 
-      <FichaLiquida i={4} className="flex flex-col p-5">
+      <FichaLiquida i={3} className="flex flex-col p-5">
         <p className="a-etiqueta">Mesas ahora</p>
         <AnilloMesas
           mesas={MESAS}
@@ -117,7 +127,7 @@ function Fichas({ dia }: { dia: Dia }) {
         </div>
       </FichaLiquida>
 
-      <FichaLiquida i={5} className="flex flex-col p-5">
+      <FichaLiquida i={3} className="flex flex-col p-5">
         <p className="a-etiqueta">Comanda a mesa</p>
         <div className="mt-4 flex min-w-0 items-end gap-1.5">
           <Matriz texto={`${COCINA.minutos}:${COCINA.segundos}`} alto={52} lectura={`${COCINA.minutos} minutos ${COCINA.segundos} segundos`} />
@@ -139,31 +149,28 @@ function Fichas({ dia }: { dia: Dia }) {
 }
 
 function Platillos({ dia }: { dia: Dia }) {
-  // Los platillos son los de hoy; para ayer se escalan a los tickets de ese día.
+  // Los platillos son los de hoy; para ayer se escalan a los tickets de ese día. La escala es la misma en los dos días:
+  // así al cambiar de día las barras suben o bajan de verdad.
   const factor = dia.tickets / DIAS.hoy.tickets
-  const max = PLATILLOS[0].vendidos
+  const max = PLATILLOS[0].vendidos * (DIAS.ayer.tickets / DIAS.hoy.tickets)
+  const cantidades = PLATILLOS.map((p) => Math.round(p.vendidos * factor))
   return (
-    <Tarjeta i={6} hueco="lg:col-span-5" className="p-6 sm:p-7" despega="platillos" nombre="lo más pedido">
+    <Tarjeta i={4} hueco="lg:col-span-5" className="p-6 sm:p-7" despega="platillos" nombre="lo más pedido">
       <p className="a-etiqueta">Lo más pedido {dia.id === 'hoy' ? 'hoy' : 'ayer'}</p>
-      <ol className="mt-4 space-y-3.5">
-        {PLATILLOS.map((p, j) => (
-          <li key={p.nombre} className="grid grid-cols-[1.25rem_1fr_auto] items-baseline gap-x-3">
-            <span className="text-[0.75rem] text-tenue tabular-nums">{j + 1}</span>
-            <span className="min-w-0">
-              <span className="block text-[0.9375rem] leading-snug font-medium text-pretty">{p.nombre}</span>
-              <span className="a-etiqueta">
-                {p.categoria} · <span className="tabular-nums">{mxn0(p.precio)}</span>
-              </span>
-            </span>
-            <span className="text-right">
-              <span className="block text-[1.125rem] font-light tracking-[-0.02em] tabular-nums">{Math.round(p.vendidos * factor)}</span>
-            </span>
-            <span className="col-span-2 col-start-2 mt-2 block h-1 rounded-full bg-hundido">
-              <span className="a-barra block h-full rounded-full" style={{ width: `${(p.vendidos / max) * 100}%`, background: j === 0 ? 'var(--a-tinta)' : 'color-mix(in srgb, var(--a-tinta) 34%, transparent)', transformOrigin: '0 50%', ...vars({ '--j': j * 3 }) }} />
-            </span>
-          </li>
-        ))}
-      </ol>
+      <BarrasH
+        className="mt-4"
+        max={max}
+        etiqueta={`Lo más pedido ${dia.id === 'hoy' ? 'hoy' : 'ayer'}: ${PLATILLOS.slice(0, 3)
+          .map((p, j) => `${p.nombre}, ${cantidades[j]}`)
+          .join('; ')}`}
+        filas={PLATILLOS.map((p, j) => ({
+          clave: p.nombre,
+          nombre: p.nombre,
+          detalle: `${p.categoria} · ${mxn0(p.precio)}`,
+          valor: p.vendidos * factor,
+          texto: <Cifra valor={cantidades[j]} />,
+        }))}
+      />
     </Tarjeta>
   )
 }
@@ -171,13 +178,13 @@ function Platillos({ dia }: { dia: Dia }) {
 function Propinas({ dia }: { dia: Dia }) {
   // Las propinas por mesero son las de hoy; para ayer se escalan al total de ese día.
   const factor = dia.propinas / DIAS.hoy.propinas
-  const max = MESEROS[0].propina
+  const max = MESEROS[0].propina * (DIAS.ayer.propinas / DIAS.hoy.propinas)
   return (
-    <Tarjeta i={7} hueco="lg:col-span-4" className="p-6 sm:p-7" despega="propinas" nombre="las propinas">
+    <Tarjeta i={4} hueco="lg:col-span-4" className="p-6 sm:p-7" despega="propinas" nombre="las propinas">
       <p className="a-etiqueta">Propinas</p>
       <Cifra valor={dia.propinas} decimales={2} prefijo="$" lectura={mxn(dia.propinas)} className="mt-1.5 text-[2.5rem]" />
       <p className="a-etiqueta mt-1 tabular-nums">{((dia.propinas / dia.venta) * 100).toFixed(1)} % de la venta</p>
-      <ul className="mt-5 space-y-3">
+      <GrupoGrafica as="ul" className="mt-5 space-y-3">
         {MESEROS.map((m, j) => (
           <li key={m.nombre} className="grid grid-cols-[2.25rem_1fr_auto] items-center gap-x-3">
             <span aria-hidden className={cx('grid size-9 place-items-center rounded-full text-[0.6875rem] font-semibold', j === 0 ? 'bg-tinta text-papel' : 'bg-hundido text-suave')}>
@@ -185,9 +192,7 @@ function Propinas({ dia }: { dia: Dia }) {
             </span>
             <span className="min-w-0">
               <span className="block truncate text-[0.875rem] font-medium">{m.nombre}</span>
-              <span className="mt-1.5 block h-1 rounded-full bg-hundido">
-                <span className="a-barra block h-full rounded-full" style={{ width: `${(m.propina / max) * 100}%`, background: j === 0 ? 'var(--a-tinta)' : 'color-mix(in srgb, var(--a-tinta) 34%, transparent)', transformOrigin: '0 50%', ...vars({ '--j': j * 3 }) }} />
-              </span>
+              <BarraFila className="mt-1.5" valor={(m.propina * factor) / max} j={j * 2} resalta={j === 0} />
             </span>
             <span className="text-right text-[0.875rem] tabular-nums">
               {mxn0(m.propina * factor)}
@@ -195,7 +200,7 @@ function Propinas({ dia }: { dia: Dia }) {
             </span>
           </li>
         ))}
-      </ul>
+      </GrupoGrafica>
     </Tarjeta>
   )
 }
@@ -204,10 +209,18 @@ function Semana() {
   const mejor = SEMANA.reduce((a, b) => (b.venta > a.venta ? b : a))
   const total = SEMANA.reduce((s, d) => s + d.venta, 0)
   return (
-    <Tarjeta i={8} hueco="lg:col-span-3" className="flex flex-col p-6 sm:p-7">
+    <Tarjeta i={4} hueco="lg:col-span-3" className="flex flex-col p-6 sm:p-7">
       <p className="a-etiqueta">Últimos 7 días</p>
       <p className="mt-1.5 text-[1.5rem] font-light tracking-[-0.03em] tabular-nums">{mxn0(total)}</p>
-      <Linea className="mt-4" datos={SEMANA.map((d) => d.venta)} marcas={SEMANA.map((d) => d.dia)} ancho={220} alto={76} etiqueta={`Venta de los últimos siete días. El mejor fue el ${mejor.nombre} con ${mxn0(mejor.venta)}; hoy va en ${mxn0(DIAS.hoy.venta)}`} />
+      <Area
+        className="mt-4"
+        datos={SEMANA.map((d) => d.venta)}
+        textos={SEMANA.map((d, j) => `${j === SEMANA.length - 1 ? 'Hoy' : d.nombre} · ${mxn0(d.venta)}`)}
+        marcas={SEMANA.map((d) => d.dia)}
+        ancho={220}
+        alto={92}
+        etiqueta={`Venta de los últimos siete días. El mejor fue el ${mejor.nombre} con ${mxn0(mejor.venta)}; hoy va en ${mxn0(DIAS.hoy.venta)}`}
+      />
       <dl className="mt-5 space-y-2 text-[0.8125rem]">
         <div className="flex items-baseline justify-between gap-3">
           <dt className="text-suave">Mejor día, {mejor.nombre}</dt>
@@ -220,6 +233,143 @@ function Semana() {
       </dl>
       <p className="a-etiqueta mt-auto pt-6">Cómo se pagó la semana</p>
       <Reparto className="mt-3" partes={PAGOS.map((p) => ({ nombre: p.metodo, parte: p.parte }))} etiqueta="Formas de pago de la semana: tarjeta 62 por ciento, efectivo 27 y transferencia 11" />
+    </Tarjeta>
+  )
+}
+
+const pctTexto = (n: number) => `${Math.round(n * 100)} %`
+
+/** ¿Voy a llegar a la meta? El medidor de media luna contra la meta de venta del día. */
+function Meta({ dia }: { dia: Dia }) {
+  const avance = dia.venta / META_DIA
+  const falta = META_DIA - dia.venta
+  const hoy = dia.id === 'hoy'
+  return (
+    <Tarjeta i={3} hueco="lg:col-span-4" className="flex flex-col p-6 sm:p-7">
+      <p className="a-etiqueta">Meta del día</p>
+      <div className="my-auto pt-5">
+        <Medidor
+          valor={avance}
+          inicio="$0"
+          fin={mxn0(META_DIA)}
+          etiqueta={`${hoy ? 'Hoy' : 'Ayer'} ${hoy ? 'lleva' : 'cerró con'} ${mxn0(dia.venta)} de la meta de ${mxn0(META_DIA)}, ${pctTexto(avance)}${falta > 0 ? `; ${hoy ? 'faltan' : 'faltaron'} ${mxn0(falta)}` : '; meta cumplida'}`}
+        >
+          <Cifra valor={Math.round(avance * 100)} sufijo="%" lectura={pctTexto(avance)} className="text-[clamp(2.25rem,3.4vw,3rem)]" />
+        </Medidor>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 pt-5">
+        {falta > 0 ? (
+          <Pildora tono="cristal">
+            {hoy ? 'Faltan' : 'Faltaron'} <span className="tabular-nums">{mxn0(falta)}</span>
+          </Pildora>
+        ) : (
+          <Pildora tono="bien" punto>
+            Meta cumplida
+          </Pildora>
+        )}
+        {dia.cierreEstimado && (
+          <Pildora tono={dia.cierreEstimado >= META_DIA ? 'bien' : 'alerta'} punto>
+            Cierre estimado <span className="tabular-nums">{mxn0(dia.cierreEstimado)}</span>
+          </Pildora>
+        )}
+      </div>
+    </Tarjeta>
+  )
+}
+
+/** ¿Voy mejor que ayer? La venta acumulada de hoy contra la de ayer, que se queda de fondo como línea fantasma. */
+function ContraAyer() {
+  const hoy = DIAS.hoy
+  const cambio = hoy.venta / hoy.referencia.venta - 1
+  return (
+    <Tarjeta i={3} hueco="lg:col-span-8" className="flex flex-col p-6 sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div>
+          <p className="a-etiqueta">Hoy contra ayer, lo acumulado</p>
+          <p className="mt-1 text-[0.8125rem] text-suave tabular-nums">
+            A las {AHORA.texto} llevas <span className="font-medium text-tinta">{mxn0(hoy.venta)}</span>; ayer a esta hora, {mxn0(hoy.referencia.venta)}
+          </p>
+        </div>
+        <Delta cambio={cambio} contra="vs ayer a esta hora" talla="grande" />
+      </div>
+      <LineaAyer
+        className="mt-auto pt-8"
+        hoy={ACUM_HOY}
+        ayer={ACUM_AYER}
+        ayerAhora={hoy.referencia.venta}
+        ticksX={[9, 12, 15, 18, 21]}
+        ticksY={[0, 20000, 40000, 60000]}
+        formato={mxn0}
+        formatoEje={(v) => `$${v / 1000}k`}
+        nombreHoy="Hoy"
+        nombreAyer="Ayer"
+        etiqueta={`Venta acumulada del día, de las 9 a las 23 horas. Hoy lleva ${mxn0(hoy.venta)} a las ${AHORA.texto}, ${(cambio * 100).toFixed(1)} por ciento más que ayer a esta hora (${mxn0(hoy.referencia.venta)}). Ayer cerró con ${mxn0(DIAS.ayer.venta)}`}
+      />
+    </Tarjeta>
+  )
+}
+
+/** ¿Cómo va el turno? Tres metas, cada una un anillo: comensales, ticket promedio y comandas que salen a tiempo. */
+function Turno({ dia }: { dia: Dia }) {
+  const ticket = dia.venta / dia.tickets
+  const aTiempo = COMANDAS_A_TIEMPO[dia.id]
+  const cifra = 'text-[clamp(1.5rem,2.2vw,1.875rem)]'
+  const metas: MetaAnillo[] = [
+    {
+      clave: 'comensales',
+      nombre: 'Comensales',
+      valor: dia.comensales / METAS_TURNO.comensales,
+      centro: <Cifra valor={dia.comensales} className={cifra} />,
+      pie: dia.comensales >= METAS_TURNO.comensales ? 'Meta lograda' : `Faltan ${METAS_TURNO.comensales - dia.comensales} de ${METAS_TURNO.comensales}`,
+    },
+    {
+      clave: 'ticket',
+      nombre: 'Ticket promedio',
+      valor: ticket / METAS_TURNO.ticket,
+      centro: <Cifra valor={Math.round(ticket)} prefijo="$" className={cifra} />,
+      pie: ticket >= METAS_TURNO.ticket ? 'Meta lograda' : `Meta ${mxn0(METAS_TURNO.ticket)}`,
+    },
+    {
+      clave: 'cocina',
+      nombre: `Comandas en menos de ${COCINA.meta} min`,
+      valor: aTiempo / METAS_TURNO.aTiempo,
+      centro: <Cifra valor={Math.round(aTiempo * 100)} sufijo="%" className={cifra} />,
+      pie: aTiempo >= METAS_TURNO.aTiempo ? 'Meta lograda' : `Meta ${pctTexto(METAS_TURNO.aTiempo)}`,
+    },
+  ]
+  return (
+    <Tarjeta i={5} hueco="lg:col-span-5" className="flex flex-col p-6 sm:p-7">
+      <p className="a-etiqueta">Metas del turno</p>
+      <div className="my-auto pt-6">
+        <Anillos
+          metas={metas}
+          etiqueta={`Metas del turno de ${dia.nombre.toLowerCase()}: ${dia.comensales} comensales de ${METAS_TURNO.comensales}; ticket promedio ${mxn0(ticket)} con meta de ${mxn0(METAS_TURNO.ticket)}; ${pctTexto(aTiempo)} de las comandas en menos de ${COCINA.meta} minutos, con meta de ${pctTexto(METAS_TURNO.aTiempo)}`}
+        />
+      </div>
+    </Tarjeta>
+  )
+}
+
+/** ¿Cuándo se llena el salón? Ocupación promedio por día y hora; la celda de ahora lleva un anillo. */
+function MapaSalon() {
+  const hoyIdx = (new Date().getDay() + 6) % 7
+  const pico = OCUPACION.flatMap((f, r) => f.map((v, c) => ({ v, r, c }))).reduce((a, b) => (b.v > a.v ? b : a))
+  return (
+    <Tarjeta i={5} hueco="lg:col-span-7" className="flex flex-col p-6 sm:p-7">
+      <p className="a-etiqueta">Cuándo se llena el salón</p>
+      <p className="mt-1 text-[0.8125rem] text-suave">Mesas ocupadas, promedio de las últimas ocho semanas</p>
+      <MapaCalor
+        className="mt-auto pt-5"
+        filas={SEMANA_LARGA.map((nombre, j) => ({
+          nombre,
+          corto: SEMANA_CORTA[j],
+        }))}
+        columnas={HORAS_SALON}
+        valores={OCUPACION}
+        ahora={{ fila: hoyIdx, col: HORAS_SALON.indexOf(AHORA.hora) }}
+        unidad="de las mesas ocupadas"
+        etiqueta={`Ocupación del salón por día de la semana y hora, de las 9 a las 22 horas, promedio de las últimas ocho semanas. El pico es el ${SEMANA_LARGA[pico.r]} a las ${HORAS_SALON[pico.c]} horas, con ${pico.v} por ciento de las mesas ocupadas`}
+      />
     </Tarjeta>
   )
 }
@@ -247,9 +397,13 @@ export default function Dashboard() {
       <div className="grid gap-4 lg:grid-cols-12">
         <Venta dia={dia} />
         <Fichas dia={dia} />
+        <Meta dia={dia} />
+        <ContraAyer />
         <Platillos dia={dia} />
         <Propinas dia={dia} />
         <Semana />
+        <Turno dia={dia} />
+        <MapaSalon />
       </div>
     </Heroes>
   )
