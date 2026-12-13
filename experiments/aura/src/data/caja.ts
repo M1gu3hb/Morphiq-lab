@@ -1,6 +1,6 @@
 import { DIAS } from './restaurante'
 
-// La caja de Lumbre a la hora del corte. Todo cuadra: los tres métodos suman la venta del día y el
+// La caja de ejemplo de Morphiq POS a la hora del corte. Todo cuadra: los tres métodos suman la venta del día y el
 // efectivo esperado sale de los movimientos.
 
 export type Metodo = 'efectivo' | 'tarjeta' | 'transferencia'

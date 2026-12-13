@@ -1,4 +1,4 @@
-// La carta de Lumbre y la comanda de ejemplo. Precios en pesos mexicanos, con IVA incluido.
+// La carta de ejemplo de Morphiq POS y la comanda de ejemplo. Precios en pesos mexicanos, con IVA incluido.
 
 export type Categoria = 'entradas' | 'brasa' | 'mar' | 'tacos' | 'postres' | 'bebidas'
 

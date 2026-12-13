@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { billetesPara, METODOS, type Metodo } from '~/data/caja'
 import { importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva } from '~/data/menu'
-import { MESEROS, mxn, mxn0 } from '~/data/restaurante'
+import { MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
 import { mallaCss } from '~/fondo/malla'
 import { usePrefs } from '~/site/prefs'
 import { asomar } from '~/site/router'
@@ -109,7 +109,7 @@ function ConTransferencia({ mesa, aPagar }: { mesa: number; aPagar: number }) {
   return (
     <div className="py-1">
       <dl className="a-hundido grid gap-3 rounded-control p-4">
-        <Renglon nombre="Beneficiario">Lumbre Cocina de Brasa</Renglon>
+        <Renglon nombre="Beneficiario">{NEGOCIO.nombre}</Renglon>
         <Renglon nombre="Cuenta">terminada en 4821</Renglon>
         <Renglon nombre="Referencia">M{mesa}-1940</Renglon>
         <Renglon nombre="Importe" fuerte>
@@ -274,7 +274,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
       avisar({ titulo: `Parte ${pagadas + 1} de ${partes} cobrada`, detalle: cambio > 0 ? `${mxn(aPagar)} · cambio ${mxn(cambio)}` : mxn(aPagar), icono: Tick02Icon })
       return
     }
-    alTerminar({ mesa: mesa.n, total, propina: montoPropina, metodo, cambio, partes, folio: `L-${4181 + s.pagos.length}` })
+    alTerminar({ mesa: mesa.n, total, propina: montoPropina, metodo, cambio, partes, folio: `MP-${4181 + s.pagos.length}` })
     liberarMesa(mesa.n)
   }
   const alCobrar = () => {

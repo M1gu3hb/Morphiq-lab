@@ -99,8 +99,8 @@ export default function Inicio() {
         </Suelta>
         <Suelta i={2}>
           <p className="mt-6 max-w-[52ch] text-[1.0625rem] leading-relaxed text-pretty text-suave sm:text-[1.125rem]">
-            Aura es el laboratorio visual del punto de venta: gradientes de malla que respiran, cristal lechoso y vidrio líquido. Pantallas completas de {NEGOCIO.nombre}, un restaurante que no existe, para decidir
-            estilo y movimiento antes de llevarlos a MorphiqPOS.
+            Aura es el laboratorio visual del punto de venta: gradientes de malla que respiran, cristal lechoso y vidrio líquido. Pantallas completas de {NEGOCIO.nombre} con datos de ejemplo, para decidir
+            estilo y movimiento antes de llevarlos al producto.
           </p>
         </Suelta>
         <Suelta i={3} className="mt-8 flex flex-wrap items-center gap-3">

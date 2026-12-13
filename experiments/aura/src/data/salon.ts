@@ -1,7 +1,7 @@
 import { COMANDA_EJEMPLO, MESA_EJEMPLO, totalDe } from './menu'
 import { AHORA, MESAS, MESEROS, type EstadoMesa } from './restaurante'
 
-// El plano de Lumbre: 22 mesas en tres zonas. Los estados salen de MESAS (los mismos que cuenta el
+// El plano de ejemplo de Morphiq POS: 22 mesas en tres zonas. Los estados salen de MESAS (los mismos que cuenta el
 // dashboard); aquí se les da lugar, forma, sillas y lo que pasa en cada una. Todo es de mentira.
 
 export type Zona = 'salon' | 'terraza' | 'barra'

@@ -7,7 +7,7 @@ import { Delta, Pildora, Segmentado } from '~/ui/controles'
 import { AnilloMesas, Barras, GraficaHoras, Linea, Reparto, type BarraHora } from '~/ui/graficas'
 import { Heroes, Suelta, Tarjeta } from '~/ui/tarjeta'
 
-// Dashboard del día: lo que el dueño de Lumbre quiere saber de un vistazo un sábado a las 19:40.
+// Dashboard del día: lo que el dueño de Morphiq POS quiere saber de un vistazo un sábado a las 19:40.
 // Orden de entrada: título, la venta (la cifra grande y sus horas), las cuatro fichas de la derecha,
 // y abajo lo más pedido, las propinas y la semana. Las tarjetas grandes se pueden despegar.
 

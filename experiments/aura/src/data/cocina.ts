@@ -1,7 +1,7 @@
 import { COCINA } from './restaurante'
 import { opcionesDe, platillo, resumenDe, type Categoria, type Opciones } from './menu'
 
-// La cocina de Lumbre: tres estaciones y las comandas que están en curso a las 19:40.
+// La cocina de ejemplo de Morphiq POS: tres estaciones y las comandas que están en curso a las 19:40.
 
 export type Estacion = 'brasa' | 'linea' | 'barra'
 
