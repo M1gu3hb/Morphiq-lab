@@ -11,6 +11,8 @@ Laboratorio de componentes, interfaces y animaciones de Morphiq. Cada idea vive 
 | `/pet` | Experimento 003, [Morfi](experiments/pet/README.md), mascota de bolsillo instalable |
 | `/liquid` | Experimento 002, Liquid Animations: vidrio líquido WebGL2 y efectos de pantalla completa |
 | `/liquid/<sección>` | Sus secciones: `componentes`, cada componente (`/liquid/toast`…), `efectos`, `pos`, `crm`, `patrones`, `labs` y cada laboratorio |
+| `/aura` | Experimento 004, Aura: laboratorio visual del POS de restaurante (gradientes de malla, cristal lechoso y el vidrio líquido del 002). Ver [sus notas](experiments/aura/NOTAS.md) |
+| `/aura/<sección>` | Sus pantallas: `dashboard` y `componentes` (vienen mapa de mesas, orden, cobro, cocina y corte) |
 
 Todo lo demás pide el código de acceso (ver «Acceso privado»).
 
