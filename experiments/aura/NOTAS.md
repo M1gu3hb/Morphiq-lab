@@ -532,3 +532,60 @@ secciones y la píldora que se vuelve barra).
   - Una ráfaga de gotas o de listas cuesta de 0 a 5 cuadros por segundo.
   - La secuencia del efectivo a 1440 px midió ~14 cuadros por segundo en esa máquina: es la que hay que
     medir en la tableta.
+
+### Bloque 4: la pantalla se arma, controles que se transforman, indicador líquido y gráficas
+
+- **La pantalla se arma por secciones** (`ui/construir.ts`, `styles/partes/construccion.css`; interruptor «Pantalla
+  por secciones»). Al entrar a una pantalla, cada tarjeta llega en dos tiempos:
+  1. Su cristal, la silueta: aparece y asienta unos px (240 ms).
+  2. Unos 80 ms después, lo de adentro se revela con una cortina (`clip-path`) que baja y un desplazamiento
+     corto de 10 px (320 ms). Las etiquetas llegan antes que las cifras, que entran 90 ms después.
+
+  El orden de las tarjetas es el `i` de cada una: 0 es lo que más importa, y las que comparten número llegan
+  juntas.
+
+  | Pantalla | Orden |
+  | --- | --- |
+  | Inicio | El titular, las pantallas del índice por filas y el resumen |
+  | Mesas | El plano con su título, luego el resumen de la mesa |
+  | Tomar orden | Título y categorías; la primera fila de la carta y la comanda; el resto de la carta |
+  | Cobrar | El total; la forma de pago; la propina; dividir; la cuenta |
+  | Cocina | Cuántas hay y las atrasadas; los filtros; las comandas, de la más vieja a la más nueva |
+  | Corte | La venta y lo que debe haber; el conteo; lo de mañana y el cierre |
+
+  - Tiempos: cada lugar llega ~38 ms después del anterior (0.7 del escalón del movimiento), y desde el lugar 8
+    todo llega junto. En el peor caso la pantalla queda lista en 700–750 ms. La primera tarjeta llega a los
+    40 ms y se puede usar al instante.
+  - Nada se oculta con una clase que pueda no llegar: son animaciones con `backwards` sobre contenido
+    visible. Sólo cambian transform, opacidad y `clip-path`.
+  - El interruptor se lee una vez, al montar cada tarjeta. Apagado, en «calma» o con movimiento reducido,
+    rige la entrada de siempre.
+  - Con el cambio de pantalla «Líquida», la construcción espera 160 ms, para verse mientras la ola destapa la
+    pantalla nueva. Es un valor estimado: con render por software la ola dura varios segundos y no se pudo
+    afinar.
+  - Todo termina antes de que el vidrio líquido despierte, así que su primera foto ya ve cada tarjeta en su
+    lugar.
+  - Costo: sin GPU, ~9–11 cuadros por segundo al cambiar de pantalla, con el interruptor encendido y
+    apagado. La construcción no añade un costo medible.
+- **Indicador líquido de la barra flotante** (`site/barra.tsx`, `styles/partes/indicador.css`; interruptor
+  «Indicador líquido»). La marca de la pantalla actual es la misma lente del segmentado «Hoy / Ayer»
+  (`GlassLens` del kit): se estira, se agranda y se asienta en la parada elegida.
+  - Mientras la lente viaja, la parada elegida se pinta como las demás, para que se lea a través del vidrio.
+  - Cada parada lleva su nombre en `aria-label`; en el teléfono los nombres no se ven.
+  - Sin WebGL2, en «calma» o en el escalón de ahorro que pone la barra en cristal, vuelve la píldora de CSS.
+  - Costo medido sin GPU: ~20 % menos cuadros por segundo que la píldora mientras la lente viaja.
+- **Píldora que se abre en barra de acción** (`ui/barra-accion.tsx`, `styles/partes/morph.css`; interruptor
+  «Controles que se transforman»). Referencia: la píldora gris de «Goals» que se vuelve barra negra con
+  tres íconos. Al tocarla se abre en una barra oscura con 2 a 4 acciones. Vuelve a ser píldora con Esc, con
+  «Cancelar», tocando fuera o al correr una acción.
+  - Es una sola superficie. La barra vive a su tamaño final y se recorta con `clip-path: inset(… round r)`.
+    El navegador interpola ese recorte de la píldora a la barra (tamaño y radio a la vez) con el resorte
+    firme, sin reflujo y sin deformar el texto. Se descartó FLIP con `scale`, que obligaba a contraescalar
+    cada hijo.
+  - La sombra es una capa hermana. El color se funde entre las dos capas y las etiquetas se cruzan con un
+    desenfoque corto. Si se cierra a medio abrir, vuelve desde donde va.
+  - Teclado: la barra es una `toolbar` (flechas, Inicio y Fin) y Esc devuelve el foco a la píldora.
+  - En Corte, «Cerrar turno» ya no abre una hoja: se abre en la barra con el aviso (cuadra, faltante o
+    sobrante) y el resumen del turno.
+  - En Componentes hay una sección con sus estados: normal, abierta, cargando y deshabilitada.
+  - Apagado o en «calma», la barra no viaja: se funde.
