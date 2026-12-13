@@ -1,2 +1,748 @@
-/* Aura · Piezas de control (ronda 2): deslizadores, perillas, dial, línea de tiempo, calendario, chips y progreso,
-   con sus estados normal, encima, presionado, deshabilitado y cargando. Se importa al final de app.css. */
+/* Aura · Piezas de control (ronda 2): botones, píldoras, contador, interruptor, deslizadores, perillas, dial,
+   línea de tiempo, calendario, chips y progreso, cada uno con sus estados:
+   normal · encima (sólo con puntero fino) · presionado (se hunde) · deshabilitado (legible) · cargando.
+   Se importa al final de app.css y gana por orden: rehace lo que app.css trae de Botones, Píldoras, Contador,
+   Interruptor, Deslizador, Teclado y Perilla.
+
+   Para que la librería enseñe «encima» y «presionado» sin cursor, cada pieza acepta `data-forzar='encima'` o
+   `data-forzar='presionado'` (la prop `forzar` de cada componente) y lo trata igual que :hover y :active.
+   Reglas de la casa: luz arriba, sombras teñidas con --a-sombra, números tabulares, resortes sólo en
+   transform, nada de backdrop-filter, y en calma (o con reduced motion) nada se desplaza ni late. */
+
+/* ── Indicador de «cargando» ─────────────────────────────────────────────── */
+@keyframes a-gira {
+  to {
+    rotate: 360deg;
+  }
+}
+.a-giro {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-left-color: color-mix(in srgb, currentColor 35%, transparent);
+  pointer-events: none;
+  animation: a-gira 720ms linear infinite;
+}
+/* En calma queda quieto: un arco, sin giro. */
+[data-movimiento='calma'] .a-giro {
+  animation: none;
+  rotate: 45deg;
+}
+
+/* ── Botones ─────────────────────────────────────────────────────────────── */
+.a-boton {
+  --h: 0;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  min-width: 48px;
+  padding-inline: 1.375rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+.a-boton[data-talla='chico'] {
+  height: 40px;
+  min-width: 40px;
+  padding-inline: 1rem;
+  font-size: 0.875rem;
+}
+.a-boton-contenido {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: opacity 160ms var(--ease-out);
+}
+/* El brillo de arriba: un velo que se enciende al pasar. */
+.a-boton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 58%);
+  opacity: calc(0.1 + var(--h) * 0.14);
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out);
+}
+.a-boton[data-tono='secundario']::after {
+  opacity: calc(0.5 + var(--h) * 0.4);
+}
+.a-boton[data-tono='fantasma']::after {
+  display: none;
+}
+
+/* Primario: la tinta del tema como relleno y el papel como texto. */
+.a-boton[data-tono='primario'] {
+  color: var(--a-papel);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--a-tinta) 84%, white), var(--a-tinta) 62%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    inset 0 -1px 0 rgb(0 0 0 / 0.3),
+    0 0 0 1px rgb(var(--a-sombra) / 0.5),
+    0 1px 2px rgb(var(--a-sombra) / 0.3),
+    0 calc(8px + var(--h) * 4px) calc(16px + var(--h) * 6px) -8px rgb(var(--a-sombra) / 0.55);
+}
+[data-theme='dark'] .a-boton[data-tono='primario'] {
+  background: linear-gradient(180deg, #fffaf5, #eadccf);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgb(120 80 40 / 0.3),
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 calc(8px + var(--h) * 4px) calc(18px + var(--h) * 6px) -8px rgb(0 0 0 / 0.6);
+}
+.a-boton[data-tono='acento'] {
+  color: var(--a-acento-tinta);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--a-acento) 86%, white), var(--a-acento) 70%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.16),
+    0 1px 1px rgb(var(--a-sombra) / 0.1),
+    0 calc(10px + var(--h) * 4px) calc(22px + var(--h) * 6px) -8px color-mix(in srgb, var(--a-acento) 72%, transparent);
+}
+.a-boton[data-tono='secundario'] {
+  color: var(--a-tinta);
+  background: var(--a-cristal-fuerte);
+  box-shadow:
+    inset 0 0 0 1px var(--a-filo),
+    inset 0 1.5px 0 var(--a-brillo),
+    0 0 0 1px rgb(var(--a-sombra) / 0.06),
+    0 1px 2px rgb(var(--a-sombra) / 0.1),
+    0 calc(6px + var(--h) * 3px) calc(12px + var(--h) * 4px) -6px rgb(var(--a-sombra) / 0.3);
+}
+.a-boton[data-tono='fantasma'] {
+  color: var(--a-tinta);
+  background: transparent;
+}
+
+/* Encima: se levanta un pixel y el brillo sube. */
+@media (hover: hover) and (pointer: fine) {
+  .a-boton:not(:disabled):not([data-cargando]):hover {
+    --h: 1;
+  }
+  .a-boton:is([data-tono='primario'], [data-tono='acento'], [data-tono='secundario']):not(:disabled):not([data-cargando]):hover:not(:active) {
+    transform: translateY(-1px);
+  }
+  .a-boton[data-tono='fantasma']:not(:disabled):not([data-cargando]):hover {
+    background: var(--a-cristal-hundido);
+  }
+  .a-boton:not(:disabled):hover .a-boton-icono {
+    transform: translate(2px, -1px);
+  }
+}
+.a-boton[data-forzar='encima'] {
+  --h: 1;
+}
+.a-boton[data-forzar='encima']:is([data-tono='primario'], [data-tono='acento'], [data-tono='secundario']) {
+  transform: translateY(-1px);
+}
+.a-boton[data-forzar='encima'][data-tono='fantasma'] {
+  background: var(--a-cristal-hundido);
+}
+.a-boton[data-forzar='encima'] .a-boton-icono {
+  transform: translate(2px, -1px);
+}
+
+/* Presionado: baja un pixel, se encoge y la sombra pasa adentro. */
+.a-boton:not(:disabled):not([data-cargando]):active,
+.a-boton[data-forzar='presionado'] {
+  --h: 0;
+  transform: translateY(1px) scale(0.975);
+}
+.a-boton:not(:disabled):not([data-cargando]):active:is([data-tono='primario'], [data-tono='acento'], [data-tono='secundario']),
+.a-boton[data-forzar='presionado']:is([data-tono='primario'], [data-tono='acento'], [data-tono='secundario']) {
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.32),
+    inset 0 0 0 1px rgb(0 0 0 / 0.08),
+    0 0 0 1px rgb(var(--a-sombra) / 0.2);
+}
+.a-boton[data-tono='fantasma']:not(:disabled):active,
+.a-boton[data-tono='fantasma'][data-forzar='presionado'] {
+  background: color-mix(in srgb, var(--a-tinta) 11%, transparent);
+}
+/* Apretado, el círculo del ícono no se mueve. */
+.a-boton:active .a-boton-icono,
+.a-boton[data-forzar='presionado'] .a-boton-icono {
+  transform: none;
+}
+
+/* El círculo del ícono dentro del botón. */
+.a-boton-icono {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  transition: transform 300ms var(--ease-out);
+}
+.a-boton-icono[data-de='primario'] {
+  background: rgb(255 255 255 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+[data-theme='dark'] .a-boton-icono[data-de='primario'] {
+  background: rgb(0 0 0 / 0.1);
+  box-shadow: none;
+}
+.a-boton-icono[data-de='acento'] {
+  background: rgb(0 0 0 / 0.1);
+}
+.a-boton-icono:is([data-de='secundario'], [data-de='fantasma']) {
+  background: var(--a-cristal-hundido);
+}
+
+/* Deshabilitado: plano y hundido, pero con el texto en la tinta suave (se lee); sin foco ni clics. */
+.a-boton[data-tono]:disabled,
+[data-theme='dark'] .a-boton[data-tono]:disabled {
+  --h: 0;
+  cursor: not-allowed;
+  color: var(--a-tinta-suave);
+  background: var(--a-cristal-hundido);
+  box-shadow: inset 0 0 0 1px var(--a-raya);
+  opacity: 1;
+}
+.a-boton:disabled::after {
+  display: none;
+}
+.a-boton:disabled .a-boton-icono {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Cargando: el mismo ancho, el texto se apaga y en su lugar gira el indicador. */
+.a-boton[data-cargando] {
+  cursor: progress;
+}
+.a-boton[data-cargando] .a-boton-contenido {
+  opacity: 0;
+}
+
+/* ── Botón redondo ───────────────────────────────────────────────────────── */
+.a-redondo {
+  --h: 0;
+  box-shadow:
+    inset 0 0 0 1px var(--a-filo),
+    inset 0 1.5px 0 var(--a-brillo),
+    0 0 0 1px rgb(var(--a-sombra) / 0.06),
+    0 1px 2px rgb(var(--a-sombra) / 0.1),
+    0 calc(5px + var(--h) * 3px) calc(10px + var(--h) * 3px) -5px rgb(var(--a-sombra) / 0.34);
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-redondo:not(:disabled):hover {
+    --h: 1;
+    transform: translateY(-1px);
+  }
+}
+.a-redondo:not(:disabled):active {
+  --h: 0;
+  transform: scale(0.94);
+  box-shadow: inset 0 2px 4px rgb(var(--a-sombra) / 0.26);
+}
+.a-redondo:disabled {
+  cursor: not-allowed;
+  color: var(--a-tinta-suave);
+  background: var(--a-cristal-hundido);
+  box-shadow: inset 0 0 0 1px var(--a-raya);
+}
+
+/* ── Botón líquido ───────────────────────────────────────────────────────── */
+.a-liquido {
+  position: relative;
+  transition:
+    scale 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+.a-liquido-texto {
+  transition: opacity 160ms var(--ease-out);
+}
+.a-liquido:not(:disabled):not([data-cargando]):active,
+.a-liquido[data-forzar='presionado'] {
+  scale: 0.97;
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-liquido:not(:disabled):not([data-cargando]):hover {
+    box-shadow: 0 10px 22px -10px rgb(var(--a-sombra) / 0.4);
+  }
+}
+.a-liquido[data-forzar='encima'] {
+  box-shadow: 0 10px 22px -10px rgb(var(--a-sombra) / 0.4);
+}
+.a-liquido:disabled {
+  cursor: not-allowed;
+  color: var(--a-tinta-suave);
+  opacity: 1;
+  pointer-events: none;
+}
+.a-liquido:disabled::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  background: var(--a-cristal-hundido);
+  box-shadow: inset 0 0 0 1px var(--a-raya);
+}
+.a-liquido:disabled .a-liquido-texto {
+  z-index: 6;
+}
+.a-liquido[data-cargando] {
+  cursor: progress;
+}
+.a-liquido[data-cargando] .a-liquido-texto {
+  opacity: 0;
+}
+.a-liquido .a-giro {
+  z-index: 10;
+}
+
+/* Un segmentado deshabilitado: no recibe nada y se ve atenuado, pero se lee. */
+.a-inerte {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+/* ── Píldoras ────────────────────────────────────────────────────────────── */
+/* El texto de las tonales se mezcla con la tinta del tema: así llega a 4.5:1 sobre su propio fondo teñido. */
+/* Sin `position` aquí: la etiqueta flotante de las gráficas es una píldora con `absolute`, y una regla sin capa le gana. */
+.a-pildora {
+  gap: 0.375rem;
+  height: 26px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.005em;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 6%, transparent);
+}
+.a-pildora[data-tono='bien'] {
+  color: color-mix(in oklab, var(--a-bien) 58%, var(--a-tinta));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-bien) 24%, transparent);
+}
+.a-pildora[data-tono='alerta'] {
+  color: color-mix(in oklab, var(--a-alerta) 58%, var(--a-tinta));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-alerta) 26%, transparent);
+}
+.a-pildora[data-tono='mal'] {
+  color: color-mix(in oklab, var(--a-mal) 58%, var(--a-tinta));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-mal) 24%, transparent);
+}
+.a-pildora[data-tono='acento'] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 -1px 0 rgb(0 0 0 / 0.12),
+    0 4px 10px -4px color-mix(in srgb, var(--a-acento) 70%, transparent);
+}
+.a-pildora[data-tono='solido'] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 4px 10px -4px rgb(var(--a-sombra) / 0.5);
+}
+.a-pildora[data-tono='cristal'] {
+  box-shadow:
+    inset 0 0 0 1px var(--a-filo),
+    inset 0 1.5px 0 var(--a-brillo),
+    0 1px 2px rgb(var(--a-sombra) / 0.1);
+}
+/* El punto con vida: un halo que nace de él y se apaga. */
+.a-punto {
+  position: relative;
+  flex-shrink: 0;
+}
+.a-punto[data-vivo]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: a-halo 1.8s var(--ease-out) infinite;
+}
+@keyframes a-halo {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+[data-movimiento='calma'] .a-punto[data-vivo]::after,
+[data-ahorro='2'] .a-punto[data-vivo]::after,
+[data-ahorro='3'] .a-punto[data-vivo]::after,
+[data-ahorro='4'] .a-punto[data-vivo]::after {
+  animation: none;
+  display: none;
+}
+
+/* ── Contador ────────────────────────────────────────────────────────────── */
+.a-contador {
+  box-shadow:
+    inset 0 1px 3px rgb(var(--a-sombra) / 0.18),
+    inset 0 -1px 0 var(--a-filo);
+}
+.a-contador-tecla {
+  --h: 0;
+  box-shadow:
+    inset 0 0 0 1px var(--a-filo),
+    inset 0 1.5px 0 var(--a-brillo),
+    0 0 0 1px rgb(var(--a-sombra) / 0.06),
+    0 1px 2px rgb(var(--a-sombra) / 0.16),
+    0 calc(4px + var(--h) * 2px) calc(8px + var(--h) * 3px) -3px rgb(var(--a-sombra) / 0.3);
+  transition:
+    transform 140ms var(--ease-out),
+    box-shadow 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-contador-tecla:not(:disabled):hover {
+    --h: 1;
+    transform: translateY(-1px);
+  }
+}
+.a-contador-tecla[data-forzar='encima'] {
+  --h: 1;
+  transform: translateY(-1px);
+}
+.a-contador-tecla:not(:disabled):active,
+.a-contador-tecla[data-forzar='presionado'] {
+  --h: 0;
+  transform: translateY(1px) scale(0.93);
+  box-shadow: inset 0 2px 4px rgb(var(--a-sombra) / 0.28);
+}
+.a-contador-tecla:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  color: var(--a-tinta-tenue);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--a-raya);
+}
+.a-contador-valor {
+  position: relative;
+  transition: opacity 160ms var(--ease-out);
+}
+.a-contador[data-cargando] .a-contador-valor > :not(.a-giro) {
+  opacity: 0.25;
+}
+.a-contador-valor .a-giro {
+  width: 16px;
+  height: 16px;
+  color: var(--a-tinta);
+}
+.a-contador[data-deshabilitado] .a-contador-valor {
+  color: var(--a-tinta-suave);
+}
+
+/* ── Interruptor ─────────────────────────────────────────────────────────── */
+.a-interruptor {
+  --h: 0;
+  box-shadow:
+    inset 0 1px 3px rgb(var(--a-sombra) / 0.26),
+    inset 0 -1px 0 var(--a-filo);
+}
+/* En claro, apagado también se lee: el carril lleva tinta y una orilla, no sólo la sombra de adentro. */
+[data-theme='light'] .a-interruptor:not([aria-checked='true']):not(:disabled) {
+  background: color-mix(in srgb, var(--a-tinta) 13%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 16%, transparent),
+    inset 0 1px 3px rgb(var(--a-sombra) / 0.26),
+    inset 0 -1px 0 var(--a-filo);
+}
+.a-interruptor[aria-checked='true'] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--a-tinta) 82%, black), var(--a-tinta));
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.35),
+    inset 0 -1px 0 rgb(255 255 255 / 0.1);
+}
+[data-theme='dark'] .a-interruptor[aria-checked='true'] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--a-acento) 80%, black), var(--a-acento));
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.3),
+    0 0 14px -2px color-mix(in srgb, var(--a-acento) 55%, transparent);
+}
+.a-interruptor-perno {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 50%, rgb(20 22 40 / 0.1) 0 2px, transparent 2.5px),
+    linear-gradient(180deg, #ffffff, #e9ebf1);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -2px 3px rgb(0 0 0 / 0.08),
+    0 0 0 1px rgb(var(--a-sombra) / 0.12),
+    0 1px 1px rgb(0 0 0 / 0.16),
+    0 calc(3px + var(--h) * 1px) calc(7px + var(--h) * 2px) -1px rgb(var(--a-sombra) / 0.4);
+  transition:
+    transform var(--a-resorte-vivo-ms) var(--a-resorte-vivo),
+    width 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+.a-interruptor-perno .a-giro {
+  width: 14px;
+  height: 14px;
+  color: var(--a-tinta);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-interruptor:not(:disabled):not([data-cargando]):hover {
+    --h: 1;
+  }
+}
+.a-interruptor[data-forzar='encima'] {
+  --h: 1;
+}
+.a-interruptor[data-forzar='encima'] .a-interruptor-perno {
+  width: 28px;
+}
+.a-interruptor[data-forzar='encima'][aria-checked='true'] .a-interruptor-perno {
+  transform: translateX(20px);
+}
+.a-interruptor[data-forzar='presionado'] .a-interruptor-perno {
+  width: 32px;
+}
+.a-interruptor[data-forzar='presionado'][aria-checked='true'] .a-interruptor-perno {
+  transform: translateX(16px);
+}
+.a-interruptor:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  background: var(--a-cristal-hundido);
+  box-shadow: inset 0 0 0 1px var(--a-raya);
+}
+.a-interruptor:disabled[aria-checked='true'] {
+  background: color-mix(in srgb, var(--a-tinta) 42%, transparent);
+}
+.a-interruptor:disabled .a-interruptor-perno {
+  background: var(--a-solido);
+  box-shadow:
+    0 0 0 1px var(--a-raya),
+    0 1px 2px rgb(var(--a-sombra) / 0.12);
+}
+.a-interruptor[data-cargando] {
+  cursor: progress;
+}
+[data-movimiento='calma'] .a-interruptor-perno {
+  transition: box-shadow 160ms var(--ease-out);
+}
+
+/* ── Deslizador de barras ────────────────────────────────────────────────── */
+.a-deslizador-barras > span {
+  background: color-mix(in srgb, var(--a-tinta) 17%, transparent);
+  transition:
+    transform 240ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+.a-deslizador-barras > span[data-enciende] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--a-tinta) 78%, white), var(--a-tinta));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.a-deslizador-barras > span[data-aqui] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--a-acento) 80%, white), var(--a-acento));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(0 0 0 / 0.1),
+    0 4px 12px -2px color-mix(in srgb, var(--a-acento) 60%, transparent);
+}
+/* Arrastrando, la barra del valor se ensancha y se agarra. */
+.a-deslizador-barras[data-arrastra] > span[data-aqui],
+.a-deslizador[data-forzar='presionado'] > .a-deslizador-barras > span[data-aqui] {
+  width: min(9px, 90%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(0 0 0 / 0.14),
+    0 6px 16px -2px color-mix(in srgb, var(--a-acento) 75%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-deslizador-barras:hover > span[data-aqui] {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.5),
+      inset 0 0 0 1px rgb(0 0 0 / 0.1),
+      0 6px 16px -2px color-mix(in srgb, var(--a-acento) 75%, transparent);
+  }
+}
+.a-deslizador[data-forzar='encima'] > .a-deslizador-barras > span[data-aqui] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(0 0 0 / 0.1),
+    0 6px 16px -2px color-mix(in srgb, var(--a-acento) 75%, transparent);
+}
+.a-deslizador[data-deshabilitado] > .a-deslizador-barras {
+  cursor: not-allowed;
+}
+.a-deslizador[data-deshabilitado] .a-deslizador-barras > span[data-enciende] {
+  background: color-mix(in srgb, var(--a-tinta) 40%, transparent);
+  box-shadow: none;
+}
+.a-deslizador[data-deshabilitado] .a-deslizador-barras > span[data-aqui] {
+  background: var(--a-tinta-suave);
+  box-shadow: none;
+}
+.a-deslizador[data-deshabilitado] .a-deslizador-marcas {
+  color: var(--a-tinta-suave);
+}
+
+/* ── Teclado de cobro ────────────────────────────────────────────────────── */
+.a-tecla {
+  --h: 0;
+  box-shadow:
+    inset 0 0 0 1px var(--a-filo),
+    inset 0 1.5px 0 var(--a-brillo),
+    0 0 0 1px rgb(var(--a-sombra) / 0.05),
+    0 1px 1px rgb(var(--a-sombra) / 0.1),
+    0 3px 0 -1px rgb(var(--a-sombra) / 0.14),
+    0 calc(9px + var(--h) * 2px) calc(14px + var(--h) * 3px) -8px rgb(var(--a-sombra) / 0.4);
+  transition:
+    transform 110ms var(--ease-out),
+    box-shadow 110ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-tecla:not(:disabled):hover {
+    --h: 1;
+    transform: translateY(-1px);
+  }
+}
+.a-tecla[data-forzar='encima'] {
+  --h: 1;
+  transform: translateY(-1px);
+}
+.a-tecla:not(:disabled):active,
+.a-tecla[data-forzar='presionado'] {
+  --h: 0;
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 5px rgb(var(--a-sombra) / 0.32),
+    inset 0 0 0 1px rgb(var(--a-sombra) / 0.06);
+}
+.a-tecla:disabled {
+  cursor: not-allowed;
+  color: var(--a-tinta-suave);
+  background: var(--a-cristal-hundido);
+  box-shadow: inset 0 0 0 1px var(--a-raya);
+}
+
+/* ── Perilla ─────────────────────────────────────────────────────────────── */
+.a-perilla {
+  --h: 0;
+}
+.a-perilla-anillo circle {
+  fill: color-mix(in srgb, var(--a-tinta) 18%, transparent);
+  transition: fill 140ms linear;
+}
+.a-perilla-anillo circle[data-enciende] {
+  fill: var(--a-tinta);
+}
+.a-perilla-anillo circle[data-aqui] {
+  fill: var(--a-acento);
+}
+/* Aluminio cepillado: un cono de luz que da la vuelta, más el brillo de arriba. */
+.a-perilla-cuerpo {
+  background:
+    radial-gradient(circle at 50% 12%, rgb(255 255 255 / 0.95), transparent 46%),
+    conic-gradient(from 200deg, #f4f5f9, #dcdee6 22%, #f7f8fb 46%, #d6d9e2 70%, #f4f5f9);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    inset 0 -6px 10px rgb(var(--a-sombra) / 0.14),
+    0 0 0 1px rgb(var(--a-sombra) / 0.1),
+    0 1px 1px rgb(var(--a-sombra) / 0.12),
+    0 calc(10px + var(--h) * 3px) calc(18px + var(--h) * 4px) -6px rgb(var(--a-sombra) / 0.36),
+    0 30px 44px -18px rgb(var(--a-sombra) / 0.4);
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+[data-theme='dark'] .a-perilla-cuerpo {
+  background:
+    radial-gradient(circle at 50% 12%, rgb(255 236 220 / 0.22), transparent 46%),
+    conic-gradient(from 200deg, #4a3c33, #2b221d 24%, #54443a 48%, #2a211c 72%, #4a3c33);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 236 220 / 0.32),
+    inset 0 -6px 10px rgb(0 0 0 / 0.36),
+    0 0 0 1px rgb(0 0 0 / 0.4),
+    0 calc(12px + var(--h) * 3px) 20px -6px rgb(0 0 0 / 0.55),
+    0 30px 44px -18px rgb(0 0 0 / 0.65);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-perilla:not([aria-disabled='true']):hover {
+    --h: 1;
+  }
+  .a-perilla:not([aria-disabled='true']):hover .a-perilla-cuerpo {
+    transform: scale(1.012);
+  }
+  .a-perilla[data-arrastra]:hover .a-perilla-cuerpo {
+    transform: scale(0.985);
+  }
+}
+.a-perilla[data-forzar='encima'] {
+  --h: 1;
+}
+.a-perilla[data-forzar='encima'] .a-perilla-cuerpo {
+  transform: scale(1.012);
+}
+.a-perilla[data-forzar='presionado'] .a-perilla-cuerpo {
+  transform: scale(0.985);
+}
+.a-perilla-muesca {
+  box-shadow:
+    inset 0 1px 1px rgb(0 0 0 / 0.22),
+    0 0 8px -1px color-mix(in srgb, var(--a-acento) 70%, transparent);
+}
+.a-perilla[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.a-perilla[aria-disabled='true'] .a-perilla-anillo :is(line, circle)[data-enciende] {
+  stroke: var(--a-tinta-suave);
+  fill: var(--a-tinta-suave);
+}
+.a-perilla[aria-disabled='true'] .a-perilla-anillo circle[data-aqui],
+.a-perilla[aria-disabled='true'] .a-perilla-anillo line[data-aqui] {
+  fill: var(--a-tinta-suave);
+  stroke: var(--a-tinta-suave);
+}
+.a-perilla[aria-disabled='true'] .a-perilla-muesca {
+  background: var(--a-tinta-suave);
+  box-shadow: none;
+}
+.a-perilla[aria-disabled='true'] .a-perilla-visor {
+  color: var(--a-tinta-suave);
+}
+
+/* La variante de puntos: un disco grande y la cifra encima, sin pozo. */
+.a-perilla[data-variante='puntos'] .a-perilla-cuerpo {
+  inset: 12%;
+}
+.a-perilla[data-variante='puntos'] .a-perilla-visor {
+  inset: 22%;
+  background: none;
+  box-shadow: none;
+  color: var(--a-tinta);
+}
+.a-perilla[data-variante='puntos'] .a-perilla-muesca {
+  top: 6%;
+  height: 7%;
+}
+.a-perilla[data-variante='puntos'] .a-perilla-anillo circle[data-aqui] {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a-giro,
+  .a-punto[data-vivo]::after,
+  .a-chip-punto[data-vivo]::after {
+    animation: none;
+  }
+}

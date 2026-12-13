@@ -1,6 +1,6 @@
 import { Add01Icon, Delete02Icon, MinusSignIcon } from '@hugeicons/core-free-icons'
 import NumberFlow from '@number-flow/react'
-import { useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 
 import { usePrefs } from '~/site/prefs'
 
@@ -23,6 +23,9 @@ export function Contador({
   etiqueta,
   talla,
   quita,
+  cargando,
+  deshabilitado,
+  forzar,
   className,
 }: {
   valor: number
@@ -33,19 +36,25 @@ export function Contador({
   etiqueta: string
   talla?: 'grande'
   quita?: boolean
+  /** Está guardando el cambio: las teclas se apagan, el número se queda y aparece un indicador. */
+  cargando?: boolean
+  deshabilitado?: boolean
+  /** Para la muestra: enseña «encima» o «presionado» sin cursor (en la tecla de más). */
+  forzar?: 'encima' | 'presionado'
   className?: string
 }) {
   const anima = usePrefs().movimiento !== 'calma'
   const ultima = quita && valor <= Math.max(1, min + 1)
   return (
-    <div role="group" aria-label={etiqueta} className={cx('a-contador', className)} data-talla={talla}>
-      <button type="button" className="a-contador-tecla" aria-label={ultima ? `Quitar ${etiqueta}` : 'Uno menos'} disabled={valor <= min} onClick={() => alCambiar(Math.max(min, valor - 1))}>
+    <div role="group" aria-label={etiqueta} aria-busy={cargando || undefined} className={cx('a-contador', className)} data-talla={talla} data-cargando={cargando ? '' : undefined} data-deshabilitado={deshabilitado ? '' : undefined}>
+      <button type="button" className="a-contador-tecla" aria-label={ultima ? `Quitar ${etiqueta}` : 'Uno menos'} disabled={deshabilitado || cargando || valor <= min} onClick={() => alCambiar(Math.max(min, valor - 1))}>
         <Ico icon={ultima ? Delete02Icon : MinusSignIcon} size={talla === 'grande' ? 18 : 16} stroke={1.8} />
       </button>
       <output className="a-contador-valor" aria-live="polite">
         <NumberFlow value={valor} animated={anima} spinTiming={GIRO} transformTiming={GIRO} opacityTiming={{ duration: 200, easing: 'ease-out' }} />
+        {cargando && <span aria-hidden className="a-giro" />}
       </output>
-      <button type="button" className="a-contador-tecla" aria-label="Uno más" disabled={valor >= max} onClick={() => alCambiar(Math.min(max, valor + 1))}>
+      <button type="button" className="a-contador-tecla" aria-label="Uno más" disabled={deshabilitado || cargando || valor >= max} data-forzar={forzar} onClick={() => alCambiar(Math.min(max, valor + 1))}>
         <Ico icon={Add01Icon} size={talla === 'grande' ? 18 : 16} stroke={1.8} />
       </button>
     </div>
@@ -65,6 +74,8 @@ export function Interruptor({
   rotulo,
   descrito,
   disabled,
+  cargando,
+  forzar,
   className,
   id,
 }: {
@@ -76,12 +87,32 @@ export function Interruptor({
   rotulo?: string
   descrito?: string
   disabled?: boolean
+  /** Está guardando: el perno muestra un indicador y no acepta clics (el interruptor sigue en su sitio). */
+  cargando?: boolean
+  /** Para la muestra: enseña «encima» o «presionado» sin cursor. */
+  forzar?: 'encima' | 'presionado'
   className?: string
   id?: string
 }) {
   return (
-    <button id={id} type="button" role="switch" aria-checked={activo} aria-label={etiqueta} aria-labelledby={rotulo} aria-describedby={descrito} disabled={disabled} onClick={() => alCambiar(!activo)} className={cx('a-interruptor', className)}>
-      <span aria-hidden className="a-interruptor-perno" />
+    <button
+      id={id}
+      type="button"
+      role="switch"
+      aria-checked={activo}
+      aria-label={etiqueta}
+      aria-labelledby={rotulo}
+      aria-describedby={descrito}
+      aria-busy={cargando || undefined}
+      disabled={disabled}
+      data-cargando={cargando ? '' : undefined}
+      data-forzar={forzar}
+      onClick={cargando ? undefined : () => alCambiar(!activo)}
+      className={cx('a-interruptor', className)}
+    >
+      <span aria-hidden className="a-interruptor-perno">
+        {cargando && <span className="a-giro" />}
+      </span>
     </button>
   )
 }
@@ -122,6 +153,8 @@ export function Deslizador({
   etiqueta,
   texto,
   marcas,
+  deshabilitado,
+  forzar,
   className,
 }: {
   valor: number
@@ -134,12 +167,16 @@ export function Deslizador({
   texto?: string
   /** Rótulos bajo algunas barras. */
   marcas?: readonly { valor: number; texto: string }[]
+  deshabilitado?: boolean
+  /** Para la muestra: enseña «encima» o «presionado» sin cursor. */
+  forzar?: 'encima' | 'presionado'
   className?: string
 }) {
   const n = Math.round((max - min) / paso) + 1
   const aqui = Math.max(0, Math.min(n - 1, Math.round((valor - min) / paso)))
   const barras = useRef<HTMLDivElement>(null)
   const baja = useRef(false)
+  const [arrastrando, setArrastrando] = useState(false)
 
   const desde = (e: PointerEvent) => {
     const r = barras.current!.getBoundingClientRect()
@@ -147,24 +184,32 @@ export function Deslizador({
     if (k !== aqui) alCambiar(min + k * paso)
   }
   return (
-    <div className={cx('a-deslizador', className)} style={vars({ '--n': n })}>
+    <div className={cx('a-deslizador', className)} style={vars({ '--n': n })} data-forzar={forzar} data-deshabilitado={deshabilitado ? '' : undefined}>
       <div
         ref={barras}
         className="a-deslizador-barras"
+        data-arrastra={arrastrando ? '' : undefined}
         onPointerDown={(e) => {
-          if (e.button !== 0) return
+          if (e.button !== 0 || deshabilitado) return
           baja.current = true
+          setArrastrando(true)
           e.currentTarget.setPointerCapture(e.pointerId)
           desde(e)
         }}
         onPointerMove={(e) => baja.current && desde(e)}
-        onPointerUp={() => (baja.current = false)}
-        onPointerCancel={() => (baja.current = false)}
+        onPointerUp={() => {
+          baja.current = false
+          setArrastrando(false)
+        }}
+        onPointerCancel={() => {
+          baja.current = false
+          setArrastrando(false)
+        }}
       >
         {Array.from({ length: n }, (_, k) => (
           <span key={k} aria-hidden data-enciende={k <= aqui ? '' : undefined} data-aqui={k === aqui ? '' : undefined} />
         ))}
-        <input type="range" min={min} max={max} step={paso} value={valor} aria-label={etiqueta} aria-valuetext={texto} onChange={(e) => alCambiar(Number(e.target.value))} />
+        <input type="range" min={min} max={max} step={paso} value={valor} disabled={deshabilitado} aria-label={etiqueta} aria-valuetext={texto} onChange={(e) => alCambiar(Number(e.target.value))} />
       </div>
       {marcas && (
         <div aria-hidden className="a-deslizador-marcas">
@@ -198,9 +243,9 @@ export function teclear(actual: string, tecla: string) {
  * Teclado numérico de cobro: teclas grandes que sobresalen y se hunden. Con el foco dentro también
  * escucha el teclado físico (dígitos, punto y Retroceso).
  */
-export function Teclado({ alPulsar, etiqueta = 'Teclado numérico', className }: { alPulsar: (tecla: string) => void; etiqueta?: string; className?: string }) {
+export function Teclado({ alPulsar, etiqueta = 'Teclado numérico', deshabilitado, className }: { alPulsar: (tecla: string) => void; etiqueta?: string; deshabilitado?: boolean; className?: string }) {
   const fisico = (e: KeyboardEvent) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (deshabilitado || e.metaKey || e.ctrlKey || e.altKey) return
     const t = e.key === 'Backspace' ? 'borrar' : e.key === ',' ? '.' : e.key
     if (t !== 'borrar' && t !== '.' && !/^\d$/.test(t)) return
     e.preventDefault()
@@ -209,7 +254,7 @@ export function Teclado({ alPulsar, etiqueta = 'Teclado numérico', className }:
   return (
     <div role="group" aria-label={etiqueta} className={cx('a-teclado', className)} onKeyDown={fisico}>
       {TECLAS.map((t) => (
-        <button key={t} type="button" className="a-tecla" aria-label={t === 'borrar' ? 'Borrar' : t === '.' ? 'Punto decimal' : undefined} onClick={() => alPulsar(t)}>
+        <button key={t} type="button" disabled={deshabilitado} className="a-tecla" aria-label={t === 'borrar' ? 'Borrar' : t === '.' ? 'Punto decimal' : undefined} onClick={() => alPulsar(t)}>
           {t === 'borrar' ? (
             <svg aria-hidden viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9.2 5.5h9.3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2a2 2 0 0 1-1.5-.7L3 12l4.7-5.8a2 2 0 0 1 1.5-.7Z" />
