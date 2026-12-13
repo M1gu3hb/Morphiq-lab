@@ -12,7 +12,7 @@ export const ANIMACIONES_PANEL: readonly AnimacionPanel[] = [
   { id: 'cobro', nombre: 'Cobro continuo', nota: 'Cobro continuo por método de pago.', disponible: true },
   { id: 'construccion', nombre: 'Pantalla por secciones', nota: 'La pantalla se arma por secciones.', disponible: false },
   { id: 'graficas', nombre: 'Gráficas animadas', nota: 'Las gráficas entran animadas.', disponible: false },
-  { id: 'morph', nombre: 'Controles que se transforman', nota: 'Los controles se transforman en barras de acción.', disponible: false },
+  { id: 'morph', nombre: 'Controles que se transforman', nota: 'Los controles se transforman en barras de acción.', disponible: true },
   { id: 'indicador', nombre: 'Indicador líquido', nota: 'Indicador líquido en la barra flotante, como el selector Hoy / Ayer.', disponible: true },
 ]
 

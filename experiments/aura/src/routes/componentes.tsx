@@ -1,4 +1,4 @@
-import { Add01Icon, Alert02Icon, ArrowRight01Icon, ChefHatIcon, CreditCardIcon, DashboardSquare01Icon, Invoice01Icon, NoteEditIcon, RefreshIcon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, Alert02Icon, ArrowRight01Icon, ChefHatIcon, CreditCardIcon, DashboardSquare01Icon, Delete02Icon, Edit02Icon, Invoice01Icon, MoreHorizontalIcon, NoteEditIcon, RefreshIcon, Share08Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 
 import { DIAS, MESAS, mxn, PAGOS, SEMANA } from '~/data/restaurante'
@@ -6,9 +6,10 @@ import { SALON_INICIAL } from '~/data/salon'
 import { useFondoMedida } from '~/fondo/fondo'
 import { mallaCss } from '~/fondo/malla'
 import { Capsula } from '~/site/barra'
-import { setFondo, setPaleta, usePrefs, type ModoFondo } from '~/site/prefs'
+import { setFondo, setPaleta, useAnimacion, useEfectivo, usePrefs, type ModoFondo } from '~/site/prefs'
 import { PALETA_IDS, PALETAS } from '~/tokens'
 import { avisar } from '~/ui/aviso'
+import { BarraAccion } from '~/ui/barra-accion'
 import { cx, Ico } from '~/ui/base'
 import { Cifra, Matriz, MatrizCuenta } from '~/ui/cifra'
 import { Boton, BotonLiquido, Delta, Pildora, Segmentado } from '~/ui/controles'
@@ -179,18 +180,73 @@ const PARADAS = [
 
 function BarraDeMuestra() {
   const [aqui, setAqui] = useState<(typeof PARADAS)[number]['id']>('mesas')
+  // Igual que la barra real: la lente líquida con la animación `indicador`, salvo con la barra en cristal (ahorro).
+  const lente = useAnimacion('indicador') && useEfectivo().barra !== 'cristal'
   return (
-    <div role="group" aria-label="Barra flotante de muestra" className="max-w-full overflow-x-auto py-2">
+    <div role="group" aria-label="Barra flotante de muestra" className="max-w-full py-2 pb-4">
       <Capsula
         paradas={PARADAS}
         actual={aqui}
+        lente={lente}
         pinta={(p, clases, contenido, guarda) => (
-          <button key={p.id} ref={guarda} type="button" aria-pressed={p.id === aqui} className={clases} onClick={() => setAqui(p.id)}>
+          <button key={p.id} ref={guarda} type="button" aria-pressed={p.id === aqui} aria-label={p.nombre} className={clases} onClick={() => setAqui(p.id)}>
             {contenido}
           </button>
         )}
       />
     </div>
+  )
+}
+
+// ─── Barra de acción ────────────────────────────────────────────────────────
+
+function BarrasDeAccion({ i }: { i: number }) {
+  const acciones = [
+    { id: 'compartir', nombre: 'Compartir', icono: Share08Icon, onClick: () => avisar({ titulo: 'Cuenta compartida', detalle: 'Mesa 5 · enlace copiado', icono: Share08Icon }) },
+    { id: 'editar', nombre: 'Editar', icono: Edit02Icon, onClick: () => avisar({ titulo: 'Editando la cuenta', detalle: 'Mesa 5', icono: Edit02Icon }) },
+    { id: 'quitar', nombre: 'Quitar', icono: Delete02Icon, onClick: () => avisar({ titulo: 'Cuenta quitada', detalle: 'Mesa 5', tono: 'alerta', icono: Delete02Icon }) },
+  ]
+  return (
+    <Tarjeta i={i} className="grid gap-x-8 gap-y-10 p-6 sm:grid-cols-2 sm:p-8">
+      <Estado nombre="Normal: toca para abrir. Esc, Cancelar o tocar fuera la devuelven">
+        <BarraAccion etiqueta="Acciones de la cuenta" icono={MoreHorizontalIcon} nombre="Acciones de la cuenta" acciones={acciones} />
+      </Estado>
+      <Estado nombre="Abierta (flechas mueven el foco; Inicio y Fin saltan a los extremos)">
+        <BarraAccion inicialAbierta etiqueta="Acciones de la cuenta" icono={MoreHorizontalIcon} nombre="Acciones de la cuenta, abierta" acciones={acciones} />
+      </Estado>
+      <Estado nombre="Cargando">
+        <BarraAccion cargando etiqueta="Guardando…" nombre="Acciones" acciones={acciones} />
+      </Estado>
+      <Estado nombre="Deshabilitada">
+        <BarraAccion disabled etiqueta="Acciones de la cuenta" icono={MoreHorizontalIcon} nombre="Acciones" acciones={acciones} />
+      </Estado>
+      <Estado nombre="Con pregunta y resumen (como «Cerrar turno» en Corte): crece hacia arriba" className="pt-44 sm:col-span-2">
+        <BarraAccion
+          completo
+          className="max-w-sm"
+          etiqueta="Quitar la cuenta"
+          icono={Delete02Icon}
+          nombre="Confirmar quitar la cuenta"
+          aviso="¿Quitar la cuenta de la mesa 5? Ya tiene dos platillos en cocina."
+          detalle={
+            <dl className="grid gap-1.5">
+              <div className="flex justify-between gap-4">
+                <dt className="opacity-75">Platillos</dt>
+                <dd className="tabular-nums">4</dd>
+              </div>
+              <div className="flex justify-between gap-4 font-medium">
+                <dt>Total</dt>
+                <dd className="tabular-nums">{mxn(842)}</dd>
+              </div>
+            </dl>
+          }
+          acciones={[
+            { id: 'cancelar', nombre: 'Cancelar' },
+            { id: 'quitar', nombre: 'Quitar', icono: Delete02Icon, tono: 'fuerte', onClick: () => avisar({ titulo: 'Cuenta quitada', detalle: 'Mesa 5', tono: 'alerta', icono: Delete02Icon }) },
+          ]}
+        />
+      </Estado>
+    </Tarjeta>
   )
 }
 
@@ -778,6 +834,10 @@ export default function Componentes() {
 
       <Seccion i={36} titulo="Materiales" nota="Las técnicas de la tarjeta lado a lado. Cada muestra fuerza la suya, sin importar lo que diga el panel (Tarjetas y vidrio). Cambia la paleta o el tema y se tiñen.">
         <Materiales i={37} />
+      </Seccion>
+
+      <Seccion i={38} titulo="Barra de acción" nota="Una píldora que se transforma en una barra con 2–4 acciones: la misma superficie cambia de tamaño, radio y color, y las etiquetas se cruzan con un desenfoque corto. Esc, Cancelar, tocar fuera o correr una acción la devuelven; cerrar a medias vuelve desde donde va. Con «Morph» apagado o en «calma» no viaja: se funde. La barra flotante de arriba usa la misma lente del segmentado.">
+        <BarrasDeAccion i={39} />
       </Seccion>
     </>
   )

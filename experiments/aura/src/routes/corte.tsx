@@ -6,12 +6,12 @@ import { AHORA, DIAS, mxn } from '~/data/restaurante'
 import { asomar } from '~/site/router'
 import { useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
+import { BarraAccion } from '~/ui/barra-accion'
 import { cx } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
-import { Boton, BotonEnlace, BotonLiquido, Pildora } from '~/ui/controles'
+import { Boton, BotonEnlace, Pildora } from '~/ui/controles'
 import { Contador, FilaInterruptor } from '~/ui/entradas'
 import { Reparto } from '~/ui/graficas'
-import { Hoja } from '~/ui/hoja'
 import { Perilla } from '~/ui/perilla'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
@@ -41,6 +41,16 @@ function Renglon({ nombre, children, fuerte }: { nombre: ReactNode; children: Re
   return (
     <div className={cx('flex items-baseline justify-between gap-4', fuerte ? 'text-[0.9375rem] font-medium' : 'text-[0.875rem]')}>
       <dt className={fuerte ? undefined : 'text-suave'}>{nombre}</dt>
+      <dd className="text-right tabular-nums">{children}</dd>
+    </div>
+  )
+}
+
+/** Una fila del resumen dentro de la barra de confirmación (sobre fondo de tinta: sin colores de estado, el signo y la palabra bastan). */
+function ResumenFila({ nombre, children, fuerte }: { nombre: ReactNode; children: ReactNode; fuerte?: boolean }) {
+  return (
+    <div className={cx('flex items-baseline justify-between gap-4', fuerte && 'font-medium')}>
+      <dt className={fuerte ? undefined : 'opacity-75'}>{nombre}</dt>
       <dd className="text-right tabular-nums">{children}</dd>
     </div>
   )
@@ -125,7 +135,6 @@ export default function Corte() {
   const [imprimir, setImprimir] = useState(true)
   const [enviar, setEnviar] = useState(true)
   const [cajon, setCajon] = useState(false)
-  const [confirma, setConfirma] = useState(false)
   const [cierre, setCierre] = useState<Cierre | null>(null)
 
   // Al cerrar, el fondo se calma: pasa a la paleta cielo.
@@ -149,7 +158,6 @@ export default function Corte() {
 
   const estado = diferencia === 0 ? { tono: 'bien' as const, texto: 'Cuadra al centavo' } : diferencia < 0 ? { tono: Math.abs(diferencia) > 50 ? ('mal' as const) : ('alerta' as const), texto: `Faltan ${mxn(-diferencia)}` } : { tono: 'alerta' as const, texto: `Sobran ${mxn(diferencia)}` }
   const cerrar = () => {
-    setConfirma(false)
     setCierre({ venta, contado, diferencia, deposito, fondo })
     const hechos = [imprimir && 'impreso', enviar && 'enviado al dueño'].filter(Boolean).join(' y ')
     avisar({ titulo: hechos ? `Corte ${hechos}` : 'Corte guardado', detalle: cajon ? 'El cajón quedó abierto para el retiro.' : `${TURNO.caja} · ${TURNO.cajera}`, icono: Tick02Icon })
@@ -290,40 +298,37 @@ export default function Corte() {
             <FilaInterruptor titulo="Enviar el resumen al dueño" nota="Por WhatsApp, con la venta y la diferencia." activo={enviar} alCambiar={setEnviar} />
             <FilaInterruptor titulo="Dejar el cajón abierto" nota="Para sacar el depósito del banco." activo={cajon} alCambiar={setCajon} />
           </div>
-          <BotonLiquido icono={SquareLock02Icon} className="mt-auto w-full" onClick={() => setConfirma(true)}>
-            Cerrar turno
-          </BotonLiquido>
+          {/* «Cerrar turno» es una píldora que se transforma en la barra de confirmación: la pregunta, el resumen que antes
+              mostraba la hoja y las dos acciones. La barra crece hacia arriba sobre la tarjeta; nada se mueve. */}
+          <BarraAccion
+            completo
+            className="mt-auto"
+            etiqueta="Cerrar turno"
+            icono={SquareLock02Icon}
+            nombre={`Confirmar el cierre del turno de ${TURNO.caja}`}
+            aviso={
+              diferencia === 0
+                ? 'El cajón cuadra. Después de cerrar ya no se cobra en este turno.'
+                : `¿Cerrar con ${diferencia < 0 ? 'un faltante' : 'un sobrante'} de ${mxn(Math.abs(diferencia))}? Queda anotado.`
+            }
+            detalle={
+              <dl className="grid gap-1.5">
+                <ResumenFila nombre="Venta del turno">{mxn(venta)}</ResumenFila>
+                <ResumenFila nombre="Debe haber en el cajón">{mxn(esperado)}</ResumenFila>
+                <ResumenFila nombre="Contado">{mxn(contado)}</ResumenFila>
+                <ResumenFila nombre="Diferencia">{diferencia === 0 ? 'Cuadra' : conSigno(diferencia)}</ResumenFila>
+                <ResumenFila nombre="Depósito al banco" fuerte>
+                  {mxn(deposito)}
+                </ResumenFila>
+              </dl>
+            }
+            acciones={[
+              { id: 'cancelar', nombre: 'Cancelar' },
+              { id: 'cerrar', nombre: 'Cerrar turno', icono: SquareLock02Icon, tono: 'fuerte', onClick: cerrar },
+            ]}
+          />
         </Tarjeta>
       </div>
-
-      <Hoja
-        abierta={confirma}
-        alCerrar={() => setConfirma(false)}
-        titulo={`Cerrar el turno de ${TURNO.caja}`}
-        nota={diferencia === 0 ? 'El cajón cuadra. Después de cerrar ya no se cobra en este turno.' : `El turno se cierra con ${diferencia < 0 ? 'un faltante' : 'un sobrante'} de ${mxn(Math.abs(diferencia))}, que queda anotado.`}
-        pie={
-          <>
-            <Boton tono="secundario" onClick={() => setConfirma(false)}>
-              Seguir contando
-            </Boton>
-            <Boton antes={SquareLock02Icon} onClick={cerrar}>
-              Cerrar turno
-            </Boton>
-          </>
-        }
-      >
-        <dl className="a-hundido grid gap-3 rounded-control p-4">
-          <Renglon nombre="Venta del turno">{mxn(venta)}</Renglon>
-          <Renglon nombre="Debe haber en el cajón">{mxn(esperado)}</Renglon>
-          <Renglon nombre="Contado">{mxn(contado)}</Renglon>
-          <Renglon nombre="Diferencia">
-            <span className={diferencia === 0 ? 'text-bien' : 'text-alerta'}>{diferencia === 0 ? 'Cuadra' : conSigno(diferencia)}</span>
-          </Renglon>
-          <Renglon nombre="Depósito al banco" fuerte>
-            {mxn(deposito)}
-          </Renglon>
-        </dl>
-      </Hoja>
     </>
   )
 }

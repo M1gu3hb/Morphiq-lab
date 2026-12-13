@@ -1959,3 +1959,4 @@ html:has(.a-dialogo[open]) {
 @import './partes/listas.css';
 @import './partes/cobro.css';
 @import './partes/indicador.css';
+@import './partes/morph.css';
