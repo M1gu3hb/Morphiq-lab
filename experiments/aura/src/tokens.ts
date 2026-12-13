@@ -334,9 +334,17 @@ export function resorteDura({ rigidez, amortiguacion, masa }: Resorte) {
   return Math.min(2.4, Math.log(1000) / (z * w0))
 }
 
+/** `linear()` llegó a Safari en la 17.2: sin él, `element.animate` rechaza la curva con un error (en CSS sólo se ignora). */
+const CON_LINEAR = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('transition-timing-function', 'linear(0, 1)')
+
 /** La curva CSS del resorte y su duración en ms. */
 export function resorteCss(r: Resorte, puntos = 36) {
   const dura = resorteDura(r)
+  if (!CON_LINEAR) {
+    // Respaldo con la misma intención: se pasa un poco si el resorte rebota; si no, un ease-out fuerte que llega y se queda.
+    const rebota = r.amortiguacion / (2 * Math.sqrt(r.rigidez * r.masa)) < 0.8
+    return { curva: rebota ? 'cubic-bezier(0.34, 1.4, 0.64, 1)' : 'cubic-bezier(0.23, 1, 0.32, 1)', ms: Math.round(dura * 1000) }
+  }
   const paradas: string[] = []
   for (let i = 0; i <= puntos; i++) paradas.push(i === puntos ? '1' : resorteEn(r, (i / puntos) * dura).toFixed(4))
   return { curva: `linear(${paradas.join(', ')})`, ms: Math.round(dura * 1000) }
