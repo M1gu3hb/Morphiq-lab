@@ -1,5 +1,5 @@
 import { ArrowRight01Icon, SquareLock02Icon, PrinterIcon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { CONTEO_INICIAL, DENOMINACIONES, METODOS, MOVIMIENTOS_CAJA, nombreDe, TURNO, VENTA_POR_METODO, type Denominacion, type Metodo } from '~/data/caja'
 import { AHORA, DIAS, mxn } from '~/data/restaurante'
@@ -84,7 +84,9 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
         <p className="a-etiqueta mt-7" role="status">
           Turno cerrado · {TURNO.caja} · {AHORA.texto}
         </p>
-        <h1 className="sr-only">Corte de caja terminado</h1>
+        <h1 tabIndex={-1} className="sr-only">
+          Corte de caja terminado
+        </h1>
         <Cifra valor={cierre.venta} decimales={2} prefijo="$" lectura={`Venta del turno ${mxn(cierre.venta)}`} className="mt-2 text-[clamp(3.5rem,11vw,7.5rem)]" />
       </Suelta>
       <Tarjeta i={1} hueco="mt-9" className="p-6 text-left sm:p-7">
@@ -144,6 +146,14 @@ export default function Corte() {
     return () => asomar(null)
   }, [cierre])
 
+  // Cerrar (o reabrir) cambia toda la pantalla y el botón que se tocó desaparece: arriba, y el foco al título nuevo.
+  const primero = useRef(true)
+  useEffect(() => {
+    if (primero.current) return void (primero.current = false)
+    window.scrollTo(0, 0)
+    document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
+  }, [cierre !== null])
+
   const porMetodo = Object.fromEntries(ORDEN.map((m) => [m, centavos(VENTA_POR_METODO[m] + cobrado(m))])) as Record<Metodo, number>
   const venta = centavos(ORDEN.reduce((t, m) => t + porMetodo[m], 0))
   const ventasEfectivo = centavos(VENTA_POR_METODO.efectivo + efectivoCobrado)
@@ -169,7 +179,9 @@ export default function Corte() {
       <div className="grid grid-cols-1 items-start gap-4 pt-4 lg:grid-cols-12">
         <Suelta i={0} className="min-w-0 lg:col-span-7 lg:pt-4">
           <p className="a-etiqueta">Corte de caja</p>
-          <h1 className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">{TURNO.caja}</h1>
+          <h1 tabIndex={-1} className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em] outline-none">
+            {TURNO.caja}
+          </h1>
           <ul className="mt-4 flex flex-wrap gap-2">
             <li>
               <Pildora tono="cristal" talla="grande">
