@@ -232,6 +232,28 @@
   opacity: 0;
 }
 
+/* «Saltar al contenido»: un botón que no ocupa lugar hasta que recibe foco, y entonces aparece fijo arriba a la
+   izquierda, sobre todo lo demás. Va aquí, después de las reglas de .a-boton, porque éstas no tienen capa y le
+   ganarían a `sr-only` y `fixed` de Tailwind (por eso el componente ya no los lleva). */
+.a-boton.a-salto:not(:focus) {
+  position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.a-boton.a-salto:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+}
+
 /* ── Botón redondo ───────────────────────────────────────────────────────── */
 /* El de las tarjetas (flecha, más, cerrar): 40 px a la vista, 48 al tacto. */
 .a-redondo {

@@ -35,7 +35,8 @@ function Cabecera() {
   const { tema } = usePrefs()
   const oscuro = tema === 'dark'
   return (
-    <header className="a-columna relative z-[45] flex h-[4.5rem] items-center justify-between gap-4">
+    // El aire de arriba es el de siempre: antes lo daba, sin querer, el enlace para saltar al contenido.
+    <header className="a-columna relative z-[45] mt-[2.375rem] flex h-[4.5rem] items-center justify-between gap-4">
       <div className="flex min-w-0 items-baseline gap-3">
         <Enlace a="" className="flex items-center gap-2.5 rounded-full text-[1.0625rem] font-medium tracking-[-0.02em] outline-offset-4">
           <span aria-hidden className="a-orbe size-[1.125rem] rounded-full" />
@@ -59,7 +60,7 @@ function Cabecera() {
 export function Marco({ children }: { children: ReactNode }) {
   return (
     <div className="a-app">
-      <a href="#contenido" className="a-boton sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-[70]" data-tono="primario" data-talla="chico">
+      <a href="#contenido" className="a-boton a-salto" data-tono="primario" data-talla="chico">
         Saltar al contenido
       </a>
       <Cabecera />
