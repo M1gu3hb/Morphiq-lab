@@ -5,7 +5,7 @@ import { cx, Ico, useVidrioDespierto, type IconoDe } from '~/ui/base'
 
 import { useFondoMedida } from '~/fondo/fondo'
 
-import { usePrefs } from './prefs'
+import { useEfectivo } from './prefs'
 import { Enlace, useRumbo } from './router'
 import { RUTAS, type RutaId } from './routes'
 
@@ -90,17 +90,17 @@ const PARADAS = (Object.keys(RUTAS) as RutaId[]).map((id) => ({ id, nombre: RUTA
 /** La barra de Aura: fija abajo, con una parada por pantalla. */
 export function BarraFlotante() {
   const rumbo = useRumbo()
-  const { fondo, barra } = usePrefs()
-  const { nivel, modo } = useFondoMedida()
+  // Los valores efectivos: ya traen el ahorro del modo Auto (nivel 3: barra de cristal; nivel 4: fondo CSS).
+  const { fondo, barra } = useEfectivo()
+  const { modo } = useFondoMedida()
   return (
     <nav aria-label="Pantallas de Aura" className="a-barra-flotante">
       <Capsula
         paradas={PARADAS}
         actual={rumbo}
-        // Con la versión ligera no se gasta en vidrio: se queda en cristal lechoso. Y si la página
-        // va lenta (nivel 1), el vidrio deja de mirarla en cada cuadro.
+        // Con la versión ligera no se gasta en vidrio: se queda en cristal lechoso.
         vidrio={barra !== 'cristal' && modo === 'webgl' && fondo !== 'css'}
-        vivo={barra === 'vivo' && nivel === 0}
+        vivo={barra === 'vivo'}
         pinta={(p, clases, contenido, guarda) => (
           <Enlace key={p.id} a={p.id} ref={guarda} className={clases}>
             {contenido}

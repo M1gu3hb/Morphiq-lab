@@ -1,34 +1,38 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 
-import { usePrefs } from '~/site/prefs'
-import { usePaletaPantalla } from '~/site/router'
+import { ahorro, setAhorro, prefs, useAhorro, useEfectivo, usePrefs, type Ahorro } from '~/site/prefs'
+import { usePaletaPantalla, useRuta } from '~/site/router'
 import { FONDO, MOVIMIENTOS, PALETAS, TIEMPOS } from '~/tokens'
 
-import { crearMalla, mallaCss, type Malla } from './malla'
+import { ajustarColores, crearMalla, mallaCss, type Malla } from './malla'
 
 // El fondo de Aura: la malla de gradiente de la pantalla, viva detrás de todo.
 // - WebGL (por defecto): un <canvas> de baja resolución que el vidrio del kit puede refractar.
 // - CSS (versión ligera): los mismos colores como degradados radiales, quietos.
 // La paleta sale de la pantalla (o de la fija que se elija) y del tema; al cambiar, se funde.
+// Intensidad (0 papel liso … 1 la malla completa) y saturación (escala del croma) se aplican a los COLORES
+// (ajustarColores, sólo al cambiar un deslizador o la paleta): ni el shader ni el CSS pagan nada por cuadro.
 //
-// Rendimiento (con el fondo en «auto»): la página mide sus cuadros por segundo. Si baja de
-// FONDO.lentoBajo tres mediciones seguidas sube un nivel de ahorro, y si sigue lenta, otro:
-//   0 · todo: malla WebGL y barra de vidrio vivo
-//   1 · la barra deja de mirar la página en cada cuadro (vidrio quieto): es lo que más cuesta
-//   2 · versión ligera: fondo CSS quieto y barra de cristal lechoso, sin WebGL
+// Rendimiento (con el fondo en «auto»): un medidor propio (requestAnimationFrame, no depende del WebGL ni
+// del fondo que se pinte) cuenta los cuadros por segundo reales de la página. Si en tres ventanas seguidas
+// de 2 s van por debajo de FONDO.lentoBajo, sube UN nivel de ahorro (prefs.ts → setAhorro) y espera un
+// enfriamiento para medir el efecto de ese paso antes de dar otro. Nunca baja solo: así no oscila.
+//   0 · todo   1 · sin fichas líquidas   2 · + sin desenfoque real   3 · + barra de cristal CSS   4 · + fondo CSS quieto
+// No mide: pestaña oculta, los primeros segundos tras cargar, ni tras cambiar de pantalla o de tema.
 
 /** La primera pintura de la sesión se revela desde el papel; las siguientes ya no. */
 let primera = true
 
-// Lo que se midió: cuadros por segundo de la página y con qué se está pintando el fondo.
-let medida: { fps: number | null; modo: 'webgl' | 'css'; nivel: 0 | 1 | 2 } = { fps: null, modo: 'webgl', nivel: 0 }
+// Lo que se midió: cuadros por segundo de la página, con qué se pinta el fondo y el nivel de ahorro.
+let medida: { fps: number | null; modo: 'webgl' | 'css'; nivel: Ahorro } = { fps: null, modo: 'webgl', nivel: 0 }
 const oyentes = new Set<() => void>()
 const anotar = (m: Partial<typeof medida>) => {
+  if ((Object.keys(m) as (keyof typeof medida)[]).every((k) => medida[k] === m[k])) return
   medida = { ...medida, ...m }
   oyentes.forEach((o) => o())
 }
 
-/** Los cuadros por segundo reales de la página (se miden cada par de segundos), el modo del fondo y el nivel de ahorro. */
+/** Los cuadros por segundo reales de la página (cada ~2 s), el modo del fondo y el nivel de ahorro (0–4). */
 export function useFondoMedida() {
   return useSyncExternalStore(
     (cb) => {
@@ -40,17 +44,110 @@ export function useFondoMedida() {
   )
 }
 
+// ─── El medidor y la escalera de ahorro ─────────────────────────────────────
+
+/** Ventana de medición (ms) · ventanas lentas seguidas para subir · enfriamiento tras subir · espera tras cargar. */
+const VENTANA = 2000
+const SEGUIDAS = 3
+const ENFRIAR = 4000
+const ARRANQUE = 4000
+
+type Medidor = { parar(): void; /** Ignora las mediciones durante `ms` (cambió de pantalla o de tema). */ calmar(ms: number): void }
+
+function crearMedidor(): Medidor {
+  let raf = 0
+  let ultimo = 0
+  let n = 0
+  let suma = 0
+  let lentas = 0
+  let ignorarHasta = performance.now() + ARRANQUE
+  const vaciar = () => {
+    n = 0
+    suma = 0
+  }
+  const cierra = (fps: number) => {
+    anotar({ fps: Math.round(fps) })
+    if (prefs().fondo !== 'auto') {
+      lentas = 0
+      return
+    }
+    lentas = fps < FONDO.lentoBajo ? lentas + 1 : 0
+    if (lentas >= SEGUIDAS && ahorro() < 4) {
+      lentas = 0
+      setAhorro((ahorro() + 1) as Ahorro)
+      // Se deja asentar el paso (se repinta, el vidrio vuelve a fotografiar) antes de medir su efecto.
+      ignorarHasta = performance.now() + ENFRIAR
+      vaciar()
+    }
+  }
+  const paso = (t: number) => {
+    raf = requestAnimationFrame(paso)
+    if (ultimo && t >= ignorarHasta) {
+      n++
+      suma += t - ultimo
+      if (suma >= VENTANA) {
+        const fps = (n * 1000) / suma
+        vaciar()
+        cierra(fps)
+      }
+    } else vaciar()
+    ultimo = t
+  }
+  const visible = () => {
+    cancelAnimationFrame(raf)
+    raf = 0
+    ultimo = 0
+    vaciar()
+    lentas = 0
+    if (document.visibilityState === 'visible') {
+      ignorarHasta = Math.max(ignorarHasta, performance.now() + 1500)
+      raf = requestAnimationFrame(paso)
+    }
+  }
+  document.addEventListener('visibilitychange', visible)
+  if (document.visibilityState === 'visible') raf = requestAnimationFrame(paso)
+  return {
+    parar() {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', visible)
+    },
+    calmar(ms) {
+      ignorarHasta = Math.max(ignorarHasta, performance.now() + ms)
+      lentas = 0
+      vaciar()
+    },
+  }
+}
+
 export function Fondo() {
-  const { tema, movimiento, fondo, paleta } = usePrefs()
+  const { tema, movimiento, paleta, fondo: pedido, fondoIntensidad, fondoSaturacion } = usePrefs()
+  // Lo que de verdad se pinta: con el ahorro del modo Auto aplicado.
+  const { fondo: real } = useEfectivo()
+  const nivel = useAhorro()
   const pantalla = usePaletaPantalla()
+  const ruta = useRuta()
   const id = paleta ?? pantalla
   const colores = PALETAS[id][tema]
+  const ajustados = useMemo(() => ajustarColores(colores, { intensidad: fondoIntensidad, saturacion: fondoSaturacion }), [colores, fondoIntensidad, fondoSaturacion])
   const lienzo = useRef<HTMLCanvasElement>(null)
   const malla = useRef<Malla | null>(null)
-  const lentas = useRef(0)
-  const [nivel, setNivel] = useState<0 | 1 | 2>(0)
-  const auto = fondo === 'auto'
-  const modo = auto ? (nivel === 2 ? 'css' : 'webgl') : fondo
+  const medidor = useRef<Medidor | null>(null)
+  const clavePrevia = useRef(`${id}-${tema}`)
+  const [sinGl, setSinGl] = useState(false)
+  const auto = pedido === 'auto'
+  const modo = real === 'css' || sinGl ? 'css' : 'webgl'
+
+  useEffect(() => {
+    medidor.current = crearMedidor()
+    return () => {
+      medidor.current?.parar()
+      medidor.current = null
+    }
+  }, [])
+  // Cambiar de pantalla o de tema mueve mucho a la vez (fundido, repintado, vidrio): esos segundos no cuentan.
+  useEffect(() => {
+    medidor.current?.calmar(2500)
+  }, [ruta, tema])
 
   useLayoutEffect(() => {
     document.documentElement.setAttribute('data-paleta', id)
@@ -59,25 +156,23 @@ export function Fondo() {
     // `auto`: llegó aquí por lenta, se queda quieta. `elegido`: lo pidió el visitante, deriva despacio.
     if (modo === 'css') document.documentElement.setAttribute('data-ligero', auto ? 'auto' : 'elegido')
     else document.documentElement.removeAttribute('data-ligero')
-    anotar({ modo, nivel: auto ? nivel : 0 })
+    anotar({ modo, nivel })
   }, [modo, nivel, auto])
 
   useEffect(() => {
     const c = lienzo.current
     if (modo !== 'webgl' || !c) return
-    const m = crearMalla(c, (fps) => {
-      anotar({ fps: Math.round(fps) })
-      lentas.current = fps < FONDO.lentoBajo ? lentas.current + 1 : 0
-      if (lentas.current >= 3) {
-        lentas.current = 0
-        setNivel((n) => (n < 2 ? ((n + 1) as 1 | 2) : n))
-      }
-    })
-    if (!m) return setNivel(2)
+    const m = crearMalla(c)
+    if (!m) {
+      // Sin WebGL: el fondo CSS toma su lugar (y en Auto cuenta como el último nivel de ahorro).
+      setSinGl(true)
+      if (prefs().fondo === 'auto') setAhorro(4)
+      return
+    }
     malla.current = m
     m.medir()
     m.ritmo(MOVIMIENTOS[movimiento].respira)
-    m.pintar(PALETAS[id][tema])
+    m.pintar(ajustados)
     if (primera && movimiento !== 'calma') m.revelar(TIEMPOS.revelar)
     primera = false
     const ro = new ResizeObserver(() => m.medir())
@@ -91,10 +186,14 @@ export function Fondo() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modo])
 
+  // Paleta o tema nuevos: se funden. Un deslizador (intensidad, saturación): al momento, cuadro a cuadro, sin sacudir las manchas.
   useEffect(() => {
-    malla.current?.pintar(PALETAS[id][tema], movimiento === 'calma' ? 0 : TIEMPOS.fundir)
+    const clave = `${id}-${tema}`
+    const cambio = clave !== clavePrevia.current
+    clavePrevia.current = clave
+    malla.current?.pintar(ajustados, cambio && movimiento !== 'calma' ? TIEMPOS.fundir : 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, tema])
+  }, [ajustados])
   useEffect(() => {
     malla.current?.ritmo(MOVIMIENTOS[movimiento].respira)
   }, [movimiento])
@@ -106,14 +205,14 @@ export function Fondo() {
       // Los colores de los bordes: lo que asoma por arriba y por abajo si el navegador rebota (los de las esquinas de la malla).
       style={
         {
-          '--a-borde-arriba': `color-mix(in srgb, ${colores.malla[0]}, ${colores.malla[1]})`,
-          '--a-borde-abajo': `color-mix(in srgb, ${colores.malla[3]}, ${colores.malla[2]})`,
+          '--a-borde-arriba': `color-mix(in srgb, ${ajustados.malla[0]}, ${ajustados.malla[1]})`,
+          '--a-borde-abajo': `color-mix(in srgb, ${ajustados.malla[3]}, ${ajustados.malla[2]})`,
         } as CSSProperties
       }
     >
       <div className="a-fondo-borde" data-lado="arriba" data-glass-skip="" />
       <div className="a-fondo-borde" data-lado="abajo" data-glass-skip="" />
-      {modo === 'webgl' ? <canvas ref={lienzo} className="a-fondo-lienzo" /> : <FondoCss clave={`${id}-${tema}`} fondo={mallaCss(colores)} />}
+      {modo === 'webgl' ? <canvas ref={lienzo} className="a-fondo-lienzo" /> : <FondoCss clave={`${id}-${tema}`} fondo={mallaCss(ajustados)} />}
       <div className="a-fondo-grano" data-glass-skip="" />
     </div>
   )
@@ -123,7 +222,8 @@ export function Fondo() {
 function FondoCss({ clave, fondo }: { clave: string; fondo: string }) {
   const [capas, setCapas] = useState([{ clave, fondo }])
   useEffect(() => {
-    setCapas((c) => (c[c.length - 1].clave === clave ? c : [...c.slice(-1), { clave, fondo }]))
+    // Misma paleta y tema (un deslizador): se cambia el degradado en su sitio, sin fundido. Si no, capa nueva que se funde.
+    setCapas((c) => (c[c.length - 1].clave === clave ? (c[c.length - 1].fondo === fondo ? c : [...c.slice(0, -1), { clave, fondo }]) : [...c.slice(-1), { clave, fondo }]))
   }, [clave, fondo])
   return (
     <>

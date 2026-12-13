@@ -70,6 +70,67 @@ function lineal(hex: string): RGB {
 const suave = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const mezcla = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
+/** Cuánto se ve el fondo: intensidad (0 papel liso, 1 la malla completa) y saturación (escala del croma, 1 la de la paleta). */
+export type AjusteFondo = { intensidad: number; saturacion: number }
+
+const acota = (n: number) => Math.min(1, Math.max(0, n))
+const aHex = (c: RGB) =>
+  '#' +
+  c
+    .map((v) =>
+      Math.round(255 * Math.pow(acota(v), 1 / 2.2))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')
+
+// OKLab: para escalar el croma sin mover el tono ni la luminosidad (en RGB el gris se cuela y los tonos se corren).
+function aOklab([r, g, b]: RGB): RGB {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
+}
+function deOklab([L, a, b]: RGB): RGB {
+  const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3)
+  const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3)
+  const s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3)
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
+}
+const dentro = (c: RGB) => c.every((v) => v >= -0.002 && v <= 1.002)
+
+/** Escala el croma de un color lineal. Si se sale del gamut baja el croma hasta que quepa (así el tono no se corre). */
+function saturar(c: RGB, k: number): RGB {
+  if (Math.abs(k - 1) < 1e-3) return c
+  const [L, a, b] = aOklab(c)
+  const con = (f: number) => deOklab([L, a * f, b * f])
+  let r = con(k)
+  if (dentro(r)) return r
+  let lo = 0
+  let hi = k
+  for (let i = 0; i < 8; i++) {
+    const mid = (lo + hi) / 2
+    if (dentro(con(mid))) lo = mid
+    else hi = mid
+  }
+  r = con(lo)
+  return r
+}
+
+/**
+ * Los colores de la paleta con la saturación y la intensidad del fondo aplicadas. Se calcula sólo cuando
+ * cambia la paleta o un deslizador (nunca por cuadro). La intensidad mezcla hacia el papel en lineal.
+ */
+export function ajustarColores(colores: Colores, { intensidad, saturacion }: AjusteFondo): Colores {
+  if (intensidad >= 0.999 && Math.abs(saturacion - 1) < 1e-3) return colores
+  const papel = lineal(colores.papel)
+  const t = 1 - acota(intensidad)
+  return {
+    papel: colores.papel,
+    malla: colores.malla.map((h) => aHex(mezcla(saturar(lineal(h), saturacion), papel, t))),
+  }
+}
+
 export type Malla = {
   /** Lleva la malla a estos colores en `ms` (0: al momento). Mientras cambia, las manchas se agitan. */
   pintar(colores: Colores, ms?: number): void
@@ -84,9 +145,9 @@ export type Malla = {
 
 /**
  * Monta la malla en `canvas`. Devuelve `null` si no hay WebGL (el fondo CSS toma su lugar).
- * `alMedir` recibe los cuadros por segundo reales de la página cada par de segundos.
+ * Los cuadros por segundo de la página los mide fondo.tsx con su propio medidor (no depende de esta malla).
  */
-export function crearMalla(canvas: HTMLCanvasElement, alMedir?: (fps: number) => void): Malla | null {
+export function crearMalla(canvas: HTMLCanvasElement): Malla | null {
   const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'low-power' })
   if (!gl) return null
   const armar = (tipo: number, fuente: string) => {
@@ -122,10 +183,8 @@ export function crearMalla(canvas: HTMLCanvasElement, alMedir?: (fps: number) =>
 
   let vivo = true
   let cuadro = 0
-  const nacio = performance.now()
   let tiempo = Math.random() * 40
   let ritmo = 1
-  let ultimo = 0
   let pintado = 0
   // Colores: de dónde viene, a dónde va y cuánto lleva.
   let desde: RGB[] = []
@@ -134,9 +193,6 @@ export function crearMalla(canvas: HTMLCanvasElement, alMedir?: (fps: number) =>
   let cambio = { t0: 0, ms: 0 }
   // Revelación.
   let rev = { t0: 0, ms: 0 }
-  // Medición de cuadros.
-  let muestras = 0
-  let suma = 0
 
   const medir = () => {
     const ancho = Math.max(64, Math.min(384, Math.round(canvas.clientWidth / FONDO.escala)))
@@ -182,20 +238,6 @@ export function crearMalla(canvas: HTMLCanvasElement, alMedir?: (fps: number) =>
   const paso = (t: number) => {
     cuadro = 0
     if (!vivo) return
-    if (ultimo) {
-      const dt = t - ultimo
-      // Cuadros reales de la página (no los de la malla, que va a FONDO.fps a propósito).
-      // Los primeros segundos no cuentan: la página está cargando y armándose.
-      if (dt < 250 && t - nacio > 3000) {
-        suma += dt
-        if (++muestras >= 120) {
-          alMedir?.(1000 / (suma / muestras))
-          muestras = 0
-          suma = 0
-        }
-      }
-    }
-    ultimo = t
     if (t - pintado >= 1000 / FONDO.fps - 3) {
       const dt = pintado ? Math.min(0.1, (t - pintado) / 1000) : 0
       pintado = t
@@ -203,15 +245,13 @@ export function crearMalla(canvas: HTMLCanvasElement, alMedir?: (fps: number) =>
       tiempo += dt * FONDO.velocidad * (ritmo + agita * 3)
     }
     if (activo() && document.visibilityState === 'visible') cuadro = requestAnimationFrame(paso)
-    else ultimo = pintado = 0
+    else pintado = 0
   }
   function pedir() {
     if (vivo && !cuadro) cuadro = requestAnimationFrame(paso)
   }
   const visible = () => {
-    muestras = 0
-    suma = 0
-    ultimo = 0
+    pintado = 0
     if (document.visibilityState === 'visible') pedir()
   }
   document.addEventListener('visibilitychange', visible)
