@@ -5,6 +5,7 @@ import { cx, vars } from '~/ui/base'
 import { Cifra, Matriz, MatrizCuenta } from '~/ui/cifra'
 import { Delta, Pildora, Segmentado } from '~/ui/controles'
 import { AnilloMesas, Barras, GraficaHoras, Linea, Reparto, type BarraHora } from '~/ui/graficas'
+import { FichaLiquida } from '~/ui/ficha-liquida'
 import { Heroes, Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // Dashboard del día: lo que el dueño de Morphiq POS quiere saber de un vistazo un sábado a las 19:40.
@@ -79,16 +80,16 @@ function Fichas({ dia }: { dia: Dia }) {
   const ticket = dia.venta / dia.tickets
   return (
     <div className="grid grid-cols-2 gap-4 lg:col-span-5 lg:row-span-2">
-      <Tarjeta i={2} talla="ficha" className="flex flex-col p-5">
+      <FichaLiquida i={2} className="flex flex-col p-5">
         <p className="a-etiqueta">Ticket promedio</p>
         <Cifra valor={ticket} decimales={2} prefijo="$" lectura={mxn(ticket)} className="mt-1.5 text-[clamp(2.25rem,4.4vw,3rem)]" />
         <div className="mt-2.5">
           <Delta cambio={ticket / dia.ticketPromedioAntes - 1} />
         </div>
         <Barras className="mt-auto pt-5" alto={64} datos={[301, 312, 296, 322, 318, dia.ticketPromedioAntes, ticket]} etiqueta={`Ticket promedio de los últimos siete días; el último, ${mxn(ticket)}`} />
-      </Tarjeta>
+      </FichaLiquida>
 
-      <Tarjeta i={3} talla="ficha" className="flex flex-col p-5">
+      <FichaLiquida i={3} solida className="flex flex-col p-5">
         <p className="a-etiqueta">Tickets</p>
         <MatrizCuenta valor={dia.tickets} alto={68} lectura={`${dia.tickets} tickets`} className="mt-4" />
         <p className="mt-auto pt-5 text-[0.8125rem] text-suave">
@@ -96,9 +97,9 @@ function Fichas({ dia }: { dia: Dia }) {
           <br />
           <span className="tabular-nums">{(dia.comensales / dia.tickets).toFixed(1)}</span> por ticket
         </p>
-      </Tarjeta>
+      </FichaLiquida>
 
-      <Tarjeta i={4} talla="ficha" className="flex flex-col p-5">
+      <FichaLiquida i={4} className="flex flex-col p-5">
         <p className="a-etiqueta">Mesas ahora</p>
         <AnilloMesas
           mesas={MESAS}
@@ -114,9 +115,9 @@ function Fichas({ dia }: { dia: Dia }) {
           </Pildora>
           <Pildora>{SALON.libres} libres</Pildora>
         </div>
-      </Tarjeta>
+      </FichaLiquida>
 
-      <Tarjeta i={5} talla="ficha" className="flex flex-col p-5">
+      <FichaLiquida i={5} className="flex flex-col p-5">
         <p className="a-etiqueta">Comanda a mesa</p>
         <div className="mt-4 flex min-w-0 items-end gap-1.5">
           <Matriz texto={`${COCINA.minutos}:${COCINA.segundos}`} alto={52} lectura={`${COCINA.minutos} minutos ${COCINA.segundos} segundos`} />
@@ -132,7 +133,7 @@ function Fichas({ dia }: { dia: Dia }) {
             Meta de {COCINA.meta} min
           </Pildora>
         </div>
-      </Tarjeta>
+      </FichaLiquida>
     </div>
   )
 }
