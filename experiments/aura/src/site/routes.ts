@@ -38,7 +38,7 @@ export const RUTAS = {
   mesas: {
     titulo: 'Mapa de mesas',
     corto: 'Mesas',
-    resumen: 'El salón con sus mesas como objetos: libres, ocupadas, por cobrar y reservadas, con su tiempo y su cuenta.',
+    resumen: 'El salón con sus mesas como objetos y once estados, de libre a por limpiar, cada uno con su forma, su tiempo y su cuenta.',
     paleta: 'electrico',
     icono: Table01Icon,
     carga: () => import('~/routes/mesas'),
