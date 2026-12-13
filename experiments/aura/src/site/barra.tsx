@@ -47,7 +47,8 @@ export function Capsula<T extends string>({
 }) {
   const despierto = useVidrioDespierto()
   // Con muchas paradas, en el teléfono van todas en icono y más juntas; en tableta sólo la elegida lleva nombre.
-  const muchas = paradas.length > 6
+  // Seis ya son muchas: a 390 px, seis paradas con el nombre de la elegida no caben (4 px de más en la muestra de Componentes).
+  const muchas = paradas.length > 5
   const [motor] = useState(() => !!getGlassEngine())
   const conLente = lente && motor
   const nodos = useRef(new Map<T, HTMLElement>())
