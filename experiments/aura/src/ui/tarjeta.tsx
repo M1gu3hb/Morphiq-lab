@@ -89,19 +89,21 @@ export type TarjetaProps = {
   silueta?: boolean
   /** Un nombre único: la tarjeta puede despegarse y flotar sola. */
   despega?: string
+  /** Tarjeta protagonista: lleva `data-destacada`, que es lo que toman los bordes y el relleno «destacadas» del panel. Por defecto lo es la que despega. */
+  destacada?: boolean
   /** Cómo se llama la tarjeta, para el botón de despegar. */
   nombre?: string
   children: ReactNode
 }
 
-export function Tarjeta({ i = 0, hueco, className, talla = 'tarjeta', material = 'cristal', silueta = true, despega, nombre, children }: TarjetaProps) {
+export function Tarjeta({ i = 0, hueco, className, talla = 'tarjeta', material = 'cristal', silueta = true, despega, destacada = Boolean(despega), nombre, children }: TarjetaProps) {
   const ref = useRef<HTMLDivElement>(null)
   const { activo, alternar } = useContext(HeroeCtx)
   const flota = despega !== undefined && activo === despega
   return (
     <div ref={ref} className={cx('a-hueco', hueco)} data-silueta={silueta ? '' : undefined} data-despegable={despega ? '' : undefined} style={vars({ '--i': i })}>
       <Orden.Provider value={i}>
-        <section className={cx('a-cristal a-entra', className)} data-talla={talla} data-material={material}>
+        <section className={cx('a-cristal a-entra', className)} data-talla={talla} data-material={material} data-destacada={destacada ? '' : undefined}>
           {children}
           {despega && (
             <button

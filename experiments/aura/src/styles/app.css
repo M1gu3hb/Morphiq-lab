@@ -184,11 +184,15 @@
   position: relative;
   isolation: isolate;
   border-radius: var(--a-r-tarjeta);
-  background: var(--a-cristal);
+  /* Ronda 2: el alfa sale de `--a-transparencia` (por defecto 0.4: igual que antes, 0.6 en claro y 0.56 en oscuro) y la
+     luz de arriba pasa de línea pareja a destello (partes/materiales.css, `--a-m-brillo-linea`). Los bordes de
+     gradiente, el relleno, el desenfoque y la compensación de tinta también viven allí. */
+  background: rgb(var(--a-mat-cristal-rgb, 255 255 255) / max(0.04, calc(1 - var(--a-transparencia, 0.4) * var(--a-mat-cristal-pend, 1))));
   box-shadow:
     var(--a-sombra-tarjeta),
     inset 0 0 0 1px var(--a-filo),
-    inset 0 1.5px 0 0 var(--a-brillo);
+    var(--a-m-brillo-linea, inset 0 1.5px 0 0 var(--a-brillo)),
+    var(--a-m-borde-sombra, 0 0 #0000);
 }
 .a-cristal[data-talla='ficha'] {
   border-radius: var(--a-r-ficha);
@@ -1936,3 +1940,10 @@ html:has(.a-dialogo[open]) {
   }
 }
 
+/* ─── Partes de la ronda 2 ─────────────────────────────────────────────────
+   Cada parte tiene un solo dueño y gana a lo de arriba por orden (Tailwind las incrusta aquí). */
+@import './partes/materiales.css';
+@import './partes/categorias.css';
+@import './partes/fichas.css';
+@import './partes/cifras.css';
+@import './partes/panel.css';

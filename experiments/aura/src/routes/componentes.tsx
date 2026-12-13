@@ -526,6 +526,67 @@ function MesasDeMuestra({ i }: { i: number }) {
   )
 }
 
+// ─── Materiales de tarjeta ──────────────────────────────────────────────────
+
+type Forzar = { borde?: string; relleno?: string; brillo?: string; desenfoque?: string; transparencia?: number }
+
+/** Una muestra de material. Fuerza su técnica con atributos propios, así que se ve igual sin importar lo que diga el panel. */
+function MuestraMaterial({ nombre, nota, forzar, i }: { nombre: string; nota: string; forzar: Forzar; i: number }) {
+  return (
+    <Estado nombre={nota} className="w-full">
+      <section
+        className="a-cristal a-entra flex min-h-[10.5rem] w-full flex-col p-5"
+        data-talla="ficha"
+        data-borde={forzar.borde ?? 'no'}
+        data-relleno={forzar.relleno ?? 'no'}
+        data-brillo={forzar.brillo ?? 'si'}
+        data-desenfoque={forzar.desenfoque ?? 'no'}
+        style={{ ...(forzar.transparencia === undefined ? null : { '--a-transparencia': forzar.transparencia }), '--i': i } as CSSProperties}
+      >
+        <p className="a-etiqueta">{nombre}</p>
+        <p className="a-cifra mt-1.5 text-[2.25rem]">$1,284</p>
+        <p className="mt-1 text-[0.875rem] text-suave">Venta de la comida</p>
+        <p className="mt-auto pt-3 text-[0.75rem] text-tenue">+4.8% contra ayer</p>
+      </section>
+    </Estado>
+  )
+}
+
+function Materiales({ i }: { i: number }) {
+  const grupo = 'grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-4'
+  return (
+    <div className="flex flex-col gap-8">
+      <div>
+        <p className="a-etiqueta mb-3">Bordes de gradiente (las tres técnicas, baratas: sin filtros)</p>
+        <div className={grupo}>
+          <MuestraMaterial i={i} nombre="Cristal base" nota="Sin borde" forzar={{}} />
+          <MuestraMaterial i={i + 1} nombre="Máscara" nota="Anillo de gradiente con máscara" forzar={{ borde: 'mascara' }} />
+          <MuestraMaterial i={i + 2} nombre="Esquina" nota="Brilla en el borde y una esquina" forzar={{ borde: 'esquina' }} />
+          <MuestraMaterial i={i + 3} nombre="Bisel" nota="Borde en relieve con grosor" forzar={{ borde: 'bisel' }} />
+        </div>
+      </div>
+      <div>
+        <p className="a-etiqueta mb-3">Relleno, brillo y vidrio</p>
+        <div className={grupo}>
+          <MuestraMaterial i={i + 4} nombre="Relleno" nota="Gradiente de la paleta" forzar={{ relleno: 'si' }} />
+          <MuestraMaterial i={i + 5} nombre="Brillo: sí" nota="Destello que se apaga hacia las puntas" forzar={{ brillo: 'si' }} />
+          <MuestraMaterial i={i + 6} nombre="Brillo: no" nota="Sin luz en el borde" forzar={{ brillo: 'no' }} />
+          <MuestraMaterial i={i + 7} nombre="Desenfoque" nota="Vidrio con blur real (más caro)" forzar={{ desenfoque: 'si' }} />
+        </div>
+      </div>
+      <div>
+        <p className="a-etiqueta mb-3">Transparencia: la tinta se refuerza para seguir legible</p>
+        <div className={grupo}>
+          <MuestraMaterial i={i + 8} nombre="Transparencia 0.4" nota="Por defecto" forzar={{ transparencia: 0.4 }} />
+          <MuestraMaterial i={i + 9} nombre="Transparencia 0.65" nota="Más vidrio" forzar={{ transparencia: 0.65 }} />
+          <MuestraMaterial i={i + 10} nombre="Transparencia 0.85" nota="El máximo" forzar={{ transparencia: 0.85 }} />
+          <MuestraMaterial i={i + 11} nombre="Todo junto" nota="Esquina, destello y 0.65" forzar={{ borde: 'esquina', transparencia: 0.65 }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Componentes() {
   const [vista, setVista] = useState<(typeof VISTAS)[number]['value']>('semana')
   const [zona, setZona] = useState<(typeof ICONOS)[number]['value']>('mesas')
@@ -713,6 +774,10 @@ export default function Componentes() {
 
       <Seccion i={34} titulo="Fondos" nota="Seis mallas de gradiente. Aquí van en su versión ligera (CSS); el fondo de la página es la malla en WebGL, que respira y se funde al cambiar.">
         <Fondos i={35} />
+      </Seccion>
+
+      <Seccion i={36} titulo="Materiales" nota="Las técnicas de la tarjeta lado a lado. Cada muestra fuerza la suya, sin importar lo que diga el panel (Tarjetas y vidrio). Cambia la paleta o el tema y se tiñen.">
+        <Materiales i={37} />
       </Seccion>
     </>
   )
