@@ -3,12 +3,11 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 
 import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
 import { MESEROS, mxn, mxn0 } from '~/data/restaurante'
-import { navegar } from '~/site/router'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
-import { Boton, BotonLiquido, Pildora } from '~/ui/controles'
+import { Boton, BotonEnlace, BotonLiquido, Pildora } from '~/ui/controles'
 import { Contador } from '~/ui/entradas'
 import { Hoja } from '~/ui/hoja'
 import { SelectorMesa } from '~/ui/mesa'
@@ -172,8 +171,8 @@ function Opcionero({ p, abierta, alCerrar, alAgregar }: { p: Platillo; abierta: 
           </label>
           <input
             id={idNota}
-            name="nota"
             type="text"
+            name="nota"
             value={nota}
             maxLength={60}
             autoComplete="off"
@@ -249,9 +248,9 @@ export default function Orden() {
           <p className="mt-5 text-[1.25rem] font-light tracking-[-0.02em]">La mesa {mesa.n} no tiene gente sentada</p>
           <p className="a-etiqueta mt-2 max-w-[38ch] text-pretty">Ábrela desde el mapa de mesas o elige otra para tomarle la orden.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Boton icono={ArrowRight01Icon} onClick={(e) => navegar('mesas', e.currentTarget)}>
+            <BotonEnlace a="mesas" icono={ArrowRight01Icon}>
               Ir al mapa de mesas
-            </Boton>
+            </BotonEnlace>
             <Boton tono="secundario" onClick={() => setCambiaMesa(true)}>
               Elegir otra mesa
             </Boton>
@@ -293,8 +292,8 @@ export default function Orden() {
       </Suelta>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-          <h2 className="sr-only">Carta</h2>
         <div className="min-w-0 lg:col-span-7 xl:col-span-8">
+          <h2 className="sr-only">Carta</h2>
           <Suelta i={1}>
             <Pestanas valor={categoria} alCambiar={setCategoria} cuenta={porCategoria} idPanel={idPanel} />
           </Suelta>
@@ -376,9 +375,9 @@ export default function Orden() {
               Enviar a cocina{nuevas.length > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(totalDe(nuevas))}</span>}
             </BotonLiquido>
             {mesa.estado === 'cuenta' ? (
-              <Boton tono="acento" antes={Invoice01Icon} onClick={(e) => navegar('cobrar', e.currentTarget)}>
+              <BotonEnlace a="cobrar" tono="acento" antes={Invoice01Icon}>
                 Cobrar la mesa
-              </Boton>
+              </BotonEnlace>
             ) : (
               <Boton
                 tono="fantasma"

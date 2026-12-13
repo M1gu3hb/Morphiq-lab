@@ -6,13 +6,13 @@ import { importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva } f
 import { MESEROS, mxn, mxn0 } from '~/data/restaurante'
 import { mallaCss } from '~/fondo/malla'
 import { usePrefs } from '~/site/prefs'
-import { asomar, navegar } from '~/site/router'
+import { asomar } from '~/site/router'
 import { consumoDe, elegirMesa, liberarMesa, lineasDe, registrarPago, useSesion } from '~/site/sesion'
 import { PALETAS } from '~/tokens'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
-import { Boton, BotonLiquido, Pildora, Segmentado } from '~/ui/controles'
+import { Boton, BotonEnlace, BotonLiquido, Pildora, Segmentado } from '~/ui/controles'
 import { Contador, Deslizador, Teclado, teclear } from '~/ui/entradas'
 import { Hoja } from '~/ui/hoja'
 import { SelectorMesa } from '~/ui/mesa'
@@ -159,9 +159,9 @@ function Exito({ recibo }: { recibo: Recibo }) {
           </div>
         </dl>
         <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-raya pt-6">
-          <Boton icono={ArrowRight01Icon} onClick={(e) => navegar('mesas', e.currentTarget)}>
+          <BotonEnlace a="mesas" icono={ArrowRight01Icon}>
             Volver al mapa
-          </Boton>
+          </BotonEnlace>
           <Boton tono="secundario" antes={PrinterIcon} onClick={() => avisar({ titulo: 'Ticket en la impresora de la barra', detalle: `Folio ${recibo.folio}`, icono: PrinterIcon })}>
             Imprimir ticket
           </Boton>

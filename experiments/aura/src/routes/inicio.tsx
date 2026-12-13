@@ -7,12 +7,12 @@ import { CATEGORIAS, COMANDA_EJEMPLO, MESA_EJEMPLO, piezasDe, totalDe } from '~/
 import { COCINA, DIAS, mxn, NEGOCIO } from '~/data/restaurante'
 import { SALON_INICIAL } from '~/data/salon'
 import { Ajustes } from '~/site/ajustes'
-import { asomar, BASE, Enlace, navegar } from '~/site/router'
+import { asomar, BASE, Enlace } from '~/site/router'
 import { esRuta, RUTAS, type RutaId } from '~/site/routes'
 import { useSesion } from '~/site/sesion'
 import { Ico, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
-import { Boton, BotonLiquido, Delta, Pildora } from '~/ui/controles'
+import { BotonEnlace, BotonLiquido, Delta, Pildora } from '~/ui/controles'
 import { AnilloMesas, Barras } from '~/ui/graficas'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
@@ -104,10 +104,10 @@ export default function Inicio() {
           </p>
         </Suelta>
         <Suelta i={3} className="mt-8 flex flex-wrap items-center gap-3">
-          <Boton icono={ArrowRight01Icon} onClick={(e) => navegar('dashboard', e.currentTarget)}>
+          <BotonEnlace a="dashboard" icono={ArrowRight01Icon}>
             Abrir el dashboard
-          </Boton>
-          <BotonLiquido onClick={(e) => navegar('componentes', e.currentTarget)}>Ver las piezas</BotonLiquido>
+          </BotonEnlace>
+          <BotonLiquido a="componentes">Ver las piezas</BotonLiquido>
         </Suelta>
       </section>
 

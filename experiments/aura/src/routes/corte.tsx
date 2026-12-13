@@ -3,12 +3,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { CONTEO_INICIAL, DENOMINACIONES, METODOS, MOVIMIENTOS_CAJA, nombreDe, TURNO, VENTA_POR_METODO, type Denominacion, type Metodo } from '~/data/caja'
 import { AHORA, DIAS, mxn } from '~/data/restaurante'
-import { asomar, navegar } from '~/site/router'
+import { asomar } from '~/site/router'
 import { useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
-import { Boton, BotonLiquido, Pildora } from '~/ui/controles'
+import { Boton, BotonEnlace, BotonLiquido, Pildora } from '~/ui/controles'
 import { Contador, FilaInterruptor } from '~/ui/entradas'
 import { Reparto } from '~/ui/graficas'
 import { Hoja } from '~/ui/hoja'
@@ -97,9 +97,9 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
           </div>
         </dl>
         <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-raya pt-6">
-          <Boton icono={ArrowRight01Icon} onClick={(e) => navegar('dashboard', e.currentTarget)}>
+          <BotonEnlace a="dashboard" icono={ArrowRight01Icon}>
             Ver el día
-          </Boton>
+          </BotonEnlace>
           <Boton tono="secundario" antes={PrinterIcon} onClick={() => avisar({ titulo: 'Corte en la impresora de la barra', detalle: `${TURNO.caja} · ${TURNO.cajera}`, icono: PrinterIcon })}>
             Imprimir otra vez
           </Boton>
