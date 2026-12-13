@@ -373,17 +373,23 @@ export default function Orden() {
             <BotonLiquido icono={ChefHatIcon} disabled={nuevas.length === 0} onClick={enviar} className="w-full">
               Enviar a cocina{nuevas.length > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(totalDe(nuevas))}</span>}
             </BotonLiquido>
-            <Boton
-              tono="fantasma"
-              antes={Invoice01Icon}
-              disabled={mesa.estado === 'cuenta' || total === 0}
-              onClick={() => {
-                pedirCuenta(mesa.n)
-                avisar({ titulo: `La mesa ${mesa.n} pidió la cuenta`, detalle: mxn(total), tono: 'alerta', icono: Invoice01Icon })
-              }}
-            >
-              {mesa.estado === 'cuenta' ? 'Cuenta pedida' : 'Pedir la cuenta'}
-            </Boton>
+            {mesa.estado === 'cuenta' ? (
+              <Boton tono="acento" antes={Invoice01Icon} onClick={(e) => navegar('cobrar', e.currentTarget)}>
+                Cobrar la mesa
+              </Boton>
+            ) : (
+              <Boton
+                tono="fantasma"
+                antes={Invoice01Icon}
+                disabled={total === 0}
+                onClick={() => {
+                  pedirCuenta(mesa.n)
+                  avisar({ titulo: `La mesa ${mesa.n} pidió la cuenta`, detalle: mxn(total), tono: 'alerta', icono: Invoice01Icon })
+                }}
+              >
+                Pedir la cuenta
+              </Boton>
+            )}
           </div>
         </Tarjeta>
       </div>

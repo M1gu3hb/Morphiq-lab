@@ -236,7 +236,14 @@ function Detalle({ mesa, s }: { mesa: Mesa; s: Sesion }) {
           Tomar orden
         </Boton>
         {cobrando ? (
-          <Boton tono="acento" antes={Invoice01Icon} disabled>
+          <Boton
+            tono="acento"
+            antes={Invoice01Icon}
+            onClick={(e) => {
+              elegirMesa(mesa.n)
+              navegar('cobrar', e.currentTarget)
+            }}
+          >
             Cobrar
           </Boton>
         ) : (
@@ -252,7 +259,6 @@ function Detalle({ mesa, s }: { mesa: Mesa; s: Sesion }) {
           </Boton>
         )}
       </div>
-      {cobrando && <p className="a-etiqueta mt-3">La pantalla de cobro llega en el siguiente bloque.</p>}
     </div>
   )
 }
