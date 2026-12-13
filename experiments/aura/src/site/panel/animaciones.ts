@@ -13,7 +13,7 @@ export const ANIMACIONES_PANEL: readonly AnimacionPanel[] = [
   { id: 'construccion', nombre: 'Pantalla por secciones', nota: 'La pantalla se arma por secciones.', disponible: false },
   { id: 'graficas', nombre: 'Gráficas animadas', nota: 'Las gráficas entran animadas.', disponible: false },
   { id: 'morph', nombre: 'Controles que se transforman', nota: 'Los controles se transforman en barras de acción.', disponible: false },
-  { id: 'indicador', nombre: 'Indicador líquido', nota: 'Indicador líquido en la barra flotante, como el selector Hoy / Ayer.', disponible: false },
+  { id: 'indicador', nombre: 'Indicador líquido', nota: 'Indicador líquido en la barra flotante, como el selector Hoy / Ayer.', disponible: true },
 ]
 
 // Que no falte ninguna de las que conoce prefs.ts.
