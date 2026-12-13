@@ -35,6 +35,22 @@ export const RUTAS = {
     icono: DashboardSquare01Icon,
     carga: () => import('~/routes/dashboard'),
   },
+  mesas: {
+    titulo: 'Mapa de mesas',
+    corto: 'Mesas',
+    resumen: 'El salón con sus mesas como objetos: libres, ocupadas, por cobrar y reservadas, con su tiempo y su cuenta.',
+    paleta: 'electrico',
+    icono: Table01Icon,
+    carga: () => import('~/routes/mesas'),
+  },
+  orden: {
+    titulo: 'Tomar orden',
+    corto: 'Orden',
+    resumen: 'La carta por categorías, personalizar un platillo y la comanda que crece hasta mandarla a cocina.',
+    paleta: 'cielo',
+    icono: NoteEditIcon,
+    carga: () => import('~/routes/orden'),
+  },
   componentes: {
     titulo: 'Componentes',
     corto: 'Piezas',
@@ -49,8 +65,6 @@ export type RutaId = keyof typeof RUTAS
 
 /** Lo que sigue: pantallas anunciadas en el índice que aún no existen. */
 export const PROXIMAS: readonly { titulo: string; resumen: string; paleta: PaletaId; icono: Icono }[] = [
-  { titulo: 'Mapa de mesas', resumen: 'El salón con sus mesas como objetos: libre, ocupada, por cobrar, con tiempo.', paleta: 'electrico', icono: Table01Icon },
-  { titulo: 'Tomar orden', resumen: 'Categorías, platillos, modificadores y un carrito líquido que crece.', paleta: 'cielo', icono: NoteEditIcon },
   { titulo: 'Cobrar', resumen: 'Total enorme, dividir cuenta, propina con deslizador y el momento de éxito.', paleta: 'brasa', icono: CreditCardIcon },
   { titulo: 'Cocina', resumen: 'Tickets que entran, tiempos y marcar listo.', paleta: 'humo', icono: ChefHatIcon },
   { titulo: 'Corte de caja', resumen: 'Efectivo esperado contra contado, con perillas y contadores.', paleta: 'uva', icono: Invoice01Icon },
