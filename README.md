@@ -12,7 +12,7 @@ Laboratorio de componentes, interfaces y animaciones de Morphiq. Cada idea vive 
 | `/liquid` | Experimento 002, Liquid Animations: vidrio líquido WebGL2 y efectos de pantalla completa |
 | `/liquid/<sección>` | Sus secciones: `componentes`, cada componente (`/liquid/toast`…), `efectos`, `pos`, `crm`, `patrones`, `labs` y cada laboratorio |
 | `/aura` | Experimento 004, Aura: laboratorio visual del POS de restaurante (gradientes de malla, cristal lechoso y el vidrio líquido del 002). Ver [sus notas](experiments/aura/NOTAS.md) |
-| `/aura/<sección>` | Sus pantallas: `dashboard`, `mesas`, `orden` y `componentes` (vienen cobro, cocina y corte) |
+| `/aura/<sección>` | Sus pantallas: `dashboard`, `mesas`, `orden`, `cobrar`, `cocina`, `corte` y `componentes` |
 
 Todo lo demás pide el código de acceso (ver «Acceso privado»).
 

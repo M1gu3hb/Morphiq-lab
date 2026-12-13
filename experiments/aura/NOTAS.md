@@ -157,9 +157,11 @@ nada de animación en acciones de teclado; hover sólo con puntero fino; «calma
 2. **Bloque 2 (hecho):** **Mapa de mesas** y **Tomar orden**, con contador de cantidad, hoja y modal,
    avisos, la mesa como objeto y el selector de mesa. Revisado a 1440, 1024 y 390 px (táctil), en
    claro y oscuro, con teclado y en «calma».
-3. **Bloque 3:** Cobrar (deslizador de propina, teclado, éxito), Cocina (KDS) y Corte de caja
-   (perillas), interruptor, deslizador y perilla.
-4. **Cierre:** transición líquida, revisión de accesibilidad (`web-design-guidelines`), mediciones.
+3. **Bloque 3 (hecho):** **Cobrar**, **Cocina** y **Corte de caja**, con interruptor, deslizador de
+   horno, perilla y teclado de cobro. Revisado a 1440, 1024 y 390 px (táctil), en claro y oscuro,
+   con teclado y en «calma».
+4. **Cierre:** transición líquida, revisión de accesibilidad (`web-design-guidelines`), mediciones
+   en una tablet de verdad.
 
 ### Bloque 2: cómo quedó
 
@@ -187,6 +189,44 @@ nada de animación en acciones de teclado; hover sólo con puntero fino; «calma
   desde 1024 px la comanda siempre está a la vista y ese botón no existe.
 - **Sin fotos de platillos.** Las fichas son tipográficas (nombre, descripción, precio y marcas como
   «Popular» o «Agotado»). Una carta real traerá fotos; aquí habrían sido fotos de archivo.
+
+### Bloque 3: cómo quedó
+
+- **El turno sigue de pantalla en pantalla.** Lo que se manda desde Tomar orden aparece como comanda
+  en Cocina; lo que se cobra en Cobrar libera la mesa en el mapa y ya viene sumado en el Corte (venta
+  por método y efectivo esperado). Sigue en memoria: al recargar vuelve al ejemplo.
+- **Cobrar: el total es la pantalla.** La cifra va enorme y directa sobre el gradiente, sin tarjeta;
+  lo demás (propina, dividir, forma de pago, la cuenta) son tarjetas alrededor. En tablet y escritorio
+  la forma de pago se queda fija a la derecha mientras lo demás se desplaza.
+- **Dividir es por partes iguales.** Se elige en cuántas partes y cada una se cobra con su propia
+  forma de pago; la última se lleva los centavos que sobran. Desde que se cobra la primera, propina y
+  partes quedan bloqueadas. Dividir por platillo no está: es otra pantalla.
+- **El éxito cambia el aire.** Al cobrar la última parte el fondo se funde a otra paleta, la palomita
+  se dibuja y la mesa queda libre. La tarjeta bancaria es un objeto de gradiente que late mientras «el
+  banco contesta» (un retraso fingido de 1.9 s; 0.9 s en calma).
+- **Cuatro controles con volumen**, todos con su control nativo o su rol por debajo: el interruptor
+  (`role="switch"`), el deslizador de horno (barras que se encienden sobre un `<input type="range">`
+  invisible), la perilla (`role="slider"`, 270° con tope en los dos extremos; se gira arrastrando
+  alrededor o con flechas, Re Pág, Av Pág, Inicio y Fin) y el teclado de cobro (también acepta el
+  teclado físico). Hugeicons no trae icono de retroceso: el de la tecla de borrar es un trazo propio.
+- **Cocina se lee de lejos.** Cada comanda es una ficha con su reloj en matriz de puntos que pasa de
+  verde a ámbar a rojo (8 y 14 min, la meta del dashboard) y una barra de tiempo. El estado va con
+  texto además de color («En tiempo», «Apurar», «Atrasada»). Las alergias salen en rojo.
+- **Dos formas de terminar.** En «Todo» (el pase) la ficha sale entera con «Sale» y queda un rato en
+  «Salieron hace poco» por si hay que regresarla. Con el filtro de estación cada quien ve sólo sus
+  piezas y termina las suyas. Al salir una ficha las demás se deslizan a su lugar (FLIP a mano con
+  `element.animate`; en calma no se mueven). Entran cuatro comandas de ejemplo, una cada 13 s, que
+  se pueden apagar con el interruptor.
+- **Corte: contar es el trabajo.** Billetes y monedas son objetos con su contador; el total contado
+  se compara solo con lo que debe haber (fondo + ventas en efectivo − salidas). El ejemplo arranca
+  con cuatro pesos de faltante: sumar dos monedas de $2 lo cuadra. Las dos perillas son para lo que
+  de verdad se decide al cerrar: el fondo de mañana (y con él, el depósito) y la parte de la propina
+  que va a cocina. Cerrar pide confirmación en una hoja y deja anotada la diferencia.
+- **La barra ya tiene ocho paradas.** Desde 1024 px lleva todos los nombres; en tableta vertical sólo
+  la parada elegida lleva nombre; en el teléfono van las ocho en icono (40 px de ancho, 44 de alto).
+- **El escalonado tiene tope.** Lo que entra después del lugar 14 llega junto: en pantallas con
+  muchas fichas (cocina, la página de componentes) lo último empieza a entrar a los 0.8 s en
+  movimiento normal (1.1 s en «viva»), no cada vez más tarde.
 
 ## 6. Dependencias y licencias
 
