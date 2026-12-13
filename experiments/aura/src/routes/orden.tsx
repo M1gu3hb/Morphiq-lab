@@ -172,12 +172,13 @@ function Opcionero({ p, abierta, alCerrar, alAgregar }: { p: Platillo; abierta: 
           </label>
           <input
             id={idNota}
+            name="nota"
             type="text"
             value={nota}
             maxLength={60}
             autoComplete="off"
             onChange={(e) => setNota(e.target.value)}
-            placeholder="Por ejemplo: alergia a la nuez"
+            placeholder="Por ejemplo: alergia a la nuez…"
             className="a-hundido mt-3 block h-12 w-full rounded-control px-4 text-[0.9375rem] outline-offset-2 placeholder:text-suave"
           />
         </div>
@@ -292,6 +293,7 @@ export default function Orden() {
       </Suelta>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          <h2 className="sr-only">Carta</h2>
         <div className="min-w-0 lg:col-span-7 xl:col-span-8">
           <Suelta i={1}>
             <Pestanas valor={categoria} alCambiar={setCategoria} cuenta={porCategoria} idPanel={idPanel} />

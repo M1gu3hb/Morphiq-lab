@@ -67,10 +67,10 @@ function Cabecera() {
       <div className="flex min-w-0 items-baseline gap-3">
         <Enlace a="" className="flex items-center gap-2.5 rounded-full text-[1.0625rem] font-medium tracking-[-0.02em] outline-offset-4">
           <span aria-hidden className="a-orbe size-[1.125rem] rounded-full" />
-          Aura
+          <span translate="no">Aura</span>
         </Enlace>
         <a href="/" className="a-etiqueta hidden rounded-full outline-offset-4 transition-colors duration-200 hover:text-tinta sm:block">
-          Morphiq Lab · 004
+          <span translate="no">Morphiq Lab</span> · 004
         </a>
       </div>
       <div className="flex items-center gap-2">

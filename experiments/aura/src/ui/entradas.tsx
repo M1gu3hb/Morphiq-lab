@@ -66,6 +66,7 @@ export function Interruptor({
   descrito,
   disabled,
   className,
+  id,
 }: {
   activo: boolean
   alCambiar: (v: boolean) => void
@@ -76,30 +77,31 @@ export function Interruptor({
   descrito?: string
   disabled?: boolean
   className?: string
+  id?: string
 }) {
   return (
-    <button type="button" role="switch" aria-checked={activo} aria-label={etiqueta} aria-labelledby={rotulo} aria-describedby={descrito} disabled={disabled} onClick={() => alCambiar(!activo)} className={cx('a-interruptor', className)}>
+    <button id={id} type="button" role="switch" aria-checked={activo} aria-label={etiqueta} aria-labelledby={rotulo} aria-describedby={descrito} disabled={disabled} onClick={() => alCambiar(!activo)} className={cx('a-interruptor', className)}>
       <span aria-hidden className="a-interruptor-perno" />
     </button>
   )
 }
 
-/** Una fila con su interruptor: tocar el texto también lo mueve. */
+/** Una fila con su interruptor: el texto es su etiqueta, así que tocarlo también lo mueve. */
 export function FilaInterruptor({ activo, alCambiar, titulo, nota, disabled }: { activo: boolean; alCambiar: (v: boolean) => void; titulo: string; nota?: ReactNode; disabled?: boolean }) {
   const id = useId()
   return (
     <div className="flex items-center justify-between gap-5 py-3.5">
-      <div className={cx('min-w-0 flex-1', !disabled && 'cursor-pointer')} onClick={() => !disabled && alCambiar(!activo)}>
-        <p id={`${id}-t`} className="text-[0.9375rem] font-medium">
+      <label htmlFor={`${id}-i`} className={cx('min-w-0 flex-1', !disabled && 'cursor-pointer')}>
+        <span id={`${id}-t`} className="block text-[0.9375rem] font-medium">
           {titulo}
-        </p>
+        </span>
         {nota && (
-          <p id={`${id}-n`} className="a-etiqueta mt-0.5 text-pretty">
+          <span id={`${id}-n`} className="a-etiqueta mt-0.5 block text-pretty">
             {nota}
-          </p>
+          </span>
         )}
-      </div>
-      <Interruptor activo={activo} alCambiar={alCambiar} rotulo={`${id}-t`} descrito={nota ? `${id}-n` : undefined} disabled={disabled} />
+      </label>
+      <Interruptor id={`${id}-i`} activo={activo} alCambiar={alCambiar} rotulo={`${id}-t`} descrito={nota ? `${id}-n` : undefined} disabled={disabled} />
     </div>
   )
 }
