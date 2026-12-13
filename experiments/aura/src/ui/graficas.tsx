@@ -1,11 +1,168 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type SVGProps } from 'react'
 
 import type { EstadoMesa } from '~/data/restaurante'
+import { animacionActiva, useAnimacion } from '~/site/prefs'
 
 import { cx, vars } from './base'
 
-// Las mini gráficas de Aura: barras delgadas, línea con puntos, anillo de marcas y la gráfica por hora.
-// Todas entran después de su tarjeta (leen --a-llega del hueco) y traen su resumen para lector de pantalla.
+// Las gráficas de Aura. Todas entran cuando su tarjeta ya llegó Y la gráfica se ve en pantalla (no con un
+// retraso fijo), y cuando cambian los datos pasan del valor viejo al nuevo en vez de volver a entrar.
+//
+// Cómo: la gráfica lleva `data-g="pre|in|listo"`. En «pre» sus marcas están en cero (`--g-k: 0`); al pasar a «in»
+// el CSS (styles/partes/graficas.css) las lleva a su valor con transiciones, escalonadas por `--j`; en «listo» el
+// escalón se quita y cualquier cambio de datos es un morph directo. Los valores viven en variables (`--g-v`), así
+// que cambiar un dato es cambiar una variable. Con el interruptor «Gráficas» apagado, en «calma» o con la
+// pestaña oculta la gráfica nace en «listo» y sin `data-mov`: aparece en su estado final.
+
+// ─── Entrada: cuándo empieza ────────────────────────────────────────────────
+
+export type Fase = 'pre' | 'in' | 'listo'
+
+/** Espera a que terminen las animaciones finitas del elemento y de sus ancestros, sea cual sea su nombre (la entrada de la tarjeta, la cortina de «pantalla por secciones», la de la pantalla). */
+async function esperaAncestros(el: Element, vivo: () => boolean) {
+  for (let ronda = 0; ronda < 3 && vivo(); ronda++) {
+    const pendientes: Animation[] = []
+    for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
+      for (const an of a.getAnimations()) {
+        const t = an.effect?.getComputedTiming()
+        if (!t || an.playState === 'finished' || t.iterations === Infinity || Number(t.endTime) > 4000) continue
+        pendientes.push(an)
+      }
+    }
+    if (!pendientes.length) return
+    await Promise.allSettled(pendientes.map((an) => an.finished))
+  }
+}
+
+/**
+ * Cuándo arranca la entrada de una gráfica. Devuelve la `ref` del contenedor y los atributos que lleva
+ * (`data-g`, `data-mov`). Arranca cuando se cumplen las dos: la tarjeta que la contiene terminó de entrar y
+ * la gráfica está a la vista (si está abajo, espera a que se haga scroll hasta ella).
+ */
+export function useEntrada<T extends Element = HTMLDivElement>() {
+  const mueve = useAnimacion('graficas')
+  // La gráfica puede montarse después (al dejar de estar «cargando»): por eso el elemento es estado y no una ref fija.
+  const [el, ref] = useState<T | null>(null)
+  const [fase, setFase] = useState<Fase>(() => (animacionActiva('graficas') ? 'pre' : 'listo'))
+
+  useEffect(() => {
+    if (fase !== 'pre') return
+    if (!mueve) return setFase('listo')
+    if (!el) return
+    let vivo = true
+    let io: IntersectionObserver | undefined
+    const visible = new Promise<void>((ok) => {
+      io = new IntersectionObserver(
+        (es) => {
+          if (es.some((e) => e.isIntersecting)) {
+            io?.disconnect()
+            ok()
+          }
+        },
+        { threshold: 0.2 },
+      )
+      io.observe(el)
+    })
+    const tarjeta = esperaAncestros(el, () => vivo)
+    Promise.all([visible, tarjeta]).then(() => vivo && setFase('in'))
+    return () => {
+      vivo = false
+      io?.disconnect()
+    }
+  }, [fase, mueve, el])
+
+  // Se queda en «in» hasta que acaben las transiciones de sus marcas; luego «listo» (sin escalón) para los morphs.
+  useEffect(() => {
+    if (fase !== 'in' || !el) return
+    let vivo = true
+    const fin = async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      if (!vivo) return
+      const t = el.getAnimations({ subtree: true }).filter((an) => an.effect?.getComputedTiming().iterations !== Infinity)
+      await Promise.race([Promise.allSettled(t.map((an) => an.finished)), new Promise((r) => setTimeout(r, 3500))])
+      if (vivo) setFase('listo')
+    }
+    void fin()
+    return () => {
+      vivo = false
+    }
+  }, [fase, el])
+
+  return { ref, fase, attrs: { 'data-g': fase, 'data-mov': mueve ? '' : undefined } as const }
+}
+
+// ─── Estados: cargando y vacía ──────────────────────────────────────────────
+
+export type EstadoGrafica = {
+  /** Mientras llegan los datos: la silueta de la gráfica. */
+  cargando?: boolean
+  /** Sin datos: el mensaje que se muestra en su lugar. */
+  vacia?: string
+}
+
+export type Forma = 'barras' | 'linea' | 'anillo' | 'medidor' | 'calor' | 'horizontales' | 'anillos'
+
+/** La silueta de una gráfica mientras carga. Late despacio y no se anuncia más que con «Cargando». */
+export function Esqueleto({ forma, alto = 120, className }: { forma: Forma; alto?: number; className?: string }) {
+  return (
+    <div role="status" className={cx('relative w-full', className)} style={{ height: alto }}>
+      <span className="sr-only">Cargando la gráfica</span>
+      <div aria-hidden className="absolute inset-0">
+        {forma === 'barras' && (
+          <div className="flex h-full items-end justify-between gap-1.5">
+            {[38, 56, 44, 72, 60, 86, 68, 52, 40, 64].map((h, j) => (
+              <span key={j} className="a-hueso max-w-3 min-w-1.5 flex-1 rounded-full" style={{ height: `${h}%` }} />
+            ))}
+          </div>
+        )}
+        {forma === 'linea' && (
+          <svg viewBox="0 0 240 80" preserveAspectRatio="none" className="size-full overflow-visible">
+            <path d="M4,60 C40,56 52,26 90,34 S140,62 168,40 S214,14 236,22" fill="none" strokeWidth={6} strokeLinecap="round" className="a-hueso-trazo" />
+          </svg>
+        )}
+        {forma === 'anillo' && <span className="a-hueso mx-auto block aspect-square h-full rounded-full [mask-image:radial-gradient(farthest-side,transparent_62%,#000_64%,#000_99%,transparent_100%)]" />}
+        {forma === 'anillos' && (
+          <div className="flex h-full items-center justify-around">
+            {[0, 1, 2].map((j) => (
+              <span key={j} className="a-hueso aspect-square w-[27%] rounded-full [mask-image:radial-gradient(farthest-side,transparent_62%,#000_64%,#000_99%,transparent_100%)]" />
+            ))}
+          </div>
+        )}
+        {forma === 'medidor' && <span className="a-hueso mx-auto block aspect-[2/1] w-full max-w-[15rem] rounded-t-full [mask-image:radial-gradient(farthest-side_at_50%_100%,transparent_62%,#000_64%,#000_99%,transparent_100%)]" />}
+        {forma === 'calor' && (
+          <div className="grid h-full gap-[3px]" style={{ gridTemplateColumns: 'repeat(14, minmax(0, 1fr))', gridTemplateRows: 'repeat(7, minmax(0, 1fr))' }}>
+            {Array.from({ length: 98 }, (_, j) => (
+              <span key={j} className="a-hueso rounded-[4px]" style={{ opacity: 0.55 + ((j * 7) % 5) * 0.1 }} />
+            ))}
+          </div>
+        )}
+        {forma === 'horizontales' && (
+          <div className="flex h-full flex-col justify-around">
+            {[100, 82, 66, 54, 38].map((w, j) => (
+              <span key={j} className="a-hueso h-1.5 rounded-full" style={{ width: `${w}%` }} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Una gráfica sin datos: dice por qué y qué pasa después, en el mismo espacio. */
+export function Vacia({ texto, alto = 120, className }: { texto: string; alto?: number; className?: string }) {
+  return (
+    <div className={cx('grid w-full place-items-center rounded-control border border-dashed border-raya px-4 text-center', className)} style={{ minHeight: alto }}>
+      <p className="max-w-[28ch] text-[0.8125rem] text-pretty text-suave">{texto}</p>
+    </div>
+  )
+}
+
+/** Si la gráfica está cargando o vacía devuelve su estado; si no, `null` y se dibuja la real. */
+export function estadoDe(e: EstadoGrafica & { forma: Forma; alto?: number; className?: string }, hayDatos: boolean) {
+  if (e.cargando) return <Esqueleto forma={e.forma} alto={e.alto} className={e.className} />
+  if (!hayDatos) return <Vacia texto={e.vacia ?? 'Todavía no hay datos para mostrar.'} alto={e.alto} className={e.className} />
+  return null
+}
 
 // ─── Barras delgadas ────────────────────────────────────────────────────────
 
@@ -16,6 +173,8 @@ export function Barras({
   grosor = 6,
   etiqueta,
   className,
+  cargando,
+  vacia,
 }: {
   datos: readonly number[]
   /** La barra que lleva la tinta (por defecto, la última). */
@@ -24,30 +183,24 @@ export function Barras({
   grosor?: number
   etiqueta: string
   className?: string
-}) {
+} & EstadoGrafica) {
+  const e = useEntrada()
+  const estado = estadoDe({ cargando, vacia, forma: 'barras', alto, className }, datos.length > 0)
+  if (estado) return estado
   const max = Math.max(...datos, 1)
   return (
-    <div role="img" aria-label={etiqueta} className={cx('flex items-end justify-between', className)} style={{ height: alto }}>
+    <div ref={e.ref} {...e.attrs} role="img" aria-label={etiqueta} className={cx('flex items-end justify-between', className)} style={{ height: alto }}>
       {datos.map((v, j) => (
-        <span
-          key={j}
-          className="a-barra rounded-full"
-          style={{
-            width: grosor,
-            height: `${Math.max(8, (v / max) * 100)}%`,
-            background: j === resalta ? 'var(--a-tinta)' : 'color-mix(in srgb, var(--a-tinta) 17%, transparent)',
-            ...vars({ '--j': j }),
-          }}
-        />
+        <span key={j} className="g-col" style={{ width: grosor, ...vars({ '--g-v': Math.max(0.1, v / max), '--g-c': j === resalta ? 'var(--a-tinta)' : 'var(--g-tenue)', '--j': j }) }} />
       ))}
     </div>
   )
 }
 
-// ─── Línea con puntos ───────────────────────────────────────────────────────
+// ─── Trazos ─────────────────────────────────────────────────────────────────
 
-/** Un trazo suave por los puntos (Catmull-Rom a Bézier). */
-function trazo(p: readonly (readonly [number, number])[], tension = 0.18) {
+/** Un trazo suave por los puntos (Catmull-Rom a Bézier). Con los mismos puntos de cuenta siempre tiene la misma estructura: se puede animar. */
+export function trazo(p: readonly (readonly [number, number])[], tension = 0.18) {
   let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`
   for (let i = 0; i < p.length - 1; i++) {
     const a = p[Math.max(0, i - 1)]
@@ -59,6 +212,16 @@ function trazo(p: readonly (readonly [number, number])[], tension = 0.18) {
   return d
 }
 
+/**
+ * Un <path> cuya forma se anima al cambiar `d` (la propiedad CSS `d`, en Chrome y Firefox). Donde no existe,
+ * el atributo `d` hace que simplemente salte al nuevo trazo.
+ */
+export function Ruta({ d, className, style, ...resto }: { d: string } & Omit<SVGProps<SVGPathElement>, 'd'>) {
+  return <path {...resto} d={d} className={cx('g-ruta', className)} style={{ ...style, d: `path("${d}")` } as CSSProperties} />
+}
+
+// ─── Línea con puntos ───────────────────────────────────────────────────────
+
 export function Linea({
   datos,
   ancho = 240,
@@ -66,6 +229,8 @@ export function Linea({
   etiqueta,
   marcas,
   className,
+  cargando,
+  vacia,
 }: {
   datos: readonly number[]
   ancho?: number
@@ -74,8 +239,11 @@ export function Linea({
   /** Letras bajo cada punto (los días de la semana). */
   marcas?: readonly string[]
   className?: string
-}) {
+} & EstadoGrafica) {
   const id = useId()
+  const e = useEntrada()
+  const estado = estadoDe({ cargando, vacia, forma: 'linea', alto, className }, datos.length > 1)
+  if (estado) return estado
   const max = Math.max(...datos)
   const min = Math.min(...datos)
   const margen = 8
@@ -83,22 +251,24 @@ export function Linea({
   const d = trazo(puntos)
   const ultimo = puntos[puntos.length - 1]
   return (
-    <div className={className}>
+    <div ref={e.ref} {...e.attrs} className={className}>
       <svg role="img" aria-label={etiqueta} viewBox={`0 0 ${ancho} ${alto}`} className="block h-auto w-full overflow-visible">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--a-tinta)" stopOpacity="0.13" />
+            <stop offset="0" stopColor="var(--a-tinta)" stopOpacity="0.16" />
             <stop offset="1" stopColor="var(--a-tinta)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d={`${d} L${ultimo[0]},${alto} L${puntos[0][0]},${alto} Z`} fill={`url(#${id})`} className="a-brota" style={{ transformOrigin: 'bottom', ...vars({ '--j': 0 }) }} />
-        <path d={d} pathLength={1} fill="none" stroke="var(--a-tinta)" strokeWidth={1.6} strokeLinecap="round" vectorEffect="non-scaling-stroke" className="a-traza" />
+        <Ruta d={`${d} L${ultimo[0].toFixed(1)},${alto} L${puntos[0][0].toFixed(1)},${alto} Z`} fill={`url(#${id})`} className="g-area" />
+        <Ruta d={d} pathLength={1} fill="none" stroke="var(--a-tinta)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="g-trazo" />
         {puntos.map(([x, y], j) => {
           const fin = j === puntos.length - 1
           return (
-            <g key={j} className="a-brota" style={vars({ '--j': j })}>
-              {fin && <circle cx={x} cy={y} r={7} fill="var(--a-acento)" opacity={0.55} />}
-              <circle cx={x} cy={y} r={fin ? 3.4 : 2.4} fill={fin ? 'var(--a-tinta)' : 'var(--a-solido)'} stroke="var(--a-tinta)" strokeWidth={1.4} />
+            <g key={j} className="g-pos" style={{ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` }}>
+              <g className="g-punto" style={vars({ '--f': j / (puntos.length - 1) })}>
+                {fin && <circle r={7} fill="var(--a-acento)" opacity={0.55} />}
+                <circle r={fin ? 3.4 : 2.4} fill={fin ? 'var(--a-tinta)' : 'var(--a-solido)'} stroke="var(--a-tinta)" strokeWidth={1.4} />
+              </g>
             </g>
           )
         })}
@@ -122,31 +292,40 @@ export function Linea({
 const TONO_MESA: Record<EstadoMesa, string> = {
   ocupada: 'var(--a-tinta)',
   cuenta: 'var(--a-alerta)',
-  reservada: 'color-mix(in srgb, var(--a-tinta) 46%, transparent)',
-  libre: 'color-mix(in srgb, var(--a-tinta) 15%, transparent)',
+  reservada: 'color-mix(in srgb, var(--a-tinta) 52%, transparent)',
+  libre: 'color-mix(in srgb, var(--a-tinta) 22%, transparent)',
 }
 
-export function AnilloMesas({ mesas, etiqueta, className, children }: { mesas: readonly { n: number; estado: EstadoMesa }[]; etiqueta: string; className?: string; children?: ReactNode }) {
+export function AnilloMesas({
+  mesas,
+  etiqueta,
+  className,
+  children,
+  cargando,
+  vacia,
+}: { mesas: readonly { n: number; estado: EstadoMesa }[]; etiqueta: string; className?: string; children?: ReactNode } & EstadoGrafica) {
+  const e = useEntrada()
+  const estado = estadoDe({ cargando, vacia, forma: 'anillo', alto: 128, className }, mesas.length > 0)
+  if (estado) return estado
   const n = mesas.length
   return (
-    <div className={cx('relative grid aspect-square place-items-center', className)}>
+    <div ref={e.ref} {...e.attrs} className={cx('relative grid aspect-square place-items-center', className)}>
       <svg role="img" aria-label={etiqueta} viewBox="-50 -50 100 100" className="absolute inset-0 size-full">
         {mesas.map((m, j) => {
           const a = (j / n) * Math.PI * 2 - Math.PI / 2
           const largo = m.estado === 'libre' ? 7 : 10
           const r1 = 47 - largo
           return (
-            <line
+            <path
               key={m.n}
-              x1={Math.cos(a) * r1}
-              y1={Math.sin(a) * r1}
-              x2={Math.cos(a) * 47}
-              y2={Math.sin(a) * 47}
+              d={`M${(Math.cos(a) * r1).toFixed(2)},${(Math.sin(a) * r1).toFixed(2)} L${(Math.cos(a) * 47).toFixed(2)},${(Math.sin(a) * 47).toFixed(2)}`}
+              pathLength={1}
+              fill="none"
               stroke={TONO_MESA[m.estado]}
               strokeWidth={3.2}
               strokeLinecap="round"
-              className="a-brota"
-              style={vars({ '--j': j * 0.35 })}
+              className="g-marca"
+              style={vars({ '--j': j })}
             />
           )
         })}
@@ -158,19 +337,22 @@ export function AnilloMesas({ mesas, etiqueta, className, children }: { mesas: r
 
 // ─── Reparto en una sola barra ──────────────────────────────────────────────
 
-const TONOS_PARTE = ['var(--a-tinta)', 'color-mix(in srgb, var(--a-tinta) 46%, transparent)', 'color-mix(in srgb, var(--a-tinta) 18%, transparent)']
+const TONOS_PARTE = ['var(--a-tinta)', 'color-mix(in srgb, var(--a-tinta) 70%, transparent)', 'color-mix(in srgb, var(--a-tinta) 48%, transparent)']
 
-export function Reparto({ partes, etiqueta, className }: { partes: readonly { nombre: string; parte: number }[]; etiqueta: string; className?: string }) {
+export function Reparto({ partes, etiqueta, className, cargando, vacia }: { partes: readonly { nombre: string; parte: number }[]; etiqueta: string; className?: string } & EstadoGrafica) {
+  const e = useEntrada()
+  const estado = estadoDe({ cargando, vacia, forma: 'horizontales', alto: 56, className }, partes.length > 0)
+  if (estado) return estado
   return (
-    <div className={className}>
-      <div role="img" aria-label={etiqueta} className="flex h-2.5 gap-1">
+    <div ref={e.ref} {...e.attrs} className={className}>
+      <div role="img" aria-label={etiqueta} className="g-reparto flex h-2.5 gap-1">
         {partes.map((p, j) => (
-          <span key={p.nombre} className="a-barra rounded-full" style={{ flexGrow: p.parte, flexBasis: 0, background: TONOS_PARTE[j % 3], transformOrigin: '50% 50%', ...vars({ '--j': j * 2 }) }} />
+          <span key={p.nombre} className="g-parte rounded-full" style={{ flexGrow: p.parte, flexBasis: 0, background: TONOS_PARTE[j % 3] }} />
         ))}
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
         {partes.map((p, j) => (
-          <li key={p.nombre} className="flex items-center gap-1.5 text-[0.75rem] text-suave">
+          <li key={p.nombre} className="g-aparece flex items-center gap-1.5 text-[0.75rem] text-suave" style={vars({ '--j': j })}>
             <span aria-hidden className="size-2 rounded-full" style={{ background: TONOS_PARTE[j % 3] }} />
             {p.nombre} <span className="font-medium text-tinta tabular-nums">{Math.round(p.parte * 100)} %</span>
           </li>
@@ -184,22 +366,25 @@ export function Reparto({ partes, etiqueta, className }: { partes: readonly { no
 
 export type BarraHora = { clave: string; valor: number; /** Lo de ayer a esa hora: una marca fina sobre la columna. */ antes?: number; pronostico?: boolean; ahora?: boolean; texto: string }
 
-export function GraficaHoras({ barras, etiqueta, alto = 168, className }: { barras: readonly BarraHora[]; etiqueta: string; alto?: number; className?: string }) {
+export function GraficaHoras({ barras, etiqueta, alto = 168, className, cargando, vacia }: { barras: readonly BarraHora[]; etiqueta: string; alto?: number; className?: string } & EstadoGrafica) {
+  const e = useEntrada()
   // En reposo señala la hora en curso; en un día ya cerrado, la mejor hora.
   const enCurso = barras.findIndex((b) => b.ahora)
   const enReposo = enCurso >= 0 ? enCurso : barras.reduce((mejor, b, j) => (b.valor > barras[mejor].valor ? j : mejor), 0)
   const [activa, setActiva] = useState<number | null>(null)
   const [conTeclado, setConTeclado] = useState(false)
-  const i = activa ?? enReposo
+  const estado = estadoDe({ cargando, vacia, forma: 'barras', alto, className }, barras.length > 0)
+  if (estado) return estado
+  const i = Math.min(activa ?? enReposo, barras.length - 1)
   const max = Math.max(...barras.map((b) => Math.max(b.valor, b.antes ?? 0)), 1)
   const n = barras.length
-  const tecla = (e: KeyboardEvent) => {
-    const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+  const tecla = (ev: KeyboardEvent) => {
+    const paso = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0
     if (paso) setActiva(Math.min(n - 1, Math.max(0, i + paso)))
-    else if (e.key === 'Home') setActiva(0)
-    else if (e.key === 'End') setActiva(n - 1)
+    else if (ev.key === 'Home') setActiva(0)
+    else if (ev.key === 'End') setActiva(n - 1)
     else return
-    e.preventDefault()
+    ev.preventDefault()
     setConTeclado(true)
   }
   // La etiqueta sigue a la barra sin salirse de la gráfica.
@@ -207,7 +392,7 @@ export function GraficaHoras({ barras, etiqueta, alto = 168, className }: { barr
   // Y se posa sobre la más alta de sus vecinas, para no tapar ninguna.
   const techo = Math.max(...barras.slice(Math.max(0, i - 2), i + 3).map((b) => Math.max(b.valor, b.antes ?? 0)))
   return (
-    <div className={className}>
+    <div ref={e.ref} {...e.attrs} className={className}>
       <div
         role="group"
         tabIndex={0}
@@ -220,24 +405,22 @@ export function GraficaHoras({ barras, etiqueta, alto = 168, className }: { barr
         onPointerLeave={() => setActiva(null)}
         className="relative rounded-control outline-offset-8"
       >
-        <div className="relative flex items-end" style={{ height: alto }}>
+        <div className="relative flex items-end border-b border-raya" style={{ height: alto }}>
           {barras.map((b, j) => {
             const activaEsta = j === i
+            const fondo = b.pronostico ? 'color-mix(in srgb, var(--a-tinta) 13%, transparent)' : activaEsta ? 'var(--a-tinta)' : b.ahora ? 'color-mix(in srgb, var(--a-tinta) 72%, transparent)' : 'var(--g-tenue)'
             return (
               <div key={b.clave} onPointerEnter={() => setActiva(j)} onPointerDown={() => setActiva(j)} className="relative flex h-full flex-1 items-end justify-center">
                 <span
-                  className={cx('a-barra w-[42%] max-w-[13px] min-w-[5px] rounded-full transition-[background-color,opacity] duration-200', b.pronostico && 'a-rayado')}
-                  style={{
-                    height: `${Math.max(3, (b.valor / max) * 100)}%`,
-                    ...(b.pronostico
-                      ? { ...vars({ '--a-rayado': activaEsta ? 'var(--a-tinta)' : 'color-mix(in srgb, var(--a-tinta) 42%, transparent)' }), boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 22%, transparent)' }
-                      : { background: activaEsta ? 'var(--a-tinta)' : b.ahora ? 'color-mix(in srgb, var(--a-tinta) 52%, transparent)' : 'color-mix(in srgb, var(--a-tinta) 20%, transparent)' }),
-                    ...vars({ '--j': j }),
-                  }}
+                  className="g-col w-[42%] max-w-[13px] min-w-[5px]"
+                  style={vars({ '--g-v': Math.max(0.03, b.valor / max), '--g-c': fondo, '--g-r': b.pronostico ? 1 : 0, '--g-ray': activaEsta ? 'var(--a-tinta)' : 'color-mix(in srgb, var(--a-tinta) 62%, transparent)', '--j': j })}
                 />
-                {b.antes !== undefined && (
-                  <span aria-hidden className="a-brota absolute h-[2px] w-[64%] max-w-[22px] rounded-full bg-tinta/45" style={{ bottom: `calc(${(b.antes / max) * 100}% - 1px)`, ...vars({ '--j': j * 0.3 }) }} />
-                )}
+                {/* Lo de ayer a esa hora: una marca que sube y baja con los datos y se funde si no hay con qué comparar. */}
+                <span
+                  aria-hidden
+                  className="g-antes absolute bottom-0 h-[2px] w-[64%] max-w-[22px] rounded-full bg-tinta/55"
+                  style={{ ...vars({ '--j': j }), transform: `translateY(${-((b.antes ?? 0) / max) * alto + 1}px)`, opacity: b.antes === undefined ? 0 : undefined }}
+                />
               </div>
             )
           })}
@@ -256,13 +439,20 @@ export function GraficaHoras({ barras, etiqueta, alto = 168, className }: { barr
             </span>
           </div>
         </div>
-        <div aria-hidden className="mt-2.5 flex text-[0.6875rem] text-tenue tabular-nums">
+        <div aria-hidden className="relative mt-2.5 flex text-[0.6875rem] text-tenue tabular-nums">
           {barras.map((b, j) => (
-            <span key={b.clave} className={cx('flex-1 text-center', j === i && 'font-semibold text-tinta', j % 2 === 1 && 'max-sm:invisible')}>
+            <span key={b.clave} className={cx('flex-1 text-center', j === i && 'font-semibold text-tinta', b.ahora && 'font-semibold text-tinta', j % 2 === 1 && !b.ahora && 'max-sm:invisible')}>
               {b.clave}
+              {b.ahora && (
+                // La hora en curso lleva su nombre bajo la cifra: la tinta de la barra no es lo único que la distingue.
+                <span className="absolute top-full mt-1 -translate-x-1/2 text-[0.625rem] font-semibold tracking-wide uppercase" style={{ left: `${((j + 0.5) / n) * 100}%` }}>
+                  Ahora
+                </span>
+              )}
             </span>
           ))}
         </div>
+        {enCurso >= 0 && <div aria-hidden className="h-4" />}
       </div>
     </div>
   )
