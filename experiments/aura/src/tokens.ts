@@ -74,8 +74,8 @@ export const PALETA_IDS = Object.keys(PALETAS) as PaletaId[]
 export const TEMAS: Record<Tema, Record<string, string>> = {
   light: {
     tinta: '#15161c',
-    'tinta-suave': '#525666',
-    'tinta-tenue': '#6c7080',
+    'tinta-suave': '#4b4f5e',
+    'tinta-tenue': '#4e515c',
     // Cristal lechoso: relleno translúcido, filo interior claro y brillo arriba (la luz viene de arriba).
     cristal: 'rgb(255 255 255 / 0.6)',
     'cristal-fuerte': 'rgb(255 255 255 / 0.82)',
@@ -98,7 +98,7 @@ export const TEMAS: Record<Tema, Record<string, string>> = {
   dark: {
     tinta: '#f8f0e8',
     'tinta-suave': '#c2b3a7',
-    'tinta-tenue': '#a39589',
+    'tinta-tenue': '#bfb5ac',
     // Cristal ahumado.
     cristal: 'rgb(46 36 30 / 0.56)',
     'cristal-fuerte': 'rgb(40 31 26 / 0.84)',
@@ -116,6 +116,47 @@ export const TEMAS: Record<Tema, Record<string, string>> = {
     mal: '#ff7d8a',
     'mal-fondo': 'rgb(255 100 120 / 0.16)',
     grano: '0.07',
+  },
+}
+
+// ─── Categorías de la carta ─────────────────────────────────────────────────
+// Cada sección del menú lleva su gradiente (las tarjetas de Tomar orden van de `de` a `a`), su punto
+// (marca las líneas de la comanda y tiñe la gota que viaja a ella) y la tinta que se lee encima.
+// Claro: pasteles con la tinta oscura del tema. Oscuro: tonos hondos con tinta clara. La tinta sobre
+// `a` (el extremo más fuerte) pasa de 4.5:1 en los dos temas. Los ids son los de data/menu.ts.
+export const CATEGORIA_IDS = ['entradas', 'brasa', 'mar', 'tacos', 'postres', 'bebidas'] as const
+export type CategoriaColor = { de: string; a: string; punto: string; tinta: string }
+
+export const CATEGORIA_COLORES: Record<(typeof CATEGORIA_IDS)[number], Record<Tema, CategoriaColor>> = {
+  /** Lima: hierbas, guacamole, lo fresco. */
+  entradas: {
+    light: { de: '#effbc0', a: '#b9ec8a', punto: '#3f9a1f', tinta: '#15161c' },
+    dark: { de: '#3a4f17', a: '#24502f', punto: '#a8e06a', tinta: '#f8f0e8' },
+  },
+  /** Brasa: del durazno al rojo del carbón. */
+  brasa: {
+    light: { de: '#ffdcc0', a: '#ff9a7a', punto: '#e8481f', tinta: '#15161c' },
+    dark: { de: '#5e2412', a: '#a33a1c', punto: '#ff8a5c', tinta: '#f8f0e8' },
+  },
+  /** Del mar: del agua clara al azul hondo. */
+  mar: {
+    light: { de: '#d3effd', a: '#8fbcff', punto: '#2f6bff', tinta: '#15161c' },
+    dark: { de: '#12304f', a: '#1d4fa3', punto: '#7fb0ff', tinta: '#f8f0e8' },
+  },
+  /** Tacos: del maíz al ámbar. */
+  tacos: {
+    light: { de: '#fff3bf', a: '#ffcf66', punto: '#c98204', tinta: '#15161c' },
+    dark: { de: '#4f3a08', a: '#7a5608', punto: '#ffd25c', tinta: '#f8f0e8' },
+  },
+  /** Postres: del rosa al lila. */
+  postres: {
+    light: { de: '#ffd9ee', a: '#d4b8ff', punto: '#cf3e9b', tinta: '#15161c' },
+    dark: { de: '#561c43', a: '#4b2a8a', punto: '#ff8fd0', tinta: '#f8f0e8' },
+  },
+  /** Bebidas: menta y cítrico frío. */
+  bebidas: {
+    light: { de: '#d6fbf2', a: '#7fe0d3', punto: '#0d8f80', tinta: '#15161c' },
+    dark: { de: '#0e423d', a: '#13675f', punto: '#5fe0cf', tinta: '#f8f0e8' },
   },
 }
 
@@ -140,6 +181,121 @@ export const SOMBRAS = {
   control: '0 1px 1px rgb(S / 0.06), 0 2px 4px rgb(S / 0.06), 0 8px 16px -6px rgb(S / 0.12)',
   hundido: 'inset 0 2px 5px rgb(S / 0.2), inset 0 1px 1px rgb(S / 0.14)',
 } as const
+
+// ─── Material de tarjeta ────────────────────────────────────────────────────
+// Lo que usan los bordes de gradiente, el relleno de gradiente, el bisel y el brillo especular
+// (styles/partes/materiales.css). Todo sale de la paleta: nada se escribe a mano por paleta.
+
+const aRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+/** Mezcla `a` con `b`: `t` = 0 deja `a`, 1 deja `b`. */
+const mezcla = (a: string, b: string, t: number) => {
+  const [x, y] = [aRgb(a), aRgb(b)]
+  return `#${x.map((v, i) => Math.round(v * (1 - t) + y[i] * t).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** El tono de `h` con la saturación al menos `s` y la luminosidad `l` (HSL): una versión vívida del mismo color. */
+const vivo = (h: string, s: number, l: number) => {
+  const [r, g, b] = aRgb(h).map((v) => v / 255)
+  const mx = Math.max(r, g, b)
+  const mn = Math.min(r, g, b)
+  const d = mx - mn
+  let tono = 0
+  if (d) tono = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) * 60 : mx === g ? ((b - r) / d + 2) * 60 : ((r - g) / d + 4) * 60
+  const c = (1 - Math.abs(2 * l - 1)) * s
+  const x = c * (1 - Math.abs(((tono / 60) % 2) - 1))
+  const m = l - c / 2
+  const [R, G, B] = tono < 60 ? [c, x, 0] : tono < 120 ? [x, c, 0] : tono < 180 ? [0, c, x] : tono < 240 ? [0, x, c] : tono < 300 ? [x, 0, c] : [c, 0, x]
+  return `#${[R, G, B].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** Luminancia relativa y contraste WCAG entre dos colores #rrggbb. */
+const luminancia = (h: string) => {
+  const [r, g, b] = aRgb(h).map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contraste = (a: string, b: string) => {
+  const [x, y] = [luminancia(a), luminancia(b)]
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+/** Como `vivo`, pero sube la luminosidad desde `l` hasta que `tinta` se lea sobre el color con al menos 4.7:1 (con margen sobre 4.5). */
+const vivoLegible = (h: string, s: number, l: number, tinta: string) => {
+  let c = vivo(h, s, l)
+  for (let x = l; x < 0.95 && contraste(tinta, c) < 4.7; x += 0.01) c = vivo(h, s, x)
+  return c
+}
+
+/** Por tema: el cristal como terna (el alfa sale de la transparencia), tintas máximas y el bisel. */
+export const MATERIAL_TEMA: Record<Tema, Record<string, string>> = {
+  light: {
+    'cristal-rgb': '255 255 255',
+    // Cuánto del alfa se pierde por cada punto de transparencia. Con 1 el alfa es 1 − transparencia (0.6 con 0.4).
+    'cristal-pend': '1',
+    // Tintas a las que se acercan el texto a medida que la tarjeta se vuelve más transparente (pasa 4.5:1 hasta 0.85).
+    'tinta-max': '#08090d',
+    'tinta-base': TEMAS.light.tinta,
+    'tinta-suave-base': TEMAS.light['tinta-suave'],
+    'tinta-tenue-base': TEMAS.light['tinta-tenue'],
+    // Bisel: luz arriba a la izquierda, sombra abajo a la derecha y un filo fino.
+    'bisel-luz': 'rgb(255 255 255 / 0.95)',
+    'bisel-sombra': 'rgb(60 66 110 / 0.22)',
+    'bisel-filo': 'rgb(255 255 255 / 0.7)',
+    // El destello de arriba (más fuerte que el brillo plano de antes) y su resplandor.
+    'brillo-pico': 'rgb(255 255 255 / 1)',
+    // La luz del relleno: un velo blanco arriba a la izquierda.
+    'relleno-luz': 'radial-gradient(120% 85% at 0% 0%, rgb(255 255 255 / 0.34), transparent 58%)',
+    // Tintas sobre el relleno de gradiente (pastel luminoso).
+    'relleno-tinta': '#14151b',
+    'relleno-suave': '#2a2e3b',
+    'relleno-tenue': '#343949',
+  },
+  dark: {
+    'cristal-rgb': '46 36 30',
+    // El oscuro de hoy es 0.56 con 0.4 de transparencia: 1 − 0.4 × 1.1.
+    'cristal-pend': '1.1',
+    'tinta-max': '#ffffff',
+    'tinta-base': TEMAS.dark.tinta,
+    'tinta-suave-base': TEMAS.dark['tinta-suave'],
+    'tinta-tenue-base': TEMAS.dark['tinta-tenue'],
+    'bisel-luz': 'rgb(255 236 220 / 0.42)',
+    'bisel-sombra': 'rgb(0 0 0 / 0.5)',
+    'bisel-filo': 'rgb(255 232 214 / 0.2)',
+    'brillo-pico': 'rgb(255 238 224 / 0.6)',
+    // La brasa de la paleta en la esquina de arriba a la derecha.
+    'relleno-luz': 'radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--a-mat-relleno-brillo) 45%, transparent), transparent 62%)',
+    // Sobre relleno hondo y brillante.
+    'relleno-tinta': '#ffffff',
+    'relleno-suave': '#f4eae0',
+    'relleno-tenue': '#e8dccf',
+  },
+}
+
+/** Colores de borde y relleno de cada paleta, en cada tema. */
+export function materialPaleta(id: PaletaId, tema: Tema) {
+  const p = PALETAS[id][tema]
+  const [, m1, m2, m3] = p.malla
+  if (tema === 'light') {
+    return {
+      // Borde: el mismo tono de las manchas de la malla pero vívido (saturado, a media luz), para que se lea sobre el cristal
+      // blanco incluso en las paletas pastel; el tercero es el acento de la paleta.
+      'borde-1': vivo(m1, 0.95, 0.56),
+      'borde-2': vivo(m2, 0.95, 0.6),
+      'borde-3': vivo(p.acento, 0.95, 0.58),
+      // Relleno: el gradiente vívido de la paleta, todavía lo bastante claro para la tinta oscura (calendario naranja→rosa).
+      'relleno-de': vivoLegible(m1, 0.95, 0.66, MATERIAL_TEMA.light['relleno-tenue']),
+      'relleno-a': vivoLegible(m2, 0.95, 0.66, MATERIAL_TEMA.light['relleno-tenue']),
+      'relleno-brillo': mezcla(m3, '#ffffff', 0.35),
+    }
+  }
+  return {
+    'borde-1': mezcla(m1, '#ffffff', 0.55),
+    'borde-2': mezcla(m2, '#ffffff', 0.5),
+    'borde-3': p.acento,
+    // Relleno: hondo, con una brasa de la paleta en una esquina.
+    'relleno-de': mezcla(m1, '#000000', 0.3),
+    'relleno-a': mezcla(m2, '#000000', 0.25),
+    'relleno-brillo': mezcla(m1, '#ffffff', 0.3),
+  }
+}
 
 // ─── Resortes ───────────────────────────────────────────────────────────────
 // Física real (rigidez, amortiguación, masa). De cada uno sale una curva CSS `linear()` con su
@@ -236,11 +392,23 @@ export function tokensCss() {
   for (const [k, v] of Object.entries(TIEMPOS)) raiz[`t-${k}`] = `${v}ms`
   css.push(bloque(':root', raiz))
   for (const tema of ['light', 'dark'] as const) {
-    css.push(bloque(`[data-theme=${tema}]`, TEMAS[tema]))
+    const categorias: Record<string, string> = {}
+    for (const id of CATEGORIA_IDS)
+      for (const [k, v] of Object.entries(CATEGORIA_COLORES[id][tema])) categorias[`cat-${id}-${k}`] = v
+    css.push(bloque(`[data-theme=${tema}]`, { ...TEMAS[tema], ...categorias }))
     for (const id of PALETA_IDS) {
       const p = PALETAS[id][tema]
       css.push(bloque(`[data-theme=${tema}][data-paleta=${id}]`, { papel: p.papel, acento: p.acento, 'acento-tinta': p.acentoTinta, sombra: p.sombra }))
     }
+  }
+  // `data-categoria` en cualquier elemento le da `--a-cat-de`, `--a-cat-a`, `--a-cat-punto` y `--a-cat-tinta`.
+  for (const id of CATEGORIA_IDS)
+    css.push(bloque(`[data-categoria=${id}]`, { 'cat-de': `var(--a-cat-${id}-de)`, 'cat-a': `var(--a-cat-${id}-a)`, 'cat-punto': `var(--a-cat-${id}-punto)`, 'cat-tinta': `var(--a-cat-${id}-tinta)` }))
+  // Material de tarjeta: lo de cada tema y los colores de cada paleta.
+  for (const tema of ['light', 'dark'] as const) {
+    css.push(bloque(`[data-theme=${tema}]`, Object.fromEntries(Object.entries(MATERIAL_TEMA[tema]).map(([k, v]) => [`mat-${k}`, v]))))
+    for (const id of PALETA_IDS)
+      css.push(bloque(`[data-theme=${tema}][data-paleta=${id}]`, Object.fromEntries(Object.entries(materialPaleta(id, tema)).map(([k, v]) => [`mat-${k}`, v]))))
   }
   for (const [id, m] of Object.entries(MOVIMIENTOS))
     css.push(
