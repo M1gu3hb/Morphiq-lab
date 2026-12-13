@@ -12,10 +12,11 @@ import { avisar } from '~/ui/aviso'
 import { cx, Ico } from '~/ui/base'
 import { Cifra, Matriz, MatrizCuenta } from '~/ui/cifra'
 import { Boton, BotonLiquido, Delta, Pildora, Segmentado } from '~/ui/controles'
-import { Contador } from '~/ui/entradas'
+import { Contador, Deslizador, FilaInterruptor, Interruptor, Teclado, teclear } from '~/ui/entradas'
 import { AnilloMesas, Barras, Linea, Reparto } from '~/ui/graficas'
 import { Hoja } from '~/ui/hoja'
 import { MesaObjeto, SelectorMesa } from '~/ui/mesa'
+import { Perilla } from '~/ui/perilla'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // La librería: cada pieza aislada, con sus estados. Lo que es vidrio del kit se muestra directo
@@ -283,6 +284,119 @@ function Contadores({ i }: { i: number }) {
       <Estado nombre="En el tope">
         <Contador etiqueta="Mezcal" valor={6} max={6} alCambiar={() => {}} />
       </Estado>
+    </Tarjeta>
+  )
+}
+
+// ─── Interruptor, deslizador, perilla y teclado ─────────────────────────────
+
+function Interruptores({ i }: { i: number }) {
+  const [ticket, setTicket] = useState(true)
+  const [sonido, setSonido] = useState(false)
+  const [suelto, setSuelto] = useState(true)
+  return (
+    <Tarjeta i={i} className="grid gap-x-14 gap-y-6 p-6 sm:p-8 md:grid-cols-2">
+      <div className="divide-y divide-raya">
+        <FilaInterruptor titulo="Imprimir el ticket" nota="Sale en la impresora de la barra." activo={ticket} alCambiar={setTicket} />
+        <FilaInterruptor titulo="Sonar cuando entra una comanda" activo={sonido} alCambiar={setSonido} />
+        <FilaInterruptor titulo="Cobrar servicio" nota="Lo decide el dueño." activo={false} alCambiar={() => {}} disabled />
+      </div>
+      <div className="flex flex-wrap items-end gap-x-9 gap-y-6 md:pt-3.5">
+        <Estado nombre={suelto ? 'Encendido' : 'Apagado'}>
+          <Interruptor etiqueta="Interruptor de muestra" activo={suelto} alCambiar={setSuelto} />
+        </Estado>
+        <Estado nombre="Apagado">
+          <Interruptor etiqueta="Interruptor apagado" activo={false} alCambiar={() => {}} />
+        </Estado>
+        <Estado nombre="Deshabilitado">
+          <Interruptor etiqueta="Interruptor deshabilitado" activo alCambiar={() => {}} disabled />
+        </Estado>
+      </div>
+    </Tarjeta>
+  )
+}
+
+const PROPINAS = [0, 10, 15, 20, 25].map((valor) => ({ valor, texto: `${valor} %` }))
+const FUEGOS = ['Apagada', 'Brasa baja', 'Brasa media', 'Brasa alta', 'Llama viva'] as const
+
+function Deslizadores({ i }: { i: number }) {
+  const [propina, setPropina] = useState(15)
+  const [fuego, setFuego] = useState(6)
+  const cuenta = 3491
+  return (
+    <div className="grid gap-4 md:grid-cols-5">
+      <Tarjeta i={i} hueco="md:col-span-3" className="p-6 sm:p-8">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="a-etiqueta">Propina</p>
+            <Cifra valor={propina} sufijo="%" lectura={`${propina} por ciento`} className="mt-1 text-[3.25rem]" />
+          </div>
+          <p className="pb-1.5 text-right">
+            <span className="block text-[1.0625rem] font-medium tabular-nums">{mxn((cuenta * propina) / 100)}</span>
+            <span className="a-etiqueta">sobre {mxn(cuenta)}</span>
+          </p>
+        </div>
+        <Deslizador className="mt-6" etiqueta="Propina" valor={propina} alCambiar={setPropina} min={0} max={25} texto={`${propina} por ciento`} marcas={PROPINAS} />
+      </Tarjeta>
+      <Tarjeta i={i + 1} hueco="md:col-span-2" className="flex flex-col p-6 sm:p-8">
+        <p className="a-etiqueta">Parrilla 2</p>
+        <p className="mt-1 text-[1.75rem] leading-tight font-light tracking-[-0.03em]">{FUEGOS[Math.min(4, Math.ceil(fuego / 3))]}</p>
+        <Deslizador className="mt-auto pt-6" etiqueta="Fuego de la parrilla 2" valor={fuego} alCambiar={setFuego} min={0} max={12} texto={FUEGOS[Math.min(4, Math.ceil(fuego / 3))]} />
+      </Tarjeta>
+    </div>
+  )
+}
+
+function Perillas({ i }: { i: number }) {
+  const [fondo, setFondo] = useState(2000)
+  const [grados, setGrados] = useState(240)
+  return (
+    <Tarjeta i={i} className="flex flex-wrap items-center justify-around gap-x-10 gap-y-10 p-6 sm:p-10">
+      <Estado nombre="Fondo de caja: de $1,000 a $4,000, de cien en cien" className="items-center gap-5">
+        <Perilla etiqueta="Fondo de caja para mañana" valor={fondo} alCambiar={setFondo} min={1000} max={4000} paso={100} texto={mxn(fondo)}>
+          <Matriz texto={String(fondo)} alto={24} />
+          <span className="a-etiqueta mt-2 text-[0.6875rem]">pesos</span>
+        </Perilla>
+      </Estado>
+      <Estado nombre="Más chica: temperatura del horno" className="items-center gap-5">
+        <Perilla etiqueta="Temperatura del horno" valor={grados} alCambiar={setGrados} min={120} max={320} paso={5} tamano={164} marcas={31} texto={`${grados} grados`}>
+          <Matriz texto={String(grados)} alto={20} />
+          <span className="a-etiqueta mt-1.5 text-[0.6875rem]">°C</span>
+        </Perilla>
+      </Estado>
+      <p className="a-etiqueta max-w-[34ch] text-pretty">Se gira arrastrando alrededor, como una perilla de verdad, y tiene tope en los dos extremos. Con teclado: flechas, Re Pág, Av Pág, Inicio y Fin.</p>
+    </Tarjeta>
+  )
+}
+
+function Teclados({ i }: { i: number }) {
+  const [escrito, setEscrito] = useState('500')
+  const total = 386.5
+  const recibido = Number(escrito || 0)
+  return (
+    <Tarjeta i={i} className="grid items-center gap-x-12 gap-y-8 p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_20rem]">
+      <div>
+        <p className="a-etiqueta">Recibido</p>
+        <p className="a-cifra mt-1 text-[3.5rem]" aria-live="polite">
+          <span className="mr-[0.08em] align-top text-[0.42em] font-normal text-suave">$</span>
+          {escrito || '0'}
+        </p>
+        <p className="a-etiqueta mt-4">
+          Cuenta de {mxn(total)}.{' '}
+          <span className={cx('font-medium tabular-nums', recibido >= total ? 'text-bien' : 'text-alerta')}>{recibido >= total ? `Cambio ${mxn(recibido - total)}` : `Faltan ${mxn(total - recibido)}`}</span>
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          {[400, 500, 1000].map((b) => (
+            <Boton key={b} tono="secundario" talla="chico" onClick={() => setEscrito(String(b))}>
+              {mxn(b).replace('.00', '')}
+            </Boton>
+          ))}
+          <Boton tono="fantasma" talla="chico" onClick={() => setEscrito('')}>
+            Limpiar
+          </Boton>
+        </div>
+      </div>
+      <Teclado etiqueta="Monto recibido" alPulsar={(t) => setEscrito((e) => teclear(e, t))} />
     </Tarjeta>
   )
 }
@@ -563,26 +677,42 @@ export default function Componentes() {
         <Contadores i={16} />
       </Seccion>
 
-      <Seccion i={17} titulo="Hoja y modal" nota="Un diálogo nativo: el foco queda dentro, Esc lo cierra y tocar fuera también. Centrado, o como panel a la derecha; en el teléfono sube desde abajo.">
-        <Hojas i={18} />
+      <Seccion i={17} titulo="Interruptor" nota="Un perno que sobresale de un carril hundido. Al presionar se estira hacia donde va a caer y llega con resorte. Tocar el texto de la fila también lo mueve.">
+        <Interruptores i={18} />
       </Seccion>
 
-      <Seccion i={19} titulo="Avisos" nota="Dicen qué acaba de pasar y se van solos. Se detienen mientras el cursor o el foco estén encima, y se pueden cerrar.">
-        <AvisosDeMuestra i={20} />
+      <Seccion i={19} titulo="Deslizador" nota="De horno: cada valor es una barra. Las de abajo del valor se encienden y la del valor crece y toma el acento. Se arrastra o se toca en cualquier punto.">
+        <Deslizadores i={20} />
       </Seccion>
 
-      <Seccion i={21} titulo="Mesas" nota="La mesa del mapa y el selector compacto. Cada estado lleva forma además de color: relleno, anillo, línea punteada.">
-        <MesasDeMuestra i={22} />
+      <Seccion i={22} titulo="Perilla" nota="Un disco con canto moleteado y muesca, rodeado de un anillo de marcas que se encienden hasta el valor. El visor del centro no gira.">
+        <Perillas i={23} />
       </Seccion>
 
-      <Seccion i={24} titulo="Barra flotante" nota="Una cápsula de vidrio vivo. La marca oscura viaja con resorte hasta la pantalla elegida. La de abajo es la real; ésta es una muestra con las seis pantallas del POS.">
-        <Suelta i={25}>
+      <Seccion i={24} titulo="Teclado de cobro" nota="Teclas grandes con canto, que se hunden dos pixeles. Con el foco dentro también escucha los números del teclado físico.">
+        <Teclados i={24} />
+      </Seccion>
+
+      <Seccion i={25} titulo="Hoja y modal" nota="Un diálogo nativo: el foco queda dentro, Esc lo cierra y tocar fuera también. Centrado, o como panel a la derecha; en el teléfono sube desde abajo.">
+        <Hojas i={26} />
+      </Seccion>
+
+      <Seccion i={27} titulo="Avisos" nota="Dicen qué acaba de pasar y se van solos. Se detienen mientras el cursor o el foco estén encima, y se pueden cerrar.">
+        <AvisosDeMuestra i={28} />
+      </Seccion>
+
+      <Seccion i={29} titulo="Mesas" nota="La mesa del mapa y el selector compacto. Cada estado lleva forma además de color: relleno, anillo, línea punteada.">
+        <MesasDeMuestra i={30} />
+      </Seccion>
+
+      <Seccion i={32} titulo="Barra flotante" nota="Una cápsula de vidrio vivo. La marca oscura viaja con resorte hasta la pantalla elegida. La de abajo es la real; ésta es una muestra con las seis pantallas del POS.">
+        <Suelta i={33}>
           <BarraDeMuestra />
         </Suelta>
       </Seccion>
 
-      <Seccion i={26} titulo="Fondos" nota="Seis mallas de gradiente. Aquí van en su versión ligera (CSS); el fondo de la página es la malla en WebGL, que respira y se funde al cambiar.">
-        <Fondos i={27} />
+      <Seccion i={34} titulo="Fondos" nota="Seis mallas de gradiente. Aquí van en su versión ligera (CSS); el fondo de la página es la malla en WebGL, que respira y se funde al cambiar.">
+        <Fondos i={35} />
       </Seccion>
     </>
   )
