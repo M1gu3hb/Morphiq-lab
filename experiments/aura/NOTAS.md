@@ -634,8 +634,8 @@ secciones y la píldora que se vuelve barra).
     «muchas»: en el teléfono van todas en ícono.
 
   Medido en las ocho pantallas a 390 px: ninguna se desplaza de lado.
-- **Pendiente para la revisión final.** En `app.css` siguen las clases `.a-barra`, `.a-traza` y `.a-brota`, que
-  las gráficas ya no usan. En la muestra de anillos de Componentes sobra aire arriba.
+- **Pendiente para la revisión final** (resuelto en el bloque 7). En `app.css` siguen las clases `.a-barra`,
+  `.a-traza` y `.a-brota`, que las gráficas ya no usan. En la muestra de anillos de Componentes sobra aire arriba.
 
 ### Bloque 5: estados de mesa
 
@@ -736,7 +736,7 @@ Componentes se partió en archivos: `routes/piezas/marco.tsx` (`Seccion` y `Esta
 - **Revisión.** Las ocho pantallas, a 1440, 1024 y 390 px, en claro y en oscuro: ninguna se desplaza de lado y
   no hay errores de consola. Se revisaron desde la carpeta compilada, sin servidor.
 - **Dependencias.** Ninguna nueva.
-- **Pendiente para la revisión final.**
+- **Pendiente para la revisión final** (el bloque 7 resolvió los cuatro primeros).
   - Borrar en `app.css` las reglas viejas de botones, píldoras, contador, interruptor, deslizador, teclado y
     perilla, que `piezas-controles.css` ya rehace.
   - El verde de «bien» (`--a-bien`) da 3.7–4.4:1 en texto chico sobre fondos teñidos.
@@ -744,3 +744,106 @@ Componentes se partió en archivos: `routes/piezas/marco.tsx` (`Seccion` y `Esta
   - El canto de la pila de tarjetas se ve como una losa café.
   - Arriba en Componentes quedan secciones viejas que repiten piezas nuevas (tarjeta de métrica, mini
     gráficas).
+
+### Bloque 7: revisión final y pase de fluidez
+
+Cinco revisiones en paralelo, cada una dueña de sus archivos:
+
+- Base y controles.
+- Orden y Cobrar.
+- Componentes y superficies.
+- Día y gráficas.
+- Mesas, Cocina, Corte, navegación y panel.
+
+Cada una revisó sus archivos contra las guías de interfaz de Vercel y pasó por su parte del recorrido de
+fluidez. Al integrar, cada parte se probó sola sobre la última versión publicada antes de subirla.
+
+- **Base y controles** (`styles/app.css`, `styles/partes/piezas-controles.css`, `tokens.ts`).
+  - Cada control vive sólo en `piezas-controles.css`: base, estados y variantes. `app.css` soltó las
+    secciones viejas de botones, píldoras, contador, interruptor, deslizador, teclado y perilla, y las clases
+    muertas `.a-barra`, `.a-traza` y `.a-brota` con sus keyframes. Pasó de 1749 a 1157 líneas; entre los dos
+    archivos quedan 251 líneas menos.
+  - El estilo calculado de cada elemento quedó igual, en reposo, con el puntero encima y al presionar. Sólo
+    cambian dos fugas viejas de `app.css`: un botón en «cargando» ya no se levanta ni se hunde, y un botón
+    redondo o una tecla deshabilitados ya no se hunden al presionarlos.
+  - Textos de estado: cada estado tiene un tono para letras (`--a-bien-texto`, `--a-alerta-texto`,
+    `--a-mal-texto`), y `text-bien`, `text-alerta` y `text-mal` lo usan. El tono crudo sigue en íconos,
+    barras y puntos, donde basta 3:1. Antes, en claro, el verde bajaba a 3.54:1 («En tiempo» en Cocina).
+    Peor caso medido en 237 textos (ocho pantallas, tres configuraciones):
+
+    | | claro 1440 | claro 390 | oscuro 1440 |
+    |---|---|---|---|
+    | verde | 5.47 | 5.38 | 7.65 |
+    | ámbar | 5.02 | 5.43 | 7.03 |
+    | rojo | 5.95 | 6.09 | 6.95 |
+
+    En oscuro, el verde y el ámbar ya leían bien y conservan su tono; el rojo sube a `#ff97a1`.
+  - «Saltar al contenido»: `.a-boton` no tiene capa y le ganaba a `sr-only`, así que el enlace ocupaba 38 px
+    arriba de todas las pantallas y, con foco, no quedaba fijo. Ahora no ocupa lugar y, al enfocarlo,
+    aparece fijo arriba a la izquierda. El encabezado conserva esos 38 px con un margen propio
+    (`site/marco.tsx`).
+  - Línea de tiempo (`ui/linea-tiempo.tsx`): al arrastrar, la regla se repintaba 44 veces en 60 cuadros. La
+    causa era el fundido de color de los rótulos de hora, no la máscara. Mientras se arrastra, los rótulos
+    cambian de golpe y quedan 4 repintados. Además se suelta aunque pierda el puntero.
+  - El hover del segmentado sólo aparece con puntero fino, y la barra de tiempo de Cocina salta al valor en
+    calma.
+- **Navegación** (`site/router.tsx`).
+  - Un toque durante una transición ya no se pierde: el último destino queda pendiente, la barra lo marca de
+    inmediato y se navega en cuanto termina la transición. Sólo la navegación más reciente asienta su pantalla.
+  - Si la URL ya cambió y la pantalla todavía no, la siguiente navegación reemplaza esa entrada del historial
+    en vez de apilar una que nunca se vio.
+  - Al volver atrás, cada pantalla recupera su scroll; al ir hacia delante, empieza arriba
+    (`history.scrollRestoration = 'manual'`).
+  - Una región `status` fuera de vista anuncia la pantalla nueva al lector de pantalla.
+  - En calma, con movimiento reducido o con la pestaña oculta se toma el camino corto (`seMueve()`).
+  - Ajuste al integrar: con otro destino ya pedido, la barra regresaba un instante a la pantalla que se
+    asentaba. Ahora sigue marcando el destino pendiente.
+- **Tomar orden.**
+  - A 1024×768 y 1280×720, «Enviar a cocina» quedaba debajo de la barra flotante o fuera de la pantalla.
+    Ahora la comanda mide el espacio entre la retícula y la barra (`--comanda-y`, `--comanda-barra`). El pie
+    queda fijo y las líneas se desplazan por dentro.
+  - En pantallas bajas, el encabezado y el pie se compactan.
+  - En el teléfono, el carrito se oculta cuando el pie ya está a la vista.
+  - Al quitar una línea, el foco pasa a la siguiente, a la anterior o al título de la comanda.
+- **Cobrar.**
+  - En oscuro, el disco de pago se perdía contra el fondo. Ahora es un cristal más claro que la tarjeta (sale
+    de `--a-solido` y `--a-solido-tinta`), con el aro en el color del anillo.
+  - El lado que se apaga al cobrar se funde con `--ease-out` y no se mueve en calma.
+  - Botones con nombre completo: «Cambiar mesa» y «Enviar por WhatsApp».
+- **Día y gráficas.**
+  - Mapa de calor: la rampa sube a `.10, .27, .48, .72, .95`. Del tercer tono en adelante, el relleno solo
+    pasa de 3:1. Los dos tonos más pálidos llevan además un filo de tinta al 46 %, que da 3.5:1 en claro y 4.5:1
+    en oscuro. La celda de «ahora» lleva siempre un doble anillo.
+  - Las etiquetas flotantes se posan con `translate` y `clamp(50%, X cqw, 100cqw − 50%)`, así que su ancho
+    real decide hasta dónde llegan y nunca se cortan. En el teléfono siguen al dedo (`touch-pan-y`) y no
+    desaparecen al levantarlo.
+  - Al pasar de Hoy a Ayer, la página ya no cambia de alto: las leyendas, las píldoras de la meta y el pie de
+    las metas reservan su sitio. A 390 px mide 4284 px en los tres estados.
+  - «Hoy contra ayer»: la escala llega al dato más alto (ayer cerró arriba de $60k), y la marca de ayer a las
+    19:40 cae sobre su línea.
+  - El lector de pantalla sólo anuncia lo que se recorre con teclado. Con el puntero era una ráfaga de avisos.
+- **Mesas, Cocina y Corte.**
+  - Al separar dos mesas unidas, el contorno y el puente salen cerrándose hacia el centro (200 ms, la inversa
+    de su entrada).
+  - La tarjeta lateral ya no repite «Tomar orden» en las mesas unidas ni en las que llaman.
+  - Cocina usaba la clase de la comanda de Tomar orden y heredaba su alto máximo. Se quitó.
+  - En Cocina, tras «Sale» y «Regresar», el foco cae en un lugar lógico.
+  - Al cerrar o reabrir el turno, Corte vuelve arriba con el foco en el título.
+- **Panel.** Las paletas son un grupo de radios con una sola parada de Tab; se recorren con las flechas,
+  Inicio y Fin. Los hovers sólo aparecen con puntero fino.
+- **Componentes.**
+  - La pila de tarjetas asoma como cristal; antes, un velo sólido de acento la volvía una losa café.
+  - El panal sube su borde a tinta al 50 % y los ejes a 13 unidades, y el foco lleva un halo de papel.
+  - Los anillos de progreso se centran en su muestra.
+- **Revisión.**
+  - Las ocho pantallas, a 1440, 1024 y 390 px, en claro y en oscuro, y en calma: ninguna se desplaza de lado y
+    no hay errores de consola. Se revisaron desde la carpeta compilada, sin servidor.
+  - La base de controles se comparó contra la versión anterior píxel a píxel y por estilo calculado. Sólo
+    cambian los textos de estado recoloreados y el ruido de las animaciones que siguen vivas.
+  - Con eso se cierran los pendientes de los bloques 4 y 6, salvo las secciones viejas de Componentes.
+- **Dependencias.** Ninguna nueva.
+- **Queda pendiente.**
+  - Arriba en Componentes siguen las secciones viejas que repiten piezas nuevas (tarjeta de métrica, mini
+    gráficas). Falta decidir si se borran.
+  - Los filtros de Mesas y Cocina no se guardan en la URL: al recargar vuelven a «todo».
+  - No se probó en WebKit (Safari) ni en pantallas táctiles reales; el tacto se emuló en Chromium.
