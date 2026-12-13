@@ -460,8 +460,10 @@
 .a-segmentado [role='radio']:not([aria-checked='true']) {
   color: var(--a-tinta-suave);
 }
-.a-segmentado [role='radio']:not([aria-checked='true']):hover {
-  color: var(--a-tinta);
+@media (hover: hover) and (pointer: fine) {
+  .a-segmentado [role='radio']:not([aria-checked='true']):hover {
+    color: var(--a-tinta);
+  }
 }
 
 /* Hueso: lo que aún no llega. Late despacio; en calma se queda quieto. */
@@ -965,6 +967,10 @@ html:has(.a-dialogo[open]) {
   transition:
     transform 1s linear,
     background-color 400ms ease;
+}
+/* En calma (y con reduced motion, que lo fuerza) la barra salta al valor, sin deslizarse. */
+[data-movimiento='calma'] .a-tiempo > span {
+  transition: none;
 }
 .a-pieza {
   display: flex;
