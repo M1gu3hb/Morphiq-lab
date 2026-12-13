@@ -361,3 +361,55 @@ secciones y la píldora que se vuelve barra).
   puede reproducir en Linux sin pantalla (es del compositor y pide gestos de touchpad con fases): está
   sin demostrar y conviene confirmarlo en la máquina con Windows.
 
+
+### Bloque 2: personalización (tarjetas, vidrio, color, tipografía)
+
+- **Dónde vive.** Todo sale de `site/prefs.ts` y se guarda en `localStorage` (`morphiq-aura-personal`,
+  un JSON; las seis claves de la ronda 1 siguen como estaban). `assets/head.js` aplica lo mismo antes de
+  pintar, para que no haya un cuadro con los valores de serie. En `<html>` quedan atributos
+  (`data-desenfoque`, `data-bordes`, `data-borde-tecnica`, `data-relleno`, `data-brillo`,
+  `data-fichas-liquidas`, `data-color-categoria`, `data-cifras`, `data-sin` con las animaciones
+  apagadas, `data-ahorro`) y unas variables (`--a-transparencia`, `--a-desenfoque`, `--a-borde-fuerza`,
+  `--a-borde-grosor`, `--a-fondo-intensidad`, `--a-fondo-saturacion`): el CSS de cada parte sólo mira
+  eso. Los límites de cada deslizador están en `RANGOS`. «Copiar configuración» saca un JSON que empieza
+  con `"aura": 1`; «Pegar» acepta sólo lo que reconoce y dice qué ignoró.
+- **Material de tarjeta** (`styles/partes/materiales.css`, colores en `tokens.ts` → «Material de
+  tarjeta»). Con los valores de serie la tarjeta es la de la ronda 1 salvo el filo de arriba (un destello
+  que se apaga hacia las puntas en vez de una línea pareja) y un anillo tenue en las destacadas.
+  - Transparencia de 0 a 0.85. El alfa del cristal es `1 − transparencia` (en oscuro un poco menos). Desde
+    0.4 las tintas se van acercando a la tinta máxima y en 0.7 ya son la principal: debajo de una
+    tarjeta hay manchas saturadas y así el texto sigue pasando 4.5:1 (medido sobre las cinco manchas de
+    las seis paletas, claro y oscuro; en píxeles reales sale mejor que en el cálculo). El costo: con mucha
+    transparencia el texto secundario pierde su gris.
+  - Desenfoque real (`backdrop-filter`) apagado de serie: es lo más caro de la página. Sólo existe con el
+    interruptor encendido; el modo Auto lo apaga en su escalón 2.
+  - Bordes de gradiente en tres técnicas para comparar, todas sin filtros: **máscara** (anillo con
+    `mask-composite`), **esquina** (el canto brilla en una esquina y se apaga, con un resplandor
+    interior, como la tarjeta blanca de la referencia 1) y **bisel** (sólo sombras interiores, sin
+    pseudo-elemento). Alcance: ninguna, destacadas o todas; fuerza y grosor ajustables. En claro los
+    colores salen de los tonos de la paleta pero saturados, para que el anillo se lea con la fuerza de serie.
+  - Relleno de gradiente completo (ninguna, destacadas, todas): en claro, pastel vivo (la paleta brasa da
+    el naranja a rosa del calendario de la referencia 2); en oscuro, profundo con una esquina encendida.
+  - Brillo en el filo superior, encendido o apagado.
+  - Contraste: con la transparencia de serie la tinta tenue no pasaba 4.5:1 sobre las manchas más
+    saturadas del fondo (2.8 en claro, 3.2 en oscuro) y la suave tampoco en claro (4.2). Ahora: tenue
+    claro `#6c7080` → `#4e515c`, tenue oscuro `#a39589` → `#bfb5ac`, suave claro `#525666` → `#4b4f5e`.
+    Medido en píxeles reales (Día y Cobrar, paletas lima, eléctrico, uva y brasa), el peor caso es 4.76
+    en claro y 4.83 en oscuro. El texto de color (deltas, píldoras) no entra en esa medición.
+- **Color por categoría** (`routes/orden.tsx`, `styles/partes/categorias.css`; paletas por categoría en
+  `tokens.ts` → «Categorías de la carta»). Cada sección de la carta tiene su gradiente en las tarjetas de
+  platillo y un punto en su pestaña. La comanda agrupa sus líneas por categoría, en el orden de la carta,
+  con un punto por línea: lleno si falta enviar, anillo si ya está en cocina (además del gris de siempre,
+  para no depender sólo del color). Apagado, todo queda como antes. Contraste: tinta sobre el gradiente
+  8.2–12.3:1 en claro y 5.7–9.1:1 en oscuro; el texto secundario es 90 % tinta y 10 % del color (≥ 4.9:1).
+- **Fondo: intensidad y saturación.** Los colores de la malla se recalculan sólo cuando cambia un valor o la
+  paleta (la saturación escala el croma en OKLab sin mover el tono; la intensidad mezcla hacia el papel),
+  nunca por cuadro, en WebGL y en la versión CSS. Con intensidad 0 queda el papel liso con su grano.
+- **Modo Auto por escalones.** Un medidor propio (`requestAnimationFrame`, no depende del WebGL) cuenta
+  cuadros en ventanas de 2 s y se para con la pestaña oculta. Tres ventanas seguidas bajo 50 fps suben un
+  escalón: 1 sin fichas líquidas, 2 además sin desenfoque real, 3 además barra flotante en cristal CSS, 4
+  además fondo CSS. Tras cada escalón espera 4 s a que se asiente antes de volver a medir, así que entre
+  escalones pasan unos 10 s. Nunca baja solo durante la sesión (no oscila); al salir de Auto vuelve a 0.
+  Ignora los primeros 4 s tras cargar, 2.5 s tras cambiar de pantalla o de tema y 1.5 s al volver a la
+  pestaña. Probado con la CPU 6 veces más lenta: subió 0→1→2→3→4 a los ~10, 22, 31 y 41 s y luego midió
+  ~60 fps estables sin oscilar. Pendiente: una pantalla de 30 Hz contaría como lenta.
