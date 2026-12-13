@@ -28,10 +28,10 @@ function teclaPuntos(n: number, i: number, ir: (j: number) => void) {
 // ─── Un grupo con entrada, para marcas sueltas (barras de una lista) ────────
 
 /** Contenedor que da la entrada y el morph a las `BarraFila` que lleve dentro. */
-export function GrupoGrafica({ className, children, as: Tag = 'div' }: { className?: string; children: ReactNode; as?: 'div' | 'ol' | 'ul' }) {
+export function GrupoGrafica({ className, children, as: Tag = 'div', etiqueta }: { className?: string; children: ReactNode; as?: 'div' | 'ol' | 'ul'; /** Nombre de la lista para lector de pantalla. */ etiqueta?: string }) {
   const e = useEntrada<HTMLElement>()
   return (
-    <Tag ref={e.ref as never} {...e.attrs} className={className}>
+    <Tag ref={e.ref as never} {...e.attrs} aria-label={etiqueta} className={className}>
       {children}
     </Tag>
   )
@@ -79,8 +79,7 @@ export function BarrasH({
   const estado = estadoDe({ cargando, vacia, forma: 'horizontales', alto: 180, className }, filas.length > 0)
   if (estado) return estado
   return (
-    <GrupoGrafica as="ol" className={cx('space-y-3.5', className)}>
-      <li className="sr-only">{etiqueta}</li>
+    <GrupoGrafica as="ol" etiqueta={etiqueta} className={cx('space-y-3.5', className)}>
       {filas.map((f, j) => (
         <li key={f.clave} className="grid grid-cols-[1.25rem_1fr_auto] items-baseline gap-x-3">
           <span aria-hidden className="text-[0.75rem] text-tenue tabular-nums">
@@ -127,6 +126,7 @@ export function Area({
   const id = useId()
   const e = useEntrada()
   const [activa, setActiva] = useState<number | null>(null)
+  const [teclado, setTeclado] = useState(false)
   const estado = estadoDe({ cargando, vacia, forma: 'linea', alto, className }, datos.length > 1)
   if (estado) return estado
   const n = datos.length
@@ -136,27 +136,37 @@ export function Area({
   const puntos = datos.map((v, j) => [margen + (j / (n - 1)) * (ancho - margen * 2), arriba + (1 - v / max) * (alto - arriba - 2)] as const)
   const d = trazo(puntos)
   const i = activa ?? resalta
+  const alPuntero = (ev: PointerEvent<HTMLDivElement>) => {
+    const r = ev.currentTarget.getBoundingClientRect()
+    setTeclado(false)
+    setActiva(
+      masCercano(
+        puntos.map((p) => p[0]),
+        ((ev.clientX - r.left) / r.width) * ancho,
+      ),
+    )
+  }
   return (
     <div ref={e.ref} {...e.attrs} className={className}>
       <div
         role="group"
         tabIndex={0}
         aria-label={`${etiqueta}. Con las flechas se recorre punto por punto.`}
-        onKeyDown={teclaPuntos(n, i, setActiva)}
-        onBlur={() => setActiva(null)}
-        onPointerMove={(ev: PointerEvent<HTMLDivElement>) => {
-          const r = ev.currentTarget.getBoundingClientRect()
-          setActiva(
-            masCercano(
-              puntos.map((p) => p[0]),
-              ((ev.clientX - r.left) / r.width) * ancho,
-            ),
-          )
+        onKeyDown={teclaPuntos(n, i, (j) => {
+          setTeclado(true)
+          setActiva(j)
+        })}
+        onBlur={() => {
+          setActiva(null)
+          setTeclado(false)
         }}
-        onPointerLeave={() => setActiva(null)}
-        className="relative rounded-control outline-offset-6"
+        onPointerMove={alPuntero}
+        onPointerDown={alPuntero}
+        onPointerLeave={(ev) => ev.pointerType === 'mouse' && setActiva(null)}
+        className="relative touch-pan-y rounded-control outline-offset-6"
+        style={{ containerType: 'inline-size' }}
       >
-        <svg role="img" aria-label={etiqueta} viewBox={`0 0 ${ancho} ${alto}`} className="block h-auto w-full overflow-visible">
+        <svg aria-hidden viewBox={`0 0 ${ancho} ${alto}`} className="block h-auto w-full overflow-visible">
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="var(--a-acento)" stopOpacity="0.62" />
@@ -194,19 +204,21 @@ export function Area({
             </g>
           </g>
         </svg>
+        {/* Sólo con teclado se anuncia cada punto; con el puntero sería una ráfaga de avisos. */}
+        <span className="sr-only" aria-live="polite">
+          {teclado && activa !== null ? textos[activa] : ''}
+        </span>
         {activa !== null && (
+          // Se posa con translate: el centro sigue al punto y nunca pasa de los bordes de la gráfica, sea cual sea su ancho.
           <div
-            className="a-pildora pointer-events-none absolute z-10"
+            aria-hidden
+            className="a-pildora g-flota pointer-events-none absolute top-0 left-0 z-10 tabular-nums"
             data-tono="solido"
             style={{
-              left: `clamp(var(--mitad, 4.5rem), ${(puntos[i][0] / ancho) * 100}%, calc(100% - var(--mitad, 4.5rem)))`,
-              top: `${(puntos[i][1] / alto) * 100}%`,
-              translate: '-50% calc(-100% - 12px)',
+              translate: `calc(clamp(50%, ${(puntos[i][0] / ancho) * 100}cqw, 100cqw - 50%) - 50%) calc(${(puntos[i][1] / ancho) * 100}cqw - 100% - 12px)`,
             }}
           >
-            <span aria-live="polite" className="tabular-nums">
-              {textos[i]}
-            </span>
+            {textos[i]}
           </div>
         )}
       </div>
@@ -264,14 +276,16 @@ export function LineaAyer({
   const id = useId()
   const e = useEntrada()
   const [activa, setActiva] = useState<number | null>(null)
+  const [teclado, setTeclado] = useState(false)
   const estado = estadoDe({ cargando, vacia, forma: 'linea', alto, className }, hoy.length > 1 && ayer.length > 1)
   if (estado) return estado
   const x0 = ayer[0].x
   const x1 = ayer[ayer.length - 1].x
-  const top = Math.max(...ticksY)
+  // La escala llega al dato más alto aunque pase de la última marca (ayer cerró arriba de la raya de $60k).
+  const top = Math.max(...ticksY, ...hoy.map((p) => p.y), ...ayer.map((p) => p.y))
   const izq = 4
   const der = 10
-  const arriba = 16
+  const arriba = 24
   const abajo = 2
   const px = (x: number) => izq + ((x - x0) / (x1 - x0)) * (ancho - izq - der)
   const py = (y: number) => arriba + (1 - y / top) * (alto - arriba - abajo)
@@ -286,23 +300,34 @@ export function LineaAyer({
   const xAct = idx !== null ? xs[idx] : null
   const hoyEn = xAct === null ? undefined : hoy.find((p) => Math.abs(p.x - xAct) < 0.01)
   const pct = (v: number, tot: number) => `${(v / tot) * 100}%`
+  const lectura = idx === null ? '' : `${textoX(xs[idx])} · ${nombreHoy} ${hoyEn ? formato(hoyEn.y) : '—'} · ${nombreAyer} ${formato(ayer[idx].y)}`
+  const alPuntero = (ev: PointerEvent<HTMLDivElement>) => {
+    const r = ev.currentTarget.getBoundingClientRect()
+    const x = x0 + (((ev.clientX - r.left) / r.width) * ancho - izq) * ((x1 - x0) / (ancho - izq - der))
+    setTeclado(false)
+    setActiva(masCercano(xs, x))
+  }
   return (
     <div ref={e.ref} {...e.attrs} className={className}>
       <div
         role="group"
         tabIndex={0}
         aria-label={`${etiqueta}. Con las flechas se recorre hora por hora.`}
-        onKeyDown={teclaPuntos(ayer.length, idx ?? ayer.length - 1, setActiva)}
-        onBlur={() => setActiva(null)}
-        onPointerMove={(ev: PointerEvent<HTMLDivElement>) => {
-          const r = ev.currentTarget.getBoundingClientRect()
-          const x = x0 + (((ev.clientX - r.left) / r.width) * ancho - izq) * ((x1 - x0) / (ancho - izq - der))
-          setActiva(masCercano(xs, x))
+        onKeyDown={teclaPuntos(ayer.length, idx ?? ayer.length - 1, (j) => {
+          setTeclado(true)
+          setActiva(j)
+        })}
+        onBlur={() => {
+          setActiva(null)
+          setTeclado(false)
         }}
-        onPointerLeave={() => setActiva(null)}
-        className="relative rounded-control outline-offset-6"
+        onPointerMove={alPuntero}
+        onPointerDown={alPuntero}
+        onPointerLeave={(ev) => ev.pointerType === 'mouse' && setActiva(null)}
+        className="relative touch-pan-y rounded-control outline-offset-6"
+        style={{ containerType: 'inline-size' }}
       >
-        <svg role="img" aria-label={etiqueta} viewBox={`0 0 ${ancho} ${alto}`} className="block h-auto w-full overflow-visible">
+        <svg aria-hidden viewBox={`0 0 ${ancho} ${alto}`} className="block h-auto w-full overflow-visible">
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="var(--a-acento)" stopOpacity="0.55" />
@@ -357,6 +382,7 @@ export function LineaAyer({
         </span>
         <span
           aria-hidden
+          data-oculta={idx !== null ? '' : undefined}
           className="g-aparece pointer-events-none absolute text-[0.75rem] whitespace-nowrap text-suave tabular-nums"
           style={{
             left: pct(finAyer[0], ancho),
@@ -371,19 +397,19 @@ export function LineaAyer({
             {t === 0 ? '' : formatoEje(t)}
           </span>
         ))}
+        <span className="sr-only" aria-live="polite">
+          {teclado ? lectura : ''}
+        </span>
         {idx !== null && (
           <div
-            className="a-pildora pointer-events-none absolute z-10"
+            aria-hidden
+            className="a-pildora g-flota pointer-events-none absolute top-0 left-0 z-10 tabular-nums"
             data-tono="solido"
             style={{
-              left: `clamp(var(--mitad, 6.5rem), ${(px(xs[idx]) / ancho) * 100}%, calc(100% - var(--mitad, 6.5rem)))`,
-              top: 0,
-              translate: '-50% -115%',
+              translate: `calc(clamp(50%, ${(px(xs[idx]) / ancho) * 100}cqw, 100cqw - 50%) - 50%) -115%`,
             }}
           >
-            <span aria-live="polite" className="tabular-nums">
-              {textoX(xs[idx])} · {nombreHoy} {hoyEn ? formato(hoyEn.y) : '—'} · {nombreAyer} {formato(ayer[idx].y)}
-            </span>
+            {lectura}
           </div>
         )}
       </div>
@@ -519,7 +545,7 @@ export function Anillos({
               </div>
             </div>
             <p className="mt-2.5 text-[0.8125rem] leading-tight font-medium text-pretty">{m.nombre}</p>
-            <p className={cx('mt-1 flex items-center justify-center gap-1 text-[0.75rem] leading-tight tabular-nums', lograda ? 'font-medium text-bien' : 'text-suave')}>
+            <p className={cx('mt-1 flex items-start justify-center gap-1 text-[0.75rem] leading-tight tabular-nums max-sm:min-h-[2lh]', lograda ? 'font-medium text-bien' : 'text-suave')}>
               {lograda && <Ico icon={Tick02Icon} size={13} stroke={2.2} />}
               {m.pie}
             </p>
@@ -533,7 +559,8 @@ export function Anillos({
 // ─── Mapa de calor: día × hora ──────────────────────────────────────────────
 
 // Cinco pasos de una sola tinta, de claro a oscuro. El nivel lo dice la tinta, y también la lectura de abajo y la tabla oculta.
-const PASOS = [0.09, 0.24, 0.42, 0.68, 0.95]
+// Del tercero en adelante el relleno solo ya pasa de 3:1 contra la tarjeta; los dos primeros llevan además un filo (graficas.css).
+const PASOS = [0.1, 0.27, 0.48, 0.72, 0.95]
 const nivel = (v: number) => (v < 20 ? 0 : v < 40 ? 1 : v < 60 ? 2 : v < 80 ? 3 : 4)
 
 export function MapaCalor({
@@ -561,6 +588,7 @@ export function MapaCalor({
 } & EstadoGrafica) {
   const e = useEntrada()
   const [activa, setActiva] = useState<[number, number] | null>(null)
+  const [teclado, setTeclado] = useState(false)
   const estado = estadoDe({ cargando, vacia, forma: 'calor', alto: 190, className }, valores.length > 0)
   if (estado) return estado
   let pico: [number, number] = [0, 0]
@@ -571,9 +599,11 @@ export function MapaCalor({
   const tecla = (ev: KeyboardEvent) => {
     const [fr, fc] = activa ?? (ahora ? [ahora.fila, ahora.col] : pico)
     const d = ev.key === 'ArrowRight' ? [0, 1] : ev.key === 'ArrowLeft' ? [0, -1] : ev.key === 'ArrowDown' ? [1, 0] : ev.key === 'ArrowUp' ? [-1, 0] : null
-    if (!d) return
+    const salto = ev.key === 'Home' ? 0 : ev.key === 'End' ? nc - 1 : null
+    if (!d && salto === null) return
     ev.preventDefault()
-    setActiva([Math.min(nf - 1, Math.max(0, fr + d[0])), Math.min(nc - 1, Math.max(0, fc + d[1]))])
+    setTeclado(true)
+    setActiva(d ? [Math.min(nf - 1, Math.max(0, fr + d[0])), Math.min(nc - 1, Math.max(0, fc + d[1]))] : [fr, salto as number])
   }
   return (
     <div ref={e.ref} {...e.attrs} className={className}>
@@ -608,8 +638,11 @@ export function MapaCalor({
         tabIndex={0}
         aria-label="Mapa de calor. Con las flechas se recorre día por día y hora por hora; la tabla completa está arriba."
         onKeyDown={tecla}
-        onBlur={() => setActiva(null)}
-        onPointerLeave={() => setActiva(null)}
+        onBlur={() => {
+          setActiva(null)
+          setTeclado(false)
+        }}
+        onPointerLeave={(ev) => ev.pointerType === 'mouse' && setActiva(null)}
         className="rounded-control outline-offset-6"
       >
         <div
@@ -632,18 +665,22 @@ export function MapaCalor({
             <div key={f.nombre} className="contents">
               <span className={cx('flex items-center text-[0.6875rem] text-tenue', ahora?.fila === j && 'font-semibold text-tinta')}>{f.corto}</span>
               {valores[j].map((v, k) => {
-                const dentro = (activa?.[0] === j && activa?.[1] === k) || (!activa && ahora?.fila === j && ahora?.col === k)
+                const dentro = activa?.[0] === j && activa?.[1] === k
+                const esAhora = ahora?.fila === j && ahora?.col === k
+                const entra = () => {
+                  setTeclado(false)
+                  setActiva([j, k])
+                }
                 return (
                   <span
                     key={k}
-                    onPointerEnter={() => setActiva([j, k])}
-                    onPointerDown={() => setActiva([j, k])}
+                    onPointerEnter={entra}
+                    onPointerDown={entra}
+                    data-n={nivel(v)}
+                    data-dentro={dentro ? '' : undefined}
+                    data-ahora={esAhora ? '' : undefined}
                     className="g-celda h-[1.375rem] rounded-[5px] max-sm:h-[1.125rem]"
-                    style={{
-                      background: `color-mix(in srgb, var(--a-tinta) ${PASOS[nivel(v)] * 100}%, transparent)`,
-                      boxShadow: dentro ? '0 0 0 1.5px var(--a-tinta), 0 0 0 3.5px var(--a-solido)' : undefined,
-                      ...vars({ '--r': j, '--c': k }),
-                    }}
+                    style={vars({ '--r': j, '--c': k, '--g-p': PASOS[nivel(v)] * 100 })}
                   />
                 )
               })}
@@ -652,30 +689,24 @@ export function MapaCalor({
         </div>
       </div>
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p aria-live={activa ? 'polite' : 'off'} className="g-lectura min-w-0 text-[0.8125rem] text-suave tabular-nums">
-          {activa ? (
-            <span className="font-medium text-tinta">{lee(activa)}</span>
-          ) : (
-            <>
-              {ahora && (
-                <>
-                  Ahora: <span className="font-medium text-tinta">{lee([ahora.fila, ahora.col])}</span> ·{' '}
-                </>
-              )}
-              Pico: <span className="font-medium text-tinta">{lee(pico)}</span>
-            </>
-          )}
+        <p aria-live={teclado ? 'polite' : 'off'} className="g-lectura min-w-0 flex-1 text-[0.8125rem] text-suave tabular-nums">
+          {/* Las dos lecturas comparten sitio: la tarjeta no cambia de alto al mirar una celda. */}
+          <span aria-hidden={activa ? true : undefined} className={cx(activa && 'invisible')}>
+            {ahora && (
+              <>
+                Ahora: <span className="font-medium text-tinta">{lee([ahora.fila, ahora.col])}</span> ·{' '}
+              </>
+            )}
+            Pico: <span className="font-medium text-tinta">{lee(pico)}</span>
+          </span>
+          <span aria-hidden={activa ? undefined : true} className={cx('font-medium text-tinta', !activa && 'invisible')}>
+            {lee(activa ?? pico)}
+          </span>
         </p>
         <div aria-hidden className="flex items-center gap-1.5 text-[0.6875rem] text-tenue">
           Menos
-          {PASOS.map((p) => (
-            <span
-              key={p}
-              className="size-3 rounded-[4px]"
-              style={{
-                background: `color-mix(in srgb, var(--a-tinta) ${p * 100}%, transparent)`,
-              }}
-            />
+          {PASOS.map((p, j) => (
+            <span key={p} data-n={j} className="g-paso size-3 rounded-[4px]" style={vars({ '--g-p': p * 100 })} />
           ))}
           Más
         </div>

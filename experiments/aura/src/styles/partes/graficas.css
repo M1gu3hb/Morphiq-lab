@@ -11,6 +11,7 @@
   --g-tenue: color-mix(in srgb, var(--a-tinta) 48%, transparent);
   --g-pista: color-mix(in srgb, var(--a-tinta) 11%, transparent);
   --g-sale: 700ms;
+  --g-filo: color-mix(in srgb, var(--a-tinta) 46%, transparent);
 }
 
 [data-g] {
@@ -75,6 +76,10 @@
 }
 .g-aparece {
   opacity: var(--g-k);
+}
+/* El nombre de la línea cede el sitio a la etiqueta flotante cuando se miran los puntos. */
+.g-aparece[data-oculta] {
+  opacity: 0;
 }
 [data-mov] .g-aparece {
   transition: opacity 420ms var(--ease-out);
@@ -177,10 +182,35 @@
   transition-delay: 0ms, 0ms, 0ms;
 }
 
-/* ── Mapa de calor: las celdas aparecen en una ola diagonal (fila + columna) ── */
+/* ── Mapa de calor: las celdas aparecen en una ola diagonal (fila + columna) ──
+   El tono sale de --g-p (% de tinta). Los dos pasos más pálidos no llegan a 3:1 contra la tarjeta ellos solos,
+   así que llevan un filo de 1px (borde, --g-filo: tinta al 46 %) que sí; del tercero en adelante basta el relleno.
+   La celda de «ahora» (data-ahora) lleva siempre un doble anillo; la que se mira (data-dentro), uno. */
 .g-celda {
+  --g-anillo: 0 0 0 0 transparent;
+  position: relative;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--a-tinta) calc(var(--g-p, 0) * 1%), transparent);
+  box-shadow: var(--g-anillo);
   opacity: var(--g-k);
   transform: scale(calc(0.55 + 0.45 * var(--g-k)));
+}
+/* El filo es un borde y no una sombra: los bordes se ajustan al píxel y se ven nítidos aunque la celda caiga a media. */
+:is(.g-celda, .g-paso)[data-n='0'],
+:is(.g-celda, .g-paso)[data-n='1'] {
+  border-color: var(--g-filo);
+}
+.g-paso {
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--a-tinta) calc(var(--g-p, 0) * 1%), transparent);
+}
+.g-celda[data-dentro] {
+  --g-anillo: 0 0 0 2px var(--a-tinta), 0 0 0 4px var(--a-solido);
+  z-index: 1;
+}
+.g-celda[data-ahora] {
+  --g-anillo: 0 0 0 2px var(--a-tinta), 0 0 0 4px var(--a-solido), 0 0 0 5.5px var(--a-tinta);
+  z-index: 2;
 }
 [data-mov] .g-celda {
   transition:
@@ -206,5 +236,10 @@
 
 /* ── El texto de lo que se está viendo (la lectura del mapa de calor, el cursor de las líneas) ── */
 .g-lectura {
+  display: grid;
   min-height: 1.25rem;
+}
+/* La lectura por defecto y la de la celda que se mira ocupan el mismo sitio: la tarjeta no cambia de alto al pasar de una a otra. */
+.g-lectura > span {
+  grid-area: 1 / 1;
 }
