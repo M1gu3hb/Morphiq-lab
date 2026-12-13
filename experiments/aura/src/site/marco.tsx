@@ -6,6 +6,7 @@ import { Ico } from '~/ui/base'
 
 import { Ajustes } from './ajustes'
 import { BarraFlotante } from './barra'
+import { BotonPantallaCompleta } from './pantalla-completa'
 import { setTema, usePrefs } from './prefs'
 import { Enlace } from './router'
 
@@ -77,6 +78,7 @@ function Cabecera() {
         <button type="button" className="a-redondo" aria-label={oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro cálido'} onClick={() => setTema(oscuro ? 'light' : 'dark')}>
           <Ico icon={oscuro ? Sun03Icon : Moon02Icon} size={18} />
         </button>
+        <BotonPantallaCompleta />
         <HojaAjustes />
       </div>
     </header>
