@@ -1,5 +1,5 @@
 import { ArrowRight01Icon, Calendar03Icon, Cancel01Icon, Invoice01Icon, Link01Icon, Notification03Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { piezasDe } from '~/data/menu'
 import { AHORA, enServicio, esperaCobro, type EstadoMesa, MESEROS, mxn, mxn0, SALON } from '~/data/restaurante'
@@ -44,34 +44,66 @@ const PILDORA: Record<EstadoMesa, { tono: TonoPildora; punto?: boolean | 'alerta
 /** Lo que le falta al orden del servicio: «llevan 9 de 14 min». */
 const hace = (min?: number) => (min === undefined ? '' : min <= 0 ? 'ahora mismo' : `hace ${min} min`)
 
-/** El contorno común y el puente de dos mesas unidas, por debajo de las mesas. */
-function Unidas({ mesas, apagadas }: { mesas: readonly Mesa[]; apagadas: boolean }) {
-  const pares = mesas
-    .filter((a) => estadoVisual(a) === 'unida' && a.unidaCon !== undefined && a.n < a.unidaCon)
-    .flatMap((a) => {
-      const b = mesas.find((x) => x.n === a.unidaCon)
-      return b && estadoVisual(b) === 'unida' ? [[a, b] as const] : []
-    })
+type ParUnido = { key: string; caja: { left: string; top: string; width: string; height: string }; puente: { left: string; top: string; width: string; height: string } }
+
+const SALIDA_UNIDAS = 240
+
+/** La geometría (en % del plano) del contorno común y del puente de cada par de mesas unidas. */
+function paresUnidos(mesas: readonly Mesa[]): ParUnido[] {
   const pad = 1.7
   const sale = (m: Mesa) => (m.forma === 'larga' ? m.w * 0.47 : m.forma === 'banco' ? m.w * 0.43 : m.w * 0.355)
   const px = (u: number) => `${(u / PLANO.ancho) * 100}%`
   const py = (u: number) => `${(u / PLANO.alto) * 100}%`
+  return mesas
+    .filter((a) => estadoVisual(a) === 'unida' && a.unidaCon !== undefined && a.n < a.unidaCon)
+    .flatMap((a) => {
+      const b = mesas.find((x) => x.n === a.unidaCon)
+      if (!b || estadoVisual(b) !== 'unida') return []
+      const x0 = Math.min(a.x - a.w / 2, b.x - b.w / 2) - pad
+      const x1 = Math.max(a.x + a.w / 2, b.x + b.w / 2) + pad
+      const y0 = Math.min(a.y - a.h / 2, b.y - b.h / 2) - pad
+      const y1 = Math.max(a.y + a.h / 2, b.y + b.h / 2) + pad
+      const horizontal = Math.abs(a.x - b.x) >= Math.abs(a.y - b.y)
+      const [p, q] = horizontal ? (a.x < b.x ? [a, b] : [b, a]) : a.y < b.y ? [a, b] : [b, a]
+      const puente = horizontal
+        ? { left: px(p.x + sale(p) - 0.4), top: py(p.y - 0.85), width: px(q.x - sale(q) - (p.x + sale(p)) + 0.8), height: py(1.7) }
+        : { left: px(p.x - 0.85), top: py(p.y + sale(p) - 0.4), width: px(1.7), height: py(q.y - sale(q) - (p.y + sale(p)) + 0.8) }
+      return [{ key: `${a.n}-${b.n}`, caja: { left: px(x0), top: py(y0), width: px(x1 - x0), height: py(y1 - y0) }, puente }]
+    })
+}
+
+/**
+ * El contorno común y el puente de dos mesas unidas, por debajo de las mesas. Al separarlas, el par no se quita de golpe:
+ * se queda un momento con `data-sale` y se cierra hacia el centro (la inversa de su entrada, partes/mesas.css).
+ */
+function Unidas({ mesas, apagadas }: { mesas: readonly Mesa[]; apagadas: boolean }) {
+  const actuales = useMemo(() => paresUnidos(mesas), [mesas])
+  const [previos, setPrevios] = useState(actuales)
+  const [salen, setSalen] = useState<readonly ParUnido[]>([])
+  // Se calcula al renderizar (no en un efecto) para que el par que se va siga montado en ESE mismo cuadro:
+  // el elemento es el mismo y la transición de salida corre; si se quitara y se volviera a poner, no habría nada que animar.
+  if (previos !== actuales) {
+    const vivas = new Set(actuales.map((p) => p.key))
+    const idos = previos.filter((p) => !vivas.has(p.key))
+    setPrevios(actuales)
+    setSalen((s) => [...s.filter((p) => !vivas.has(p.key) && !idos.some((i) => i.key === p.key)), ...idos])
+  }
+  useEffect(() => {
+    if (!salen.length) return
+    const t = window.setTimeout(() => setSalen((s) => s.filter((p) => !salen.includes(p))), SALIDA_UNIDAS + 80)
+    return () => window.clearTimeout(t)
+  }, [salen])
+  const vivas = new Set(actuales.map((p) => p.key))
+  // Una sola lista con llave estable: el mismo elemento pasa de «unido» a «sale» y la transición corre.
+  const todos = [...actuales, ...salen.filter((p) => !vivas.has(p.key))].sort((x, y) => (x.key < y.key ? -1 : 1))
   return (
     <>
-      {pares.map(([a, b]) => {
-        const x0 = Math.min(a.x - a.w / 2, b.x - b.w / 2) - pad
-        const x1 = Math.max(a.x + a.w / 2, b.x + b.w / 2) + pad
-        const y0 = Math.min(a.y - a.h / 2, b.y - b.h / 2) - pad
-        const y1 = Math.max(a.y + a.h / 2, b.y + b.h / 2) + pad
-        const horizontal = Math.abs(a.x - b.x) >= Math.abs(a.y - b.y)
-        const [p, q] = horizontal ? (a.x < b.x ? [a, b] : [b, a]) : a.y < b.y ? [a, b] : [b, a]
-        const puente = horizontal
-          ? { left: px(p.x + sale(p) - 0.4), top: py(p.y - 0.85), width: px(q.x - sale(q) - (p.x + sale(p)) + 0.8), height: py(1.7) }
-          : { left: px(p.x - 0.85), top: py(p.y + sale(p) - 0.4), width: px(1.7), height: py(q.y - sale(q) - (p.y + sale(p)) + 0.8) }
+      {todos.map((par) => {
+        const sale = !vivas.has(par.key)
         return (
-          <span key={`${a.n}-${b.n}`} aria-hidden className="contents">
-            <span className="a-unidas" data-apagada={apagadas ? '' : undefined} style={{ left: px(x0), top: py(y0), width: px(x1 - x0), height: py(y1 - y0) }} />
-            <span className="a-puente" data-apagada={apagadas ? '' : undefined} style={puente} />
+          <span key={par.key} aria-hidden className="contents">
+            <span className="a-unidas" data-sale={sale ? '' : undefined} data-apagada={apagadas ? '' : undefined} style={par.caja} />
+            <span className="a-puente" data-sale={sale ? '' : undefined} data-apagada={apagadas ? '' : undefined} style={par.puente} />
           </span>
         )
       })}
@@ -498,6 +530,8 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
   const otra = mesa.estado === 'unida' && mesa.unidaCon !== undefined ? s.mesas.find((m) => m.n === mesa.unidaCon) : undefined
   const sinCuenta = mesa.estado === 'unida' && consumo === 0 && otra && consumoDe(s, otra.n) > 0
   const cuentaPedida = esperaCobro(v)
+  // «Tomar orden» es el botón principal en estas mesas; en las demás va como secundario (sin repetirlo).
+  const ordenEsPrimario = v === 'sentada' || !(v === 'esperando' || v === 'comiendo' || v === 'cuenta' || v === 'cobrar')
   return (
     <div>
       {cabeza(mesa.estado === 'llamando' ? `Llaman al mesero ${hace(mesa.llamada?.hace)}` : cuentaPedida ? `${ESTADOS[v].nombre}${mesa.cuentaHace ? ` hace ${mesa.cuentaHace} min` : ''}` : undefined)}
@@ -590,7 +624,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
             Atender
           </Boton>
         )}
-        {!sinCuenta && v !== 'sentada' && (
+        {!sinCuenta && !ordenEsPrimario && (
           <Boton tono="secundario" onClick={orden}>
             Tomar orden
           </Boton>
