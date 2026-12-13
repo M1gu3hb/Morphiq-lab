@@ -389,6 +389,120 @@
   display: none;
 }
 
+/* ── Chips de estado ─────────────────────────────────────────────────────── */
+.a-chip {
+  --c: var(--a-tinta-tenue);
+  --h: 0;
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  height: 30px;
+  padding-inline: 0.75rem 0.875rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-tinta);
+  background: color-mix(in srgb, var(--c) calc(11% + var(--h) * 6%), var(--a-cristal-fuerte));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent),
+    inset 0 1px 0 var(--a-brillo),
+    0 1px 2px rgb(var(--a-sombra) / 0.08);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+.a-chip[data-estado='activo'] {
+  --c: var(--a-acento);
+}
+.a-chip[data-estado='entiempo'] {
+  --c: var(--a-bien);
+}
+.a-chip[data-estado='retrasado'] {
+  --c: var(--a-mal);
+}
+.a-chip[data-estado='pausado'] {
+  --c: var(--a-tinta-tenue);
+}
+.a-chip-punto {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+.a-chip-punto[data-vivo]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c);
+  animation: a-halo 1.8s var(--ease-out) infinite;
+}
+[data-movimiento='calma'] .a-chip-punto[data-vivo]::after,
+[data-ahorro='2'] .a-chip-punto[data-vivo]::after,
+[data-ahorro='3'] .a-chip-punto[data-vivo]::after,
+[data-ahorro='4'] .a-chip-punto[data-vivo]::after {
+  animation: none;
+  display: none;
+}
+.a-chip-icono {
+  color: color-mix(in oklab, var(--c) 70%, var(--a-tinta));
+}
+/* Como filtro (botón): 44 px de blanco táctil, se hunde al presionar y el elegido se llena de tinta. */
+button.a-chip {
+  cursor: pointer;
+  user-select: none;
+}
+button.a-chip::after {
+  content: '';
+  position: absolute;
+  inset: -7px -4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.a-chip:not(:disabled):hover {
+    --h: 1;
+  }
+}
+.a-chip[data-forzar='encima'] {
+  --h: 1;
+}
+button.a-chip:not(:disabled):active,
+.a-chip[data-forzar='presionado'] {
+  transform: scale(0.96);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 36%, transparent),
+    inset 0 2px 4px rgb(var(--a-sombra) / 0.18);
+}
+button.a-chip[aria-pressed='true'] {
+  color: var(--a-papel);
+  background: var(--a-tinta);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 4px 10px -4px rgb(var(--a-sombra) / 0.5);
+}
+button.a-chip[aria-pressed='true'] .a-chip-punto {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-papel) 24%, transparent);
+}
+.a-chip:disabled,
+.a-chip[data-deshabilitado] {
+  cursor: not-allowed;
+  color: var(--a-tinta-suave);
+  --c: var(--a-tinta-tenue);
+}
+.a-chip:disabled .a-chip-punto,
+.a-chip[data-deshabilitado] .a-chip-punto {
+  box-shadow: none;
+}
+
 /* ── Contador ────────────────────────────────────────────────────────────── */
 .a-contador {
   box-shadow:
@@ -595,6 +709,132 @@
   color: var(--a-tinta-suave);
 }
 
+/* ── Deslizador de bloque ────────────────────────────────────────────────── */
+.a-bloque {
+  --h: 0;
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 116px;
+  border-radius: 28px;
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  color: var(--a-tinta);
+  background: var(--a-cristal-hundido);
+  box-shadow:
+    inset 0 2px 5px rgb(var(--a-sombra) / 0.16),
+    inset 0 -1px 0 var(--a-filo),
+    0 0 0 1px rgb(var(--a-sombra) / 0.04);
+  transition:
+    scale 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+.a-bloque-capa {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 22px 14px;
+  pointer-events: none;
+}
+.a-bloque-etiqueta {
+  font-size: 0.8125rem;
+  font-weight: 450;
+  line-height: 1.3;
+}
+.a-bloque-cifra {
+  font-size: 3rem;
+  font-weight: 250;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.a-bloque-cifra small {
+  margin-left: 0.12em;
+  font-size: 0.42em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.a-bloque > .a-bloque-capa .a-bloque-etiqueta {
+  color: var(--a-tinta-suave);
+}
+/* El relleno se recorta con clip-path (no se redimensiona): el borde redondo no se deforma. */
+.a-bloque-relleno {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0 round 28px);
+  color: var(--a-acento-tinta);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--a-acento) 84%, white), var(--a-acento) 66%);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.5);
+  pointer-events: none;
+  transition: clip-path var(--a-resorte-firme-ms) var(--a-resorte-firme);
+}
+.a-bloque-relleno::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(var(--p) * 100% - 16px);
+  width: 4px;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  opacity: calc(0.5 + var(--h) * 0.5);
+  transition: opacity 160ms var(--ease-out);
+}
+.a-bloque-relleno .a-bloque-etiqueta {
+  color: inherit;
+  opacity: 0.85;
+}
+.a-bloque[data-arrastra] .a-bloque-relleno {
+  transition: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-bloque[aria-disabled='true'] {
+    --h: 0;
+  }
+  .a-bloque:not([aria-disabled='true']):hover {
+    --h: 1;
+    box-shadow:
+      inset 0 2px 5px rgb(var(--a-sombra) / 0.2),
+      inset 0 -1px 0 var(--a-filo),
+      0 8px 20px -12px color-mix(in srgb, var(--a-acento) 60%, transparent);
+  }
+}
+.a-bloque[data-forzar='encima'] {
+  --h: 1;
+  box-shadow:
+    inset 0 2px 5px rgb(var(--a-sombra) / 0.2),
+    inset 0 -1px 0 var(--a-filo),
+    0 8px 20px -12px color-mix(in srgb, var(--a-acento) 60%, transparent);
+}
+.a-bloque[data-arrastra],
+.a-bloque[data-forzar='presionado'] {
+  --h: 1;
+  scale: 0.992;
+  cursor: grabbing;
+}
+.a-bloque[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+/* Deshabilitado se apaga (gris de la tinta, sin acento) pero la cifra sigue leyéndose. */
+.a-bloque[aria-disabled='true'] .a-bloque-relleno {
+  color: var(--a-tinta);
+  background: color-mix(in srgb, var(--a-tinta) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 10%, transparent);
+}
+.a-bloque[aria-disabled='true'] .a-bloque-relleno::after {
+  display: none;
+}
+[data-movimiento='calma'] .a-bloque-relleno {
+  transition: none;
+}
+
 /* ── Teclado de cobro ────────────────────────────────────────────────────── */
 .a-tecla {
   --h: 0;
@@ -737,6 +977,501 @@
 }
 .a-perilla[data-variante='puntos'] .a-perilla-anillo circle[data-aqui] {
   filter: none;
+}
+
+/* ── Dial de temperatura ─────────────────────────────────────────────────── */
+.a-dial {
+  display: inline-grid;
+  justify-items: center;
+  gap: 14px;
+}
+.a-dial-anillo {
+  --h: 0;
+  position: relative;
+  width: var(--tam);
+  height: var(--tam);
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline-offset: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+.a-dial-anillo[data-arrastra] {
+  cursor: grabbing;
+}
+/* La cara: un pozo redondo donde vive la cifra. */
+.a-dial-anillo::before {
+  content: '';
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: var(--a-cristal-hundido);
+  box-shadow:
+    inset 0 3px 8px rgb(var(--a-sombra) / 0.22),
+    inset 0 -1px 0 var(--a-filo),
+    0 1px 0 var(--a-filo);
+  transition: scale 160ms var(--ease-out);
+}
+/* El brillo sigue a la punta del valor: un degradado que gira (transform), no un filtro. */
+.a-dial-brillo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle calc(var(--tam) * 0.2) at 50% 6%, color-mix(in srgb, var(--a-acento) 72%, transparent), transparent 70%),
+    radial-gradient(circle calc(var(--tam) * 0.5) at 50% 0%, color-mix(in srgb, var(--a-acento) calc(14% + var(--h) * 10%), transparent), transparent 72%);
+  transition: transform var(--a-resorte-suave-ms) var(--a-resorte-suave);
+  pointer-events: none;
+}
+.a-dial-anillo[data-arrastra] .a-dial-brillo {
+  transition: transform 60ms linear;
+}
+[data-movimiento='calma'] .a-dial-brillo {
+  transition: none;
+}
+[data-brillo='no'] .a-dial-brillo {
+  display: none;
+}
+.a-dial-marcas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.a-dial-marcas line {
+  stroke: color-mix(in srgb, var(--a-tinta) 22%, transparent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  transition: stroke 140ms linear;
+}
+.a-dial-marcas line[data-enciende] {
+  stroke: color-mix(in srgb, var(--a-tinta) 88%, transparent);
+}
+.a-dial-marcas line[data-cerca] {
+  stroke: var(--a-acento);
+  stroke-width: 3;
+}
+.a-dial-centro {
+  position: absolute;
+  inset: 10%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-dial:not([data-deshabilitado]) .a-dial-anillo:hover {
+    --h: 1;
+  }
+}
+.a-dial[data-forzar='encima'] .a-dial-anillo {
+  --h: 1;
+}
+.a-dial-anillo[data-arrastra]::before,
+.a-dial[data-forzar='presionado'] .a-dial-anillo::before {
+  scale: 0.985;
+}
+.a-dial[data-deshabilitado] .a-dial-anillo {
+  cursor: not-allowed;
+}
+.a-dial[data-deshabilitado] .a-dial-brillo {
+  display: none;
+}
+.a-dial[data-deshabilitado] .a-dial-marcas line[data-enciende],
+.a-dial[data-deshabilitado] .a-dial-marcas line[data-cerca] {
+  stroke: var(--a-tinta-suave);
+}
+.a-dial-botones {
+  display: flex;
+  gap: 14px;
+}
+
+/* ── Barra de progreso con punto ─────────────────────────────────────────── */
+.a-progreso {
+  position: relative;
+  padding-block: 9px;
+}
+.a-progreso-con-meta {
+  padding-bottom: 28px;
+}
+.a-progreso-carril {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--a-cristal-hundido);
+  box-shadow:
+    inset 0 1px 2px rgb(var(--a-sombra) / 0.2),
+    inset 0 -1px 0 var(--a-filo);
+}
+.a-progreso-avance {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0 round 999px);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--a-acento) 82%, var(--a-tinta)), var(--a-acento));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+  transition: clip-path var(--a-resorte-firme-ms) var(--a-resorte-firme);
+}
+.a-progreso-punto {
+  position: absolute;
+  top: 50%;
+  left: clamp(9px, calc(var(--p) * 100%), calc(100% - 9px));
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #e9ebf1);
+  box-shadow:
+    inset 0 -1px 2px rgb(0 0 0 / 0.1),
+    0 0 0 2px var(--a-acento),
+    0 3px 8px -1px color-mix(in srgb, var(--a-acento) 60%, rgb(var(--a-sombra) / 0.5));
+  transition: left var(--a-resorte-firme-ms) var(--a-resorte-firme);
+}
+[data-theme='dark'] .a-progreso-punto {
+  background: linear-gradient(180deg, #fffaf5, #e6d8cb);
+}
+.a-progreso-meta {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: calc(var(--m) * 100%);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 999px;
+  background: var(--a-tinta-tenue);
+  transition: background-color 200ms var(--ease-out);
+}
+.a-progreso[data-lograda] .a-progreso-meta {
+  background: var(--a-bien);
+}
+.a-progreso-rotulo {
+  position: absolute;
+  top: calc(9px + 10px + 8px);
+  left: calc(var(--m) * 100%);
+  translate: -50% 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-tinta-suave);
+}
+.a-progreso[data-lograda] .a-progreso-rotulo {
+  color: var(--a-tinta);
+}
+/* Indeterminada: una franja que va y viene. En calma se queda a medio carril. */
+.a-progreso[data-indeterminada] .a-progreso-carril {
+  overflow: hidden;
+}
+.a-progreso[data-indeterminada] .a-progreso-avance {
+  clip-path: none;
+  right: auto;
+  width: 38%;
+  translate: 80% 0;
+  animation: a-barre 1.5s var(--ease-in-out) infinite;
+}
+@keyframes a-barre {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 263% 0;
+  }
+}
+[data-movimiento='calma'] .a-progreso-avance,
+[data-movimiento='calma'] .a-progreso-punto {
+  transition: none;
+}
+[data-movimiento='calma'] .a-progreso[data-indeterminada] .a-progreso-avance,
+[data-ahorro='3'] .a-progreso[data-indeterminada] .a-progreso-avance,
+[data-ahorro='4'] .a-progreso[data-indeterminada] .a-progreso-avance {
+  animation: none;
+  translate: 80% 0;
+}
+
+/* ── Línea de tiempo ─────────────────────────────────────────────────────── */
+.a-regla {
+  --h: 0;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 120px;
+  border-radius: 24px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--a-cristal-hundido);
+  box-shadow:
+    inset 0 2px 5px rgb(var(--a-sombra) / 0.16),
+    inset 0 -1px 0 var(--a-filo);
+  transition: box-shadow 200ms var(--ease-out);
+}
+.a-regla-hora {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 2;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-papel);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--a-tinta) 84%, white), var(--a-tinta) 62%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    0 6px 12px -6px rgb(var(--a-sombra) / 0.5);
+  transition: scale 160ms var(--ease-out);
+}
+[data-theme='dark'] .a-regla-hora {
+  background: linear-gradient(180deg, #fffaf5, #eadccf);
+}
+.a-regla-ventana {
+  position: absolute;
+  inset: 48px 0 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+}
+.a-regla-regla {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--a-tinta) 78%, transparent) 2px, transparent 2px),
+    linear-gradient(90deg, color-mix(in srgb, var(--a-tinta) 34%, transparent) 1px, transparent 1px);
+  background-size:
+    calc(var(--px-min) * 60) 24px,
+    calc(var(--px-min) * 15) 12px;
+  background-repeat: repeat-x;
+  transition: transform var(--a-resorte-vivo-ms) var(--a-resorte-vivo);
+}
+.a-regla[data-arrastra] .a-regla-regla {
+  transition: none;
+}
+[data-movimiento='calma'] .a-regla-regla {
+  transition: none;
+}
+.a-regla-rotulo {
+  position: absolute;
+  top: 28px;
+  translate: -50% 0;
+  font-size: 0.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-tinta-suave);
+  transition: color 160ms var(--ease-out);
+}
+.a-regla-rotulo[data-aqui] {
+  color: var(--a-tinta);
+  font-weight: 600;
+}
+.a-regla-aguja {
+  position: absolute;
+  top: 40px;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 999px;
+  background: var(--a-acento);
+  box-shadow: 0 0 10px -1px color-mix(in srgb, var(--a-acento) 70%, transparent);
+  pointer-events: none;
+}
+[data-brillo='no'] .a-regla-aguja {
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-regla:not([aria-disabled='true']):hover {
+    --h: 1;
+    box-shadow:
+      inset 0 2px 6px rgb(var(--a-sombra) / 0.22),
+      inset 0 -1px 0 var(--a-filo);
+  }
+}
+.a-regla[data-forzar='encima'] {
+  --h: 1;
+  box-shadow:
+    inset 0 2px 6px rgb(var(--a-sombra) / 0.22),
+    inset 0 -1px 0 var(--a-filo);
+}
+.a-regla[data-arrastra],
+.a-regla[data-forzar='presionado'] {
+  cursor: grabbing;
+}
+.a-regla[data-arrastra] .a-regla-hora,
+.a-regla[data-forzar='presionado'] .a-regla-hora {
+  scale: 0.95;
+}
+.a-regla[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.a-regla[aria-disabled='true'] .a-regla-hora {
+  color: var(--a-papel);
+  background: var(--a-tinta-suave);
+  box-shadow: none;
+}
+.a-regla[aria-disabled='true'] .a-regla-aguja {
+  background: var(--a-tinta-suave);
+  box-shadow: none;
+}
+
+/* ── Selector de fecha ───────────────────────────────────────────────────── */
+.a-calendario {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 22rem;
+}
+.a-calendario-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.a-calendario-mes {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.a-calendario-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--a-tinta-suave);
+}
+.a-calendario-rejilla {
+  position: relative;
+  display: grid;
+}
+.a-calendario-fila {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+/* La píldora de la fecha elegida: viaja por la rejilla con un resorte (sólo transform). */
+.a-calendario-pildora {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / 7);
+  height: 44px;
+  transform: translate(calc(var(--c) * 100%), calc(var(--f) * 100%));
+  transition:
+    transform var(--a-resorte-vivo-ms) var(--a-resorte-vivo),
+    opacity 160ms var(--ease-out);
+  pointer-events: none;
+}
+.a-calendario-pildora::before {
+  content: '';
+  position: absolute;
+  inset: 3px 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--a-tinta) 84%, white), var(--a-tinta) 62%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    0 6px 12px -5px rgb(var(--a-sombra) / 0.55);
+}
+[data-theme='dark'] .a-calendario-pildora::before {
+  background: linear-gradient(180deg, #fffaf5, #eadccf);
+}
+.a-calendario-pildora[data-oculta] {
+  opacity: 0;
+}
+[data-movimiento='calma'] .a-calendario-pildora {
+  transition: opacity 160ms var(--ease-out);
+}
+.a-calendario-dia {
+  --h: 0;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-tinta);
+  cursor: pointer;
+  user-select: none;
+  border-radius: 999px;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 160ms var(--ease-out),
+    scale 140ms var(--ease-out);
+}
+/* El lecho de «encima»: un óvalo suave bajo el número. */
+.a-calendario-dia::before {
+  content: '';
+  position: absolute;
+  inset: 3px 4px;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--a-cristal-hundido);
+  opacity: calc(var(--h) * 1);
+  transition: opacity 160ms var(--ease-out);
+}
+.a-calendario-dia:focus-visible {
+  outline-offset: -2px;
+}
+.a-calendario-dia[data-ajeno] {
+  color: var(--a-tinta-tenue);
+  font-weight: 400;
+}
+.a-calendario-dia[data-hoy]:not([aria-selected='true'])::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--a-acento);
+  box-shadow: 0 0 0 1px rgb(var(--a-sombra) / 0.18);
+}
+.a-calendario-dia[aria-selected='true'] {
+  color: var(--a-papel);
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-calendario-dia:not([aria-disabled='true']):not([aria-selected='true']):hover {
+    --h: 1;
+  }
+}
+.a-calendario[data-forzar='encima'] .a-calendario-dia[data-hoy]:not([aria-selected='true']),
+.a-calendario-dia[data-forzar='encima'] {
+  --h: 1;
+}
+.a-calendario-dia:not([aria-disabled='true']):active,
+.a-calendario[data-forzar='presionado'] .a-calendario-dia[data-hoy],
+.a-calendario-dia[data-forzar='presionado'] {
+  scale: 0.92;
+  --h: 1;
+}
+.a-calendario-dia[aria-disabled='true'] {
+  cursor: not-allowed;
+  color: var(--a-tinta-tenue);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  font-weight: 400;
+}
+.a-calendario[data-deshabilitado] .a-calendario-pildora::before {
+  background: var(--a-tinta-suave);
+  box-shadow: none;
+}
+.a-calendario[data-deshabilitado] .a-calendario-dia {
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {
