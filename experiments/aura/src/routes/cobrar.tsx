@@ -25,7 +25,7 @@ import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // Cobrar: el total enorme directo sobre el gradiente, la propina en un deslizador de horno, la cuenta
 // partida entre comensales y tres formas de pago. Al cobrar la última parte, el fondo se funde a otra
-// paleta y la mesa queda libre.
+// paleta y la mesa queda por limpiar.
 
 const centavos = (n: number) => Math.round(n * 100) / 100
 const personas = (n: number) => (n === 1 ? '1 persona' : `${n} personas`)
@@ -196,7 +196,7 @@ function Exito({ recibo }: { recibo: Recibo }) {
           </div>
           <div>
             <dt className="a-etiqueta">Mesa</dt>
-            <dd className="mt-1 text-[0.9375rem] font-medium">Libre otra vez</dd>
+            <dd className="mt-1 text-[0.9375rem] font-medium">Por limpiar</dd>
           </div>
         </dl>
         <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-raya pt-6">
