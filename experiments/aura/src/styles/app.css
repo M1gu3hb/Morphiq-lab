@@ -1957,3 +1957,4 @@ html:has(.a-dialogo[open]) {
 @import './partes/panel.css';
 @import './partes/gota.css';
 @import './partes/listas.css';
+@import './partes/cobro.css';
