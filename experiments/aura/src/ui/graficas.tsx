@@ -290,10 +290,17 @@ export function Linea({
 // ─── Anillo de marcas: cada marca es una mesa ───────────────────────────────
 
 const TONO_MESA: Record<EstadoMesa, string> = {
-  ocupada: 'var(--a-tinta)',
+  sentada: 'var(--a-tinta)',
+  esperando: 'var(--a-tinta)',
+  comiendo: 'var(--a-tinta)',
+  unida: 'var(--a-tinta)',
+  llamando: 'var(--a-tinta)',
   cuenta: 'var(--a-alerta)',
+  cobrar: 'var(--a-alerta)',
   reservada: 'color-mix(in srgb, var(--a-tinta) 52%, transparent)',
   libre: 'color-mix(in srgb, var(--a-tinta) 22%, transparent)',
+  limpiar: 'color-mix(in srgb, var(--a-tinta) 22%, transparent)',
+  fuera: 'color-mix(in srgb, var(--a-tinta) 22%, transparent)',
 }
 
 export function AnilloMesas({
@@ -313,7 +320,7 @@ export function AnilloMesas({
       <svg role="img" aria-label={etiqueta} viewBox="-50 -50 100 100" className="absolute inset-0 size-full">
         {mesas.map((m, j) => {
           const a = (j / n) * Math.PI * 2 - Math.PI / 2
-          const largo = m.estado === 'libre' ? 7 : 10
+          const largo = m.estado === 'libre' || m.estado === 'limpiar' || m.estado === 'fuera' ? 7 : 10
           const r1 = 47 - largo
           return (
             <path

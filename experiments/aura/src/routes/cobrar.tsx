@@ -3,11 +3,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 
 import { billetesPara, METODOS, type Metodo } from '~/data/caja'
 import { importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva } from '~/data/menu'
-import { MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
+import { enServicio, esperaCobro, MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
+import { estadoVisual } from '~/data/salon'
 import { mallaCss } from '~/fondo/malla'
 import { animacionActiva, usePrefs } from '~/site/prefs'
 import { asomar } from '~/site/router'
-import { consumoDe, elegirMesa, liberarMesa, lineasDe, registrarPago, useSesion } from '~/site/sesion'
+import { cobrarMesa, consumoDe, elegirMesa, lineasDe, registrarPago, useSesion } from '~/site/sesion'
 import { PALETAS, RESORTES, resorteCss, type PaletaId } from '~/tokens'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico } from '~/ui/base'
@@ -28,7 +29,6 @@ import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 const centavos = (n: number) => Math.round(n * 100) / 100
 const personas = (n: number) => (n === 1 ? '1 persona' : `${n} personas`)
-const sentada = (estado: string) => estado === 'ocupada' || estado === 'cuenta'
 
 /** El fondo acompaña el cobro continuo: una paleta por método mientras se cobra y la lima al confirmar. */
 const PALETA_COBRO: Record<Metodo | 'exito', PaletaId> = { tarjeta: 'electrico', efectivo: 'cielo', transferencia: 'uva', exito: 'lima' }
@@ -233,7 +233,7 @@ export default function Cobrar() {
   if (recibo) return <Exito recibo={recibo} />
 
   const consumo = consumoDe(s, mesa.n)
-  if (sentada(mesa.estado) && consumo > 0)
+  if (enServicio(mesa.estado) && consumo > 0)
     return (
       <>
         <Cuenta key={mesa.n} alTerminar={setRecibo} alCambiarMesa={() => setCambiaMesa(true)} />
@@ -241,7 +241,7 @@ export default function Cobrar() {
       </>
     )
 
-  const porCobrar = s.mesas.filter((m) => m.estado === 'cuenta')
+  const porCobrar = s.mesas.filter((m) => esperaCobro(estadoVisual(m)))
   return (
     <>
       <Suelta i={0} className="pt-4 pb-6 sm:pt-8 sm:pb-8">
@@ -354,7 +354,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
     }
     entrega.current = true
     alTerminar({ mesa: mesa.n, total, propina: montoPropina, metodo, cambio, partes, folio: `MP-${4181 + s.pagos.length}`, desde })
-    liberarMesa(mesa.n)
+    cobrarMesa(mesa.n)
   }
   const alCobrar = () => {
     // Con la animación de cobro encendida (y sin «calma»): una sola secuencia que acaba en el recibo.
@@ -397,7 +397,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
                 Atiende {MESEROS[mesa.mesero].corto}
               </Pildora>
             </li>
-            {mesa.estado === 'cuenta' && (
+            {esperaCobro(estadoVisual(mesa)) && (
               <li>
                 <Pildora tono="alerta" talla="grande" punto>
                   Pidió la cuenta{mesa.cuentaHace ? ` hace ${mesa.cuentaHace} min` : ''}
@@ -533,7 +533,7 @@ function CambiarMesa({ abierta, alCerrar }: { abierta: boolean; alCerrar: () => 
       <SelectorMesa
         mesas={s.mesas}
         valor={s.mesa}
-        puede={(m) => sentada(m.estado) && consumoDe(s, m.n) > 0}
+        puede={(m) => enServicio(m.estado) && consumoDe(s, m.n) > 0}
         alElegir={(n) => {
           elegirMesa(n)
           alCerrar()

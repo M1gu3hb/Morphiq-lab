@@ -4,7 +4,7 @@ import type { PointerEvent, ReactNode } from 'react'
 import { CONTEO_INICIAL, DENOMINACIONES, MOVIMIENTOS_CAJA, VENTA_POR_METODO } from '~/data/caja'
 import { ESTACIONES } from '~/data/cocina'
 import { CATEGORIAS, COMANDA_EJEMPLO, MESA_EJEMPLO, piezasDe, totalDe } from '~/data/menu'
-import { COCINA, DIAS, mxn, NEGOCIO } from '~/data/restaurante'
+import { COCINA, DIAS, enServicio, esperaCobro, mxn, NEGOCIO } from '~/data/restaurante'
 import { SALON_INICIAL } from '~/data/salon'
 import { ResumenPersonalizacion } from '~/site/ajustes'
 import { asomar, BASE, Enlace } from '~/site/router'
@@ -69,10 +69,10 @@ export default function Inicio() {
   const s = useSesion()
   const hoy = DIAS.hoy
   const cuenta = (e: string) => SALON_INICIAL.filter((m) => m.estado === e).length
-  const porCobrar = cuenta('cuenta')
+  const porCobrar = SALON_INICIAL.filter((m) => esperaCobro(m.estado)).length
   const libres = cuenta('libre')
   const reservadas = cuenta('reservada')
-  const ocupadas = cuenta('ocupada') + porCobrar
+  const ocupadas = SALON_INICIAL.filter((m) => enServicio(m.estado)).length
   const consumo = totalDe(COMANDA_EJEMPLO)
   const enCocina = s.cocina.filter((c) => !c.salio).length
   const debeHaber = MOVIMIENTOS_CAJA.reduce((t, m) => t + m.monto, 0) + VENTA_POR_METODO.efectivo

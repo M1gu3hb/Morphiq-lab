@@ -2,7 +2,8 @@ import { Add01Icon, ArrowRight01Icon, ChefHatIcon, Invoice01Icon, SlidersHorizon
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
-import { MESEROS, mxn, mxn0 } from '~/data/restaurante'
+import { enServicio, esperaCobro, MESEROS, mxn, mxn0 } from '~/data/restaurante'
+import { estadoVisual } from '~/data/salon'
 import { usePrefs } from '~/site/prefs'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
@@ -20,7 +21,6 @@ import { Suelta, Tarjeta } from '~/ui/tarjeta'
 // Tomar orden: la carta a la izquierda, la comanda a la derecha. Un toque agrega; el contador crece en
 // la ficha; lo que lleva opciones se personaliza en una hoja. Lo nuevo se manda a cocina de un golpe.
 
-const sentada = (estado: string) => estado === 'ocupada' || estado === 'cuenta'
 const piezas = (n: number) => (n === 1 ? '1 pieza' : `${n} piezas`)
 
 // ─── La carta ───────────────────────────────────────────────────────────────
@@ -350,7 +350,7 @@ export default function Orden() {
     if (n) avisar({ titulo: 'Comanda enviada a cocina', detalle: `Mesa ${mesa.n} · ${piezas(n)}`, icono: ChefHatIcon })
   }
 
-  if (!sentada(mesa.estado))
+  if (!enServicio(mesa.estado))
     return (
       <>
         <Suelta i={0} className="pt-4 pb-6 sm:pt-8 sm:pb-8">
@@ -495,7 +495,7 @@ export default function Orden() {
             <BotonLiquido icono={ChefHatIcon} disabled={nuevas.length === 0} onClick={enviar} className="w-full">
               Enviar a cocina{nuevas.length > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(totalDe(nuevas))}</span>}
             </BotonLiquido>
-            {mesa.estado === 'cuenta' ? (
+            {esperaCobro(estadoVisual(mesa)) ? (
               <BotonEnlace a="cobrar" tono="acento" antes={Invoice01Icon}>
                 Cobrar la mesa
               </BotonEnlace>
@@ -543,7 +543,7 @@ function CambiarMesa({ abierta, alCerrar }: { abierta: boolean; alCerrar: () => 
       <SelectorMesa
         mesas={s.mesas}
         valor={s.mesa}
-        puede={(m) => sentada(m.estado)}
+        puede={(m) => enServicio(m.estado)}
         alElegir={(n) => {
           elegirMesa(n)
           alCerrar()

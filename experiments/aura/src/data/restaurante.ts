@@ -94,16 +94,32 @@ export const SEMANA = [51240, 38915, 41307, 44862, 58430, 62140, 47386.5].map((v
   return { dia: LETRAS[d], nombre: NOMBRES[d], venta }
 })
 
-export type EstadoMesa = 'libre' | 'ocupada' | 'cuenta' | 'reservada'
+/**
+ * Los once estados de una mesa, en el orden del servicio:
+ * libre · reservada · sentada (sin pedir) · esperando (la comida) · comiendo · cuenta (la pidieron) ·
+ * cobrar (la cuenta ya está en la mesa) · limpiar (pagada) · llamando (al mesero o se pasó el tiempo) ·
+ * unida (a otra mesa) · fuera (de servicio).
+ */
+export type EstadoMesa = 'libre' | 'reservada' | 'sentada' | 'esperando' | 'comiendo' | 'cuenta' | 'cobrar' | 'limpiar' | 'llamando' | 'unida' | 'fuera'
 
-/** Las 22 mesas en el orden del salón. 14 ocupadas (3 de ellas ya pidieron la cuenta), 6 libres, 2 reservadas. */
+/** Con gente en la mesa (también la que llama al mesero o está unida a otra). */
+export const enServicio = (e: EstadoMesa) => e === 'sentada' || e === 'esperando' || e === 'comiendo' || e === 'cuenta' || e === 'cobrar' || e === 'llamando' || e === 'unida'
+/** Ya pidieron la cuenta: se la llevan o ya está en la mesa. */
+export const esperaCobro = (e: EstadoMesa) => e === 'cuenta' || e === 'cobrar'
+/** Se puede sentar gente: está libre o con reserva. */
+export const sePuedeSentar = (e: EstadoMesa) => e === 'libre' || e === 'reservada'
+
+/** Las 22 mesas en el orden del salón. 14 con gente (3 ya pidieron la cuenta), 4 libres, 2 reservadas, 1 por limpiar y 1 fuera de servicio. */
 export const MESAS: readonly { n: number; estado: EstadoMesa }[] = (
-  ['ocupada', 'ocupada', 'cuenta', 'libre', 'ocupada', 'ocupada', 'reservada', 'ocupada', 'libre', 'ocupada', 'cuenta', 'ocupada', 'libre', 'ocupada', 'ocupada', 'libre', 'reservada', 'ocupada', 'cuenta', 'libre', 'ocupada', 'libre'] as const
+  [
+    'unida', 'unida', 'cobrar', 'libre', 'esperando', 'sentada', 'reservada', 'comiendo', 'libre', 'esperando', 'cuenta',
+    'comiendo', 'libre', 'llamando', 'comiendo', 'limpiar', 'reservada', 'esperando', 'cobrar', 'fuera', 'sentada', 'libre',
+  ] as const
 ).map((estado, i) => ({ n: i + 1, estado }))
 
 export const SALON = {
-  ocupadas: MESAS.filter((m) => m.estado === 'ocupada' || m.estado === 'cuenta').length,
-  cuenta: MESAS.filter((m) => m.estado === 'cuenta').length,
+  ocupadas: MESAS.filter((m) => enServicio(m.estado)).length,
+  cuenta: MESAS.filter((m) => esperaCobro(m.estado)).length,
   libres: MESAS.filter((m) => m.estado === 'libre').length,
   reservadas: MESAS.filter((m) => m.estado === 'reservada').length,
   /** Minutos promedio que dura una mesa hoy. */

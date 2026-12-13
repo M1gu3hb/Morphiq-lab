@@ -1,5 +1,5 @@
 import { COMANDA_EJEMPLO, MESA_EJEMPLO, totalDe } from './menu'
-import { AHORA, MESAS, MESEROS, type EstadoMesa } from './restaurante'
+import { AHORA, COCINA, MESAS, MESEROS, type EstadoMesa } from './restaurante'
 
 // El plano de ejemplo de Morphiq POS: 22 mesas en tres zonas. Los estados salen de MESAS (los mismos que cuenta el
 // dashboard); aquí se les da lugar, forma, sillas y lo que pasa en cada una. Todo es de mentira.
@@ -35,6 +35,19 @@ export type Mesa = {
   consumo: number
   /** Minutos desde que pidieron la cuenta. */
   cuentaHace?: number
+  /** Minutos que llevan esperando la comida desde que salió la comanda (esperando). */
+  espera?: number
+  /** Lo que la mesa era antes de «llamando» o «unida»: a eso vuelve al atender o al separar. */
+  antes?: EstadoMesa
+  /** Llamando: por qué y desde hace cuánto. */
+  llamada?: { motivo: 'mesero' | 'tiempo'; hace: number }
+  /** Unida: la otra mesa del grupo. */
+  unidaCon?: number
+  /** Fuera de servicio: por qué. */
+  motivo?: string
+  /** Por limpiar: cuánto se cobró y hace cuántos minutos. */
+  cobrado?: number
+  pagoHace?: number
   reserva?: { hora: string; nombre: string; personas: number }
 }
 
@@ -72,14 +85,14 @@ const LUGARES: Lugar[] = [
   ['barra', 'banco', 1, 95.5, 55],
 ]
 
-// Lo que pasa en cada mesa ocupada: [comensales, minutos, consumo]. La del ejemplo de «Tomar orden»
-// consume justo lo que suma su comanda (ver menu.ts).
+// Lo que pasa en cada mesa con gente: [comensales, minutos, consumo]. La del ejemplo de «Tomar orden»
+// consume justo lo que suma su comanda (ver menu.ts). Las «sentadas» todavía no piden nada.
 const VIVAS: Record<number, [number, number, number]> = {
-  1: [4, 52, 2140],
-  2: [3, 18, 612],
+  1: [4, 52, 3480],
+  2: [4, 52, 0],
   3: [4, 74, 3286.5],
   [MESA_EJEMPLO]: [6, 38, totalDe(COMANDA_EJEMPLO)],
-  6: [2, 9, 236],
+  6: [2, 4, 0],
   8: [4, 63, 2475],
   10: [4, 27, 1342],
   11: [3, 81, 2068],
@@ -88,13 +101,18 @@ const VIVAS: Record<number, [number, number, number]> = {
   15: [5, 22, 1520],
   18: [4, 12, 590],
   19: [1, 67, 742],
-  21: [1, 15, 268],
+  21: [1, 3, 0],
 }
 const RESERVAS: Record<number, { hora: string; nombre: string; personas: number }> = {
   7: { hora: '20:30', nombre: 'Familia Robles', personas: 8 },
   17: { hora: '20:00', nombre: 'Daniela Ortiz', personas: 2 },
 }
 const CUENTA_HACE: Record<number, number> = { 3: 6, 11: 2, 19: 9 }
+const ESPERA: Record<number, number> = { [MESA_EJEMPLO]: 9, 10: 12, 18: 5 }
+/** Las que no son lo que se ve: 14 llama al mesero (comía) y 1 y 2 son un solo grupo. */
+const ANTES: Record<number, EstadoMesa> = { 14: 'comiendo', 1: 'comiendo', 2: 'libre' }
+const UNIDA_CON: Record<number, number> = { 1: 2, 2: 1 }
+const MOTIVO: Record<number, string> = { 20: 'Taburete flojo, se atornilla mañana' }
 
 export const SALON_INICIAL: readonly Mesa[] = LUGARES.map(([zona, forma, sillas, x, y], i) => {
   const n = i + 1
@@ -116,6 +134,13 @@ export const SALON_INICIAL: readonly Mesa[] = LUGARES.map(([zona, forma, sillas,
     minutos: viva?.[1] ?? 0,
     consumo: viva?.[2] ?? 0,
     cuentaHace: CUENTA_HACE[n],
+    espera: ESPERA[n],
+    antes: ANTES[n],
+    llamada: n === 14 ? { motivo: 'mesero', hace: 3 } : undefined,
+    unidaCon: UNIDA_CON[n],
+    motivo: MOTIVO[n],
+    cobrado: n === 16 ? 1260 : undefined,
+    pagoHace: n === 16 ? 4 : undefined,
     reserva: RESERVAS[n],
   }
 })
@@ -126,9 +151,67 @@ export function horaDeLlegada(minutos: number) {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
 }
 
-export const ESTADOS: Record<EstadoMesa, { nombre: string; plural: string }> = {
-  libre: { nombre: 'Libre', plural: 'libres' },
-  ocupada: { nombre: 'Ocupada', plural: 'ocupadas' },
-  cuenta: { nombre: 'Por cobrar', plural: 'por cobrar' },
-  reservada: { nombre: 'Reservada', plural: 'reservadas' },
+/** Cuándo del servicio ocurre cada estado: la leyenda los agrupa así. */
+export type Momento = 'antes' | 'servicio' | 'cierre' | 'atencion' | 'otras'
+
+export const MOMENTOS: readonly { id: Momento; nombre: string }[] = [
+  { id: 'antes', nombre: 'Antes' },
+  { id: 'servicio', nombre: 'En servicio' },
+  { id: 'cierre', nombre: 'Cierre' },
+  { id: 'atencion', nombre: 'Atención' },
+  { id: 'otras', nombre: 'Otras' },
+]
+
+export const ESTADOS: Record<EstadoMesa, { nombre: string; plural: string; momento: Momento; significa: string; siguiente?: string }> = {
+  libre: { nombre: 'Libre', plural: 'libres', momento: 'antes', significa: 'Nadie la usa y está lista para sentar gente.', siguiente: 'Abrir mesa' },
+  reservada: { nombre: 'Reservada', plural: 'reservadas', momento: 'antes', significa: 'Alguien reservó: se guarda hasta su hora.', siguiente: 'Sentar ahora' },
+  sentada: { nombre: 'Sin pedir', plural: 'sin pedir', momento: 'servicio', significa: 'Ya se sentaron y todavía no piden nada.', siguiente: 'Tomar orden' },
+  esperando: { nombre: 'Esperando comida', plural: 'esperando comida', momento: 'servicio', significa: 'La comanda salió a cocina y falta que llegue a la mesa.', siguiente: 'Servir' },
+  comiendo: { nombre: 'Comiendo', plural: 'comiendo', momento: 'servicio', significa: 'Ya tienen su comida en la mesa.', siguiente: 'Pedir la cuenta' },
+  cuenta: { nombre: 'Pidieron la cuenta', plural: 'pidieron la cuenta', momento: 'cierre', significa: 'Pidieron la cuenta y aún no se las llevan.', siguiente: 'Llevar la cuenta' },
+  cobrar: { nombre: 'Por cobrar', plural: 'por cobrar', momento: 'cierre', significa: 'La cuenta ya está en la mesa: falta cobrar.', siguiente: 'Cobrar' },
+  limpiar: { nombre: 'Por limpiar', plural: 'por limpiar', momento: 'cierre', significa: 'Ya pagaron y se fueron: falta limpiarla.', siguiente: 'Mesa limpia' },
+  llamando: { nombre: 'Llaman', plural: 'llaman', momento: 'atencion', significa: 'Piden al mesero o se pasó el tiempo de espera.', siguiente: 'Atender' },
+  unida: { nombre: 'Unida', plural: 'unidas', momento: 'otras', significa: 'Está unida a otra mesa: comparten grupo y cuenta.', siguiente: 'Separar mesas' },
+  fuera: { nombre: 'Fuera de servicio', plural: 'fuera de servicio', momento: 'otras', significa: 'No se puede usar hasta que la vuelvan a abrir.', siguiente: 'Volver a servicio' },
+}
+
+/** Los estados en el orden del servicio (el de la leyenda). */
+export const ORDEN_ESTADOS = Object.keys(ESTADOS) as EstadoMesa[]
+
+/** Cómo se ve la mesa: una que llama al mesero se ve como estaba, con su anillo doble encima. */
+export const estadoVisual = (m: Pick<Mesa, 'estado' | 'antes'>): EstadoMesa => (m.estado === 'llamando' ? (m.antes ?? 'comiendo') : m.estado)
+/** Lo que la mesa es debajo de «llamando» o «unida». */
+export const subyacente = (m: Pick<Mesa, 'estado' | 'antes'>): EstadoMesa => (m.estado === 'llamando' || m.estado === 'unida' ? (m.antes ?? 'comiendo') : m.estado)
+
+/** Minutos de espera de la comida que se consideran normales: pasando de ahí, la barra se vuelve alerta. */
+export const META_ESPERA = COCINA.meta
+
+/** Una mesa de ejemplo en el estado dado (para la leyenda y la librería de componentes). */
+export function mesaDeMuestra(estado: EstadoMesa, n = 1): Mesa {
+  const sentados = estado === 'libre' || estado === 'reservada' || estado === 'limpiar' || estado === 'fuera' ? 0 : 3
+  return {
+    n,
+    zona: 'salon',
+    forma: 'redonda',
+    sillas: 4,
+    x: 0,
+    y: 0,
+    w: 11,
+    h: 11,
+    estado,
+    mesero: 0,
+    comensales: sentados,
+    minutos: estado === 'sentada' ? 4 : estado === 'esperando' ? 22 : 48,
+    consumo: sentados && estado !== 'sentada' ? 1180 : 0,
+    cuentaHace: estado === 'cuenta' ? 2 : estado === 'cobrar' ? 6 : undefined,
+    espera: estado === 'esperando' ? 8 : undefined,
+    antes: estado === 'llamando' ? 'comiendo' : undefined,
+    llamada: estado === 'llamando' ? { motivo: 'mesero', hace: 2 } : undefined,
+    unidaCon: estado === 'unida' ? 2 : undefined,
+    motivo: estado === 'fuera' ? 'Mesa coja' : undefined,
+    cobrado: estado === 'limpiar' ? 980 : undefined,
+    pagoHace: estado === 'limpiar' ? 3 : undefined,
+    reserva: estado === 'reservada' ? { hora: '20:30', nombre: 'Familia Robles', personas: 4 } : undefined,
+  }
 }

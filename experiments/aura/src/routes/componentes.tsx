@@ -2,7 +2,7 @@ import { Add01Icon, Alert02Icon, ArrowRight01Icon, ChefHatIcon, CreditCardIcon, 
 import { useState, type CSSProperties, type ReactNode } from 'react'
 
 import { ACUM_AYER, ACUM_HOY, HORAS_SALON, META_DIA, OCUPACION, SEMANA_CORTA, SEMANA_LARGA } from '~/data/metas'
-import { AHORA, DIAS, hora, MESAS, mxn, mxn0, PAGOS, PLATILLOS, SEMANA } from '~/data/restaurante'
+import { AHORA, DIAS, enServicio, hora, MESAS, mxn, mxn0, PAGOS, PLATILLOS, SEMANA } from '~/data/restaurante'
 import { useFondoMedida } from '~/fondo/fondo'
 import { mallaCss } from '~/fondo/malla'
 import { Capsula } from '~/site/barra'
@@ -123,7 +123,7 @@ function CifraViva({ i }: { i: number }) {
 // ─── Mini gráficas ──────────────────────────────────────────────────────────
 
 function Graficas({ i }: { i: number }) {
-  const ocupadas = MESAS.filter((m) => m.estado === 'ocupada' || m.estado === 'cuenta').length
+  const ocupadas = MESAS.filter((m) => enServicio(m.estado)).length
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Tarjeta i={i} talla="ficha" className="flex min-h-[12.5rem] flex-col p-5">

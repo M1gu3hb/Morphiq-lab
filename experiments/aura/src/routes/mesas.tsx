@@ -1,23 +1,24 @@
-import { ArrowRight01Icon, Calendar03Icon, Cancel01Icon, Invoice01Icon, Table01Icon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon, Calendar03Icon, Cancel01Icon, Invoice01Icon, Link01Icon, Notification03Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useRef, useState, type ReactNode } from 'react'
 
 import { piezasDe } from '~/data/menu'
-import { AHORA, MESEROS, mxn, mxn0, SALON } from '~/data/restaurante'
-import { ESTADOS, horaDeLlegada, ZONAS, type Mesa, type Zona } from '~/data/salon'
+import { AHORA, enServicio, esperaCobro, type EstadoMesa, MESEROS, mxn, mxn0, SALON } from '~/data/restaurante'
+import { ESTADOS, estadoVisual, horaDeLlegada, mesaDeMuestra, META_ESPERA, MOMENTOS, ORDEN_ESTADOS, PLANO, ZONAS, type Mesa, type Zona } from '~/data/salon'
 import { navegar } from '~/site/router'
-import { abrirMesa, consumoDe, elegirMesa, liberarMesa, lineasDe, pedirCuenta, restaurarReserva, useSesion, type Sesion } from '~/site/sesion'
+import { abrirMesa, atender, consumoDe, elegirMesa, liberarMesa, limpiarMesa, lineasDe, llamar, llevarCuenta, pedirCuenta, ponerFuera, quitarFuera, restaurarReserva, separarMesas, servirMesa, unirMesas, useSesion, type Sesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, useMedia } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
-import { Boton, BotonLiquido, Pildora, Segmentado } from '~/ui/controles'
+import { Boton, BotonLiquido, Pildora, Segmentado, type TonoPildora } from '~/ui/controles'
 import { Contador } from '~/ui/entradas'
 import { AnilloMesas } from '~/ui/graficas'
 import { Hoja } from '~/ui/hoja'
-import { MesaObjeto } from '~/ui/mesa'
+import { FiguraMesa, MesaObjeto } from '~/ui/mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // Mapa de mesas: el salón visto desde arriba. Cada mesa es un objeto que dice su estado por la forma
-// (hueca, sólida, punteada, encendida) y, al tocarla, abre lo que se puede hacer con ella.
+// (hueca, punteada, que se llena, sólida, rayada, tachada, con doble anillo) y, al tocarla, abre lo que
+// se puede hacer con ella. La leyenda es la misma figura de cada estado, con su cuenta, y resalta sus mesas.
 
 type Filtro = 'todo' | Zona
 const FILTROS: readonly { value: Filtro; label: string }[] = [{ value: 'todo', label: 'Todo' }, ...(Object.keys(ZONAS) as Zona[]).map((z) => ({ value: z, label: ZONAS[z].nombre }))]
@@ -25,7 +26,61 @@ const FILTROS: readonly { value: Filtro; label: string }[] = [{ value: 'todo', l
 const personas = (n: number) => `${n} ${n === 1 ? 'persona' : 'personas'}`
 const FORMAS = { redonda: 'redonda', cuadrada: 'cuadrada', larga: 'larga', banco: 'banco de barra' } as const
 
-function Plano({ mesas, filtro, elegida, alElegir }: { mesas: readonly Mesa[]; filtro: Filtro; elegida: number | null; alElegir: (m: Mesa) => void }) {
+/** Cómo se rotula cada estado en su píldora de la tarjeta. */
+const PILDORA: Record<EstadoMesa, { tono: TonoPildora; punto?: boolean | 'alerta'; vivo?: boolean }> = {
+  libre: { tono: 'neutro', punto: true },
+  reservada: { tono: 'cristal' },
+  sentada: { tono: 'neutro', punto: true },
+  esperando: { tono: 'neutro', punto: true, vivo: true },
+  comiendo: { tono: 'bien', punto: true },
+  cuenta: { tono: 'alerta', punto: true },
+  cobrar: { tono: 'alerta', punto: true, vivo: true },
+  limpiar: { tono: 'neutro' },
+  llamando: { tono: 'alerta', punto: true, vivo: true },
+  unida: { tono: 'cristal' },
+  fuera: { tono: 'neutro' },
+}
+
+/** Lo que le falta al orden del servicio: «llevan 9 de 14 min». */
+const hace = (min?: number) => (min === undefined ? '' : min <= 0 ? 'ahora mismo' : `hace ${min} min`)
+
+/** El contorno común y el puente de dos mesas unidas, por debajo de las mesas. */
+function Unidas({ mesas, apagadas }: { mesas: readonly Mesa[]; apagadas: boolean }) {
+  const pares = mesas
+    .filter((a) => estadoVisual(a) === 'unida' && a.unidaCon !== undefined && a.n < a.unidaCon)
+    .flatMap((a) => {
+      const b = mesas.find((x) => x.n === a.unidaCon)
+      return b && estadoVisual(b) === 'unida' ? [[a, b] as const] : []
+    })
+  const pad = 1.7
+  const sale = (m: Mesa) => (m.forma === 'larga' ? m.w * 0.47 : m.forma === 'banco' ? m.w * 0.43 : m.w * 0.355)
+  const px = (u: number) => `${(u / PLANO.ancho) * 100}%`
+  const py = (u: number) => `${(u / PLANO.alto) * 100}%`
+  return (
+    <>
+      {pares.map(([a, b]) => {
+        const x0 = Math.min(a.x - a.w / 2, b.x - b.w / 2) - pad
+        const x1 = Math.max(a.x + a.w / 2, b.x + b.w / 2) + pad
+        const y0 = Math.min(a.y - a.h / 2, b.y - b.h / 2) - pad
+        const y1 = Math.max(a.y + a.h / 2, b.y + b.h / 2) + pad
+        const horizontal = Math.abs(a.x - b.x) >= Math.abs(a.y - b.y)
+        const [p, q] = horizontal ? (a.x < b.x ? [a, b] : [b, a]) : a.y < b.y ? [a, b] : [b, a]
+        const puente = horizontal
+          ? { left: px(p.x + sale(p) - 0.4), top: py(p.y - 0.85), width: px(q.x - sale(q) - (p.x + sale(p)) + 0.8), height: py(1.7) }
+          : { left: px(p.x - 0.85), top: py(p.y + sale(p) - 0.4), width: px(1.7), height: py(q.y - sale(q) - (p.y + sale(p)) + 0.8) }
+        return (
+          <span key={`${a.n}-${b.n}`} aria-hidden className="contents">
+            <span className="a-unidas" data-apagada={apagadas ? '' : undefined} style={{ left: px(x0), top: py(y0), width: px(x1 - x0), height: py(y1 - y0) }} />
+            <span className="a-puente" data-apagada={apagadas ? '' : undefined} style={puente} />
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
+function Plano({ mesas, filtro, resalta, elegida, alElegir }: { mesas: readonly Mesa[]; filtro: Filtro; resalta: EstadoMesa | null; elegida: number | null; alElegir: (m: Mesa) => void }) {
+  const fuera = (m: Mesa) => (filtro !== 'todo' && m.zona !== filtro) || (resalta !== null && m.estado !== resalta)
   return (
     <>
       {/* De tablet para arriba: el plano, con cada mesa en su lugar. */}
@@ -42,8 +97,9 @@ function Plano({ mesas, filtro, elegida, alElegir }: { mesas: readonly Mesa[]; f
             Barra
           </span>
           <span aria-hidden className="a-hundido absolute top-[94.2%] left-[64.5%] h-[5%] w-[35%] rounded-full" />
+          <Unidas mesas={mesas} apagadas={resalta !== null && resalta !== 'unida'} />
           {mesas.map((m) => (
-            <MesaObjeto key={m.n} mesa={m} enPlano elegida={m.n === elegida} apagada={filtro !== 'todo' && m.zona !== filtro} alElegir={alElegir} />
+            <MesaObjeto key={m.n} mesa={m} enPlano elegida={m.n === elegida} apagada={fuera(m)} alElegir={alElegir} />
           ))}
         </div>
       </div>
@@ -58,7 +114,7 @@ function Plano({ mesas, filtro, elegida, alElegir }: { mesas: readonly Mesa[]; f
                 {mesas
                   .filter((m) => m.zona === z)
                   .map((m) => (
-                    <MesaObjeto key={m.n} mesa={m} elegida={m.n === elegida} alElegir={alElegir} />
+                    <MesaObjeto key={m.n} mesa={m} elegida={m.n === elegida} apagada={resalta !== null && m.estado !== resalta} alElegir={alElegir} />
                   ))}
               </div>
             </div>
@@ -68,24 +124,33 @@ function Plano({ mesas, filtro, elegida, alElegir }: { mesas: readonly Mesa[]; f
   )
 }
 
-function Leyenda({ mesas }: { mesas: readonly Mesa[] }) {
-  const cuenta = (e: Mesa['estado']) => mesas.filter((m) => m.estado === e).length
-  const MUESTRA: Record<Mesa['estado'], string> = {
-    ocupada: 'bg-[var(--a-cristal-fuerte)] shadow-[inset_0_0_0_1px_var(--a-filo),var(--a-sombra-control)]',
-    cuenta: 'bg-alerta',
-    libre: 'shadow-[inset_0_0_0_1px_var(--a-raya)]',
-    reservada: 'border-[1.5px] border-dashed border-[color-mix(in_srgb,var(--a-tinta)_44%,transparent)]',
-  }
+function Leyenda({ mesas, resalta, alResaltar }: { mesas: readonly Mesa[]; resalta: EstadoMesa | null; alResaltar: (e: EstadoMesa | null) => void }) {
+  const cuenta = (e: EstadoMesa) => mesas.filter((m) => m.estado === e).length
   return (
-    <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-raya pt-5 text-[0.8125rem]">
-      {(['ocupada', 'cuenta', 'libre', 'reservada'] as const).map((e) => (
-        <li key={e} className="flex items-center gap-2">
-          <span aria-hidden className={cx('size-3.5 rounded-full', MUESTRA[e])} />
-          <span className="font-medium tabular-nums">{cuenta(e)}</span>
-          <span className="text-suave">{ESTADOS[e].plural}</span>
-        </li>
-      ))}
-    </ul>
+    <section aria-label="Leyenda de estados" className="mt-6 border-t border-raya pt-5">
+      <p className="a-etiqueta">Toca un estado para resaltar sus mesas</p>
+      <div className="mt-3 grid gap-x-6 gap-y-2">
+        {MOMENTOS.map((mo) => (
+          <div key={mo.id} className="grid items-center gap-x-4 sm:grid-cols-[5.75rem_1fr]">
+            <p className="a-etiqueta pt-1.5 sm:pt-0">{mo.nombre}</p>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.75rem,1fr))] gap-x-1">
+              {ORDEN_ESTADOS.filter((e) => ESTADOS[e].momento === mo.id).map((e) => {
+                const n = cuenta(e)
+                return (
+                  <li key={e}>
+                    <button type="button" aria-pressed={resalta === e} data-vacio={n === 0 ? '' : undefined} className="a-leyenda-item w-full" onClick={() => alResaltar(resalta === e ? null : e)}>
+                      <FiguraMesa mesa={mesaDeMuestra(e)} />
+                      <span className="min-w-0 flex-1">{ESTADOS[e].nombre}</span>
+                      <span className="font-medium tabular-nums">{n}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -110,15 +175,200 @@ function Mesero({ i }: { i: number }) {
   )
 }
 
+/** Cuánto llevan en la mesa contra el promedio del día. */
+function Tiempo({ mesa }: { mesa: Mesa }) {
+  const parte = Math.min(1, mesa.minutos / (SALON.estancia * 1.5))
+  return (
+    <div className="mt-6">
+      <div className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
+        <span className="font-medium tabular-nums">{mesa.minutos} min en la mesa</span>
+        <span className="text-suave tabular-nums">Promedio {SALON.estancia} min</span>
+      </div>
+      <div className="relative mt-2.5 h-1.5 rounded-full bg-hundido" role="img" aria-label={`Lleva ${mesa.minutos} minutos; el promedio de hoy es ${SALON.estancia}`}>
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${parte * 100}%`, background: mesa.minutos > SALON.estancia ? 'var(--a-alerta)' : 'var(--a-tinta)' }} />
+        <span className="absolute -inset-y-1 w-px bg-tinta/50" style={{ left: `${(1 / 1.5) * 100}%` }} />
+      </div>
+    </div>
+  )
+}
+
+/** Esperando la comida: lo que llevan contra la meta de cocina. */
+function Espera({ mesa }: { mesa: Mesa }) {
+  const e = mesa.espera ?? 0
+  const pasada = e >= META_ESPERA
+  return (
+    <div className="mt-6">
+      <div className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
+        <span className="font-medium tabular-nums">{e} min esperando la comida</span>
+        <span className={cx('tabular-nums', pasada ? 'font-medium text-alerta' : 'text-suave')}>{pasada ? 'Pasó la meta' : `Meta ${META_ESPERA} min`}</span>
+      </div>
+      <div className="relative mt-2.5 h-1.5 overflow-hidden rounded-full bg-hundido" role="img" aria-label={`Llevan ${e} minutos esperando la comida; la meta de cocina es ${META_ESPERA}`}>
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(1, e / META_ESPERA) * 100}%`, background: pasada ? 'var(--a-alerta)' : 'var(--a-tinta)' }} />
+      </div>
+    </div>
+  )
+}
+
+/** Lo de una mesa con gente: consumo, datos y tiempo. */
+function Servicio({ mesa, s }: { mesa: Mesa; s: Sesion }) {
+  const v = estadoVisual(mesa)
+  const consumo = consumoDe(s, mesa.n)
+  const nuevas = piezasDe(lineasDe(s, mesa.n).filter((l) => !l.enviada))
+  return (
+    <>
+      {consumo > 0 || v !== 'sentada' ? (
+        <>
+          <p className="a-etiqueta mt-6">Consumo</p>
+          <Cifra key={mesa.n} valor={consumo} decimales={2} prefijo="$" lectura={mxn(consumo)} className="mt-1 text-[2.75rem]" />
+        </>
+      ) : (
+        <p className="mt-6 text-[0.9375rem] text-suave">Todavía no piden nada.</p>
+      )}
+      {nuevas > 0 && <p className="a-etiqueta mt-2">Más {nuevas === 1 ? '1 pieza' : `${nuevas} piezas`} sin enviar a cocina</p>}
+      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5">
+        <Dato nombre="Comensales">
+          {mesa.comensales} de {mesa.sillas}
+        </Dato>
+        <Dato nombre="Atiende">
+          <Mesero i={mesa.mesero} />
+        </Dato>
+        <Dato nombre="Llegaron">
+          <span className="tabular-nums">{horaDeLlegada(mesa.minutos)}</span>
+        </Dato>
+        {consumo > 0 ? (
+          <Dato nombre="Por persona">
+            <span className="tabular-nums">{mxn0(consumo / Math.max(1, mesa.comensales))}</span>
+          </Dato>
+        ) : (
+          <Dato nombre="Llevan">
+            <span className="tabular-nums">{mesa.minutos} min</span>
+          </Dato>
+        )}
+      </dl>
+      {v === 'esperando' && <Espera mesa={mesa} />}
+      <Tiempo mesa={mesa} />
+    </>
+  )
+}
+
+/** Poner la mesa fuera de servicio: el motivo y el botón. */
+const MOTIVOS = ['Mesa coja', 'Silla rota', 'Se derramó algo', 'Reservada para evento'] as const
+function FueraDeServicio({ mesa, alTerminar }: { mesa: Mesa; alTerminar?: () => void }) {
+  const [motivo, setMotivo] = useState<string>(MOTIVOS[0])
+  return (
+    <div className="mt-8 border-t border-raya pt-6">
+      <p className="text-[0.9375rem] font-medium">Fuera de servicio</p>
+      <div role="group" aria-label="Motivo" className="mt-3 flex flex-wrap gap-2">
+        {MOTIVOS.map((m) => (
+          <button key={m} type="button" aria-pressed={m === motivo} onClick={() => setMotivo(m)} className={cx('a-pestana', m !== motivo && 'a-hundido')}>
+            {m}
+          </button>
+        ))}
+      </div>
+      <Boton
+        tono="fantasma"
+        className="mt-4"
+        onClick={() => {
+          ponerFuera(mesa.n, motivo)
+          alTerminar?.()
+          avisar({ titulo: `Mesa ${mesa.n} fuera de servicio`, detalle: motivo, icono: Table01Icon })
+        }}
+      >
+        Poner fuera de servicio
+      </Boton>
+    </div>
+  )
+}
+
+/** Con gente en la mesa: pedir al mesero y unirla a otra. */
+function Extras({ mesa, s }: { mesa: Mesa; s: Sesion }) {
+  const [uniendo, setUniendo] = useState(false)
+  const libres = s.mesas.filter((m) => m.zona === mesa.zona && m.estado === 'libre')
+  const llama = mesa.estado !== 'llamando'
+  const une = mesa.estado !== 'unida'
+  if (!llama && !une) return null
+  return (
+    <div className="mt-3">
+      <div className="flex flex-wrap gap-2">
+        {llama && (
+          <Boton
+            tono="fantasma"
+            talla="chico"
+            antes={Notification03Icon}
+            onClick={() => {
+              llamar(mesa.n)
+              avisar({ titulo: `La mesa ${mesa.n} llama al mesero`, tono: 'alerta', icono: Notification03Icon })
+            }}
+          >
+            Llamar al mesero
+          </Boton>
+        )}
+        {une && (
+          <Boton tono="fantasma" talla="chico" antes={Link01Icon} aria-expanded={uniendo} onClick={() => setUniendo((u) => !u)}>
+            Unir con otra mesa
+          </Boton>
+        )}
+      </div>
+      {uniendo && (
+        <div className="mt-3">
+          {libres.length ? (
+            <>
+              <p className="a-etiqueta">Mesas libres en {ZONAS[mesa.zona].nombre.toLowerCase()}</p>
+              <div role="group" aria-label="Unir con" className="mt-2 flex flex-wrap gap-2">
+                {libres.map((m) => (
+                  <button
+                    key={m.n}
+                    type="button"
+                    className="a-pestana a-hundido"
+                    onClick={() => {
+                      unirMesas(mesa.n, m.n)
+                      avisar({ titulo: `Mesas ${mesa.n} y ${m.n} unidas`, detalle: 'Comparten la cuenta de la mesa ' + mesa.n, icono: Link01Icon })
+                    }}
+                  >
+                    Mesa {m.n}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="a-etiqueta">No hay mesas libres en esta zona.</p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Lo que se puede hacer con una mesa, según su estado. */
-function Detalle({ mesa, s, alTerminar }: { mesa: Mesa; s: Sesion; alTerminar?: () => void }) {
+function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTerminar?: () => void; irA: (n: number) => void }) {
   const [comensales, setComensales] = useState(Math.min(2, mesa.sillas))
   const [mesero, setMesero] = useState(mesa.mesero)
+  const v = estadoVisual(mesa)
+  const p = PILDORA[mesa.estado]
+  const consumo = consumoDe(s, mesa.n)
+  const orden = (e: React.MouseEvent<HTMLButtonElement>) => {
+    elegirMesa(mesa.n)
+    navegar('orden', e.currentTarget)
+  }
+  const cobrar = (e: React.MouseEvent<HTMLButtonElement>) => {
+    elegirMesa(mesa.n)
+    navegar('cobrar', e.currentTarget)
+  }
+
+  /** La cabecera de toda mesa: su estado en una píldora y qué significa. */
+  const cabeza = (texto?: ReactNode) => (
+    <>
+      <Pildora tono={p.tono} punto={p.punto} vivo={p.vivo} icono={mesa.estado === 'reservada' ? Calendar03Icon : mesa.estado === 'unida' ? Link01Icon : undefined}>
+        {texto ?? ESTADOS[mesa.estado].nombre}
+      </Pildora>
+      <p className="mt-3 max-w-[40ch] text-[0.875rem] text-suave">{ESTADOS[mesa.estado].significa}</p>
+    </>
+  )
 
   if (mesa.estado === 'libre')
     return (
       <div>
-        <Pildora punto>Libre · {mesa.sillas === 1 ? '1 lugar' : `${mesa.sillas} lugares`}</Pildora>
+        {cabeza(`Libre · ${mesa.sillas === 1 ? '1 lugar' : `${mesa.sillas} lugares`}`)}
         <div className="mt-6 flex items-center justify-between gap-4">
           <p className="text-[0.9375rem] font-medium">Comensales</p>
           <Contador talla="grande" etiqueta="Comensales" valor={comensales} min={1} max={mesa.sillas} alCambiar={setComensales} />
@@ -141,6 +391,7 @@ function Detalle({ mesa, s, alTerminar }: { mesa: Mesa; s: Sesion; alTerminar?: 
         >
           Abrir mesa
         </BotonLiquido>
+        <FueraDeServicio mesa={mesa} alTerminar={alTerminar} />
       </div>
     )
 
@@ -149,7 +400,7 @@ function Detalle({ mesa, s, alTerminar }: { mesa: Mesa; s: Sesion; alTerminar?: 
     const faltan = h * 60 + min - (AHORA.hora * 60 + AHORA.minuto)
     return (
       <div>
-        <Pildora icono={Calendar03Icon}>Reservada</Pildora>
+        {cabeza()}
         <div className="mt-6 flex items-end justify-between gap-4">
           <Matriz texto={mesa.reserva.hora} alto={46} lectura={`Reserva a las ${mesa.reserva.hora}`} />
           <p className="a-etiqueta pb-1 tabular-nums">{faltan > 0 ? `Faltan ${faltan} min` : 'Ya es hora'}</p>
@@ -195,73 +446,110 @@ function Detalle({ mesa, s, alTerminar }: { mesa: Mesa; s: Sesion; alTerminar?: 
     )
   }
 
-  const cobrando = mesa.estado === 'cuenta'
-  const consumo = consumoDe(s, mesa.n)
-  const lineas = lineasDe(s, mesa.n)
-  const nuevas = piezasDe(lineas.filter((l) => !l.enviada))
-  const parte = Math.min(1, mesa.minutos / (SALON.estancia * 1.5))
-  return (
-    <div>
-      {cobrando ? (
-        <Pildora tono="alerta" punto>
-          Pidió la cuenta{mesa.cuentaHace ? ` hace ${mesa.cuentaHace} min` : ''}
-        </Pildora>
-      ) : (
-        <Pildora tono="bien" punto>
-          Ocupada
-        </Pildora>
-      )}
-      <p className="a-etiqueta mt-6">Consumo</p>
-      <Cifra key={mesa.n} valor={consumo} decimales={2} prefijo="$" lectura={mxn(consumo)} className="mt-1 text-[2.75rem]" />
-      {nuevas > 0 && <p className="a-etiqueta mt-2">Más {nuevas === 1 ? '1 pieza' : `${nuevas} piezas`} sin enviar a cocina</p>}
-      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5">
-        <Dato nombre="Comensales">
-          {mesa.comensales} de {mesa.sillas}
-        </Dato>
-        <Dato nombre="Atiende">
-          <Mesero i={mesa.mesero} />
-        </Dato>
-        <Dato nombre="Llegaron">
-          <span className="tabular-nums">{horaDeLlegada(mesa.minutos)}</span>
-        </Dato>
-        <Dato nombre="Por persona">
-          <span className="tabular-nums">{mxn0(consumo / Math.max(1, mesa.comensales))}</span>
-        </Dato>
-      </dl>
-      <div className="mt-6">
-        <div className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
-          <span className="font-medium tabular-nums">{mesa.minutos} min en la mesa</span>
-          <span className="text-suave tabular-nums">Promedio {SALON.estancia} min</span>
-        </div>
-        <div className="relative mt-2.5 h-1.5 rounded-full bg-hundido" role="img" aria-label={`Lleva ${mesa.minutos} minutos; el promedio de hoy es ${SALON.estancia}`}>
-          <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${parte * 100}%`, background: mesa.minutos > SALON.estancia ? 'var(--a-alerta)' : 'var(--a-tinta)' }} />
-          <span className="absolute -inset-y-1 w-px bg-tinta/50" style={{ left: `${(1 / 1.5) * 100}%` }} />
-        </div>
-      </div>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Boton
-          icono={ArrowRight01Icon}
-          onClick={(e) => {
-            elegirMesa(mesa.n)
-            navegar('orden', e.currentTarget)
-          }}
-        >
-          Tomar orden
-        </Boton>
-        {cobrando ? (
+  if (mesa.estado === 'limpiar')
+    return (
+      <div>
+        {cabeza(`Por limpiar · cobrada ${hace(mesa.pagoHace)}`)}
+        <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5">
+          <Dato nombre="Se cobró">
+            <span className="tabular-nums">{mesa.cobrado ? mxn(mesa.cobrado) : 'Cuenta cerrada'}</span>
+          </Dato>
+          <Dato nombre="Atendió">
+            <Mesero i={mesa.mesero} />
+          </Dato>
+        </dl>
+        <div className="mt-8 flex flex-wrap gap-3">
           <Boton
-            tono="acento"
-            antes={Invoice01Icon}
-            onClick={(e) => {
-              elegirMesa(mesa.n)
-              navegar('cobrar', e.currentTarget)
+            icono={Tick02Icon}
+            onClick={() => {
+              limpiarMesa(mesa.n)
+              avisar({ titulo: `Mesa ${mesa.n} limpia`, detalle: 'Lista para sentar gente', icono: Table01Icon })
             }}
           >
-            Cobrar
+            Mesa limpia
           </Boton>
-        ) : (
+        </div>
+        <FueraDeServicio mesa={mesa} alTerminar={alTerminar} />
+      </div>
+    )
+
+  if (mesa.estado === 'fuera')
+    return (
+      <div>
+        {cabeza()}
+        <dl className="mt-6 grid gap-5">
+          <Dato nombre="Motivo">{mesa.motivo ?? 'Sin motivo anotado'}</Dato>
+        </dl>
+        <div className="mt-8 flex flex-wrap gap-3">
           <Boton
-            tono="secundario"
+            icono={ArrowRight01Icon}
+            onClick={() => {
+              quitarFuera(mesa.n)
+              avisar({ titulo: `Mesa ${mesa.n} otra vez en servicio`, icono: Table01Icon })
+            }}
+          >
+            Volver a servicio
+          </Boton>
+        </div>
+      </div>
+    )
+
+  // De aquí en adelante, una mesa con gente (sentada, esperando, comiendo, cuenta, por cobrar, llamando o unida).
+  const otra = mesa.estado === 'unida' && mesa.unidaCon !== undefined ? s.mesas.find((m) => m.n === mesa.unidaCon) : undefined
+  const sinCuenta = mesa.estado === 'unida' && consumo === 0 && otra && consumoDe(s, otra.n) > 0
+  const cuentaPedida = esperaCobro(v)
+  return (
+    <div>
+      {cabeza(mesa.estado === 'llamando' ? `Llaman al mesero ${hace(mesa.llamada?.hace)}` : cuentaPedida ? `${ESTADOS[v].nombre}${mesa.cuentaHace ? ` hace ${mesa.cuentaHace} min` : ''}` : undefined)}
+
+      {mesa.estado === 'llamando' && (
+        <p className="mt-4 rounded-control bg-hundido px-4 py-3 text-[0.875rem]">
+          {mesa.llamada?.motivo === 'tiempo' ? 'Se pasó el tiempo de espera. ' : 'Piden al mesero. '}
+          <span className="text-suave">Antes estaba {ESTADOS[v].nombre.toLowerCase()}.</span>
+        </p>
+      )}
+      {mesa.estado === 'unida' && otra && (
+        <div className="mt-6 flex items-center justify-between gap-3 rounded-control bg-hundido px-4 py-3">
+          <p className="text-[0.9375rem]">
+            Unida con la <span className="font-medium">mesa {otra.n}</span>
+            <span className="a-etiqueta mt-0.5 block tabular-nums">
+              {mesa.comensales + otra.comensales} comensales en el grupo · {mesa.sillas + otra.sillas} lugares
+            </span>
+          </p>
+          <Boton tono="fantasma" talla="chico" onClick={() => irA(otra.n)}>
+            Ver
+          </Boton>
+        </div>
+      )}
+
+      {sinCuenta ? (
+        <p className="mt-6 text-[0.9375rem] text-suave">La cuenta del grupo va en la mesa {otra!.n}.</p>
+      ) : (
+        <Servicio mesa={mesa} s={s} />
+      )}
+
+      <div className="mt-8 flex flex-wrap gap-3">
+        {sinCuenta ? (
+          <Boton icono={ArrowRight01Icon} onClick={() => irA(otra!.n)}>
+            Ir a la mesa {otra!.n}
+          </Boton>
+        ) : v === 'sentada' ? (
+          <Boton icono={ArrowRight01Icon} onClick={orden}>
+            Tomar orden
+          </Boton>
+        ) : v === 'esperando' ? (
+          <Boton
+            icono={ArrowRight01Icon}
+            onClick={() => {
+              servirMesa(mesa.n)
+              avisar({ titulo: `Mesa ${mesa.n}: comida servida`, icono: Table01Icon })
+            }}
+          >
+            Servir
+          </Boton>
+        ) : v === 'comiendo' ? (
+          <Boton
+            icono={ArrowRight01Icon}
             antes={Invoice01Icon}
             onClick={() => {
               pedirCuenta(mesa.n)
@@ -270,17 +558,75 @@ function Detalle({ mesa, s, alTerminar }: { mesa: Mesa; s: Sesion; alTerminar?: 
           >
             Pedir la cuenta
           </Boton>
+        ) : v === 'cuenta' ? (
+          <Boton
+            icono={ArrowRight01Icon}
+            antes={Invoice01Icon}
+            onClick={() => {
+              llevarCuenta(mesa.n)
+              avisar({ titulo: `La cuenta llegó a la mesa ${mesa.n}`, detalle: mxn(consumo), icono: Invoice01Icon })
+            }}
+          >
+            Llevar la cuenta
+          </Boton>
+        ) : v === 'cobrar' ? (
+          <Boton tono="acento" antes={Invoice01Icon} onClick={cobrar}>
+            Cobrar
+          </Boton>
+        ) : (
+          <Boton icono={ArrowRight01Icon} onClick={orden}>
+            Tomar orden
+          </Boton>
+        )}
+        {mesa.estado === 'llamando' && (
+          <Boton
+            tono="acento"
+            antes={Notification03Icon}
+            onClick={() => {
+              atender(mesa.n)
+              avisar({ titulo: `Mesa ${mesa.n} atendida`, icono: Table01Icon })
+            }}
+          >
+            Atender
+          </Boton>
+        )}
+        {!sinCuenta && v !== 'sentada' && (
+          <Boton tono="secundario" onClick={orden}>
+            Tomar orden
+          </Boton>
+        )}
+        {mesa.estado === 'unida' && !sinCuenta && consumo > 0 && (
+          <Boton tono="secundario" antes={Invoice01Icon} onClick={cobrar}>
+            Cobrar
+          </Boton>
+        )}
+        {mesa.estado === 'unida' && (
+          <Boton
+            tono="fantasma"
+            antes={Link01Icon}
+            onClick={() => {
+              separarMesas(mesa.n)
+              avisar({ titulo: `Mesas ${mesa.n} y ${mesa.unidaCon} separadas`, icono: Link01Icon })
+            }}
+          >
+            Separar mesas
+          </Boton>
         )}
       </div>
+      <Extras mesa={mesa} s={s} />
     </div>
   )
 }
+
+/** Los estados con gente comparten ficha (el consumo no vuelve a contar desde cero); los demás la reinician. */
+const claveDe = (m: Mesa) => (enServicio(m.estado) ? 'servicio' : m.estado)
 
 const subtitulo = (m: Mesa) => `${ZONAS[m.zona].nombre} · ${FORMAS[m.forma]}${m.forma === 'banco' ? '' : ` para ${m.sillas}`}`
 
 /** Cuando no hay mesa elegida: cómo va el salón. */
 function Resumen({ s, alElegir }: { s: Sesion; alElegir: (m: Mesa) => void }) {
-  const sentadas = s.mesas.filter((m) => m.estado === 'ocupada' || m.estado === 'cuenta')
+  const sentadas = s.mesas.filter((m) => enServicio(m.estado))
+  const llaman = s.mesas.filter((m) => m.estado === 'llamando')
   const comensales = sentadas.reduce((t, m) => t + m.comensales, 0)
   const lugares = s.mesas.reduce((t, m) => t + m.sillas, 0)
   const reservas = s.mesas.filter((m) => m.estado === 'reservada' && m.reserva).sort((a, b) => a.reserva!.hora.localeCompare(b.reserva!.hora))
@@ -305,6 +651,19 @@ function Resumen({ s, alElegir }: { s: Sesion; alElegir: (m: Mesa) => void }) {
             </Dato>
           </dl>
         </div>
+        {llaman.length > 0 && (
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {llaman.map((m) => (
+              <li key={m.n}>
+                <button type="button" onClick={() => alElegir(m)} className="press cursor-pointer rounded-full outline-offset-2">
+                  <Pildora tono="alerta" punto vivo icono={Notification03Icon}>
+                    Mesa {m.n} llama al mesero
+                  </Pildora>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </Tarjeta>
       <Tarjeta i={3} className="p-6 sm:p-7">
         <p className="a-etiqueta">Llevan más tiempo</p>
@@ -324,9 +683,9 @@ function Resumen({ s, alElegir }: { s: Sesion; alElegir: (m: Mesa) => void }) {
                     {ZONAS[m.zona].nombre} · {personas(m.comensales)}
                   </span>
                 </span>
-                {m.estado === 'cuenta' ? (
+                {esperaCobro(estadoVisual(m)) ? (
                   <Pildora tono="alerta" punto>
-                    Por cobrar
+                    {ESTADOS[estadoVisual(m)].nombre}
                   </Pildora>
                 ) : (
                   <span className="text-[0.875rem] tabular-nums">{mxn0(consumoDe(s, m.n))}</span>
@@ -362,6 +721,7 @@ export default function Mesas() {
   const s = useSesion()
   const [filtro, setFiltro] = useState<Filtro>('todo')
   const [elegida, setElegida] = useState<number | null>(null)
+  const [resalta, setResalta] = useState<EstadoMesa | null>(null)
   // En pantallas anchas el detalle vive junto al plano; en las demás sale en una hoja.
   const ancha = useMedia('(min-width: 1280px)')
   const mesa = elegida === null ? null : (s.mesas.find((m) => m.n === elegida) ?? null)
@@ -387,8 +747,8 @@ export default function Mesas() {
 
       <div className="grid items-start gap-4 xl:grid-cols-12">
         <Tarjeta i={0} hueco="xl:col-span-8" className="p-5 sm:p-7">
-          <Plano mesas={s.mesas} filtro={filtro} elegida={elegida} alElegir={alElegir} />
-          <Leyenda mesas={s.mesas} />
+          <Plano mesas={s.mesas} filtro={filtro} resalta={resalta} elegida={elegida} alElegir={alElegir} />
+          <Leyenda mesas={s.mesas} resalta={resalta} alResaltar={setResalta} />
         </Tarjeta>
 
         <div className="grid gap-4 md:max-xl:grid-cols-2 xl:col-span-4">
@@ -404,7 +764,7 @@ export default function Mesas() {
                 </button>
               </div>
               <div className="mt-6">
-                <Detalle key={`${mesa.n}-${mesa.estado}`} mesa={mesa} s={s} />
+                <Detalle key={`${mesa.n}-${claveDe(mesa)}`} mesa={mesa} s={s} irA={setElegida} />
               </div>
             </Tarjeta>
           ) : (
@@ -415,7 +775,7 @@ export default function Mesas() {
 
       {!ancha && (
         <Hoja abierta={mesa !== null} alCerrar={() => setElegida(null)} lado="derecha" titulo={enHoja ? `Mesa ${enHoja.n}` : 'Mesa'} nota={enHoja ? subtitulo(enHoja) : undefined}>
-          {enHoja && <Detalle key={`${enHoja.n}-${enHoja.estado}`} mesa={enHoja} s={s} alTerminar={() => setElegida(null)} />}
+          {enHoja && <Detalle key={`${enHoja.n}-${claveDe(enHoja)}`} mesa={enHoja} s={s} alTerminar={() => setElegida(null)} irA={setElegida} />}
         </Hoja>
       )}
     </>
