@@ -154,12 +154,12 @@ function Graficas({ i }: { i: number }) {
 const ETIQUETAS_CARGANDO = 'Cargando'
 
 /** Una tarjeta de muestra: nombre arriba y la gráfica abajo. */
-function MuestraGrafica({ i, nombre, nota, hueco, children }: { i: number; nombre: string; nota?: string; hueco?: string; children: ReactNode }) {
+function MuestraGrafica({ i, nombre, nota, hueco, centro, children }: { i: number; nombre: string; nota?: string; hueco?: string; centro?: boolean; children: ReactNode }) {
   return (
     <Tarjeta i={i} talla="ficha" hueco={hueco} className="flex flex-col p-5">
       <p className="a-etiqueta">{nombre}</p>
       {nota && <p className="mt-0.5 text-[0.75rem] text-tenue">{nota}</p>}
-      <div className="mt-auto pt-5">{children}</div>
+      <div className={centro ? 'my-auto py-5' : 'mt-auto pt-5'}>{children}</div>
     </Tarjeta>
   )
 }
@@ -233,7 +233,7 @@ function GraficasNuevas({ i }: { i: number }) {
           />
         </MuestraGrafica>
 
-        <MuestraGrafica i={i + 4} nombre="Anillos de progreso" nota="Metas del turno; con la meta lograda, palomita y texto." hueco="md:col-span-2 xl:col-span-1">
+        <MuestraGrafica i={i + 4} nombre="Anillos de progreso" nota="Metas del turno; con la meta lograda, palomita y texto." hueco="md:col-span-2 xl:col-span-1" centro>
           <Anillos
             etiqueta="Metas del turno"
             metas={[
