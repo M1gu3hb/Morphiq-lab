@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 
 import { usePrefs } from '~/site/prefs'
 import { usePaletaPantalla } from '~/site/router'
@@ -100,7 +100,19 @@ export function Fondo() {
   }, [movimiento])
 
   return (
-    <div aria-hidden className="a-fondo">
+    <div
+      aria-hidden
+      className="a-fondo"
+      // Los colores de los bordes: lo que asoma por arriba y por abajo si el navegador rebota (los de las esquinas de la malla).
+      style={
+        {
+          '--a-borde-arriba': `color-mix(in srgb, ${colores.malla[0]}, ${colores.malla[1]})`,
+          '--a-borde-abajo': `color-mix(in srgb, ${colores.malla[3]}, ${colores.malla[2]})`,
+        } as CSSProperties
+      }
+    >
+      <div className="a-fondo-borde" data-lado="arriba" data-glass-skip="" />
+      <div className="a-fondo-borde" data-lado="abajo" data-glass-skip="" />
       {modo === 'webgl' ? <canvas ref={lienzo} className="a-fondo-lienzo" /> : <FondoCss clave={`${id}-${tema}`} fondo={mallaCss(colores)} />}
       <div className="a-fondo-grano" data-glass-skip="" />
     </div>

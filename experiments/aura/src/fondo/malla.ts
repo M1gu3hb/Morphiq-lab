@@ -141,10 +141,17 @@ export function crearMalla(canvas: HTMLCanvasElement, alMedir?: (fps: number) =>
   const medir = () => {
     const ancho = Math.max(64, Math.min(384, Math.round(canvas.clientWidth / FONDO.escala)))
     const alto = Math.max(48, Math.round((ancho * canvas.clientHeight) / Math.max(1, canvas.clientWidth)))
-    if (canvas.width !== ancho || canvas.height !== alto) {
+    // Cambiar `width`/`height` de un lienzo borra su dibujo, y la malla sólo se repinta a FONDO.fps: sin
+    // más, cada cambio de tamaño (F11, arrastrar la ventana, la barra del navegador en el teléfono) deja
+    // uno o dos cuadros en negro. Por eso (1) un cambio chico no reasigna el búfer: el navegador ya
+    // estira el lienzo y la malla es de baja frecuencia; y (2) si se reasigna, se vuelve a pintar en el
+    // acto, en el mismo cuadro, antes de que el navegador lo presente.
+    const poco = (a: number, b: number) => Math.abs(a - b) <= Math.max(2, b * 0.06)
+    if (!canvas.width || !poco(ancho, canvas.width) || !poco(alto, canvas.height)) {
       canvas.width = ancho
       canvas.height = alto
       gl.viewport(0, 0, ancho, alto)
+      if (ahora.length) dibujar(performance.now())
     }
     pedir()
   }
