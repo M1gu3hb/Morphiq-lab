@@ -1,11 +1,15 @@
 import { useSyncExternalStore } from 'react'
 
-import { COMANDA_EJEMPLO, MESA_EJEMPLO, totalDe, type Linea, type Opciones } from '~/data/menu'
+import type { Metodo } from '~/data/caja'
+import { comandasIniciales, type Comanda } from '~/data/cocina'
+import { COMANDA_EJEMPLO, MESA_EJEMPLO, resumenDe, totalDe, type Linea, type Opciones } from '~/data/menu'
 import { SALON_INICIAL, type Mesa } from '~/data/salon'
 
 // Lo que pasa en el turno mientras la página está abierta: el estado de las mesas, la mesa que se
-// atiende y la comanda de cada una. Vive en memoria (al recargar vuelve al ejemplo): es lo que une
-// el mapa de mesas con tomar orden y cobrar.
+// atiende, la comanda de cada una, lo que hay en cocina y lo cobrado. Vive en memoria (al recargar
+// vuelve al ejemplo): es lo que une el mapa de mesas con tomar orden, cocina, cobrar y el corte.
+
+export type Pago = { mesa: number; metodo: Metodo; total: number; propina: number }
 
 export type Sesion = {
   mesas: readonly Mesa[]
@@ -14,6 +18,10 @@ export type Sesion = {
   comandas: Readonly<Record<number, readonly Linea[]>>
   /** Lo que cada mesa ya consumió sin detalle de platillos (las que no son la del ejemplo). */
   previo: Readonly<Record<number, number>>
+  /** Las comandas de cocina, en curso y recién salidas. */
+  cocina: readonly Comanda[]
+  /** Lo cobrado desde que se abrió la página. */
+  pagos: readonly Pago[]
 }
 
 let estado: Sesion = {
@@ -21,6 +29,8 @@ let estado: Sesion = {
   mesa: MESA_EJEMPLO,
   comandas: { [MESA_EJEMPLO]: COMANDA_EJEMPLO },
   previo: Object.fromEntries(SALON_INICIAL.filter((m) => m.n !== MESA_EJEMPLO).map((m) => [m.n, m.consumo])),
+  cocina: comandasIniciales(),
+  pagos: [],
 }
 const oyentes = new Set<() => void>()
 function poner(siguiente: Sesion) {
@@ -75,13 +85,58 @@ export function cambiarCantidad(n: number, id: string, cantidad: number) {
   poner({ ...estado, comandas: { ...estado.comandas, [n]: siguientes } })
 }
 
-/** Manda a cocina lo nuevo. Devuelve cuántas piezas salieron. */
+/** Manda a cocina lo nuevo: sale una comanda con esas piezas. Devuelve cuántas piezas salieron. */
 export function enviarACocina(n: number) {
   const lineas = lineasDe(estado, n)
-  const piezas = lineas.reduce((s, l) => s + (l.enviada ? 0 : l.cantidad), 0)
+  const nuevas = lineas.filter((l) => !l.enviada)
+  const piezas = nuevas.reduce((s, l) => s + l.cantidad, 0)
   if (!piezas) return 0
   const comandas = { ...estado.comandas, [n]: lineas.map((l) => (l.enviada ? l : { ...l, enviada: true })) }
-  const siguiente = { ...estado, comandas }
+  const id = `s${++serie}`
+  const comanda: Comanda = {
+    id,
+    mesa: n,
+    mesero: estado.mesas.find((m) => m.n === n)?.mesero ?? 0,
+    entro: Date.now(),
+    piezas: nuevas.map((l) => ({ id: `${id}-${l.id}`, platillo: l.platillo, cantidad: l.cantidad, detalle: resumenDe(l), hecha: false })),
+  }
+  const siguiente = { ...estado, comandas, cocina: [...estado.cocina, comanda] }
   poner({ ...siguiente, mesas: siguiente.mesas.map((m) => (m.n === n ? { ...m, consumo: consumoDe(siguiente, n) } : m)) })
   return piezas
+}
+
+// ─── Cocina ─────────────────────────────────────────────────────────────────
+
+const conComanda = (id: string, cambio: (c: Comanda) => Comanda) => estado.cocina.map((c) => (c.id === id ? cambio(c) : c))
+
+/** Entra una comanda a cocina (las llegadas de ejemplo). */
+export function entraComanda(c: Comanda) {
+  poner({ ...estado, cocina: [...estado.cocina, c] })
+}
+
+/** Marca o desmarca una pieza como hecha. */
+export function alternarPieza(comanda: string, pieza: string) {
+  poner({ ...estado, cocina: conComanda(comanda, (c) => ({ ...c, piezas: c.piezas.map((p) => (p.id === pieza ? { ...p, hecha: !p.hecha } : p)) })) })
+}
+
+/** Una estación termina sus piezas de una comanda. */
+export function terminarPiezas(comanda: string, piezas: readonly string[]) {
+  poner({ ...estado, cocina: conComanda(comanda, (c) => ({ ...c, piezas: c.piezas.map((p) => (piezas.includes(p.id) ? { ...p, hecha: true } : p)) })) })
+}
+
+/** La comanda sale de cocina. */
+export function sacarComanda(id: string) {
+  poner({ ...estado, cocina: conComanda(id, (c) => ({ ...c, salio: Date.now(), piezas: c.piezas.map((p) => ({ ...p, hecha: true })) })) })
+}
+
+/** Se regresa a la cola una que salió por error. */
+export function regresarComanda(id: string) {
+  poner({ ...estado, cocina: conComanda(id, (c) => ({ ...c, salio: undefined })) })
+}
+
+// ─── Cobro ──────────────────────────────────────────────────────────────────
+
+/** Registra un pago (una cuenta completa o una parte). */
+export function registrarPago(pago: Pago) {
+  poner({ ...estado, pagos: [...estado.pagos, pago] })
 }
