@@ -16,6 +16,8 @@ export const config = {
     // Liquid Animations: una sola página (SPA) que sirve también /liquid/<sección> (reescritura en vercel.json).
     // Sólo un segmento: sus archivos (/liquid/js/…, /liquid/css/…, /liquid/assets/…) no pasan por aquí.
     '/liquid', '/liquid/', '/liquid/index', '/liquid/index.html', '/liquid/:page',
+    // Aura: igual que Liquid, una sola página que sirve también /aura/<sección>.
+    '/aura', '/aura/', '/aura/index', '/aura/index.html', '/aura/:page',
   ],
 };
 

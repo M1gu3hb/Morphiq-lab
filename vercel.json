@@ -17,6 +17,10 @@
     {
       "source": "/liquid/:page",
       "destination": "/liquid"
+    },
+    {
+      "source": "/aura/:page",
+      "destination": "/aura"
     }
   ],
   "headers": [
