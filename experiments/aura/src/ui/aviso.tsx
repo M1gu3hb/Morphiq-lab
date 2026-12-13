@@ -12,11 +12,15 @@ export type Aviso = {
   detalle?: string
   tono?: 'bien' | 'alerta' | 'mal'
   icono?: IconoDe
+  /** Un botón dentro del aviso, para deshacer lo que se acaba de hacer. */
+  accion?: { texto: string; alHacer: () => void }
   /** Ya va de salida (se funde antes de quitarse). */
   sale?: boolean
 }
 
 const DURA = 4200
+// Con algo que deshacer se queda más: hay que alcanzar a leerlo y a tocarlo.
+const DURA_ACCION = 7000
 const SALIDA = 220
 const MAXIMO = 3
 
@@ -50,12 +54,13 @@ function Uno({ aviso }: { aviso: Aviso }) {
   // Se va solo; el reloj se detiene mientras el puntero o el foco estén encima.
   useEffect(() => {
     if (aviso.sale) return
-    let t = window.setTimeout(() => cerrarAviso(aviso.id), DURA)
+    const dura = aviso.accion ? DURA_ACCION : DURA
+    let t = window.setTimeout(() => cerrarAviso(aviso.id), dura)
     const el = document.getElementById(`aviso-${aviso.id}`)
     const pausa = () => window.clearTimeout(t)
     const sigue = () => {
       window.clearTimeout(t)
-      t = window.setTimeout(() => cerrarAviso(aviso.id), DURA / 2)
+      t = window.setTimeout(() => cerrarAviso(aviso.id), dura / 2)
     }
     el?.addEventListener('pointerenter', pausa)
     el?.addEventListener('pointerleave', sigue)
@@ -68,7 +73,7 @@ function Uno({ aviso }: { aviso: Aviso }) {
       el?.removeEventListener('focusin', pausa)
       el?.removeEventListener('focusout', sigue)
     }
-  }, [aviso.id, aviso.sale])
+  }, [aviso.id, aviso.sale, aviso.accion])
 
   const tono = aviso.tono ?? 'bien'
   return (
@@ -80,6 +85,18 @@ function Uno({ aviso }: { aviso: Aviso }) {
         <span className="block text-[0.9375rem] leading-snug font-medium">{aviso.titulo}</span>
         {aviso.detalle && <span className="a-etiqueta block">{aviso.detalle}</span>}
       </span>
+      {aviso.accion && (
+        <button
+          type="button"
+          className="a-aviso-accion"
+          onClick={() => {
+            aviso.accion!.alHacer()
+            cerrarAviso(aviso.id)
+          }}
+        >
+          {aviso.accion.texto}
+        </button>
+      )}
       <button type="button" className="a-aviso-cierra" aria-label="Cerrar aviso" onClick={() => cerrarAviso(aviso.id)}>
         <Ico icon={Cancel01Icon} size={15} />
       </button>

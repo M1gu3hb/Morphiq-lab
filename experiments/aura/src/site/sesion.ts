@@ -64,6 +64,14 @@ export function liberarMesa(n: number) {
   poner({ ...estado, mesas: conMesa(n, { estado: 'libre', comensales: 0, minutos: 0, consumo: 0, cuentaHace: undefined, reserva: undefined }), comandas: { ...estado.comandas, [n]: [] }, previo: { ...estado.previo, [n]: 0 } })
 }
 
+/** Deshace «Liberar reserva»: la mesa vuelve a como estaba, si nadie la ocupó entretanto. */
+export function restaurarReserva(antes: Mesa) {
+  const ahora = estado.mesas.find((m) => m.n === antes.n)
+  if (ahora?.estado !== 'libre') return false
+  poner({ ...estado, mesas: conMesa(antes.n, antes) })
+  return true
+}
+
 export function pedirCuenta(n: number) {
   poner({ ...estado, mesas: conMesa(n, { estado: 'cuenta', cuentaHace: 0 }) })
 }

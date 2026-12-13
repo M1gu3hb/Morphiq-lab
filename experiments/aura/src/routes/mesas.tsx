@@ -5,7 +5,7 @@ import { piezasDe } from '~/data/menu'
 import { AHORA, MESEROS, mxn, mxn0, SALON } from '~/data/restaurante'
 import { ESTADOS, horaDeLlegada, ZONAS, type Mesa, type Zona } from '~/data/salon'
 import { navegar } from '~/site/router'
-import { abrirMesa, consumoDe, elegirMesa, liberarMesa, lineasDe, pedirCuenta, useSesion, type Sesion } from '~/site/sesion'
+import { abrirMesa, consumoDe, elegirMesa, liberarMesa, lineasDe, pedirCuenta, restaurarReserva, useSesion, type Sesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, useMedia } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
@@ -111,7 +111,7 @@ function Mesero({ i }: { i: number }) {
 }
 
 /** Lo que se puede hacer con una mesa, según su estado. */
-function Detalle({ mesa, s }: { mesa: Mesa; s: Sesion }) {
+function Detalle({ mesa, s, alTerminar }: { mesa: Mesa; s: Sesion; alTerminar?: () => void }) {
   const [comensales, setComensales] = useState(Math.min(2, mesa.sillas))
   const [mesero, setMesero] = useState(mesa.mesero)
 
@@ -172,7 +172,20 @@ function Detalle({ mesa, s }: { mesa: Mesa; s: Sesion }) {
             tono="fantasma"
             onClick={() => {
               liberarMesa(mesa.n)
-              avisar({ titulo: `Reserva de la mesa ${mesa.n} liberada`, tono: 'alerta', icono: Calendar03Icon })
+              // Una hoja modal vuelve inerte lo que queda fuera, también el aviso: se cierra para que «Deshacer» responda.
+              alTerminar?.()
+              avisar({
+                titulo: `Reserva de la mesa ${mesa.n} liberada`,
+                detalle: `${mesa.reserva!.nombre}, ${mesa.reserva!.hora}`,
+                tono: 'alerta',
+                icono: Calendar03Icon,
+                accion: {
+                  texto: 'Deshacer',
+                  alHacer: () => {
+                    if (restaurarReserva(mesa)) avisar({ titulo: `La reserva de la mesa ${mesa.n} sigue en pie`, icono: Calendar03Icon })
+                  },
+                },
+              })
             }}
           >
             Liberar reserva
@@ -401,7 +414,7 @@ export default function Mesas() {
 
       {!ancha && (
         <Hoja abierta={mesa !== null} alCerrar={() => setElegida(null)} lado="derecha" titulo={enHoja ? `Mesa ${enHoja.n}` : 'Mesa'} nota={enHoja ? subtitulo(enHoja) : undefined}>
-          {enHoja && <Detalle key={`${enHoja.n}-${enHoja.estado}`} mesa={enHoja} s={s} />}
+          {enHoja && <Detalle key={`${enHoja.n}-${enHoja.estado}`} mesa={enHoja} s={s} alTerminar={() => setElegida(null)} />}
         </Hoja>
       )}
     </>
