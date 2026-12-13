@@ -1,19 +1,23 @@
 import { ArrowRight01Icon, BankIcon, Cash01Icon, CreditCardIcon, Invoice01Icon, PrinterIcon, SmartphoneNfcIcon, Table01Icon, Tick02Icon, WhatsappIcon } from '@hugeicons/core-free-icons'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 import { billetesPara, METODOS, type Metodo } from '~/data/caja'
 import { importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva } from '~/data/menu'
 import { MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
 import { mallaCss } from '~/fondo/malla'
-import { usePrefs } from '~/site/prefs'
+import { animacionActiva, usePrefs } from '~/site/prefs'
 import { asomar } from '~/site/router'
 import { consumoDe, elegirMesa, liberarMesa, lineasDe, registrarPago, useSesion } from '~/site/sesion'
-import { PALETAS } from '~/tokens'
+import { PALETAS, RESORTES, resorteCss, type PaletaId } from '~/tokens'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
 import { Boton, BotonEnlace, BotonLiquido, Pildora, Segmentado } from '~/ui/controles'
 import { Contador, Deslizador, Teclado, teclear } from '~/ui/entradas'
+import { EscenaEfectivo } from '~/ui/cobro/efectivo'
+import { useGuion, type Paso } from '~/ui/cobro/guion'
+import { EscenaTarjeta } from '~/ui/cobro/tarjeta'
+import { EscenaTransferencia } from '~/ui/cobro/transferencia'
 import { Hoja } from '~/ui/hoja'
 import { SelectorMesa } from '~/ui/mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
@@ -26,6 +30,21 @@ const centavos = (n: number) => Math.round(n * 100) / 100
 const personas = (n: number) => (n === 1 ? '1 persona' : `${n} personas`)
 const sentada = (estado: string) => estado === 'ocupada' || estado === 'cuenta'
 
+/** El fondo acompaña el cobro continuo: una paleta por método mientras se cobra y la lima al confirmar. */
+const PALETA_COBRO: Record<Metodo | 'exito', PaletaId> = { tarjeta: 'electrico', efectivo: 'cielo', transferencia: 'uva', exito: 'lima' }
+
+/** Lo que dura la espera simulada de la terminal: con movimiento son las ondas NFC; sin él, el texto de siempre. */
+const ESPERA_TARJETA = 1500
+
+/** Los guiones de cada método (ms desde que se pulsa «Cobrar»; la secuencia sin la espera de la terminal cabe en ~2.5 s). */
+function guionDe(metodo: Metodo, cambio: boolean, cifra: () => void, fin: () => void): Paso[] {
+  // Desde `pliega` hasta el recibo es igual para todos: 550 ms de pliegue, 100 de pausa y 240 de salida.
+  const cierre = (t: number): Paso[] => [[t, 'pliega'], [t + 650, 'listo'], [t + 750, 'sale'], [t + 990, fin]]
+  if (metodo === 'tarjeta') return [[0, 'entra'], [600, 'espera'], ...cierre(600 + ESPERA_TARJETA)]
+  if (metodo === 'transferencia') return [[0, 'entra'], [350, 'espera'], ...cierre(1350)]
+  return cambio ? [[0, 'entra'], [300, cifra], [600, 'cambio'], ...cierre(1500)] : [[0, 'entra'], ...cierre(900)]
+}
+
 const PROPINAS = [0, 10, 15, 20, 25].map((valor) => ({ valor, texto: `${valor} %` }))
 
 const FORMAS = [
@@ -34,7 +53,7 @@ const FORMAS = [
   { value: 'transferencia', label: 'SPEI', icon: <Ico icon={BankIcon} size={16} />, 'aria-label': 'Transferencia SPEI' },
 ] as const
 
-type Recibo = { mesa: number; total: number; propina: number; metodo: Metodo; cambio: number; partes: number; folio: string }
+type Recibo = { mesa: number; total: number; propina: number; metodo: Metodo; cambio: number; partes: number; folio: string; /** Centro de la palomita de la escena, para que el recibo la reciba volando. */ desde?: { x: number; y: number } }
 
 /** Una fila de «concepto … importe». */
 function Renglon({ nombre, children, fuerte }: { nombre: ReactNode; children: ReactNode; fuerte?: boolean }) {
@@ -124,19 +143,41 @@ function ConTransferencia({ mesa, aPagar }: { mesa: number; aPagar: number }) {
 // ─── El momento de éxito ────────────────────────────────────────────────────
 
 function Exito({ recibo }: { recibo: Recibo }) {
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const marca = useRef<HTMLSpanElement>(null)
+  const viene = Boolean(recibo.desde)
+  // Llega de la escena del cobro: la palomita sigue donde estaba y sube a su lugar con un resorte (FLIP).
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+    const el = marca.current
+    if (!el || !recibo.desde) return
+    const r = el.getBoundingClientRect()
+    const { curva, ms } = resorteCss(RESORTES.firme)
+    const vuelo = el.animate([{ transform: `translate(${recibo.desde.x - (r.left + r.width / 2)}px, ${recibo.desde.y - (r.top + r.height / 2)}px)` }, { transform: 'none' }], { duration: ms, easing: curva })
+    return () => vuelo.cancel()
+  }, [recibo.desde])
+  // El foco aterriza en el encabezado del recibo (lo anuncia el lector de pantalla).
+  useEffect(() => titulo.current?.focus({ preventScroll: true }), [])
+  const palomita = (
+    <span ref={marca} className="a-palomita mx-auto" data-viene={viene ? '' : undefined} aria-hidden>
+      <svg viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="29" />
+        <path d="M20.5 33.2 28.4 41 44 24.5" />
+      </svg>
+    </span>
+  )
   return (
     <div className="mx-auto max-w-[44rem] pt-6 text-center sm:pt-12">
+      {/* Si viene de la escena, la palomita va fuera de la entrada escalonada: ya está a la vista. */}
+      {viene && palomita}
       <Suelta i={0}>
-        <span className="a-palomita mx-auto" aria-hidden>
-          <svg viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="29" />
-            <path d="M20.5 33.2 28.4 41 44 24.5" />
-          </svg>
-        </span>
-        <p className="a-etiqueta mt-7" role="status">
+        {!viene && palomita}
+        <p className={cx('a-etiqueta', 'mt-7')} role="status">
           Mesa {recibo.mesa} cobrada · folio {recibo.folio}
         </p>
-        <h1 className="sr-only">Cobro completado</h1>
+        <h1 ref={titulo} tabIndex={-1} className="sr-only">
+          Cobro completado
+        </h1>
         <Cifra valor={recibo.total} decimales={2} prefijo="$" lectura={mxn(recibo.total)} className="mt-2 text-[clamp(3.5rem,11vw,7.5rem)]" />
       </Suelta>
       <Tarjeta i={1} hueco="mt-9" className="p-6 text-left sm:p-7">
@@ -248,6 +289,16 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
   const espera = useRef(0)
   useEffect(() => () => window.clearTimeout(espera.current), [])
 
+  // El cobro continuo: la fase de la escena, lo que se anuncia y de dónde sale la palomita que recibe el recibo.
+  const { fase, correr, reiniciar } = useGuion()
+  const [aviso, setAviso] = useState('')
+  const [contar, setContar] = useState(false)
+  const [foto, setFoto] = useState({ recibido: 0, cambio: 0 })
+  const discoRef = useRef<HTMLDivElement>(null)
+  const enEscena = useRef(false)
+  const entrega = useRef(false)
+  const ocupado = procesando || fase !== 'reposo'
+
   const consumo = consumoDe(s, mesa.n)
   const lineas = lineasDe(s, mesa.n)
   const previo = s.previo[mesa.n] ?? 0
@@ -262,36 +313,75 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
   const recibido = Number(escrito || 0)
   const alcanza = metodo !== 'efectivo' || recibido >= aPagar - 0.004
   const empezada = pagadas > 0
+  const cambioDe = metodo === 'efectivo' ? Math.max(0, centavos(recibido - aPagar)) : 0
+
+  // El fondo se funde a una paleta por método mientras se cobra y a la lima al confirmar. Si el usuario fijó
+  // una paleta en los ajustes, `asomar` no cambia nada. Al salir de la pantalla a media secuencia, se devuelve.
+  useEffect(() => {
+    if (fase === 'reposo') return
+    asomar(fase === 'pliega' || fase === 'listo' || fase === 'sale' ? PALETA_COBRO.exito : PALETA_COBRO[metodo])
+  }, [fase, metodo])
+  useEffect(
+    () => () => {
+      if (!entrega.current) asomar(null)
+    },
+    [],
+  )
+  // Lo que dice el lector de pantalla en cada paso.
+  useEffect(() => {
+    if (fase === 'entra') setAviso(metodo === 'tarjeta' ? 'Procesando el pago con tarjeta…' : metodo === 'transferencia' ? 'Esperando la transferencia…' : `Efectivo recibido: ${mxn(foto.recibido)}`)
+    else if (fase === 'cambio') setAviso(`Cambio: ${mxn(foto.cambio)}`)
+    else if (fase === 'pliega') setAviso('Pago confirmado')
+  }, [fase, metodo, foto])
 
   const cobrar = () => {
     const parteConsumo = centavos((aPagar * consumo) / total)
     registrarPago({ mesa: mesa.n, metodo, total: parteConsumo, propina: centavos(aPagar - parteConsumo) })
     const cambio = metodo === 'efectivo' ? centavos(recibido - aPagar) : 0
+    // La palomita de la escena (si la hay) es de donde sale la del recibo.
+    const caja = enEscena.current ? discoRef.current?.getBoundingClientRect() : undefined
+    const desde = caja ? { x: caja.left + caja.width / 2, y: caja.top + caja.height / 2 } : undefined
+    enEscena.current = false
     setProcesando(false)
     setEscrito('')
     if (!ultima) {
+      reiniciar()
+      setContar(false)
+      asomar(null)
       setPagadas(pagadas + 1)
       avisar({ titulo: `Parte ${pagadas + 1} de ${partes} cobrada`, detalle: cambio > 0 ? `${mxn(aPagar)} · cambio ${mxn(cambio)}` : mxn(aPagar), icono: Tick02Icon })
       return
     }
-    alTerminar({ mesa: mesa.n, total, propina: montoPropina, metodo, cambio, partes, folio: `MP-${4181 + s.pagos.length}` })
+    entrega.current = true
+    alTerminar({ mesa: mesa.n, total, propina: montoPropina, metodo, cambio, partes, folio: `MP-${4181 + s.pagos.length}`, desde })
     liberarMesa(mesa.n)
   }
   const alCobrar = () => {
+    // Con la animación de cobro encendida (y sin «calma»): una sola secuencia que acaba en el recibo.
+    if (animacionActiva('cobro')) {
+      enEscena.current = true
+      setFoto({ recibido, cambio: cambioDe })
+      correr(guionDe(metodo, cambioDe > 0.004, () => setContar(true), cobrar))
+      return
+    }
     if (metodo !== 'tarjeta') return cobrar()
     // La terminal tarda un momento en contestar.
+    setAviso('Procesando el pago con tarjeta…')
     setProcesando(true)
     espera.current = window.setTimeout(cobrar, calma ? 900 : 1900)
   }
 
   return (
     <>
-      <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 pt-4 lg:grid-cols-12">
+      <div data-sale={fase === 'sale' ? '' : undefined} className="a-cobro-raiz grid grid-cols-1 items-start gap-x-4 gap-y-4 pt-4 lg:grid-cols-12">
+        <p className="sr-only" role="status" aria-live="polite">
+          {aviso}
+        </p>
         <Suelta i={0} className="min-w-0 lg:col-span-7 lg:col-start-1 lg:pt-4">
           <p className="a-etiqueta">Cobrar</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mesa {mesa.n}</h1>
-            <Boton tono="secundario" talla="chico" antes={Table01Icon} disabled={empezada || procesando} onClick={alCambiarMesa}>
+            <Boton tono="secundario" talla="chico" antes={Table01Icon} disabled={empezada || ocupado} onClick={alCambiarMesa}>
               Cambiar
             </Boton>
           </div>
@@ -327,7 +417,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
           </p>
         </Suelta>
 
-        <div inert={empezada || procesando} className={cx('grid min-w-0 gap-4 transition-opacity duration-300 lg:col-span-7 lg:col-start-1', (empezada || procesando) && 'opacity-55')}>
+        <div inert={empezada || ocupado} className={cx('grid min-w-0 gap-4 transition-opacity duration-300 lg:col-span-7 lg:col-start-1', (empezada || ocupado) && 'opacity-55')}>
           <Tarjeta i={2} className="p-6 sm:p-7">
             <div className="flex items-end justify-between gap-4">
               <div>
@@ -362,7 +452,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
           </Tarjeta>
         </div>
 
-        <Tarjeta i={4} hueco="lg:sticky lg:top-4 lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1" className="flex flex-col p-5 sm:p-6 lg:max-h-[calc(100dvh-11rem)]">
+        <Tarjeta i={4} hueco="a-cobro-pago lg:sticky lg:top-4 lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1" className="flex flex-col p-5 sm:p-6 lg:max-h-[calc(100dvh-11rem)]">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Forma de pago</h2>
             {partes > 1 && (
@@ -371,16 +461,21 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
               </Pildora>
             )}
           </div>
-          <div inert={procesando} className="mt-4">
+          <div inert={ocupado} className="mt-4">
             <Segmentado etiqueta="Forma de pago" opciones={FORMAS} valor={metodo} alCambiar={setMetodo} talla="md" />
           </div>
-          <div className="-mx-1 mt-5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
-            {metodo === 'efectivo' && <Efectivo aPagar={aPagar} escrito={escrito} setEscrito={setEscrito} />}
-            {metodo === 'tarjeta' && <ConTarjeta procesando={procesando} />}
-            {metodo === 'transferencia' && <ConTransferencia mesa={mesa.n} aPagar={aPagar} />}
+          <div className="relative mt-5 flex min-h-[16.5rem] flex-1 flex-col">
+            <div inert={fase !== 'reposo'} data-oculto={fase !== 'reposo' ? '' : undefined} className="a-cobro-contenido -mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
+              {metodo === 'efectivo' && <Efectivo aPagar={aPagar} escrito={escrito} setEscrito={setEscrito} />}
+              {metodo === 'tarjeta' && <ConTarjeta procesando={procesando} />}
+              {metodo === 'transferencia' && <ConTransferencia mesa={mesa.n} aPagar={aPagar} />}
+            </div>
+            {metodo === 'efectivo' && <EscenaEfectivo fase={fase} discoRef={discoRef} recibido={foto.recibido} cambio={foto.cambio} contar={contar} />}
+            {metodo === 'tarjeta' && <EscenaTarjeta fase={fase} discoRef={discoRef} />}
+            {metodo === 'transferencia' && <EscenaTransferencia fase={fase} discoRef={discoRef} />}
           </div>
-          <BotonLiquido icono={ArrowRight01Icon} disabled={!alcanza || procesando} onClick={alCobrar} className="mt-4 w-full">
-            {procesando ? 'Cobrando…' : metodo === 'transferencia' ? 'Confirmar' : 'Cobrar'} <span className="font-normal tabular-nums opacity-80">· {mxn(aPagar)}</span>
+          <BotonLiquido icono={ArrowRight01Icon} disabled={!alcanza || ocupado} onClick={alCobrar} className="mt-4 w-full">
+            {ocupado ? 'Cobrando…' : metodo === 'transferencia' ? 'Confirmar' : 'Cobrar'} <span className="font-normal tabular-nums opacity-80">· {mxn(aPagar)}</span>
           </BotonLiquido>
         </Tarjeta>
 
