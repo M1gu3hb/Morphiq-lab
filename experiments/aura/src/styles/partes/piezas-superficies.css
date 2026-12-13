@@ -738,7 +738,7 @@ html[data-color-categoria='si'] .s-ficha[data-categoria]:disabled:not([data-pues
   overflow: visible;
 }
 .s-panal-eje {
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   fill: var(--a-tinta-suave);
 }
@@ -748,7 +748,7 @@ html[data-color-categoria='si'] .s-ficha[data-categoria]:disabled:not([data-pues
   -webkit-tap-highlight-color: transparent;
 }
 .s-hex-p {
-  stroke: color-mix(in srgb, var(--a-tinta) 24%, transparent);
+  stroke: color-mix(in srgb, var(--a-tinta) 50%, transparent);
   stroke-width: 1;
   stroke-linejoin: round;
   transform-box: fill-box;
@@ -789,12 +789,18 @@ html[data-color-categoria='si'] .s-ficha[data-categoria]:disabled:not([data-pues
   transform: scale(0.9);
   transition-duration: 90ms;
 }
-.s-hex-foco {
+.s-hex-foco,
+.s-hex-halo {
   fill: none;
   stroke: var(--a-anillo);
   stroke-width: 3;
   stroke-linejoin: round;
   pointer-events: none;
+}
+/* El halo de papel separa el anillo de la celda de abajo (una celda llena y un anillo claro, o al revés, se confundirían). */
+.s-hex-halo {
+  stroke: var(--a-solido);
+  stroke-width: 5;
 }
 .s-panal-pie {
   display: grid;

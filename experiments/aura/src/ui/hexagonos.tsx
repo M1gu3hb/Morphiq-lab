@@ -134,7 +134,12 @@ export function Panal({
             )
           }),
         )}
-        {lee && <polygon points={puntos(cx0(lee[0], lee[1]), cy0(lee[0]), R - 0.5)} className="s-hex-foco" />}
+        {lee && (
+          <g aria-hidden>
+            <polygon points={puntos(cx0(lee[0], lee[1]), cy0(lee[0]), R - 0.5)} className="s-hex-halo" />
+            <polygon points={puntos(cx0(lee[0], lee[1]), cy0(lee[0]), R - 0.5)} className="s-hex-foco" />
+          </g>
+        )}
       </svg>
       <figcaption className="s-panal-pie">
         <p className="s-panal-lectura" aria-hidden>
