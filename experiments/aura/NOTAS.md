@@ -373,6 +373,38 @@ secciones y la píldora que se vuelve barra).
   `--a-borde-grosor`, `--a-fondo-intensidad`, `--a-fondo-saturacion`): el CSS de cada parte sólo mira
   eso. Los límites de cada deslizador están en `RANGOS`. «Copiar configuración» saca un JSON que empieza
   con `"aura": 1`; «Pegar» acepta sólo lo que reconoce y dice qué ignoró.
+- **El panel** (`site/panel/`, estilos en `styles/partes/panel.css`). El engrane de la cabecera abre un
+  panel pegado a la derecha (desde 768 px, 25 rem) o, en el teléfono, una hoja que sube desde abajo (85 %
+  del alto). No es modal: la pantalla de atrás se sigue usando mientras se ajusta, y Esc lo cierra y
+  devuelve el foco a quien lo abrió. Arriba lleva un índice para saltar a sus seis secciones:
+  - Apariencia: el tema, con el giro de página, y la paleta.
+  - Tarjetas y vidrio: dos tarjetas de muestra sobre la malla de la paleta.
+  - Color: fichas de categoría de muestra, más la intensidad y la saturación del fondo.
+  - Movimiento: la intensidad y un interruptor por animación. Cada interruptor aparece cuando su
+    animación existe (`site/panel/animaciones.ts`, campo `disponible`).
+  - Tipografía: las tres cifras de muestra.
+  - Rendimiento: el fondo, la barra y el modo Auto, con su escalón dicho en palabras y «Volver a
+    intentar al máximo».
+
+  En Inicio, la tarjeta «Personalización» resume lo elegido y abre el panel.
+- **El costo, a la vista.** Las opciones caras llevan una etiqueta fija: desenfoque real y fichas
+  líquidas, alto; barra viva alto, quieta medio y cristal bajo; fondo WebGL medio y CSS bajo. Al cambiar
+  una, el panel anota los cuadros por segundo de ese momento y, 3.2 s después, los nuevos (p. ej.
+  «58 → 41 cuadros por segundo»). El medidor vive en la cabecera, así que la medida termina aunque el
+  panel se cierre. En el navegador de pruebas, sin GPU, el desenfoque dio 15 → 9; en una tablet real
+  los números serán otros.
+- **Copiar, pegar y restablecer.**
+  - Copiar usa el portapapeles; si el navegador no lo deja, muestra el JSON ya seleccionado para
+    copiarlo a mano.
+  - Pegar funciona igual, con una caja para pegar y «Aplicar». Lista lo que no reconoce (p. ej.
+    «colorinche, animaciones.zzz») y ajusta los números fuera de rango a su límite.
+  - Restablecer se puede deshacer desde el aviso.
+- **Contraste del panel.** La superficie es papel al 91 %; el peor caso de la tinta suave es 6.6:1 en
+  claro y 8.6:1 en oscuro. El segmentado pinta las opciones no elegidas en un gris de ~4.3:1; dentro
+  del panel van en tinta suave (≥ 6:1). Queda pendiente el mismo segmentado fuera del panel (revisión
+  final).
+- **La cabecera sube de capa** (`z-[45]`): el panel vive dentro de ella y la barra flotante (capa 40) le
+  tapaba el pie. Las tarjetas despegadas (60) y los avisos (60) siguen encima de todo.
 - **Material de tarjeta** (`styles/partes/materiales.css`, colores en `tokens.ts` → «Material de
   tarjeta»). Con los valores de serie la tarjeta es la de la ronda 1 salvo el filo de arriba (un destello
   que se apaga hacia las puntas en vez de una línea pareja) y un anillo tenue en las destacadas.
