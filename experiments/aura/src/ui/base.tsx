@@ -76,3 +76,16 @@ export function useVidrioDespierto() {
   }, [])
   return despierto
 }
+
+/** Si una media query se cumple ahora mismo (y avisa cuando cambia). */
+export function useMedia(consulta: string) {
+  const [cumple, setCumple] = useState(() => typeof matchMedia === 'function' && matchMedia(consulta).matches)
+  useEffect(() => {
+    const m = matchMedia(consulta)
+    const oye = () => setCumple(m.matches)
+    oye()
+    m.addEventListener('change', oye)
+    return () => m.removeEventListener('change', oye)
+  }, [consulta])
+  return cumple
+}

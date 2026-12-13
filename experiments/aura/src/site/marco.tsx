@@ -1,6 +1,7 @@
 import { Cancel01Icon, Moon02Icon, Settings01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
+import { Avisos } from '~/ui/aviso'
 import { Ico } from '~/ui/base'
 
 import { Ajustes } from './ajustes'
@@ -93,6 +94,7 @@ export function Marco({ children }: { children: ReactNode }) {
         {children}
       </main>
       <BarraFlotante />
+      <Avisos />
     </div>
   )
 }
