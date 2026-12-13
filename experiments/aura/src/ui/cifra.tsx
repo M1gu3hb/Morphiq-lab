@@ -1,7 +1,7 @@
 import NumberFlow, { continuous, type Format } from '@number-flow/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { usePrefs } from '~/site/prefs'
+import { usePrefs, type EstiloCifras } from '~/site/prefs'
 
 import { cx, useAterrizo, useConteo } from './base'
 
@@ -92,27 +92,34 @@ export type CifraProps = {
   /** Tamaño de los chicos (signo, centavos, unidad) respecto al número. */
   chico?: number
   className?: string
+  /** Fuerza un estilo en vez del elegido en el panel (las muestras del panel). */
+  estilo?: EstiloCifras
 }
 
-export function Cifra({ valor, decimales = 0, prefijo, sufijo, lectura, chico = 0.42, className }: CifraProps) {
-  const anima = usePrefs().movimiento !== 'calma'
+export function Cifra({ valor, decimales = 0, prefijo, sufijo, lectura, chico = 0.42, className, estilo }: CifraProps) {
+  const { movimiento, cifras: elegido } = usePrefs()
+  const cifras = estilo ?? elegido
+  const anima = movimiento !== 'calma'
+  const matriz = cifras === 'matriz'
   const v = useConteo(valor)
   const entero = decimales ? Math.floor(v + 1e-9) : Math.round(v)
   const centavos = decimales ? Math.round((v - entero) * 100) : 0
   const dicho = lectura ?? `${prefijo ?? ''}${enteroTexto.format(decimales ? Math.floor(valor + 1e-9) : Math.round(valor))}${decimales ? `.${String(Math.round((valor % 1) * 100)).padStart(2, '0')}` : ''}${sufijo ?? ''}`
   const menor = { fontSize: `${chico}em`, letterSpacing: '-0.01em' }
   return (
-    <span role="img" aria-label={dicho} className={cx('a-cifra inline-flex items-baseline whitespace-nowrap', className)}>
+    <span role="img" aria-label={dicho} className={cx('a-cifra inline-flex items-baseline whitespace-nowrap', className)} data-estilo={cifras}>
       <span aria-hidden className="contents">
         {prefijo && (
           <span className="mr-[0.08em] self-start pt-[0.3em] font-normal text-suave" style={menor}>
             {prefijo}
           </span>
         )}
-        <Rueda valor={entero} formato={ENTERO} anima={anima} />
+        {/* Puntal: sin texto la línea sería sólo la altura de los puntos (0.72em) y la cifra se montaría sobre lo de arriba; con él ocupa lo mismo que la delgada. */}
+        {matriz && <span className="invisible w-0 overflow-hidden">0</span>}
+        {matriz ? <MatrizViva texto={enteroTexto.format(entero)} anima={anima} /> : <Rueda valor={entero} formato={ENTERO} anima={anima} />}
         {decimales > 0 && (
-          <span className="ml-[0.06em] inline-flex items-baseline font-normal text-suave" style={menor}>
-            .<Rueda valor={centavos} formato={DOS} anima={anima} />
+          <span className={cx('a-centavos inline-flex items-baseline font-normal text-suave', matriz ? 'ml-[0.12em]' : 'ml-[0.06em]')} style={menor}>
+            {matriz ? <MatrizViva texto={`.${String(centavos).padStart(2, '0')}`} anima={anima} /> : <>.<Rueda valor={centavos} formato={DOS} anima={anima} /></>}
           </span>
         )}
         {sufijo && (
@@ -140,6 +147,9 @@ const GLIFOS: Record<string, readonly string[]> = {
   '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
   '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
   ':': ['0', '0', '1', '0', '1', '0', '0'],
+  // Para las cifras en matriz: el punto decimal y la coma de millares (más angostos que un dígito).
+  '.': ['0', '0', '0', '0', '0', '0', '1'],
+  ',': ['00', '00', '00', '00', '00', '01', '10'],
 }
 
 /** Un texto de dígitos (y «:») en matriz de puntos. `alto` en px; el ancho sale solo. */
@@ -190,4 +200,58 @@ export function MatrizCuenta({ valor, digitos, alto, lectura, className }: { val
     return () => cancelAnimationFrame(cuadro)
   }, [valor, listo, anima])
   return <Matriz texto={String(v).padStart(digitos ?? String(valor).length, '0')} alto={alto} lectura={lectura ?? String(valor)} className={className} />
+}
+
+/**
+ * La cifra de Aura en matriz de puntos («matriz» en el panel → Tipografía). El dígito mide lo que la altura de las
+ * mayúsculas de la tipografía (0.72em), así que ocupa el mismo lugar que el número delgado y se alinea con su línea
+ * base; sus signos chicos (centavos) lo escalan con el `font-size` del contenedor.
+ *
+ * Cada punto es el mismo <circle> mientras la cifra vive (su llave es la posición contada desde la derecha, fila y columna):
+ * al cambiar un dígito los puntos sólo se encienden o se apagan, con un barrido en diagonal de 14 ms por paso
+ * (un fundido de 240 ms, no un salto). Los dígitos nuevos arrancan apagados y se encienden al cuadro siguiente.
+ * En «calma» o con movimiento reducido no hay fundido ni escalonado: el cambio es directo.
+ * El SVG lo pinta tal cual la foto del vidrio del kit (no necesita el texto de relleno de `Rueda`).
+ */
+function MatrizViva({ texto, anima }: { texto: string; anima: boolean }) {
+  // `act`: lo que está encendido. Va un cuadro detrás de `texto` para que lo nuevo parta de apagado y se vea el fundido.
+  const [act, setAct] = useState(anima ? '' : texto)
+  useEffect(() => {
+    if (!anima) return setAct(texto)
+    const id = requestAnimationFrame(() => setAct(texto))
+    return () => cancelAnimationFrame(id)
+  }, [texto, anima])
+  const puntos: { k: string; x: number; y: number; on: boolean; d: number }[] = []
+  let x = 0
+  const n = texto.length
+  for (let idx = 0; idx < n; idx++) {
+    const c = texto[idx]
+    const g = GLIFOS[c]
+    if (!g) {
+      x += 2
+      continue
+    }
+    const desdeDerecha = n - 1 - idx
+    const previo = act[act.length - 1 - desdeDerecha]
+    const gp = (previo && GLIFOS[previo]) || null
+    const ancho = g[0].length
+    for (let f = 0; f < 7; f++)
+      for (let k = 0; k < ancho; k++) puntos.push({ k: `${desdeDerecha}.${f}.${k}`, x: x + k, y: f, on: gp ? gp[f]?.[k] === '1' : false, d: (k + f) * 14 })
+    x += ancho + 1
+  }
+  const w = Math.max(1, x - 1)
+  return (
+    <svg aria-hidden viewBox={`-0.5 -0.5 ${w} 7`} style={{ height: '0.72em', width: `${(w * 0.72) / 7}em` }} className="a-matriz a-matriz-viva block shrink-0 overflow-visible">
+      {puntos.map((p) => (
+        <circle
+          key={p.k}
+          cx={p.x}
+          cy={p.y}
+          r={0.37}
+          fill="currentColor"
+          style={{ opacity: p.on ? 1 : 0.13, transition: anima ? 'opacity 240ms ease-out' : 'none', transitionDelay: anima ? `${p.d}ms` : undefined }}
+        />
+      ))}
+    </svg>
+  )
 }

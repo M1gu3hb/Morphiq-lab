@@ -310,7 +310,7 @@ function Tipografia() {
           {CIFRAS.map((c) => (
             // `data-cifras` en la muestra: cada una se dibuja con su estilo aunque no sea el elegido.
             <button key={c.value} type="button" tabIndex={-1} data-cifras={c.value} data-elegida={c.value === cifras ? '' : undefined} onClick={() => setPersonal('cifras', c.value)}>
-              <Cifra valor={47386} prefijo="$" className="text-[1.5rem]" />
+              <Cifra valor={47386} prefijo="$" estilo={c.value} className="text-[1.5rem]" />
               <span className="a-etiqueta mt-1 block">{c.corto}</span>
             </button>
           ))}

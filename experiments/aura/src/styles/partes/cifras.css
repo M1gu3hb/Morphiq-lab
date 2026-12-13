@@ -1,2 +1,34 @@
 /* Aura · Estilos de número: delgada, matriz de puntos y delgada cursiva (panel → Tipografía).
    Se importa al final de app.css: lo de aquí gana a la base por orden. */
+
+/* ── delgada (por defecto): lo de siempre, no hay nada que cambiar ───────── */
+
+/* ── cursiva: la delgada, inclinada ──────────────────────────────────────── */
+/* Geist no trae cursiva: el navegador inclina la delgada (oblicua sintética, `font-synthesis: style` es lo normal).
+   `font-style` se hereda hasta el shadow root de NumberFlow, así que la rueda de dígitos se inclina igual, y el texto
+   de relleno de la foto del vidrio (`Relleno`) lleva el mismo `font-style` que el vivo. */
+/* `data-estilo` lo pone `Cifra` con el estilo efectivo (el elegido o el de la muestra) */
+.a-cifra[data-estilo='cursiva'] {
+  font-style: italic;
+  font-synthesis: style;
+  /* La inclinación se come el borde derecho del último dígito (NumberFlow recorta su caja): un respiro. */
+  padding-inline-end: 0.06em;
+  /* La esquina de arriba a la derecha de la máscara de NumberFlow (0.25em por defecto) recortaba el rabo del «6» y del «0»:
+     más chica, la rueda de dígitos sigue difuminando su salida pero ya no come la inclinación. */
+  --number-flow-mask-height: 0.08em;
+}
+/* `data-estilo` lo pone `Cifra` con el estilo efectivo (el elegido o el de la muestra) */
+.a-cifra[data-estilo='cursiva'] .a-centavos {
+  margin-inline-start: 0.14em;
+}
+
+/* ── matriz: puntos ──────────────────────────────────────────────────────── */
+/* El punto apagado sigue a la vista, tenue, como en el visor de un aparato. Sin movimiento no hay fundido. */
+@media (prefers-reduced-motion: reduce) {
+  .a-matriz-viva circle {
+    transition: none !important;
+  }
+}
+html[data-movimiento='calma'] .a-matriz-viva circle {
+  transition: none !important;
+}
