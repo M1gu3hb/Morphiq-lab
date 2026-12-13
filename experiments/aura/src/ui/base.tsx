@@ -26,7 +26,7 @@ export function llegada(i: number) {
   const { movimiento } = prefs()
   if (movimiento === 'calma') return 0
   const base = document.documentElement.hasAttribute('data-primera') ? TIEMPOS.revelarTarjetas : 40
-  return base + i * MOVIMIENTOS[movimiento].escalon
+  return base + Math.min(i, 14) * MOVIMIENTOS[movimiento].escalon
 }
 
 /**

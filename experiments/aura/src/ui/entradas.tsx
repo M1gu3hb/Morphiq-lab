@@ -1,9 +1,10 @@
 import { Add01Icon, Delete02Icon, MinusSignIcon } from '@hugeicons/core-free-icons'
 import NumberFlow from '@number-flow/react'
+import { useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 
 import { usePrefs } from '~/site/prefs'
 
-import { cx, Ico } from './base'
+import { cx, Ico, vars } from './base'
 
 // Controles con volumen: lo que se toca con el dedo en la tablet. La luz viene de arriba: las teclas
 // sobresalen del carril (que es un pozo) y se hunden al presionar.
@@ -47,6 +48,176 @@ export function Contador({
       <button type="button" className="a-contador-tecla" aria-label="Uno más" disabled={valor >= max} onClick={() => alCambiar(Math.min(max, valor + 1))}>
         <Ico icon={Add01Icon} size={talla === 'grande' ? 18 : 16} stroke={1.8} />
       </button>
+    </div>
+  )
+}
+
+// ─── Interruptor ────────────────────────────────────────────────────────────
+
+/**
+ * Interruptor con volumen: un perno que sobresale de un carril hundido. Al presionar el perno se
+ * estira hacia donde va a caer; al soltar llega con resorte.
+ */
+export function Interruptor({
+  activo,
+  alCambiar,
+  etiqueta,
+  rotulo,
+  descrito,
+  disabled,
+  className,
+}: {
+  activo: boolean
+  alCambiar: (v: boolean) => void
+  /** El nombre del interruptor, si no hay un texto a la vista que lo nombre. */
+  etiqueta?: string
+  /** `id` del texto que lo nombra y del que lo explica. */
+  rotulo?: string
+  descrito?: string
+  disabled?: boolean
+  className?: string
+}) {
+  return (
+    <button type="button" role="switch" aria-checked={activo} aria-label={etiqueta} aria-labelledby={rotulo} aria-describedby={descrito} disabled={disabled} onClick={() => alCambiar(!activo)} className={cx('a-interruptor', className)}>
+      <span aria-hidden className="a-interruptor-perno" />
+    </button>
+  )
+}
+
+/** Una fila con su interruptor: tocar el texto también lo mueve. */
+export function FilaInterruptor({ activo, alCambiar, titulo, nota, disabled }: { activo: boolean; alCambiar: (v: boolean) => void; titulo: string; nota?: ReactNode; disabled?: boolean }) {
+  const id = useId()
+  return (
+    <div className="flex items-center justify-between gap-5 py-3.5">
+      <div className={cx('min-w-0 flex-1', !disabled && 'cursor-pointer')} onClick={() => !disabled && alCambiar(!activo)}>
+        <p id={`${id}-t`} className="text-[0.9375rem] font-medium">
+          {titulo}
+        </p>
+        {nota && (
+          <p id={`${id}-n`} className="a-etiqueta mt-0.5 text-pretty">
+            {nota}
+          </p>
+        )}
+      </div>
+      <Interruptor activo={activo} alCambiar={alCambiar} rotulo={`${id}-t`} descrito={nota ? `${id}-n` : undefined} disabled={disabled} />
+    </div>
+  )
+}
+
+// ─── Deslizador de barras ───────────────────────────────────────────────────
+
+/**
+ * Deslizador «de horno»: una fila de barras verticales; las que quedan por debajo del valor se
+ * encienden y la del valor crece y toma el acento. Se arrastra o se toca en cualquier punto; con
+ * teclado es un control de rango normal (flechas, Inicio, Fin).
+ */
+export function Deslizador({
+  valor,
+  alCambiar,
+  min = 0,
+  max = 100,
+  paso = 1,
+  etiqueta,
+  texto,
+  marcas,
+  className,
+}: {
+  valor: number
+  alCambiar: (v: number) => void
+  min?: number
+  max?: number
+  paso?: number
+  etiqueta: string
+  /** Cómo se lee el valor en voz alta: «15 por ciento». */
+  texto?: string
+  /** Rótulos bajo algunas barras. */
+  marcas?: readonly { valor: number; texto: string }[]
+  className?: string
+}) {
+  const n = Math.round((max - min) / paso) + 1
+  const aqui = Math.max(0, Math.min(n - 1, Math.round((valor - min) / paso)))
+  const barras = useRef<HTMLDivElement>(null)
+  const baja = useRef(false)
+
+  const desde = (e: PointerEvent) => {
+    const r = barras.current!.getBoundingClientRect()
+    const k = Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n)))
+    if (k !== aqui) alCambiar(min + k * paso)
+  }
+  return (
+    <div className={cx('a-deslizador', className)} style={vars({ '--n': n })}>
+      <div
+        ref={barras}
+        className="a-deslizador-barras"
+        onPointerDown={(e) => {
+          if (e.button !== 0) return
+          baja.current = true
+          e.currentTarget.setPointerCapture(e.pointerId)
+          desde(e)
+        }}
+        onPointerMove={(e) => baja.current && desde(e)}
+        onPointerUp={() => (baja.current = false)}
+        onPointerCancel={() => (baja.current = false)}
+      >
+        {Array.from({ length: n }, (_, k) => (
+          <span key={k} aria-hidden data-enciende={k <= aqui ? '' : undefined} data-aqui={k === aqui ? '' : undefined} />
+        ))}
+        <input type="range" min={min} max={max} step={paso} value={valor} aria-label={etiqueta} aria-valuetext={texto} onChange={(e) => alCambiar(Number(e.target.value))} />
+      </div>
+      {marcas && (
+        <div aria-hidden className="a-deslizador-marcas">
+          {marcas.map((m) => (
+            <span key={m.valor} data-aqui={m.valor === valor ? '' : undefined} style={{ left: `${((Math.round((m.valor - min) / paso) + 0.5) / n) * 100}%` }}>
+              {m.texto}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Teclado de cobro ───────────────────────────────────────────────────────
+
+const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'borrar'] as const
+
+/** Lo que queda escrito después de una tecla: hasta seis enteros y dos decimales, sin ceros a la izquierda. */
+export function teclear(actual: string, tecla: string) {
+  if (tecla === 'borrar') return actual.slice(0, -1)
+  if (tecla === '.') return actual.includes('.') ? actual : `${actual || '0'}.`
+  if (!/^\d$/.test(tecla)) return actual
+  const [entero, decimal] = actual.split('.')
+  if (decimal !== undefined) return decimal.length >= 2 ? actual : actual + tecla
+  if (entero === '0') return tecla
+  return entero.length >= 6 ? actual : actual + tecla
+}
+
+/**
+ * Teclado numérico de cobro: teclas grandes que sobresalen y se hunden. Con el foco dentro también
+ * escucha el teclado físico (dígitos, punto y Retroceso).
+ */
+export function Teclado({ alPulsar, etiqueta = 'Teclado numérico', className }: { alPulsar: (tecla: string) => void; etiqueta?: string; className?: string }) {
+  const fisico = (e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    const t = e.key === 'Backspace' ? 'borrar' : e.key === ',' ? '.' : e.key
+    if (t !== 'borrar' && t !== '.' && !/^\d$/.test(t)) return
+    e.preventDefault()
+    alPulsar(t)
+  }
+  return (
+    <div role="group" aria-label={etiqueta} className={cx('a-teclado', className)} onKeyDown={fisico}>
+      {TECLAS.map((t) => (
+        <button key={t} type="button" className="a-tecla" aria-label={t === 'borrar' ? 'Borrar' : t === '.' ? 'Punto decimal' : undefined} onClick={() => alPulsar(t)}>
+          {t === 'borrar' ? (
+            <svg aria-hidden viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9.2 5.5h9.3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2a2 2 0 0 1-1.5-.7L3 12l4.7-5.8a2 2 0 0 1 1.5-.7Z" />
+              <path d="m11.5 9.5 5 5m0-5-5 5" />
+            </svg>
+          ) : (
+            t
+          )}
+        </button>
+      ))}
     </div>
   )
 }
