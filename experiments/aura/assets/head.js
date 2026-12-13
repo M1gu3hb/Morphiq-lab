@@ -1,4 +1,4 @@
-// Antes de pintar: el tema y la intensidad de movimiento guardados (claro y normal por defecto).
+// Antes de pintar: el tema, la intensidad de movimiento y la personalización guardados (claro y normal por defecto).
 // Archivo aparte y no en línea: la CSP del laboratorio no admite scripts en línea.
 (function () {
   try {
@@ -11,5 +11,44 @@
     if (mov !== 'calma' && mov !== 'viva') mov = 'normal';
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) mov = 'calma';
     d.setAttribute('data-movimiento', mov);
+  } catch (e) {}
+  // Personalización (clave JSON `morphiq-aura-personal`): mismos atributos y variables que src/site/prefs.ts.
+  // Los valores por defecto deben coincidir con PERSONAL_DEF. El ahorro no existe antes de pintar (0).
+  try {
+    var d2 = document.documentElement;
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem('morphiq-aura-personal') || 'null'); } catch (e) {}
+    if (!o || typeof o !== 'object') o = {};
+    var num = function (v, def, min, max, paso) {
+      if (typeof v !== 'number' || !isFinite(v)) return def;
+      var c = Math.min(max, Math.max(min, v));
+      return Math.min(max, Math.max(min, Number((Math.round((c - min) / paso) * paso + min).toFixed(4))));
+    };
+    var bool = function (v, def) { return typeof v === 'boolean' ? v : def; };
+    var uno = function (v, lista, def) { return typeof v === 'string' && lista.indexOf(v) >= 0 ? v : def; };
+    var si = function (b) { return b ? 'si' : 'no'; };
+    var al = ['no', 'destacadas', 'todas'];
+    var transparencia = num(o.transparencia, 0.4, 0, 0.85, 0.01);
+    var radio = num(o.desenfoqueRadio, 18, 4, 40, 1);
+    var fuerza = num(o.bordeFuerza, 0.6, 0, 1, 0.05);
+    var grosor = num(o.bordeGrosor, 1.5, 1, 4, 0.5);
+    var intensidad = num(o.fondoIntensidad, 1, 0, 1, 0.05);
+    var saturacion = num(o.fondoSaturacion, 1, 0.4, 1.6, 0.05);
+    d2.setAttribute('data-desenfoque', si(bool(o.desenfoque, false)));
+    d2.setAttribute('data-bordes', uno(o.bordes, al, 'destacadas'));
+    d2.setAttribute('data-borde-tecnica', uno(o.bordeTecnica, ['mascara', 'esquina', 'bisel'], 'esquina'));
+    d2.setAttribute('data-relleno', uno(o.relleno, al, 'no'));
+    d2.setAttribute('data-brillo', si(bool(o.brillo, true)));
+    d2.setAttribute('data-fichas-liquidas', si(bool(o.fichasLiquidas, false)));
+    d2.setAttribute('data-color-categoria', si(bool(o.colorCategoria, true)));
+    d2.setAttribute('data-cifras', uno(o.cifras, ['delgada', 'matriz', 'cursiva'], 'delgada'));
+    var anims = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'];
+    var oa = o.animaciones && typeof o.animaciones === 'object' ? o.animaciones : {};
+    var sin = [];
+    for (var i = 0; i < anims.length; i++) if (oa[anims[i]] === false) sin.push(anims[i]);
+    if (sin.length) d2.setAttribute('data-sin', sin.join(' ')); else d2.removeAttribute('data-sin');
+    var st = document.getElementById('a-personal');
+    if (!st) { st = document.createElement('style'); st.id = 'a-personal'; document.head.appendChild(st); }
+    st.textContent = ':root{--a-transparencia:' + transparencia + ';--a-desenfoque:' + radio + 'px;--a-borde-fuerza:' + fuerza + ';--a-borde-grosor:' + grosor + 'px;--a-fondo-intensidad:' + intensidad + ';--a-fondo-saturacion:' + saturacion + '}';
   } catch (e) {}
 })();

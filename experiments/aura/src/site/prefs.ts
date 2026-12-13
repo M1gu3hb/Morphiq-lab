@@ -11,6 +11,44 @@ export type Transicion = 'gradiente' | 'liquida'
 /** La barra flotante: vidrio del kit que mira la página en cada cuadro, vidrio que la mira al moverse, o cristal lechoso de CSS. */
 export type VidrioBarra = 'vivo' | 'quieto' | 'cristal'
 
+/** Dónde se aplica un detalle: en ninguna tarjeta, solo en las destacadas o en todas. */
+export type Alcance = 'no' | 'destacadas' | 'todas'
+export type TecnicaBorde = 'mascara' | 'esquina' | 'bisel'
+export type EstiloCifras = 'delgada' | 'matriz' | 'cursiva'
+export const ANIMACIONES = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'] as const
+export type Animacion = (typeof ANIMACIONES)[number]
+
+/** Personalización del aspecto: configuración de producto (luego vive en «Personalización» del POS). */
+export type Personal = {
+  /** 0–0.85, paso 0.01: cuánto deja ver el cristal de las tarjetas. */
+  transparencia: number
+  /** Desenfoque real (backdrop-filter) detrás de las tarjetas. */
+  desenfoque: boolean
+  /** px 4–40: radio del desenfoque real. */
+  desenfoqueRadio: number
+  /** Bordes de gradiente. */
+  bordes: Alcance
+  bordeTecnica: TecnicaBorde
+  /** 0–1: intensidad del borde. */
+  bordeFuerza: number
+  /** px 1–4: grosor del borde. */
+  bordeGrosor: number
+  /** Tarjeta con gradiente completo. */
+  relleno: Alcance
+  /** Brillo especular en el filo superior. */
+  brillo: boolean
+  /** Fichas de vidrio líquido del kit (WebGL). */
+  fichasLiquidas: boolean
+  /** Gradiente por categoría de la carta. */
+  colorCategoria: boolean
+  /** 0–1: cuánto se nota el fondo. */
+  fondoIntensidad: number
+  /** 0.4–1.6: saturación del fondo. */
+  fondoSaturacion: number
+  animaciones: Record<Animacion, boolean>
+  cifras: EstiloCifras
+}
+
 export type Prefs = {
   tema: Tema
   movimiento: Movimiento
@@ -19,7 +57,90 @@ export type Prefs = {
   fondo: ModoFondo
   transicion: Transicion
   barra: VidrioBarra
+} & Personal
+
+/** Cuánto se renuncia a lo vistoso en el modo Auto: 0 nada; 1 sin fichas líquidas; 2 además sin desenfoque real; 3 además barra en cristal CSS; 4 además fondo CSS. */
+export type Ahorro = 0 | 1 | 2 | 3 | 4
+
+const TODAS_ANIMACIONES = Object.fromEntries(ANIMACIONES.map((a) => [a, true])) as Record<Animacion, boolean>
+
+export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
+  transparencia: 0.4,
+  desenfoque: false,
+  desenfoqueRadio: 18,
+  bordes: 'destacadas',
+  bordeTecnica: 'esquina',
+  bordeFuerza: 0.6,
+  bordeGrosor: 1.5,
+  relleno: 'no',
+  brillo: true,
+  fichasLiquidas: false,
+  colorCategoria: true,
+  fondoIntensidad: 1,
+  fondoSaturacion: 1,
+  animaciones: Object.freeze({ ...TODAS_ANIMACIONES }),
+  cifras: 'delgada',
+} as Personal)
+
+type Rango = { min: number; max: number; paso: number }
+/** Límites de cada valor numérico: el panel construye sus deslizadores con esto. */
+export const RANGOS = {
+  transparencia: { min: 0, max: 0.85, paso: 0.01 },
+  desenfoqueRadio: { min: 4, max: 40, paso: 1 },
+  bordeFuerza: { min: 0, max: 1, paso: 0.05 },
+  bordeGrosor: { min: 1, max: 4, paso: 0.5 },
+  fondoIntensidad: { min: 0, max: 1, paso: 0.05 },
+  fondoSaturacion: { min: 0.4, max: 1.6, paso: 0.05 },
+} as const satisfies Record<string, Rango>
+
+const ALCANCES: readonly Alcance[] = ['no', 'destacadas', 'todas']
+const TECNICAS: readonly TecnicaBorde[] = ['mascara', 'esquina', 'bisel']
+const CIFRAS: readonly EstiloCifras[] = ['delgada', 'matriz', 'cursiva']
+const PALETAS_VALIDAS: readonly string[] = ['lima', 'electrico', 'cielo', 'brasa', 'uva', 'humo']
+
+/** Acota y redondea al paso (sin ruido de decimales). `undefined` si no es un número. */
+function numero(v: unknown, r: Rango): number | undefined {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return undefined
+  const c = Math.min(r.max, Math.max(r.min, v))
+  const n = Number((Math.round((c - r.min) / r.paso) * r.paso + r.min).toFixed(4))
+  return Math.min(r.max, Math.max(r.min, n))
 }
+const bool = (v: unknown) => (typeof v === 'boolean' ? v : undefined)
+const uno = <T extends string>(v: unknown, lista: readonly T[]) => (typeof v === 'string' && (lista as readonly string[]).includes(v) ? (v as T) : undefined)
+
+/** Valida un campo personal: el valor ya limpio, o `undefined` si no vale. */
+function validar(k: keyof Personal, v: unknown): unknown {
+  switch (k) {
+    case 'transparencia':
+    case 'desenfoqueRadio':
+    case 'bordeFuerza':
+    case 'bordeGrosor':
+    case 'fondoIntensidad':
+    case 'fondoSaturacion':
+      return numero(v, RANGOS[k])
+    case 'desenfoque':
+    case 'brillo':
+    case 'fichasLiquidas':
+    case 'colorCategoria':
+      return bool(v)
+    case 'bordes':
+    case 'relleno':
+      return uno(v, ALCANCES)
+    case 'bordeTecnica':
+      return uno(v, TECNICAS)
+    case 'cifras':
+      return uno(v, CIFRAS)
+    case 'animaciones': {
+      if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined
+      const o = v as Record<string, unknown>
+      const r = { ...TODAS_ANIMACIONES }
+      for (const a of ANIMACIONES) if (typeof o[a] === 'boolean') r[a] = o[a] as boolean
+      return r
+    }
+  }
+}
+
+const CLAVE_PERSONAL = 'morphiq-aura-personal'
 
 const CLAVE = {
   tema: 'morphiq-aura-tema',
@@ -60,12 +181,54 @@ function leer(): Prefs {
     fondo: fondo === 'webgl' || fondo === 'css' ? fondo : 'auto',
     transicion: guardado(CLAVE.transicion) === 'liquida' ? 'liquida' : 'gradiente',
     barra: barra === 'quieto' || barra === 'cristal' ? barra : 'vivo',
+    ...leerPersonal(),
   }
+}
+
+/** Lo guardado se mezcla sobre los valores por defecto: lo desconocido se ignora y lo inválido vuelve al defecto. */
+function leerPersonal(): Personal {
+  const p: Personal = { ...PERSONAL_DEF, animaciones: { ...PERSONAL_DEF.animaciones } }
+  try {
+    const crudo = guardado(CLAVE_PERSONAL)
+    const o: unknown = crudo ? JSON.parse(crudo) : null
+    if (typeof o === 'object' && o !== null && !Array.isArray(o)) {
+      for (const k of Object.keys(PERSONAL_DEF) as (keyof Personal)[]) {
+        if (!(k in o)) continue
+        const v = validar(k, (o as Record<string, unknown>)[k])
+        if (v !== undefined) (p as Record<string, unknown>)[k] = v
+      }
+    }
+  } catch {}
+  return p
 }
 
 let actual: Prefs | null = null
 const oyentes = new Set<() => void>()
-const avisar = () => oyentes.forEach((o) => o())
+let lote = 0
+let avisoPendiente = false
+const avisar = () => {
+  if (lote) avisoPendiente = true
+  else oyentes.forEach((o) => o())
+}
+/** Agrupa varios cambios en un solo aviso y una sola aplicación al DOM. */
+function enLote(fn: () => void) {
+  lote++
+  try {
+    fn()
+  } finally {
+    lote--
+  }
+  if (!lote) {
+    aplicar()
+    if (avisoPendiente) {
+      avisoPendiente = false
+      avisar()
+    }
+  }
+}
+
+// Nivel de ahorro en ejecución (no se guarda): solo actúa con el fondo en «auto».
+let nivelAhorro: Ahorro = 0
 
 export const prefs = (): Prefs => (actual ??= leer())
 
@@ -118,6 +281,8 @@ export function setPaleta(paleta: PaletaId | null) {
 export function setFondo(fondo: ModoFondo) {
   guardar(CLAVE.fondo, fondo === 'auto' ? null : fondo)
   actual = { ...prefs(), fondo }
+  if (fondo !== 'auto') nivelAhorro = 0
+  aplicar()
   avisar()
 }
 
@@ -135,3 +300,219 @@ export function setBarra(barra: VidrioBarra) {
 
 /** Si lo que se mueve puede moverse: ni «calma» ni pestaña oculta. */
 export const seMueve = () => prefs().movimiento !== 'calma' && document.visibilityState === 'visible'
+
+// ─── Personalización ────────────────────────────────────────────────────────
+
+const guardarPersonal = (p: Personal) => guardar(CLAVE_PERSONAL, JSON.stringify(p))
+
+export function setPersonal<K extends keyof Personal>(k: K, v: Personal[K]) {
+  const limpio = validar(k, v)
+  if (limpio === undefined) return
+  const p = { ...prefs(), [k]: limpio } as Prefs
+  actual = p
+  guardarPersonal(soloPersonal(p))
+  aplicar()
+  avisar()
+}
+
+export function setAnimacion(a: Animacion, on: boolean) {
+  if (!ANIMACIONES.includes(a)) return
+  setPersonal('animaciones', { ...prefs().animaciones, [a]: on })
+}
+
+/** La animación está permitida por el usuario y además el movimiento no está en «calma» ni la pestaña oculta. */
+export const animacionActiva = (a: Animacion) => prefs().animaciones[a] && seMueve()
+
+export function useAnimacion(a: Animacion): boolean {
+  const leerA = () => animacionActiva(a)
+  return useSyncExternalStore(alCambiarPrefs, leerA, leerA)
+}
+
+function soloPersonal(p: Prefs): Personal {
+  const r = {} as Record<string, unknown>
+  for (const k of Object.keys(PERSONAL_DEF)) r[k] = (p as Record<string, unknown>)[k]
+  return r as Personal
+}
+
+// ─── Ahorro (nivel en ejecución para el modo Auto) ──────────────────────────
+
+export const ahorro = (): Ahorro => nivelAhorro
+
+export function setAhorro(n: Ahorro) {
+  const nuevo = (prefs().fondo === 'auto' && Number.isInteger(n) && n >= 0 && n <= 4 ? n : 0) as Ahorro
+  if (nuevo === nivelAhorro) return
+  nivelAhorro = nuevo
+  aplicar()
+  avisar()
+}
+
+export function useAhorro(): Ahorro {
+  return useSyncExternalStore(alCambiarPrefs, ahorro, ahorro)
+}
+
+let cacheBase: Prefs | null = null
+let cacheNivel: Ahorro = 0
+let cacheEfectivo: Prefs | null = null
+
+/** Las preferencias con el ahorro aplicado: lo que de verdad se pinta. Estable entre cambios (apto para useSyncExternalStore). */
+export function efectivo(): Prefs {
+  const p = prefs()
+  if (cacheEfectivo && cacheBase === p && cacheNivel === nivelAhorro) return cacheEfectivo
+  const n = nivelAhorro
+  cacheBase = p
+  cacheNivel = n
+  cacheEfectivo =
+    n === 0
+      ? p
+      : {
+          ...p,
+          fichasLiquidas: n >= 1 ? false : p.fichasLiquidas,
+          desenfoque: n >= 2 ? false : p.desenfoque,
+          barra: n >= 3 ? 'cristal' : p.barra,
+          fondo: n >= 4 ? 'css' : p.fondo,
+        }
+  return cacheEfectivo
+}
+
+export const useEfectivo = (): Prefs => useSyncExternalStore(alCambiarPrefs, efectivo, efectivo)
+
+// ─── DOM ────────────────────────────────────────────────────────────────────
+
+const si = (b: boolean) => (b ? 'si' : 'no')
+let firma: string | null = null
+let temporizador: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Pone los atributos de <html> y las variables CSS. Solo ATRIBUTOS en <html> (nunca `class` ni `style`):
+ * el vidrio líquido del kit vuelve a fotografiar toda la página cuando cambian class, data-theme o style de <html>.
+ */
+function aplicar() {
+  if (typeof document === 'undefined') return
+  const e = efectivo()
+  const d = raiz()
+  const sin = ANIMACIONES.filter((a) => !e.animaciones[a]).join(' ')
+  const attrs: [string, string | null][] = [
+    ['data-desenfoque', si(e.desenfoque)],
+    ['data-bordes', e.bordes],
+    ['data-borde-tecnica', e.bordeTecnica],
+    ['data-relleno', e.relleno],
+    ['data-brillo', si(e.brillo)],
+    ['data-fichas-liquidas', si(e.fichasLiquidas)],
+    ['data-color-categoria', si(e.colorCategoria)],
+    ['data-cifras', e.cifras],
+    ['data-sin', sin || null],
+    ['data-ahorro', nivelAhorro ? String(nivelAhorro) : null],
+  ]
+  for (const [k, v] of attrs) {
+    if (v === null) d.removeAttribute(k)
+    else if (d.getAttribute(k) !== v) d.setAttribute(k, v)
+  }
+  const css = `:root{--a-transparencia:${e.transparencia};--a-desenfoque:${e.desenfoqueRadio}px;--a-borde-fuerza:${e.bordeFuerza};--a-borde-grosor:${e.bordeGrosor}px;--a-fondo-intensidad:${e.fondoIntensidad};--a-fondo-saturacion:${e.fondoSaturacion}}`
+  let st = document.getElementById('a-personal')
+  if (!st) {
+    st = document.createElement('style')
+    st.id = 'a-personal'
+    document.head.appendChild(st)
+  }
+  if (st.textContent !== css) st.textContent = css
+
+  // El vidrio del kit escucha `resize` para volver a tomar su foto de la página: tras un cambio visual y cuando
+  // se asienta (~300 ms sin más cambios) se lanza uno solo. Nunca en la carga inicial.
+  const nueva = attrs.map((a) => a[1]).join('|') + css
+  if (firma !== null && firma !== nueva) {
+    clearTimeout(temporizador)
+    temporizador = setTimeout(() => window.dispatchEvent(new Event('resize')), 300)
+  }
+  firma = nueva
+}
+
+// ─── Restablecer, exportar, importar ────────────────────────────────────────
+
+export function restablecer() {
+  for (const k of [...Object.values(CLAVE), CLAVE_PERSONAL]) guardar(k, null)
+  lote++
+  try {
+    nivelAhorro = 0
+    setTema('light')
+    guardar(CLAVE.tema, null)
+    const movimiento: Movimiento = reducido() ? 'calma' : 'normal'
+    raiz().setAttribute('data-movimiento', movimiento)
+    actual = {
+      tema: 'light',
+      movimiento,
+      paleta: null,
+      fondo: 'auto',
+      transicion: 'gradiente',
+      barra: 'vivo',
+      ...leerPersonal(),
+    }
+    avisar()
+  } finally {
+    lote--
+  }
+  if (!lote) {
+    aplicar()
+    avisoPendiente = false
+    oyentes.forEach((o) => o())
+  }
+}
+
+/** JSON legible con todo lo elegido. Del movimiento se exporta lo que eligió el usuario, no el «calma» forzado. */
+export function exportarPrefs(): string {
+  const p = prefs()
+  const m = guardado(CLAVE.movimiento)
+  const movimiento: Movimiento = m === 'calma' || m === 'viva' || m === 'normal' ? m : p.movimiento
+  return JSON.stringify({ aura: 1, ...p, movimiento }, null, 2)
+}
+
+export function importarPrefs(texto: string): { ok: true; ignorados: string[] } | { ok: false; error: string } {
+  let o: unknown
+  try {
+    o = JSON.parse(texto)
+  } catch {
+    return { ok: false, error: 'No es una configuración de Aura válida (JSON).' }
+  }
+  if (typeof o !== 'object' || o === null || Array.isArray(o)) return { ok: false, error: 'No es una configuración de Aura válida (se esperaba un objeto).' }
+  const r = o as Record<string, unknown>
+  const ignorados: string[] = []
+  enLote(() => {
+    for (const k of Object.keys(r)) {
+      const v = r[k]
+      if (k === 'aura') continue
+      if (k === 'tema') {
+        if (v === 'light' || v === 'dark') setTema(v)
+        else ignorados.push(k)
+      } else if (k === 'movimiento') {
+        if (v === 'calma' || v === 'normal' || v === 'viva') setMovimiento(v)
+        else ignorados.push(k)
+      } else if (k === 'paleta') {
+        if (v === null || (typeof v === 'string' && PALETAS_VALIDAS.includes(v))) setPaleta(v as PaletaId | null)
+        else ignorados.push(k)
+      } else if (k === 'fondo') {
+        if (v === 'auto' || v === 'webgl' || v === 'css') setFondo(v)
+        else ignorados.push(k)
+      } else if (k === 'transicion') {
+        if (v === 'gradiente' || v === 'liquida') setTransicion(v)
+        else ignorados.push(k)
+      } else if (k === 'barra') {
+        if (v === 'vivo' || v === 'quieto' || v === 'cristal') setBarra(v)
+        else ignorados.push(k)
+      } else if (k in PERSONAL_DEF) {
+        const kp = k as keyof Personal
+        const limpio = validar(kp, v)
+        if (limpio === undefined) ignorados.push(k)
+        else {
+          if (kp === 'animaciones') {
+            const mal = Object.keys(v as object).filter((a) => !(ANIMACIONES as readonly string[]).includes(a) || typeof (v as Record<string, unknown>)[a] !== 'boolean')
+            for (const a of mal) ignorados.push(`animaciones.${a}`)
+            // Lo no indicado se queda como estaba.
+            setPersonal('animaciones', { ...prefs().animaciones, ...Object.fromEntries(ANIMACIONES.filter((a) => typeof (v as Record<string, unknown>)[a] === 'boolean').map((a) => [a, (v as Record<string, boolean>)[a]])) })
+          } else setPersonal(kp, limpio as never)
+        }
+      } else ignorados.push(k)
+    }
+  })
+  return { ok: true, ignorados }
+}
+
+aplicar()
