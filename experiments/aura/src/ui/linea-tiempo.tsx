@@ -82,6 +82,7 @@ export function LineaTiempo({
       onPointerMove={mover}
       onPointerUp={soltar}
       onPointerCancel={soltar}
+      onLostPointerCapture={soltar}
     >
       <output aria-hidden className="a-regla-hora">
         {horaTexto(valor)}

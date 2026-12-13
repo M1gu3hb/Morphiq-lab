@@ -1605,6 +1605,10 @@ button.a-chip[aria-pressed='true'] .a-chip-punto {
   color: var(--a-tinta-suave);
   transition: color 160ms var(--ease-out);
 }
+/* Arrastrando, el rótulo cambia de golpe: un fundido de color repintaría la regla entera cuadro a cuadro. */
+.a-regla[data-arrastra] .a-regla-rotulo {
+  transition: none;
+}
 .a-regla-rotulo[data-aqui] {
   color: var(--a-tinta);
   font-weight: 600;
