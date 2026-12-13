@@ -51,6 +51,14 @@ export const RUTAS = {
     icono: NoteEditIcon,
     carga: () => import('~/routes/orden'),
   },
+  cobrar: {
+    titulo: 'Cobrar',
+    corto: 'Cobrar',
+    resumen: 'El total enorme sobre el gradiente, propina con deslizador de horno, la cuenta dividida, tres formas de pago y el momento de éxito.',
+    paleta: 'brasa',
+    icono: CreditCardIcon,
+    carga: () => import('~/routes/cobrar'),
+  },
   componentes: {
     titulo: 'Componentes',
     corto: 'Piezas',
@@ -65,7 +73,6 @@ export type RutaId = keyof typeof RUTAS
 
 /** Lo que sigue: pantallas anunciadas en el índice que aún no existen. */
 export const PROXIMAS: readonly { titulo: string; resumen: string; paleta: PaletaId; icono: Icono }[] = [
-  { titulo: 'Cobrar', resumen: 'Total enorme, dividir cuenta, propina con deslizador y el momento de éxito.', paleta: 'brasa', icono: CreditCardIcon },
   { titulo: 'Cocina', resumen: 'Tickets que entran, tiempos y marcar listo.', paleta: 'humo', icono: ChefHatIcon },
   { titulo: 'Corte de caja', resumen: 'Efectivo esperado contra contado, con perillas y contadores.', paleta: 'uva', icono: Invoice01Icon },
 ]
