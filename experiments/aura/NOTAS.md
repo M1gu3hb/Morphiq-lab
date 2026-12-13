@@ -160,8 +160,8 @@ nada de animación en acciones de teclado; hover sólo con puntero fino; «calma
 3. **Bloque 3 (hecho):** **Cobrar**, **Cocina** y **Corte de caja**, con interruptor, deslizador de
    horno, perilla y teclado de cobro. Revisado a 1440, 1024 y 390 px (táctil), en claro y oscuro,
    con teclado y en «calma».
-4. **Cierre:** transición líquida, revisión de accesibilidad (`web-design-guidelines`), mediciones
-   en una tablet de verdad.
+4. **Cierre (hecho, menos la tablet):** repaso de la transición líquida en las pantallas nuevas y
+   revisión de accesibilidad con `web-design-guidelines`. Queda medir en la tablet real del POS.
 
 ### Bloque 2: cómo quedó
 
@@ -228,6 +228,52 @@ nada de animación en acciones de teclado; hover sólo con puntero fino; «calma
   muchas fichas (cocina, la página de componentes) lo último empieza a entrar a los 0.8 s en
   movimiento normal (1.1 s en «viva»), no cada vez más tarde.
 
+### Cierre: cómo quedó
+
+Revisión con las Web Interface Guidelines de Vercel (`web-design-guidelines`) sobre todo `src/`.
+
+Lo que se corrigió:
+
+- **Lo que sólo lleva a otra pantalla es un enlace.** «Abrir el dashboard», «Ver las piezas», «Ir al
+  mapa de mesas», «Cobrar la mesa», «Volver al mapa» y «Ver el día» eran botones con `onClick`. Ahora
+  son `BotonEnlace` (y `BotonLiquido` con `a`): se ven igual, pero se abren en otra pestaña con
+  Ctrl/Cmd o el botón de en medio, y se precargan al acercarse. Los que además hacen algo («Tomar
+  orden» elige la mesa) siguen siendo botones.
+- **Liberar una reserva se puede deshacer.** Borraba nombre, hora y personas de un toque. Ahora el
+  aviso trae «Deshacer» y dura 7 s (los demás, 4.2 s). Los avisos aceptan una `accion`.
+- **Una hoja abierta no viaja a la otra pantalla.** Al navegar desde dentro de una hoja (la de la mesa,
+  en tablet), la hoja se quedaba quieta encima y desaparecía de golpe. Ahora se cierra con su propia
+  salida, a la par de las tarjetas. Con la transición líquida era peor: el giro del kit se dibuja
+  debajo de la capa superior del navegador, que es donde vive un `<dialog>` modal, así que pasaba
+  tapado. Ahora el giro nace de la parada de la pantalla destino en la barra flotante. El kit no se
+  tocó (él mismo se salta el giro cuando su hoja de menú tapa la página).
+- **La fila con interruptor es una etiqueta de verdad** (`<label>`), no un `div` con `onClick`.
+- **Tomar orden tiene su nivel de encabezado** entre «Mesa 5» y cada platillo («Carta», sólo para
+  lectores de pantalla); el campo de nota lleva `name` y su ejemplo termina en «…»; «Aura» y
+  «Morphiq Lab» van con `translate="no"`.
+
+Lo que se revisó y ya cumplía: foco visible en todo (los dos `outline: none` son el contenido y el
+panel de ajustes, que sólo reciben foco por programa); ningún `transition: all`; los estados `:hover`
+sólo con puntero fino; controles de 32–34 px a la vista con 44 px al tacto; hojas con
+`overscroll-behavior: contain`; áreas seguras en la barra y los avisos; título de pestaña por
+pantalla y `theme-color` por tema; salto al contenido; cifras con `tabular-nums`; avisos con
+`role="status"`; alternativa de movimiento reducido.
+
+Lo que se dejó como está, a propósito:
+
+- **El estado no va en la URL.** Filtros, pestañas y la mesa atendida viven en memoria: es un
+  laboratorio y al recargar vuelve al ejemplo. En el POS, la mesa sí debe ir en la ruta.
+- **Un aviso que llega con una hoja abierta se ve, pero no recibe toques.** Un `<dialog>` modal vuelve
+  inerte todo lo que queda fuera, también la capa de avisos. Por eso «Liberar reserva» cierra la hoja
+  antes de avisar. Si en el POS hace falta «Deshacer» con una hoja abierta, el aviso tiene que
+  pintarse dentro de la hoja.
+- **El segmentado del kit mide 32 px de alto** (27 en su talla chica). Pasa el mínimo de 24 px y el
+  kit no se edita.
+
+**Para medir en la tablet real:** abrir `/aura/dashboard`, Ajustes → Fondo. Ahí sale la cifra en vivo
+(«Malla en WebGL · N cuadros por segundo»). Anotarla con la barra en Vivo, Quieto y Cristal, y con el
+fondo en WebGL y CSS; en «Auto» el propio fondo baja de nivel si no sostiene 50.
+
 ## 6. Dependencias y licencias
 
 Ninguna nueva hasta ahora. Se usa lo que el repo ya trae: React 19, Tailwind 4, `@number-flow/react`
@@ -237,7 +283,8 @@ importa de `experiments/liquid/src/components/liquid-glass/` sin editarlo).
 ## 7. Skills consultadas
 
 `emil-design-eng`, `impeccable` (animate, colorize, polish), `high-end-visual-design`,
-`design-taste-frontend`, `vercel-react-view-transitions`, `ui-ux-pro-max`, `21st-ui-explore` + 21st
+`design-taste-frontend`, `vercel-react-view-transitions`, `ui-ux-pro-max`, `web-design-guidelines`
+(revisión final, ver «Cierre»), `21st-ui-explore` + 21st
 (búsquedas de tarjeta de cristal, malla de gradiente, número animado y deslizador como punto de
 partida de estructura; no se copió código). De MengTo/Skills (MIT, clonado fuera del repo):
 `refract-liquid-glass`, `skeuomorphic-ui`, `high-contrast-skeuomorphic-clean`,
