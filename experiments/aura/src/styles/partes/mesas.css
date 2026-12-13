@@ -54,7 +54,8 @@
     var(--a-sombra-control);
   transition:
     transform 220ms var(--ease-out),
-    box-shadow 220ms var(--ease-out),
+    box-shadow 300ms var(--ease-out),
+    outline-color 300ms var(--ease-out),
     background-color 300ms var(--ease-out),
     color 300ms var(--ease-out);
 }
@@ -69,6 +70,7 @@
   inset: 7%;
 }
 .a-mesa-numero {
+  position: relative;
   font-size: 1rem;
   line-height: 1;
   font-weight: 500;
@@ -76,6 +78,7 @@
   font-variant-numeric: tabular-nums;
 }
 .a-mesa-dato {
+  position: relative;
   display: none;
   font-size: 0.625rem;
   line-height: 1.1;
@@ -100,35 +103,114 @@
     font-size: 0.6875rem;
   }
 }
+/* ── Las capas de estado ─────────────────────────────────────────────────── */
+/* Cada estado enciende o apaga capas con transiciones de CSS: si cambia a media transición, la capa se
+   redirige desde donde va (los keyframes reiniciarían). Sólo transform, opacity, clip-path y colores. */
+.a-mesa-capas {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.a-mesa-capas > * {
+  position: absolute;
+  inset: 0;
+}
+/* Esperando: el relleno sube desde abajo según lo que llevan esperando (translateY lo pone el componente). */
+.a-mesa-relleno {
+  opacity: 0;
+  border-top: 1.5px solid color-mix(in srgb, var(--a-tinta) 46%, transparent);
+  background: color-mix(in srgb, var(--a-tinta) 15%, transparent);
+  transition:
+    transform 360ms var(--ease-out),
+    opacity 240ms var(--ease-out),
+    background-color 300ms var(--ease-out);
+}
+.a-mesa-relleno[data-pasada] {
+  background: color-mix(in srgb, var(--a-alerta) 30%, transparent);
+  border-top-color: var(--a-alerta);
+}
+[data-estado='esperando'] > .a-mesa-capas > .a-mesa-relleno {
+  opacity: 1;
+}
+/* Reservada: la línea punteada que se cierra. */
+.a-mesa-linea {
+  border: 1.5px dashed color-mix(in srgb, var(--a-tinta) 52%, transparent);
+  border-radius: inherit;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 320ms var(--ease-out);
+}
+[data-estado='reservada'] > .a-mesa-capas > .a-mesa-linea {
+  opacity: 1;
+  transform: none;
+}
+/* Por limpiar: rayas en diagonal que barren de izquierda a derecha. */
+.a-mesa-trama {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--a-tinta) 24%, transparent) 0 1.5px, transparent 1.5px 7px);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 340ms var(--ease-out);
+}
+[data-estado='limpiar'] > .a-mesa-capas > .a-mesa-trama {
+  clip-path: inset(0);
+}
+/* Fuera de servicio: una tacha en diagonal que se dibuja. */
+.a-mesa-tacha {
+  background: linear-gradient(to top right, transparent calc(50% - 1px), color-mix(in srgb, var(--a-tinta) 50%, transparent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 320ms var(--ease-out);
+}
+[data-estado='fuera'] > .a-mesa-capas > .a-mesa-tacha {
+  clip-path: inset(0);
+}
+
 /* Libre: hueca. */
-.a-mesa[data-estado='libre'] .a-mesa-tabla {
+.a-mesa-tabla[data-estado='libre'] {
   color: var(--a-tinta-suave);
   background: color-mix(in srgb, var(--a-cristal-fuerte) 30%, transparent);
   box-shadow: inset 0 0 0 1px var(--a-filo);
 }
 /* Reservada: una silueta punteada. */
-.a-mesa[data-estado='reservada'] .a-mesa-tabla {
+.a-mesa-tabla[data-estado='reservada'] {
   color: var(--a-tinta-suave);
   background: color-mix(in srgb, var(--a-cristal-fuerte) 12%, transparent);
   box-shadow: none;
-  outline: 1.5px dashed color-mix(in srgb, var(--a-tinta) 44%, transparent);
-  outline-offset: -1.5px;
 }
-/* Por cobrar: el color de alerta de todo Aura, y late. */
-.a-mesa[data-estado='cuenta'] .a-mesa-tabla {
+/* Sentada: las sillas se oscurecen, la tabla sigue hueca pero con filo de tinta. */
+.a-mesa-tabla[data-estado='sentada'],
+.a-mesa-tabla[data-estado='esperando'] {
+  background: color-mix(in srgb, var(--a-cristal-fuerte) 26%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--a-tinta) 46%, transparent);
+}
+/* Cuenta pedida: sólida, con filo de tinta y su ticket. */
+.a-mesa-tabla[data-estado='cuenta'] {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--a-tinta) 62%, transparent),
+    inset 0 1.5px 0 var(--a-brillo),
+    var(--a-sombra-control);
+}
+/* Por cobrar: el color de alerta de todo Aura, y late despacio. */
+.a-mesa-tabla[data-estado='cobrar'] {
   color: var(--a-papel);
   background: var(--a-alerta);
 }
-.a-mesa[data-estado='cuenta'] .a-mesa-dato {
+.a-mesa-tabla[data-estado='cobrar'] .a-mesa-dato {
   color: inherit;
   opacity: 0.86;
 }
-.a-mesa[data-estado='cuenta'] .a-mesa-tabla::after {
+.a-mesa-tabla::after {
   content: '';
   position: absolute;
   inset: 0;
   border: 2px solid var(--a-alerta);
   border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.a-mesa-tabla[data-estado='cobrar']::after {
   animation: a-pulso 2.6s var(--ease-out) infinite;
 }
 @keyframes a-pulso {
@@ -142,10 +224,198 @@
     transform: scale(1.32);
   }
 }
-[data-movimiento='calma'] .a-mesa[data-estado='cuenta'] .a-mesa-tabla::after {
+/* Por limpiar: tenue y rayada. */
+.a-mesa-tabla[data-estado='limpiar'] {
+  color: var(--a-tinta-suave);
+  background: color-mix(in srgb, var(--a-cristal-fuerte) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 30%, transparent);
+}
+/* Unida: sólida con un contorno doble; el puente y el contorno común los pone el plano. */
+.a-mesa-tabla[data-estado='unida'] {
+  outline: 1.5px solid color-mix(in srgb, var(--a-tinta) 58%, transparent);
+  outline-offset: 2.5px;
+}
+.a-mesa-tabla:not([data-estado='unida']) {
+  outline: 1.5px solid transparent;
+  outline-offset: 2.5px;
+}
+/* Fuera de servicio: apagada y tachada. */
+.a-mesa-tabla[data-estado='fuera'] {
+  color: var(--a-tinta-suave);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 24%, transparent);
+}
+/* Sobre la trama y la tacha, el texto lleva un halo del color del papel: la cifra chica no baja de 4.5:1. */
+.a-mesa-tabla[data-estado='limpiar'],
+.a-mesa-tabla[data-estado='fuera'] {
+  text-shadow:
+    0 0 2px var(--a-papel),
+    0 0 5px var(--a-papel);
+}
+.a-mesa[data-estado='fuera'] .a-mesa-silla {
+  opacity: 0.45;
+}
+.a-mesa[data-estado='limpiar'] .a-mesa-silla {
+  background: color-mix(in srgb, var(--a-tinta) 9%, transparent);
+}
+
+/* Llamando: un doble anillo que late alrededor de la mesa, sea cual sea su estado de fondo. */
+.a-mesa-llama {
+  position: absolute;
+  inset: 0;
+  border-radius: 28%;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 380ms var(--ease-out);
+}
+.a-mesa[data-forma='redonda'] .a-mesa-llama,
+.a-mesa[data-forma='banco'] .a-mesa-llama {
+  border-radius: 999px;
+}
+.a-mesa[data-forma='larga'] .a-mesa-llama {
+  border-radius: 24px;
+}
+.a-mesa-llama::before,
+.a-mesa-llama::after {
+  content: '';
+  position: absolute;
+  border: 2px solid var(--a-alerta);
+  border-radius: inherit;
+}
+.a-mesa-llama::before {
+  inset: -4px;
+}
+.a-mesa-llama::after {
+  inset: -10px;
+  opacity: 0.55;
+}
+.a-mesa[data-llamando] .a-mesa-llama {
+  opacity: 1;
+  transform: none;
+}
+.a-mesa[data-llamando] .a-mesa-llama::before,
+.a-mesa[data-llamando] .a-mesa-llama::after {
+  animation: a-llama 1.9s var(--ease-out) infinite;
+}
+.a-mesa[data-llamando] .a-mesa-llama::after {
+  animation-delay: 0.45s;
+}
+@keyframes a-llama {
+  from {
+    opacity: 0.9;
+    transform: scale(0.97);
+  }
+  75%,
+  to {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+/* Las marcas de esquina: ticket, cadena y campana. Entran con un desenfoque corto. */
+.a-mesa-marca,
+.a-mesa-ficha .a-mesa-marca {
+  position: absolute;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 999px;
+  color: var(--a-papel);
+  background: var(--a-tinta);
+  box-shadow: 0 0 0 2px var(--a-papel);
+  pointer-events: none;
+  animation: a-marca 260ms var(--ease-out) backwards;
+}
+.a-mesa-marca[data-lado='derecha'] {
+  right: -4px;
+}
+.a-mesa-marca[data-lado='izquierda'] {
+  left: -4px;
+}
+.a-mesa-marca[data-tono='alerta'] {
+  background: var(--a-alerta);
+}
+@keyframes a-marca {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: scale(0.7);
+  }
+}
+.a-mesa-figura {
+  display: block;
+}
+.a-mesa-figura .a-mesa-marca {
+  width: 0.875rem;
+  height: 0.875rem;
+  top: -3px;
+}
+.a-mesa-figura .a-mesa-marca svg {
+  width: 9px;
+  height: 9px;
+}
+.a-mesa-figura .a-mesa-tabla {
+  inset: 15%;
+}
+
+/* En calma o con movimiento reducido: nada late, nada barre; las capas sólo se funden y los anillos se quedan quietos. */
+[data-movimiento='calma'] .a-mesa-tabla::after,
+[data-movimiento='calma'] .a-mesa-ficha::after {
   animation: none;
   opacity: 0;
 }
+[data-movimiento='calma'] .a-mesa[data-llamando] .a-mesa-llama::before,
+[data-movimiento='calma'] .a-mesa[data-llamando] .a-mesa-llama::after {
+  animation: none;
+}
+[data-movimiento='calma'] .a-mesa-marca {
+  animation-name: a-marca-fundir;
+  animation-duration: 160ms;
+}
+[data-movimiento='calma'] .a-mesa-capas > *,
+[data-movimiento='calma'] .a-mesa-llama,
+[data-movimiento='calma'] .a-mesa-ficha {
+  transition-property: opacity, background-color, box-shadow, color;
+  transition-duration: 160ms;
+}
+[data-movimiento='calma'] .a-mesa-relleno {
+  transition-property: opacity, background-color;
+}
+@keyframes a-marca-fundir {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-mesa-tabla::after,
+  .a-mesa-ficha::after {
+    animation: none !important;
+    opacity: 0;
+  }
+  .a-mesa[data-llamando] .a-mesa-llama::before,
+  .a-mesa[data-llamando] .a-mesa-llama::after {
+    animation: none;
+  }
+  .a-mesa-marca {
+    animation-name: a-marca-fundir;
+    animation-duration: 160ms;
+  }
+  .a-mesa-capas > *,
+  .a-mesa-llama,
+  .a-mesa-ficha {
+    transition-property: opacity, background-color, box-shadow, color;
+    transition-duration: 160ms;
+  }
+  .a-mesa-relleno {
+    transition-property: opacity, background-color;
+  }
+}
+
 .a-mesa[aria-pressed='true'] .a-mesa-tabla {
   transform: scale(1.06);
   box-shadow:
@@ -162,8 +432,98 @@
   }
 }
 
+/* ── El plano: contorno común y puente de las mesas unidas ───────────────── */
+.a-unidas {
+  position: absolute;
+  clip-path: inset(0 round 1.75rem);
+  border: 1.5px solid color-mix(in srgb, var(--a-tinta) 40%, transparent);
+  border-radius: 1.75rem;
+  background: color-mix(in srgb, var(--a-tinta) 6%, transparent);
+  pointer-events: none;
+  transition:
+    clip-path 380ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+}
+/* El puente es del mismo trazo que el contorno común: une sin pesar más que las mesas. */
+.a-puente {
+  position: absolute;
+  clip-path: inset(0);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--a-tinta) 40%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 14%, transparent);
+  pointer-events: none;
+  transition:
+    clip-path 380ms var(--ease-out) 60ms,
+    opacity 300ms var(--ease-out);
+}
+.a-unidas[data-apagada],
+.a-puente[data-apagada] {
+  opacity: 0.28;
+}
+/* Entran abriéndose desde el centro, sin JavaScript. */
+@starting-style {
+  .a-unidas {
+    clip-path: inset(0 50% 0 50% round 1.75rem);
+    opacity: 0;
+  }
+  .a-puente {
+    clip-path: inset(0 50% 0 50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-unidas,
+  .a-puente {
+    transition-duration: 1ms;
+  }
+}
+[data-movimiento='calma'] .a-unidas,
+[data-movimiento='calma'] .a-puente {
+  transition-duration: 1ms;
+}
+
+/* ── La leyenda ──────────────────────────────────────────────────────────── */
+/* En la figura chica de la leyenda, el anillo que late se queda cerca: no invade la fila de arriba. */
+.a-mesa-figura .a-mesa-llama::before {
+  inset: -2px;
+}
+.a-mesa-figura .a-mesa-llama::after {
+  inset: -5px;
+}
+.a-leyenda-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.375rem;
+  border-radius: var(--a-r-control);
+  text-align: left;
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-out),
+    transform 140ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+.a-leyenda-item:not(:disabled):active {
+  transform: scale(0.97);
+}
+.a-leyenda-item[aria-pressed='true'] {
+  background: var(--a-cristal-hundido);
+  box-shadow: inset 0 0 0 1.5px var(--a-tinta);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-leyenda-item[aria-pressed='false']:hover {
+    background: var(--a-cristal-hundido);
+  }
+}
+.a-leyenda-item[data-vacio] {
+  color: var(--a-tinta-suave);
+}
+
 /* La ficha del selector de mesa: la misma lectura de estados, en chico. */
 .a-mesa-ficha {
+  position: relative;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -180,14 +540,27 @@
   cursor: pointer;
   transition:
     transform 140ms var(--ease-out),
-    box-shadow 200ms var(--ease-out);
+    background-color 300ms var(--ease-out),
+    color 300ms var(--ease-out),
+    box-shadow 300ms var(--ease-out);
+}
+.a-mesa-ficha-n {
+  position: relative;
+  font-size: 1rem;
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .a-mesa-ficha-dato {
+  position: relative;
   font-size: 0.625rem;
   line-height: 1;
   font-weight: 500;
   color: var(--a-tinta-suave);
   font-variant-numeric: tabular-nums;
+}
+.a-mesa-ficha .a-mesa-capas {
+  border-radius: calc(var(--a-r-control) - 1.5px);
 }
 .a-mesa-ficha[data-estado='libre'] {
   color: var(--a-tinta-suave);
@@ -196,17 +569,83 @@
 }
 .a-mesa-ficha[data-estado='reservada'] {
   color: var(--a-tinta-suave);
-  border: 1.5px dashed color-mix(in srgb, var(--a-tinta) 40%, transparent);
   background: transparent;
   box-shadow: none;
 }
+.a-mesa-ficha[data-estado='sentada'],
+.a-mesa-ficha[data-estado='esperando'] {
+  background: color-mix(in srgb, var(--a-cristal-fuerte) 26%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--a-tinta) 46%, transparent);
+}
 .a-mesa-ficha[data-estado='cuenta'] {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--a-tinta) 62%, transparent),
+    var(--a-sombra-control);
+}
+.a-mesa-ficha[data-estado='cobrar'] {
   color: var(--a-papel);
   background: var(--a-alerta);
 }
-.a-mesa-ficha[data-estado='cuenta'] .a-mesa-ficha-dato {
+.a-mesa-ficha[data-estado='cobrar'] .a-mesa-ficha-dato {
   color: inherit;
   opacity: 0.86;
+}
+.a-mesa-ficha[data-estado='limpiar'] {
+  color: var(--a-tinta-suave);
+  background: color-mix(in srgb, var(--a-cristal-fuerte) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 30%, transparent);
+}
+.a-mesa-ficha[data-estado='unida'] {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--a-tinta) 58%, transparent),
+    var(--a-sombra-control);
+}
+.a-mesa-ficha[data-estado='fuera'] {
+  color: var(--a-tinta-suave);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 24%, transparent);
+}
+/* Doble anillo de «llamando»: dos contornos que laten. */
+.a-mesa-ficha::before,
+.a-mesa-ficha::after {
+  content: '';
+  position: absolute;
+  border: 1.5px solid var(--a-alerta);
+  border-radius: calc(var(--a-r-control) + 4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease-out);
+}
+.a-mesa-ficha::before {
+  inset: -4px;
+}
+.a-mesa-ficha::after {
+  inset: -7px;
+  border-radius: calc(var(--a-r-control) + 7px);
+}
+.a-mesa-ficha[data-llamando]::before {
+  opacity: 1;
+}
+.a-mesa-ficha[data-llamando]::after {
+  opacity: 0.55;
+  animation: a-llama-ficha 1.9s var(--ease-out) infinite;
+}
+@keyframes a-llama-ficha {
+  from {
+    opacity: 0.9;
+  }
+  75%,
+  to {
+    opacity: 0;
+  }
+}
+[data-movimiento='calma'] .a-mesa-ficha[data-llamando]::after {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-mesa-ficha[data-llamando]::after {
+    animation: none;
+  }
 }
 .a-mesa-ficha[aria-pressed='true'] {
   box-shadow:
