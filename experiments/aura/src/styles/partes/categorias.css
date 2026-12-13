@@ -1,2 +1,75 @@
 /* Aura · Color por categoría de la carta: tarjetas de Tomar orden, pestañas y líneas de la comanda (panel → Color).
-   Se importa al final de app.css: lo de aquí gana a la base por orden. */
+   Se importa al final de app.css: lo de aquí gana a la base por orden.
+   Los colores salen de `data-categoria="<id>"` (tokens.ts): --a-cat-de, --a-cat-a, --a-cat-punto, --a-cat-tinta.
+   Todo cuelga de html[data-color-categoria='si']: con «no» la pantalla queda como era. */
+
+/* ── Pestañas: un punto con el color de la sección ───────────────────────── */
+.a-pestana-punto {
+  display: none;
+}
+html[data-color-categoria='si'] .a-pestana-punto {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: -2px;
+  border-radius: 999px;
+  background: var(--a-cat-punto);
+}
+/* En la pestaña activa (fondo de tinta) el punto lleva un aro del color del papel: se ve en los dos temas. */
+html[data-color-categoria='si'] .a-pestana[aria-selected='true'] .a-pestana-punto {
+  box-shadow: 0 0 0 1.5px var(--a-papel);
+}
+
+/* ── Tarjetas de platillo: el gradiente de su sección ────────────────────── */
+/* Casi opaco (94 %): el texto se lee igual sobre cualquier punto de la malla. Especificidad alta a propósito:
+   gana al relleno de gradiente global (html[data-relleno]) y a `.a-platillo[data-tiene]`. */
+html[data-color-categoria='si'] .a-cristal.a-platillo[data-categoria] {
+  color: var(--a-cat-tinta);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--a-cat-de) 94%, transparent), color-mix(in srgb, var(--a-cat-a) 94%, transparent));
+}
+/* El texto secundario: `--a-tinta-suave` no pasa 4.5:1 sobre varias de estas pieles; éste (90 % tinta de la
+   categoría) da 4.9–9.8:1 en el peor caso de cada categoría y tema (ver informe de contraste). */
+html[data-color-categoria='si'] .a-cristal.a-platillo[data-categoria] .a-etiqueta {
+  color: color-mix(in srgb, var(--a-cat-tinta) 90%, var(--a-cat-a));
+}
+/* Lo que ya está en la comanda: el gradiente se vuelve pleno y un aro del color fuerte lo marca. */
+html[data-color-categoria='si'] .a-cristal.a-platillo[data-categoria][data-tiene] {
+  background: linear-gradient(150deg, var(--a-cat-de), var(--a-cat-a));
+  box-shadow:
+    var(--a-sombra-tarjeta),
+    inset 0 0 0 2px var(--a-cat-punto),
+    inset 0 1.5px 0 0 var(--a-brillo);
+}
+
+/* ── Comanda: un punto de color antes del nombre y encabezados de grupo discretos ─ */
+.a-linea-punto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  vertical-align: 0.05em;
+  border-radius: 999px;
+  background: var(--a-cat-punto);
+}
+/* Ya salió a cocina: el punto pasa a anillo hueco (no sólo cambia de color). */
+.a-linea-cat:not(.a-linea) .a-linea-punto {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--a-cat-punto);
+}
+.a-grupo-cab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  padding-bottom: 2px;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+}
+.a-grupo-punto {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--a-cat-punto);
+}

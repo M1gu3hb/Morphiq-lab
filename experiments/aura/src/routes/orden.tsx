@@ -1,8 +1,9 @@
 import { Add01Icon, ArrowRight01Icon, ChefHatIcon, Invoice01Icon, SlidersHorizontalIcon, Table01Icon } from '@hugeicons/core-free-icons'
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
 import { MESEROS, mxn, mxn0 } from '~/data/restaurante'
+import { usePrefs } from '~/site/prefs'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, vars } from '~/ui/base'
@@ -37,7 +38,9 @@ function Pestanas({ valor, alCambiar, cuenta, idPanel }: { valor: Categoria; alC
         const n = cuenta(c.id)
         const aqui = c.id === valor
         return (
-          <button key={c.id} id={`${idPanel}-${c.id}`} type="button" role="tab" aria-selected={aqui} aria-controls={idPanel} tabIndex={aqui ? 0 : -1} className="a-pestana" onClick={() => alCambiar(c.id)}>
+          <button key={c.id} id={`${idPanel}-${c.id}`} type="button" role="tab" aria-selected={aqui} aria-controls={idPanel} tabIndex={aqui ? 0 : -1} className="a-pestana" data-categoria={c.id} onClick={() => alCambiar(c.id)}>
+            {/* El color de la sección: un punto discreto (sólo con «Color por categoría» encendido; ver categorias.css). */}
+            <span aria-hidden className="a-pestana-punto" />
             {c.nombre}
             {n > 0 && (
               <span key={n} className={cx('a-brinca grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums', aqui ? 'bg-papel text-tinta' : 'bg-tinta text-papel')}>
@@ -56,7 +59,7 @@ function Pestanas({ valor, alCambiar, cuenta, idPanel }: { valor: Categoria; alC
 function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Platillo; i: number; cantidad: number; alAgregar: () => void; alCambiar: (n: number) => void; alPersonalizar: () => void }) {
   return (
     <li className="a-hueco" style={vars({ '--i': i })}>
-      <article className="a-cristal a-entra a-platillo flex min-h-[10.75rem] flex-col p-4" data-talla="ficha" data-tiene={cantidad > 0 ? '' : undefined} data-agotado={p.agotado ? '' : undefined}>
+      <article className="a-cristal a-entra a-platillo flex min-h-[10.75rem] flex-col p-4" data-talla="ficha" data-categoria={p.categoria} data-tiene={cantidad > 0 ? '' : undefined} data-agotado={p.agotado ? '' : undefined}>
         {(p.marcas || p.agotado) && (
           <p className="mb-2.5 flex flex-wrap gap-1.5">
             {p.agotado && <Pildora tono="mal">Agotado</Pildora>}
@@ -188,18 +191,23 @@ function Opcionero({ p, abierta, alCerrar, alAgregar }: { p: Platillo; abierta: 
 
 // ─── La comanda ─────────────────────────────────────────────────────────────
 
-function LineaComanda({ l, mesa }: { l: Linea; mesa: number }) {
+function LineaComanda({ l, mesa, marca }: { l: Linea; mesa: number; marca: boolean }) {
   const p = platilloDe(l.platillo)
   const resumen = resumenDe(l)
   return (
-    <li className={cx('grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3', !l.enviada && 'a-linea')}>
+    // Con el color por categoría, un punto del color de la sección marca la línea (categorias.css).
+    <li data-categoria={marca ? p.categoria : undefined} className={cx('grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3', !l.enviada && 'a-linea', marca && 'a-linea-cat')}>
       {l.enviada ? (
         <span className="mt-px min-w-6 text-[0.875rem] font-medium text-suave tabular-nums">{l.cantidad} ×</span>
       ) : (
         <Contador etiqueta={p.nombre} valor={l.cantidad} alCambiar={(n) => cambiarCantidad(mesa, l.id, n)} quita />
       )}
       <span className={cx('min-w-0', !l.enviada && 'pt-1.5')}>
-        <span className={cx('block text-[0.875rem] leading-snug text-pretty', l.enviada ? 'text-suave' : 'font-medium')}>{p.nombre}</span>
+        <span className={cx('block text-[0.875rem] leading-snug text-pretty', l.enviada ? 'text-suave' : 'font-medium')}>
+          {/* Un punto del color de la sección antes del nombre: lleno si es nuevo, anillo si ya salió a cocina. */}
+          {marca && <span aria-hidden className="a-linea-punto" />}
+          {p.nombre}
+        </span>
         {resumen && <span className="a-etiqueta mt-0.5 block text-pretty">{resumen}</span>}
       </span>
       <span className={cx('text-[0.875rem] tabular-nums', l.enviada ? 'text-suave' : 'pt-1.5 font-medium')}>{mxn0(importeDe(l))}</span>
@@ -207,8 +215,43 @@ function LineaComanda({ l, mesa }: { l: Linea; mesa: number }) {
   )
 }
 
+const ordenCategoria = (l: Linea) => CATEGORIAS.findIndex((c) => c.id === platilloDe(l.platillo).categoria)
+
+/**
+ * Las líneas de la comanda. Con el color por categoría se ordenan como la carta (entradas, brasa, mar…) y se
+ * agrupan con un encabezado discreto; sin él, quedan en el orden en que se pidieron.
+ */
+function Lineas({ lineas, mesa, color, antes }: { lineas: readonly Linea[]; mesa: number; color: boolean; antes?: ReactNode }) {
+  const grupos = useMemo(() => {
+    if (!color) return []
+    const orden = [...lineas].sort((a, b) => ordenCategoria(a) - ordenCategoria(b))
+    return CATEGORIAS.map((c) => ({ ...c, lineas: orden.filter((l) => platilloDe(l.platillo).categoria === c.id) })).filter((g) => g.lineas.length > 0)
+  }, [lineas, color])
+  return (
+    <ul className="divide-y divide-raya">
+      {antes}
+      {color
+        ? grupos.map((g) => (
+            <li key={g.id} data-categoria={g.id} className="a-grupo">
+              <p className="a-grupo-cab a-etiqueta">
+                <span aria-hidden className="a-grupo-punto" />
+                {g.nombre}
+              </p>
+              <ul className="divide-y divide-raya">
+                {g.lineas.map((l) => (
+                  <LineaComanda key={l.id} l={l} mesa={mesa} marca />
+                ))}
+              </ul>
+            </li>
+          ))
+        : lineas.map((l) => <LineaComanda key={l.id} l={l} mesa={mesa} marca={false} />)}
+    </ul>
+  )
+}
+
 export default function Orden() {
   const s = useSesion()
+  const { colorCategoria } = usePrefs()
   const mesa = s.mesas.find((m) => m.n === s.mesa)!
   const lineas = lineasDe(s, mesa.n)
   const nuevas = lineas.filter((l) => !l.enviada)
@@ -327,27 +370,25 @@ export default function Orden() {
             {(enCocina.length > 0 || previo > 0) && (
               <>
                 <p className="a-etiqueta pt-1">En cocina o servido</p>
-                <ul className="divide-y divide-raya">
-                  {previo > 0 && (
-                    <li className="flex items-baseline justify-between gap-3 py-3 text-[0.875rem] text-suave">
-                      <span>Rondas anteriores</span>
-                      <span className="tabular-nums">{mxn0(previo)}</span>
-                    </li>
-                  )}
-                  {enCocina.map((l) => (
-                    <LineaComanda key={l.id} l={l} mesa={mesa.n} />
-                  ))}
-                </ul>
+                <Lineas
+                  lineas={enCocina}
+                  mesa={mesa.n}
+                  color={colorCategoria}
+                  antes={
+                    previo > 0 && (
+                      <li className="flex items-baseline justify-between gap-3 py-3 text-[0.875rem] text-suave">
+                        <span>Rondas anteriores</span>
+                        <span className="tabular-nums">{mxn0(previo)}</span>
+                      </li>
+                    )
+                  }
+                />
               </>
             )}
             {nuevas.length > 0 && (
               <>
                 <p className={cx('a-etiqueta', (enCocina.length > 0 || previo > 0) && 'mt-3 border-t border-raya pt-4')}>Por enviar</p>
-                <ul className="divide-y divide-raya">
-                  {nuevas.map((l) => (
-                    <LineaComanda key={l.id} l={l} mesa={mesa.n} />
-                  ))}
-                </ul>
+                <Lineas lineas={nuevas} mesa={mesa.n} color={colorCategoria} />
               </>
             )}
             {nuevas.length === 0 && (enCocina.length > 0 || previo > 0) && <p className="a-etiqueta mt-2 border-t border-raya pt-4 text-pretty">Todo está en cocina. Agrega platillos para la siguiente ronda.</p>}
