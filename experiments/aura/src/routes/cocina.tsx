@@ -1,0 +1,271 @@
+import { Notification01Icon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
+
+import { comandaDe, ESTACIONES, estacionDe, LLEGADAS, reloj, RITMO, urgenciaDe, type Comanda, type Estacion, type Urgencia } from '~/data/cocina'
+import { platillo } from '~/data/menu'
+import { COCINA, MESEROS } from '~/data/restaurante'
+import { seMueve } from '~/site/prefs'
+import { alternarPieza, entraComanda, regresarComanda, sacarComanda, terminarPiezas, useSesion } from '~/site/sesion'
+import { avisar } from '~/ui/aviso'
+import { cx, Ico, vars } from '~/ui/base'
+import { Cifra, Matriz } from '~/ui/cifra'
+import { Boton, Pildora, Segmentado } from '~/ui/controles'
+import { Interruptor } from '~/ui/entradas'
+import { Suelta, Tarjeta } from '~/ui/tarjeta'
+
+// Cocina: lo que se lee a dos metros. Cada comanda es una ficha con su reloj en matriz de puntos, que
+// pasa de verde a ámbar a rojo según la meta; las piezas se tachan con un toque y la ficha sale entera.
+// Con el filtro, cada estación ve sólo lo suyo.
+
+type Filtro = 'todo' | Estacion
+
+const TEXTO: Record<Urgencia, string> = { bien: 'En tiempo', alerta: 'Apurar', mal: 'Atrasada' }
+const COLOR: Record<Urgencia, string> = { bien: 'text-bien', alerta: 'text-alerta', mal: 'text-mal' }
+const piezasDe = (n: number) => (n === 1 ? '1 pieza' : `${n} piezas`)
+
+/** La hora, que avanza cada segundo. */
+function useAhora() {
+  const [t, setT] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setT(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  return t
+}
+
+/** Cuando una ficha sale o entra, las demás se deslizan a su nuevo lugar en vez de saltar. */
+function useAcomodo(ref: RefObject<HTMLElement | null>, clave: string) {
+  const antes = useRef(new Map<string, { x: number; y: number }>())
+  useLayoutEffect(() => {
+    const lista = ref.current
+    if (!lista) return
+    const origen = lista.getBoundingClientRect()
+    const ahora = new Map<string, { x: number; y: number }>()
+    for (const el of lista.children) {
+      const id = (el as HTMLElement).dataset.comanda
+      if (!id) continue
+      const r = el.getBoundingClientRect()
+      const aqui = { x: r.left - origen.left, y: r.top - origen.top }
+      ahora.set(id, aqui)
+      const venia = antes.current.get(id)
+      if (venia && seMueve() && (venia.x !== aqui.x || venia.y !== aqui.y)) el.animate([{ transform: `translate(${venia.x - aqui.x}px, ${venia.y - aqui.y}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    }
+    antes.current = ahora
+  }, [ref, clave])
+}
+
+// Las llegadas de ejemplo siguen donde iban aunque se salga de la pantalla y se vuelva.
+let llegadas = 0
+
+function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Filtro; i: number }) {
+  const segundos = Math.max(0, Math.floor((ahora - c.entro) / 1000))
+  const urgencia = urgenciaDe(segundos)
+  const mias = filtro === 'todo' ? c.piezas : c.piezas.filter((p) => estacionDe(p.platillo) === filtro)
+  const hechas = mias.filter((p) => p.hecha).length
+  const completa = hechas === mias.length
+  const total = mias.reduce((s, p) => s + p.cantidad, 0)
+
+  const sale = (e: MouseEvent<HTMLButtonElement>) => {
+    if (filtro !== 'todo') return terminarPiezas(c.id, mias.map((p) => p.id))
+    // La ficha desaparece con su botón: el foco pasa a la ficha vecina (a la ficha, no a su botón,
+    // para que un segundo Enter no saque otra comanda sin querer).
+    const ficha = e.currentTarget.closest('li')
+    const vecina = (ficha?.nextElementSibling ?? ficha?.previousElementSibling) as HTMLElement | null
+    requestAnimationFrame(() => vecina?.focus({ preventScroll: true }))
+    sacarComanda(c.id)
+    avisar({ titulo: `Mesa ${c.mesa} sale de cocina`, detalle: `${piezasDe(total)} en ${reloj(segundos)}`, tono: urgencia === 'mal' ? 'alerta' : 'bien', icono: Tick02Icon })
+  }
+
+  return (
+    <li data-comanda={c.id} tabIndex={-1} aria-label={`Comanda de la mesa ${c.mesa}`} className="min-w-0 rounded-ficha outline-offset-2">
+      <Tarjeta i={i} talla="ficha" silueta={false} hueco="h-full" className={cx('a-comanda flex h-full flex-col p-3.5', filtro !== 'todo' && completa && 'opacity-60')}>
+        <header className="flex items-start justify-between gap-3 px-1.5 pt-1.5">
+          <div className="min-w-0">
+            <h2 className="text-[1.625rem] leading-none font-light tracking-[-0.03em]">Mesa {c.mesa}</h2>
+            <p className="a-etiqueta mt-1.5 truncate">
+              {MESEROS[c.mesero].corto} · {piezasDe(total)}
+            </p>
+          </div>
+          <div className={cx('shrink-0 text-right', COLOR[urgencia])}>
+            <Matriz texto={reloj(segundos)} alto={28} lectura={`Lleva ${Math.floor(segundos / 60)} minutos en cocina`} className="ml-auto" />
+            <p className="mt-1.5 text-[0.6875rem] font-medium">{TEXTO[urgencia]}</p>
+          </div>
+        </header>
+        <div className="a-tiempo mx-1.5 mt-3" data-urgencia={urgencia} aria-hidden>
+          <span style={vars({ '--p': Math.min(1, segundos / (RITMO.meta * 60)) })} />
+        </div>
+        <ul className="mt-2 grid gap-0.5">
+          {mias.map((p) => {
+            const alergia = /alergi/i.test(p.detalle)
+            return (
+              <li key={p.id}>
+                <button type="button" className="a-pieza" aria-pressed={p.hecha} onClick={() => alternarPieza(c.id, p.id)}>
+                  <span className="a-pieza-marca" aria-hidden>
+                    <svg viewBox="0 0 16 16" fill="none">
+                      <path d="m4 8.4 2.6 2.6L12 5.4" />
+                    </svg>
+                  </span>
+                  <span className="w-7 shrink-0 text-[1.0625rem] font-medium tabular-nums">{p.cantidad}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="a-pieza-nombre block text-[0.9375rem] leading-snug font-medium text-pretty">{platillo(p.platillo).nombre}</span>
+                    {p.detalle && <span className={cx('mt-0.5 block text-[0.8125rem] leading-snug text-pretty', alergia ? 'font-medium text-mal' : 'text-suave')}>{p.detalle}</span>}
+                  </span>
+                  {filtro === 'todo' && <span className="shrink-0 pt-0.5 text-[0.6875rem] text-tenue">{ESTACIONES[estacionDe(p.platillo)].nombre}</span>}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <footer className="mt-auto flex items-center justify-between gap-3 px-1.5 pt-3 pb-1">
+          <span className="a-etiqueta tabular-nums" aria-live="polite">
+            {hechas} de {mias.length} listas
+          </span>
+          <Boton talla="chico" tono={completa && filtro === 'todo' ? 'primario' : 'secundario'} antes={Tick02Icon} disabled={filtro !== 'todo' && completa} onClick={sale}>
+            {filtro === 'todo' ? 'Sale' : completa ? `${ESTACIONES[filtro].nombre} lista` : 'Todo listo'}
+          </Boton>
+        </footer>
+      </Tarjeta>
+    </li>
+  )
+}
+
+export default function Cocina() {
+  const s = useSesion()
+  const ahora = useAhora()
+  const [filtro, setFiltro] = useState<Filtro>('todo')
+  const [entran, setEntran] = useState(true)
+  const lista = useRef<HTMLUListElement>(null)
+  // Las que ya estaban al abrir entran escalonadas; las que llegan después, de inmediato.
+  const deInicio = useRef(new Set(s.cocina.map((c) => c.id)))
+
+  useEffect(() => {
+    if (!entran) return
+    const id = window.setInterval(() => {
+      const l = LLEGADAS[llegadas]
+      if (!l || document.visibilityState !== 'visible') return
+      llegadas++
+      const c = comandaDe(l.mesa, l.mesero, 0, l.recetas)
+      entraComanda(c)
+      avisar({ titulo: `Entra comanda · Mesa ${l.mesa}`, detalle: `${piezasDe(c.piezas.reduce((n, p) => n + p.cantidad, 0))} · ${MESEROS[l.mesero].corto}`, icono: Notification01Icon })
+    }, 13000)
+    return () => window.clearInterval(id)
+  }, [entran])
+
+  const enCurso = s.cocina.filter((c) => !c.salio)
+  const visibles = filtro === 'todo' ? enCurso : enCurso.filter((c) => c.piezas.some((p) => estacionDe(p.platillo) === filtro))
+  const salieron = s.cocina.filter((c) => c.salio).sort((a, b) => b.salio! - a.salio!)
+  useAcomodo(lista, visibles.map((c) => c.id).join())
+
+  const urgencias = enCurso.map((c) => urgenciaDe((ahora - c.entro) / 1000))
+  const atrasadas = urgencias.filter((u) => u === 'mal').length
+  const porApurar = urgencias.filter((u) => u === 'alerta').length
+  const faltan = (e: Estacion) => enCurso.reduce((n, c) => n + c.piezas.reduce((m, p) => m + (!p.hecha && estacionDe(p.platillo) === e ? p.cantidad : 0), 0), 0)
+  const opciones = [
+    { value: 'todo' as Filtro, label: 'Todo' },
+    ...(Object.keys(ESTACIONES) as Estacion[]).map((e) => ({
+      value: e as Filtro,
+      label: (
+        <>
+          {ESTACIONES[e].nombre} <span className="font-normal tabular-nums opacity-60">{faltan(e)}</span>
+        </>
+      ),
+      'aria-label': `${ESTACIONES[e].nombre}: faltan ${piezasDe(faltan(e))}`,
+    })),
+  ]
+
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-4 pb-6 sm:pt-8">
+        <Suelta i={0} className="min-w-0">
+          <p className="a-etiqueta">Cocina</p>
+          <h1 className="sr-only">Comandas en curso</h1>
+          <div className="mt-1 flex items-end gap-4">
+            <Cifra valor={enCurso.length} lectura={`${enCurso.length} comandas en curso`} className="-my-[0.07em] text-[clamp(4rem,8vw,6.5rem)]" />
+            <p className="pb-[0.7em] text-[1.0625rem] leading-tight text-suave">
+              comandas
+              <br />
+              en curso
+            </p>
+          </div>
+        </Suelta>
+        <Suelta i={1} className="min-w-0">
+          <ul className="flex flex-wrap gap-2 lg:justify-end" aria-live="polite">
+            {atrasadas > 0 && (
+              <li>
+                <Pildora tono="mal" talla="grande" punto>
+                  {atrasadas === 1 ? '1 atrasada' : `${atrasadas} atrasadas`}
+                </Pildora>
+              </li>
+            )}
+            {porApurar > 0 && (
+              <li>
+                <Pildora tono="alerta" talla="grande" punto>
+                  {porApurar} por apurar
+                </Pildora>
+              </li>
+            )}
+            {atrasadas + porApurar === 0 && (
+              <li>
+                <Pildora tono="bien" talla="grande" punto>
+                  Todo en tiempo
+                </Pildora>
+              </li>
+            )}
+            <li>
+              <Pildora tono="cristal" talla="grande">
+                Promedio de hoy{' '}
+                <span className="tabular-nums">
+                  {COCINA.minutos}:{String(COCINA.segundos).padStart(2, '0')}
+                </span>
+                <span className="font-normal opacity-70">meta {COCINA.meta} min</span>
+              </Pildora>
+            </li>
+          </ul>
+        </Suelta>
+      </div>
+
+      <Suelta i={2} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4">
+        <Segmentado etiqueta="Estación" opciones={opciones} valor={filtro} alCambiar={setFiltro} talla="md" />
+        <div className="flex items-center gap-3">
+          <span id="cocina-entran" className="text-[0.875rem] text-suave">
+            Entran comandas de ejemplo
+          </span>
+          <Interruptor activo={entran} alCambiar={setEntran} rotulo="cocina-entran" />
+        </div>
+      </Suelta>
+
+      {visibles.length > 0 ? (
+        <ul ref={lista} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18.5rem),1fr))] gap-3 sm:gap-4">
+          {visibles.map((c, k) => (
+            <Ficha key={c.id} c={c} ahora={ahora} filtro={filtro} i={deInicio.current.has(c.id) ? 3 + k : 0} />
+          ))}
+        </ul>
+      ) : (
+        <Tarjeta i={3} className="grid place-items-center px-6 py-16 text-center">
+          <span aria-hidden className="grid size-14 place-items-center rounded-full bg-hundido text-bien">
+            <Ico icon={Tick02Icon} size={26} />
+          </span>
+          <h2 className="mt-5 text-[1.5rem] font-light tracking-[-0.03em]">{filtro === 'todo' ? 'Cocina al corriente' : `Nada pendiente en ${ESTACIONES[filtro].nombre.toLowerCase()}`}</h2>
+          <p className="a-etiqueta mt-2 max-w-[40ch] text-pretty">Las comandas nuevas aparecen aquí en cuanto el mesero las envía desde Tomar orden.</p>
+        </Tarjeta>
+      )}
+
+      {salieron.length > 0 && (
+        <Suelta i={4} className="pt-8">
+          <h2 className="a-etiqueta">Salieron hace poco</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {salieron.slice(0, 6).map((c) => (
+              <li key={c.id} className="a-salida">
+                <span className="font-medium">Mesa {c.mesa}</span>
+                <span className="text-suave tabular-nums">{reloj((c.salio! - c.entro) / 1000)}</span>
+                <button type="button" className="a-salida-regresa" aria-label={`Regresar la comanda de la mesa ${c.mesa} a la cola`} onClick={() => regresarComanda(c.id)}>
+                  <Ico icon={Undo02Icon} size={15} stroke={1.8} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Suelta>
+      )}
+    </>
+  )
+}

@@ -59,6 +59,14 @@ export const RUTAS = {
     icono: CreditCardIcon,
     carga: () => import('~/routes/cobrar'),
   },
+  cocina: {
+    titulo: 'Cocina',
+    corto: 'Cocina',
+    resumen: 'Las comandas en curso con su reloj de puntos: del verde al rojo según la meta, piezas que se tachan y un filtro por estación.',
+    paleta: 'humo',
+    icono: ChefHatIcon,
+    carga: () => import('~/routes/cocina'),
+  },
   componentes: {
     titulo: 'Componentes',
     corto: 'Piezas',
@@ -73,7 +81,6 @@ export type RutaId = keyof typeof RUTAS
 
 /** Lo que sigue: pantallas anunciadas en el índice que aún no existen. */
 export const PROXIMAS: readonly { titulo: string; resumen: string; paleta: PaletaId; icono: Icono }[] = [
-  { titulo: 'Cocina', resumen: 'Tickets que entran, tiempos y marcar listo.', paleta: 'humo', icono: ChefHatIcon },
   { titulo: 'Corte de caja', resumen: 'Efectivo esperado contra contado, con perillas y contadores.', paleta: 'uva', icono: Invoice01Icon },
 ]
 
