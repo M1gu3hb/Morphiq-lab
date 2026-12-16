@@ -21,6 +21,18 @@ export const ESTILOS_ESTADOS: readonly EstiloEstados[] = ['tipo', 'grabado', 'lu
 /** Cómo llegan los avisos (ui/aviso.tsx): desde la barra flotante, como gota, o con el Toaster del kit. */
 export type EstiloAvisos = 'barra' | 'llegar'
 export const ESTILOS_AVISOS: readonly EstiloAvisos[] = ['barra', 'llegar']
+/** Qué tan rápido abren los menús del kit: «rápido» (250 ms al abrir, 200 al cerrar) o el tiempo con que se hizo el kit. */
+export type TempoMenus = 'rapido' | 'kit'
+export const TEMPOS_MENUS: readonly TempoMenus[] = ['rapido', 'kit']
+/** Cómo se elige la forma de pago: en una lista que estira el cuello desde su botón, o en botones a la vista. */
+export type FormaPago = 'lista' | 'botones'
+export const FORMAS_PAGO: readonly FormaPago[] = ['lista', 'botones']
+/** Dónde va la estación en Cocina: en botones a la vista, o dentro del menú de filtros. */
+export type FiltroCocina = 'botones' | 'menu'
+export const FILTROS_COCINA: readonly FiltroCocina[] = ['botones', 'menu']
+/** El engrane de la cabecera: «menu» abre los ajustes rápidos (menú líquido) y lleva la pantalla completa; «botones», el panel directo, con la pantalla completa aparte. */
+export type Cabecera = 'menu' | 'botones'
+export const CABECERAS: readonly Cabecera[] = ['menu', 'botones']
 export const ANIMACIONES = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'] as const
 export type Animacion = (typeof ANIMACIONES)[number]
 
@@ -47,6 +59,14 @@ export type Personal = {
   fichasLiquidas: boolean
   /** La comanda de «Tomar orden» es un cuerpo de vidrio líquido del kit, y la gota de cada platillo se funde en ella. */
   comandaLiquida: boolean
+  /** Los menús, listas y hojas salen del propio botón como vidrio líquido del kit; apagado, un cristal sencillo. */
+  menusLiquidos: boolean
+  /** Un tinte más sobre el vidrio de los menús, ya abiertos, para que la página de atrás no se lea entre las filas. */
+  veloMenus: boolean
+  tempoMenus: TempoMenus
+  formaPago: FormaPago
+  filtroCocina: FiltroCocina
+  cabecera: Cabecera
   /** Gradiente por categoría de la carta. */
   colorCategoria: boolean
   /** 0–1: cuánto se nota el fondo. */
@@ -69,7 +89,7 @@ export type Prefs = {
   barra: VidrioBarra
 } & Personal
 
-/** Cuánto se renuncia a lo vistoso en el modo Auto: 0 nada; 1 sin fichas líquidas; 2 además sin desenfoque real; 3 además barra en cristal CSS; 4 además fondo CSS. */
+/** Cuánto se renuncia a lo vistoso en el modo Auto: 0 nada; 1 sin fichas ni comanda líquidas; 2 además sin desenfoque real ni menús líquidos; 3 además barra en cristal CSS; 4 además fondo CSS. */
 export type Ahorro = 0 | 1 | 2 | 3 | 4
 
 const TODAS_ANIMACIONES = Object.fromEntries(ANIMACIONES.map((a) => [a, true])) as Record<Animacion, boolean>
@@ -86,6 +106,12 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   brillo: true,
   fichasLiquidas: false,
   comandaLiquida: true,
+  menusLiquidos: true,
+  veloMenus: true,
+  tempoMenus: 'rapido',
+  formaPago: 'lista',
+  filtroCocina: 'botones',
+  cabecera: 'menu',
   colorCategoria: true,
   fondoIntensidad: 1,
   fondoSaturacion: 1,
@@ -135,6 +161,8 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'brillo':
     case 'fichasLiquidas':
     case 'comandaLiquida':
+    case 'menusLiquidos':
+    case 'veloMenus':
     case 'colorCategoria':
       return bool(v)
     case 'bordes':
@@ -148,6 +176,14 @@ function validar(k: keyof Personal, v: unknown): unknown {
       return uno(v, ESTILOS_ESTADOS)
     case 'avisos':
       return uno(v, ESTILOS_AVISOS)
+    case 'tempoMenus':
+      return uno(v, TEMPOS_MENUS)
+    case 'formaPago':
+      return uno(v, FORMAS_PAGO)
+    case 'filtroCocina':
+      return uno(v, FILTROS_COCINA)
+    case 'cabecera':
+      return uno(v, CABECERAS)
     case 'animaciones': {
       if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined
       const o = v as Record<string, unknown>
@@ -387,6 +423,7 @@ export function efectivo(): Prefs {
           fichasLiquidas: n >= 1 ? false : p.fichasLiquidas,
           comandaLiquida: n >= 1 ? false : p.comandaLiquida,
           desenfoque: n >= 2 ? false : p.desenfoque,
+          menusLiquidos: n >= 2 ? false : p.menusLiquidos,
           barra: n >= 3 ? 'cristal' : p.barra,
           fondo: n >= 4 ? 'css' : p.fondo,
         }

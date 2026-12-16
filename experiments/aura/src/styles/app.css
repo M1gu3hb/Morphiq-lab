@@ -1346,3 +1346,4 @@ html:has(.a-dialogo[open]) {
 @import './partes/piezas-superficies.css';
 /* Ronda 3 */
 @import './partes/estados.css';
+@import './partes/menus.css';

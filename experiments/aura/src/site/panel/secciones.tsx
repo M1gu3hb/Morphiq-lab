@@ -26,11 +26,15 @@ import {
   useAhorro,
   usePrefs,
   type Alcance,
+  type Cabecera,
   type EstiloAvisos,
   type EstiloCifras,
   type EstiloEstados,
+  type FiltroCocina,
+  type FormaPago,
   type ModoFondo,
   type TecnicaBorde,
+  type TempoMenus,
   type Transicion,
   type VidrioBarra,
 } from '../prefs'
@@ -39,7 +43,7 @@ import { ANIMACIONES_PANEL } from './animaciones'
 import { medirCambio } from './costo'
 import { Campo, CampoDeslizador, Costo, Seccion, type NivelCosto } from './piezas'
 
-// Las siete secciones del panel de personalización, en el orden en que se explican al usuario.
+// Las ocho secciones del panel de personalización, en el orden en que se explican al usuario.
 
 const TEMAS: { value: Tema; label: string }[] = [
   { value: 'light', label: 'Claro' },
@@ -79,6 +83,22 @@ const ESTADOS: { value: EstiloEstados; label: string; nota: string }[] = [
 const AVISOS: { value: EstiloAvisos; label: string }[] = [
   { value: 'barra', label: 'Desde la barra' },
   { value: 'llegar', label: 'Llegar' },
+]
+const TEMPOS: { value: TempoMenus; label: string }[] = [
+  { value: 'rapido', label: 'Rápido' },
+  { value: 'kit', label: 'El del kit' },
+]
+const FORMAS: { value: FormaPago; label: string }[] = [
+  { value: 'lista', label: 'Lista líquida' },
+  { value: 'botones', label: 'Botones a la vista' },
+]
+const FILTROS: { value: FiltroCocina; label: string }[] = [
+  { value: 'botones', label: 'Botones a la vista' },
+  { value: 'menu', label: 'Dentro del menú' },
+]
+const CABECERAS: { value: Cabecera; label: string }[] = [
+  { value: 'menu', label: 'Ajustes rápidos' },
+  { value: 'botones', label: 'Panel directo' },
 ]
 const FONDOS: { value: ModoFondo; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -388,14 +408,52 @@ function EstadosYAvisos() {
   )
 }
 
-// ─── 7 · Rendimiento ────────────────────────────────────────────────────────
+// ─── 7 · Menús ──────────────────────────────────────────────────────────────
+
+function Menus() {
+  const p = usePrefs()
+  const nivel = useAhorro()
+  return (
+    <Seccion id="menus" titulo="Menús" nota="Lo que sale de su propio botón: acciones de la mesa, Personalizar, Cambiar de mesa, forma de pago, la vista de Cocina y los ajustes rápidos.">
+      <FilaCostosa
+        clave="menus"
+        nivel="bajo"
+        titulo="Menús de vidrio líquido"
+        nota="El vidrio del botón se vuelve el menú: crece hacia donde va, se despliega en tarjeta o estira un cuello que se adelgaza y se rompe. Apagado, y en «calma», el mismo menú aparece desde su botón en cristal sencillo."
+        activo={p.menusLiquidos}
+        alCambiar={(v) => setPersonal('menusLiquidos', v)}
+        aviso={p.menusLiquidos && nivel >= 2 && 'Auto lo apagó por ahora para cuidar la fluidez.'}
+      />
+      <FilaInterruptor
+        titulo="Velo bajo el texto"
+        nota="Con el menú ya abierto, un tinte más sobre el vidrio: las tarjetas de atrás dejan de leerse entre las filas. Apagado, el vidrio queda como lo afinó el kit."
+        activo={p.veloMenus}
+        alCambiar={(v) => setPersonal('veloMenus', v)}
+      />
+      <Campo nombre="Tempo" nota={p.tempoMenus === 'rapido' ? 'Abre en 250 ms y cierra en 200: para lo que se abre decenas de veces por turno.' : 'El tiempo con que se hizo el kit, de casi 0.6 s: se aprecia más el vidrio y se siente más lento.'}>
+        <Segmentado etiqueta="Tempo de los menús" opciones={TEMPOS} valor={p.tempoMenus} alCambiar={(v) => setPersonal('tempoMenus', v)} talla="md" />
+      </Campo>
+      <Campo nombre="Forma de pago" nota={p.formaPago === 'lista' ? 'En Cobrar, una lista que estira el cuello desde su botón, con su ícono en cada forma.' : 'En Cobrar, las tres formas a la vista, como en la ronda 2.'}>
+        <Segmentado etiqueta="Forma de pago" opciones={FORMAS} valor={p.formaPago} alCambiar={(v) => setPersonal('formaPago', v)} talla="md" />
+      </Campo>
+      <Campo nombre="Estación en Cocina" nota={p.filtroCocina === 'botones' ? 'Las estaciones quedan a la vista con lo que les falta; el orden y lo que salió van en el menú de la vista.' : 'Todo en un solo menú: estación, orden y lo que salió. La cabecera de Cocina queda más limpia.'}>
+        <Segmentado etiqueta="Estación en Cocina" opciones={FILTROS} valor={p.filtroCocina} alCambiar={(v) => setPersonal('filtroCocina', v)} talla="md" />
+      </Campo>
+      <Campo nombre="Engrane de la cabecera" nota={p.cabecera === 'menu' ? 'Abre los ajustes rápidos (movimiento, pantalla completa) y desde ahí este panel.' : 'Abre este panel directo; la pantalla completa vuelve a su botón.'}>
+        <Segmentado etiqueta="Engrane de la cabecera" opciones={CABECERAS} valor={p.cabecera} alCambiar={(v) => setPersonal('cabecera', v)} talla="md" />
+      </Campo>
+    </Seccion>
+  )
+}
+
+// ─── 8 · Rendimiento ────────────────────────────────────────────────────────
 
 const PASOS_AHORRO = [
   'Todo encendido, como lo elegiste.',
   'Apagó las fichas y la comanda de vidrio líquido.',
-  'Apagó las fichas y la comanda de vidrio líquido, y el desenfoque real.',
-  'Apagó el vidrio líquido de fichas y comanda, el desenfoque real y puso la barra flotante en cristal simple.',
-  'Apagó el vidrio líquido de fichas y comanda, el desenfoque, puso la barra en cristal simple y el fondo en CSS, quieto.',
+  'Apagó las fichas y la comanda de vidrio líquido, el desenfoque real y el vidrio de los menús.',
+  'Apagó el vidrio líquido de fichas, comanda y menús, el desenfoque real y puso la barra flotante en cristal simple.',
+  'Apagó el vidrio líquido de fichas, comanda y menús, el desenfoque, puso la barra en cristal simple y el fondo en CSS, quieto.',
 ]
 
 const COSTO_FONDO: Record<ModoFondo, NivelCosto | null> = { auto: null, webgl: 'medio', css: 'bajo' }
@@ -468,6 +526,7 @@ export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[]
   { id: 'movimiento', nombre: 'Movimiento', Vista: Movimiento_ },
   { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
   { id: 'estados', nombre: 'Estados y avisos', Vista: EstadosYAvisos },
+  { id: 'menus', nombre: 'Menús', Vista: Menus },
   { id: 'rendimiento', nombre: 'Rendimiento', Vista: Rendimiento },
 ]
 
