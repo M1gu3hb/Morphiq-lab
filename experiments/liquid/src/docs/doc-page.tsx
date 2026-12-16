@@ -244,7 +244,7 @@ function Install({ item }: { item: string }) {
         <summary className="cursor-pointer hover:text-foreground">Copiar el kit completo y usar las demos</summary>
         <p className="my-3">
           Copia la{' '}
-          <a href={`${REPO_URL}/tree/476bd84/src/components/liquid-glass`} className="underline underline-offset-4" target="_blank" rel="noreferrer">
+          <a href={`${REPO_URL}/tree/eb79ea7/src/components/liquid-glass`} className="underline underline-offset-4" target="_blank" rel="noreferrer">
             carpeta liquid-glass
           </a>{' '}
           de <code className="font-mono wrap-anywhere">experiments/liquid/src/components/</code> a <code className="font-mono">src/components/</code>.

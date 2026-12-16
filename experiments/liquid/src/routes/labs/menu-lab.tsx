@@ -63,10 +63,16 @@ const SPRING_KNOBS: Knob[] = [
   { key: 'closeBounce', min: 0, max: 0.8, step: 0.01, label: 'Rebote al cerrar', hint: '0: llega al botón y se detiene. Más alto: antes se hunde un poco de más' },
 ]
 
-// El camino: qué lado se adelanta y qué tan redondo se mantiene en el trayecto.
+// El camino: los resortes de la forma y qué tan redonda se mantiene en el trayecto.
 const SHAPE_KNOBS: Knob[] = [
-  { key: 'lead', min: 1, max: 4, step: 0.05, label: 'Lado que va adelante', hint: 'Cuánto se adelanta el lado hacia donde queda el menú (1 = parejo)' },
-  { key: 'follow', min: 1, max: 4, step: 0.05, label: 'Lado que va atrás', hint: 'Qué tan tarde arranca el otro lado (1 = parejo)' },
+  { key: 'reach', min: 0.1, max: 1.5, step: 0.005, label: 'Lado que va adelante (s)', hint: 'El resorte del lado que corre hacia el menú' },
+  { key: 'reachBounce', min: 0, max: 0.8, step: 0.01, label: 'Rebote del lado de adelante', hint: 'Cuánto se pasa del menú el vidrio antes de volver' },
+  { key: 'size', min: 0.1, max: 1.5, step: 0.005, label: 'Tamaño (s)', hint: 'El resorte del tamaño en el camino: si es más corto que el del lado, arrastra también el lado del botón' },
+  { key: 'sizeBounce', min: 0, max: 0.8, step: 0.01, label: 'Rebote del tamaño', hint: '0: el tamaño llega y se detiene' },
+  { key: 'reachAcross', min: 0.1, max: 1.5, step: 0.005, label: 'Lado de través (s)', hint: 'El mismo lado, en el otro eje' },
+  { key: 'reachAcrossBounce', min: 0, max: 0.8, step: 0.01, label: 'Rebote de través', hint: 'Cuánto se pasa del menú de través' },
+  { key: 'sizeAcross', min: 0.1, max: 1.5, step: 0.005, label: 'Tamaño de través (s)', hint: 'El tamaño en el otro eje' },
+  { key: 'sizeAcrossBounce', min: 0, max: 0.8, step: 0.01, label: 'Rebote del tamaño de través', hint: '0: llega y se detiene' },
   { key: 'round', min: 0, max: 0.5, step: 0.01, label: 'Redondez en el camino', hint: 'Esquinas nunca más cerradas que esto × el lado más corto (0.5 = una píldora todo el camino)' },
   { key: 'roundFrom', min: 0, max: 1, step: 0.01, label: 'Redondo hasta', hint: 'Se mantiene así de redondo hasta esta parte del camino (0–1)' },
   { key: 'roundUntil', min: 0, max: 1, step: 0.01, label: 'Esquinas propias en', hint: 'Llega a las esquinas propias del menú en esta parte del camino' },
@@ -80,6 +86,8 @@ const CONTENT_KNOBS: Knob[] = [
   { key: 'contentFrom', min: 0, max: 1, step: 0.01, label: 'El contenido aparece desde', hint: 'Las opciones del menú empiezan a verse en esta parte del camino' },
   { key: 'contentTo', min: 0, max: 1, step: 0.01, label: 'Contenido completo en', hint: 'Y ya están del todo aquí' },
   { key: 'contentBlur', min: 0, max: 14, step: 0.5, label: 'Desenfoque del contenido (px)', hint: 'El desenfoque del que salen las opciones (0 = ninguno: lo más ligero)' },
+  { key: 'contentZoom', min: 0, max: 0.6, step: 0.01, label: 'Aumento del contenido', hint: 'Qué tanto más grande que sí mismo se ve el contenido al llegar (0 = su tamaño)' },
+  { key: 'contentZoomFrom', min: 0, max: 0.95, step: 0.01, label: 'El aumento baja desde', hint: 'Empieza a volver a su tamaño en esta parte del camino' },
   { key: 'frostFrom', min: 0, max: 1, step: 0.01, label: 'Vidrio de tarjeta desde', hint: 'El vidrio transparente del botón empieza a dar paso al de la tarjeta' },
   { key: 'frostTo', min: 0, max: 1, step: 0.01, label: 'Vidrio de tarjeta en', hint: 'Y ya es el de la tarjeta aquí. No lo pases de «La etiqueta ya se fue en»' },
 ]

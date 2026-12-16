@@ -24,7 +24,7 @@
 
 import { drawDom } from '@/components/liquid-glass/dom-snapshot'
 
-import { defaultStyle, duration, makeParticles, newFront, PALETTES, particleAt, rimLumps, singlePalette, hexToRgb, smooth, waveFront } from '@/components/liquid-glass/glass-wave-model'
+import { defaultStyle, duration, lightSinglePalette, lightStyle, makeParticles, newFront, PALETTES, particleAt, rimLumps, singlePalette, hexToRgb, smooth, waveFront } from '@/components/liquid-glass/glass-wave-model'
 import type { Front, Palette, PaletteName, Particle, Rect, Spot, WaveStyle, WaveType } from '@/components/liquid-glass/glass-wave-model'
 import { WaveRenderer } from '@/components/liquid-glass/glass-wave-renderer'
 import type { DotBuffer, ScreenSlot } from '@/components/liquid-glass/glass-wave-renderer'
@@ -42,6 +42,8 @@ export type WaveOptions = {
   /** Una paleta por su nombre, un solo color como `#RRGGBB`, o los colores mismos. */
   palette?: PaletteName | Palette | (string & {})
   tune?: WaveTune
+  /** El aspecto de la ola según la superficie que tiene debajo. «auto» (por defecto) lee el color de la raíz, o el esquema de color de la página, cuando sale la ola. */
+  appearance?: 'auto' | 'light' | 'dark'
   /** px CSS por punto. La ola se afinó en un teléfono (393 × 852): por defecto, una caja más chica recibe una ola más chica. */
   scale?: number | 'auto'
   /** Qué tan rápido corre: 0.5 es la mitad de velocidad. Es para mirar; los tiempos mismos están en `tune`. */
@@ -68,11 +70,25 @@ const MAX_PIXELS = 9_000_000
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 const px = (v: string) => parseFloat(v) || 0
 
-function paletteOf(given: WaveOptions['palette'], fallback: Palette): Palette {
+/** Si un elemento está sobre una superficie clara: onLightSurface de capture.ts de Distortion Waves (el primer color de fondo en él o en un ancestro, por su luminancia; si no hay, el esquema de color de la página). */
+function onLightSurface(el: Element): boolean {
+  for (let n: Element | null = el; n; n = n.parentElement) {
+    const v = getComputedStyle(n).backgroundColor.match(/[\d.]+/g)?.map(Number)
+    if (!v || v.length < 3 || (v[3] ?? 1) < 0.5) continue
+    const lin = (x: number) => ((x /= 255) <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))
+    return 0.2126 * lin(v[0]) + 0.7152 * lin(v[1]) + 0.0722 * lin(v[2]) > 0.3
+  }
+  const scheme = getComputedStyle(document.documentElement).colorScheme || 'normal'
+  if (!/dark/.test(scheme)) return true
+  if (!/light/.test(scheme)) return false
+  return !matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+function paletteOf(given: WaveOptions['palette'], fallback: Palette, light = false): Palette {
   if (!given) return fallback
   if (typeof given !== 'string') return given
   if (given in PALETTES) return PALETTES[given as PaletteName]
-  return /^#?[0-9a-f]{6}$/i.test(given) ? singlePalette(hexToRgb(given)) : fallback
+  return /^#?[0-9a-f]{6}$/i.test(given) ? (light ? lightSinglePalette : singlePalette)(hexToRgb(given)) : fallback
 }
 
 /** El color del primer ancestro que no es transparente: lo que queda debajo del color propio de la raíz. */
@@ -92,6 +108,8 @@ export function createWave(root: HTMLElement, views: { content: HTMLElement; rev
   let renderer: WaveRenderer | null = null
   let geom: Geometry | null = null
   let style = defaultStyle('center')
+  /** Dibujada para una superficie clara (`appearance`). */
+  let light = false
   let total = duration(style)
   let particles: Particle[] = []
   let dots: DotBuffer = { data: new Float32Array(0), count: 0 }
@@ -165,13 +183,14 @@ export function createWave(root: HTMLElement, views: { content: HTMLElement; rev
     const s = defaultStyle(options.type ?? 'center')
     const into = s as unknown as Record<string, number>
     for (const [key, v] of Object.entries(options.tune ?? {})) if (typeof v === 'number' && Number.isFinite(v)) into[key] = v
-    s.palette = paletteOf(options.palette, s.palette)
+    light = (options.appearance ?? 'auto') === 'auto' ? onLightSurface(root) : options.appearance === 'light'
+    s.palette = paletteOf(options.palette, s.palette, light)
     s.cornerRadius = g.radius / g.k
     // La línea fina y los puntos crecen con la raíz cuadrada de la escala: una tarjeta del doble de tamaño pide una línea más firme, no una del doble de grosor.
     const thin = Math.sqrt(g.k)
     s.hairlineWidth /= thin
     s.particleSize /= thin
-    style = s
+    style = light ? lightStyle(s) : s
     total = duration(s)
     particles = makeParticles(s)
     if (dots.data.length < particles.length * 3) dots = { data: new Float32Array(particles.length * 3), count: 0 }
@@ -276,7 +295,7 @@ export function createWave(root: HTMLElement, views: { content: HTMLElement; rev
       }
     }
     dots.count = count
-    r.render(front, style, rimLumps(p * total, g.vw, g.vh, style.cornerRadius, style.rimPulse), dots, { floor, gain: 1, round: true, same: false })
+    r.render(front, style, rimLumps(p * total, g.vw, g.vh, style.cornerRadius, style.rimPulse), dots, { floor, gain: 1, round: true, same: false, light })
   }
 
   const halt = () => {
