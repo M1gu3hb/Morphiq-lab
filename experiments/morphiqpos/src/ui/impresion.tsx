@@ -6,7 +6,7 @@ import { CURVAS, IMPRESION, RESORTES, resorteCss } from '~/tokens'
 
 import { cx, Ico } from './base'
 import { Boton } from './controles'
-import type { ControlImpresora, FalloImpresora } from './impresora'
+import { usePapel, type ControlImpresora, type FalloImpresora } from './impresora'
 
 // La impresión que se ve: una ranura de vidrio de la que sale el papel. Mientras imprime sólo se ve la última
 // parte (lo de arriba se pierde en un difuminado); al cortar, el ticket cae completo, tal como quedó.
@@ -43,6 +43,7 @@ export function Impresion({
   etiqueta,
   reposo = 'nada',
   nombre = 'Impresora de la barra',
+  impreso = 'Ticket impreso',
   className,
 }: {
   control: ControlImpresora
@@ -53,6 +54,8 @@ export function Impresion({
   /** Lo que se ve sin trabajo: nada (Cobrar) o el último ticket ya impreso sobre su ranura (el recibo). */
   reposo?: 'nada' | 'ticket'
   nombre?: string
+  /** El aviso al terminar, con lo que salió: «Ticket impreso», «Corte impreso». */
+  impreso?: string
   className?: string
 }) {
   const { fase, fallo, trabajo, intento, vistaLista } = control
@@ -271,15 +274,17 @@ export function Impresion({
       : fase === 'imprimiendo' || (fase === 'impreso' && !vistaLista)
         ? { icono: PrinterIcon, titulo: 'Imprimiendo…', detalle: nombre }
         : fase === 'impreso'
-          ? { icono: PrinterCheckIcon, titulo: 'Ticket impreso', detalle: `${nombre} · listo para entregar` }
+          ? { icono: PrinterCheckIcon, titulo: impreso, detalle: `${nombre} · listo para entregar` }
           : f
             ? { icono: f.icono, titulo: f.titulo, detalle: f.detalle }
             : null
 
+  const ancho = usePapel()
   return (
     <div
       ref={caja}
       className={cx('a-impresion', className)}
+      data-papel={ancho}
       data-fase={fase}
       data-calma={calma ? '' : undefined}
       data-entra={reposo === 'nada' ? '' : undefined}

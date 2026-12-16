@@ -1,4 +1,4 @@
-/* Aura · Piezas de superficie y contenido (ronda 2): barra vertical, pila de tarjetas, carrusel, avatares, tarjetas de
+/* Morphiq POS · Piezas de superficie y contenido (ronda 2): barra vertical, pila de tarjetas, carrusel, avatares, tarjetas de
    plan y de ticket, burbujas de sugerencias, figura de matriz, hexágonos y tarjeta de métrica. Se importa al final de app.css.
 
    Reglas que cumplen todas:
@@ -560,8 +560,22 @@ li.s-avatar {
 .s-recibo-sombra {
   filter: drop-shadow(0 1px 1px rgb(var(--a-sombra) / 0.12)) drop-shadow(0 10px 14px rgb(var(--a-sombra) / 0.16)) drop-shadow(0 26px 30px rgb(var(--a-sombra) / 0.12));
 }
+.s-recibo-caja[data-papel='58'] {
+  width: 240px;
+}
+/* El papel es térmico en los dos temas: blanco y una sola tinta (las reglas de abajo leen `--a-solido*`). */
 .s-recibo {
+  --a-solido: var(--a-termico);
+  --a-solido-tinta: var(--a-termico-tinta);
   --a-tinta: var(--a-solido-tinta);
+  /* Una sola tinta: lo secundario es la misma tinta más clara (la térmica imprime en gris con menos calor), nunca
+     la tinta suave del tema, que en oscuro es clara. */
+  --a-tinta-suave: color-mix(in srgb, var(--a-termico-tinta) 70%, var(--a-termico));
+  --a-tinta-tenue: color-mix(in srgb, var(--a-termico-tinta) 66%, var(--a-termico));
+  /* Los colores de Tailwind se resuelven en :root: aquí se vuelven a atar a las tintas del papel. */
+  --color-tinta: var(--a-tinta);
+  --color-suave: var(--a-tinta-suave);
+  --color-tenue: var(--a-tinta-tenue);
   --p: 8px;
   padding: 30px 24px 32px;
   color: var(--a-solido-tinta);
@@ -573,6 +587,28 @@ li.s-avatar {
   mask:
     radial-gradient(circle var(--p) at 50% 0, #0000 97%, #000) 0 0 / 20px 51% repeat-x,
     radial-gradient(circle var(--p) at 50% 100%, #0000 97%, #000) 0 100% / 20px 51% repeat-x;
+}
+[data-papel='58'] .s-recibo {
+  padding: 26px 16px 28px;
+}
+[data-papel='58'] .s-corte {
+  margin-inline: -16px;
+}
+/* En 58 mm caben ~30 caracteres por renglón: la letra baja un punto y el relleno de puntos se encoge antes. */
+[data-papel='58'] :is(.s-linea, .s-sumas > div) {
+  font-size: 0.75rem;
+}
+[data-papel='58'] .s-linea {
+  gap: 6px;
+}
+[data-papel='58'] .s-puntos-fila {
+  min-width: 6px;
+}
+.s-recibo-encabezado {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
 }
 .s-recibo-tenue {
   font-size: 0.75rem;

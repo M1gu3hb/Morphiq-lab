@@ -2,7 +2,7 @@ import { ArrowRight01Icon, SquareLock02Icon, PrinterIcon, Tick02Icon, Undo02Icon
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { CONTEO_INICIAL, DENOMINACIONES, METODOS, MOVIMIENTOS_CAJA, nombreDe, TURNO, VENTA_POR_METODO, type Denominacion, type Metodo } from '~/data/caja'
-import { AHORA, DIAS, mxn, NEGOCIO } from '~/data/restaurante'
+import { AHORA, DIAS, mxn } from '~/data/restaurante'
 import { asomar } from '~/site/router'
 import { useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
@@ -17,6 +17,7 @@ import { Contador, FilaInterruptor } from '~/ui/entradas'
 import { Reparto } from '~/ui/graficas'
 import { Perilla } from '~/ui/perilla'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
+import { EncabezadoTicket } from '~/ui/ticket'
 
 // Corte de caja: la venta del turno, lo que debe haber en el cajón contra lo que se contó (billete por
 // billete), y dos perillas para lo que se decide al cerrar: el fondo de mañana y la propina de cocina.
@@ -78,17 +79,11 @@ type Cierre = { venta: number; contado: number; diferencia: number; deposito: nu
 function PapelCorte({ cierre }: { cierre: Cierre }) {
   return (
     <>
-      <header className="text-center">
-        <p className="text-[0.9375rem] font-medium tracking-[0.01em]">
-          <span translate="no">{NEGOCIO.nombre}</span> · {NEGOCIO.sucursal}
-        </p>
-        <p className="s-recibo-tenue mt-0.5">
-          Corte de caja · {TURNO.caja} · {TURNO.cajera}
-        </p>
-        <p className="s-recibo-tenue">
-          Turno de {TURNO.abrio} a {AHORA.texto} · <span className="tabular-nums">{TURNO.tickets}</span> tickets
-        </p>
-      </header>
+      <EncabezadoTicket>
+        Corte de caja · {TURNO.caja} · {TURNO.cajera}
+        <br />
+        Turno de {TURNO.abrio} a {AHORA.texto} · <span className="tabular-nums">{TURNO.tickets}</span> tickets
+      </EncabezadoTicket>
       <dl className="s-sumas mt-5">
         <div>
           <dt>Efectivo contado</dt>
@@ -112,7 +107,13 @@ function PapelCorte({ cierre }: { cierre: Cierre }) {
         <Cifra valor={cierre.venta} decimales={2} prefijo="$" cambio="sin" lectura={mxn(cierre.venta)} className="text-[2.25rem]" />
       </div>
       <div aria-hidden className="s-corte" />
-      <p className="s-recibo-tenue text-center">Entrega {TURNO.cajera} · recibe quien abre mañana</p>
+      <p className="s-recibo-tenue text-center">
+        Entrega {TURNO.cajera} · recibe quien abre mañana
+        <br />
+        <span className="whitespace-nowrap">
+          Folio <span className="tabular-nums">{TURNO.folio}</span>
+        </span>
+      </p>
     </>
   )
 }
@@ -173,7 +174,7 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
           </Boton>
         </div>
       </Tarjeta>
-      {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Corte de ${TURNO.caja}`} papel={<PapelCorte cierre={cierre} />} className="mt-8" />}
+      {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Corte de ${TURNO.caja}`} impreso="Corte impreso" papel={<PapelCorte cierre={cierre} />} className="mt-8" />}
     </div>
   )
 }

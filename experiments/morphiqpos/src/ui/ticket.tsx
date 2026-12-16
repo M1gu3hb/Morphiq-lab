@@ -1,7 +1,11 @@
+import type { ReactNode } from 'react'
+
 import { mxn, NEGOCIO } from '~/data/restaurante'
 import { totalesTicket, TICKET } from '~/data/muestras'
 
 import { Cifra } from './cifra'
+import { usePapel } from './impresora'
+import { LogoTicket } from './logo'
 
 // El ticket tal como sale de la impresora: lo usan el recibo de la galería y la impresión de Cobrar, así lo
 // que se ve en pantalla es el mismo papel que se imprime (encabezado, líneas, sumas, total, pago y folio).
@@ -35,18 +39,29 @@ export function ticketDeMuestra(): DatosTicket {
 /** Cuántos renglones ocupa: con esto se calcula lo que tarda en imprimirse. */
 export const renglonesDe = (t: DatosTicket) => t.lineas.length + (t.cambio ? 10 : 9)
 
+/** La cabeza de todo papel que sale de la impresora: el logo de una tinta, la sucursal y lo de este papel. */
+export function EncabezadoTicket({ children }: { children: ReactNode }) {
+  const papel = usePapel()
+  return (
+    <header className="s-recibo-encabezado">
+      <LogoTicket papel={papel} />
+      <div>
+        <p className="s-recibo-tenue">
+          Sucursal <span translate="no">{NEGOCIO.sucursal}</span>
+        </p>
+        <p className="s-recibo-tenue">{children}</p>
+      </div>
+    </header>
+  )
+}
+
 /** El contenido del papel (sin el papel): va dentro de un `.s-recibo`. */
 export function PapelTicket({ t }: { t: DatosTicket }) {
   return (
     <>
-      <header className="text-center">
-        <p className="text-[0.9375rem] font-medium tracking-[0.01em]">
-          <span translate="no">{NEGOCIO.nombre}</span> · {NEGOCIO.sucursal}
-        </p>
-        <p className="s-recibo-tenue mt-0.5">
-          Mesa {t.mesa} · {t.mesero} · {t.fecha}
-        </p>
-      </header>
+      <EncabezadoTicket>
+        Mesa {t.mesa} · {t.mesero} · {t.fecha}
+      </EncabezadoTicket>
       <ul className="mt-5 space-y-2">
         {t.lineas.map((l, i) => (
           <li key={i} className="s-linea">
@@ -85,7 +100,7 @@ export function PapelTicket({ t }: { t: DatosTicket }) {
         </dl>
       ) : null}
       <p className="s-recibo-tenue mt-3 text-center">
-        {t.metodo} · Folio <span className="tabular-nums">{t.folio}</span>
+        {t.metodo} · <span className="whitespace-nowrap">Folio <span className="tabular-nums">{t.folio}</span></span>
       </p>
     </>
   )

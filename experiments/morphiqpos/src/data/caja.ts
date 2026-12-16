@@ -14,7 +14,7 @@ export const METODOS: Record<Metodo, { nombre: string }> = {
 /** Lo vendido hoy por método (suma DIAS.hoy.venta). */
 export const VENTA_POR_METODO: Record<Metodo, number> = { tarjeta: 29379.5, efectivo: 12794.5, transferencia: 5212.5 }
 
-export const TURNO = { caja: 'Caja 1', cajera: 'Brenda Solís', abrio: '13:00', tickets: DIAS.hoy.tickets } as const
+export const TURNO = { caja: 'Caja 1', cajera: 'Brenda Solís', abrio: '13:00', tickets: DIAS.hoy.tickets, folio: 'MP-C-0213' } as const
 
 /** Lo que entró y salió del cajón además de las ventas. */
 export const MOVIMIENTOS_CAJA: readonly { hora: string; concepto: string; monto: number }[] = [

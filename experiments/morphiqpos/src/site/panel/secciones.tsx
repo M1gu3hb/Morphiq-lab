@@ -11,7 +11,7 @@ import { Boton, Segmentado } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
 import { FilaInterruptor } from '~/ui/entradas'
 import { Impresion } from '~/ui/impresion'
-import { msDeImpresion, setSimulacion, trabajoNuevo, useImpresora, useSimulacion, type Simulacion } from '~/ui/impresora'
+import { msDeImpresion, setPapel, setSimulacion, trabajoNuevo, useImpresora, usePapel, useSimulacion, type Papel, type Simulacion } from '~/ui/impresora'
 import { PapelTicket, renglonesDe, ticketDeMuestra } from '~/ui/ticket'
 
 import { Muestra } from '../ajustes'
@@ -97,7 +97,7 @@ const CIFRAS: { value: EstiloCifras; label: string; nota: string }[] = [
   { value: 'cursiva', label: 'Cursiva', nota: 'La delgada, inclinada: más suelta, para un local más casual.' },
   { value: 'contorno', label: 'Contorno', nota: 'Sólo el trazo del número, fino; los centavos van rellenos para leerse en chico.' },
   { value: 'apilada', label: 'Apilada', nota: 'Los centavos arriba y subrayados, como en una etiqueta de precio.' },
-  { value: 'tambor', label: 'Tambor', nota: 'Cada dígito gira en su tambor hasta su valor (el GlassCounter del kit), y aterriza con un resorte.' },
+  { value: 'tambor', label: 'Tambor', nota: 'Cada dígito gira en su tambor hasta su valor y aterriza con un resorte.' },
   { value: 'segmentos', label: 'Segmentos', nota: 'Un visor de siete segmentos de trazo fino; los apagados se quedan a la vista, muy tenues.' },
   { value: 'matriz', label: 'Matriz', nota: 'Puntos de 5 × 7, como el visor de un aparato; los apagados quedan tenues.' },
   { value: 'matrizFina', label: 'Matriz fina', nota: 'La misma matriz en una pantalla más fina: cada punto son cuatro puntitos.' },
@@ -123,7 +123,7 @@ const AVISOS: { value: EstiloAvisos; label: string }[] = [
 ]
 const TEMPOS: { value: TempoMenus; label: string }[] = [
   { value: 'rapido', label: 'Rápido' },
-  { value: 'kit', label: 'El del kit' },
+  { value: 'kit', label: 'Pausado' },
 ]
 const FORMAS: { value: FormaPago; label: string }[] = [
   { value: 'lista', label: 'Lista líquida' },
@@ -573,7 +573,7 @@ function EstadosYAvisos() {
           ))}
         </div>
       </Campo>
-      <Campo nombre="Estilo de avisos" nota={avisos === 'barra' ? 'La barra flotante se estira y suelta una gota que se abre en el aviso; al irse, la barra se la vuelve a tragar.' : 'El aviso del kit, en vidrio líquido: la página se inclina hacia él y suelta una onda; los que se juntan se abren en lista al tocarlos.'}>
+      <Campo nombre="Estilo de avisos" nota={avisos === 'barra' ? 'La barra flotante se estira y suelta una gota que se abre en el aviso; al irse, la barra se la vuelve a tragar.' : 'Un aviso de vidrio líquido: la página se inclina hacia él y suelta una onda; los que se juntan se abren en lista al tocarlos.'}>
         <div className="flex flex-wrap items-center gap-3">
           <Segmentado etiqueta="Estilo de avisos" opciones={AVISOS} valor={avisos} alCambiar={(v) => setPersonal('avisos', v)} talla="md" />
           <Boton tono="secundario" talla="chico" onClick={probar}>
@@ -594,9 +594,14 @@ const SIMULADAS: { value: Simulacion; label: string; nota: string }[] = [
   { value: 'sinConexion', label: 'Sin conexión', nota: 'Nadie contesta; se rinde a los dos segundos y medio.' },
 ]
 const PRUEBA = ticketDeMuestra()
+const PAPELES_PANEL: { value: Papel; label: string }[] = [
+  { value: '80', label: '80 mm' },
+  { value: '58', label: '58 mm' },
+]
 
 function Impresora() {
   const sim = useSimulacion()
+  const papel = usePapel()
   const impresora = useImpresora()
   const ocupada = impresora.ocupada
   return (
@@ -614,11 +619,16 @@ function Impresora() {
           ))}
         </div>
       </Campo>
+      <Campo nombre="Ancho del papel" nota={papel === '58' ? 'Rollo angosto: el logo va apilado para que sus letras no se achiquen.' : 'El rollo de una impresora de barra: el logo va completo.'}>
+        <div className="mt-3">
+          <Segmentado etiqueta="Ancho del papel" opciones={PAPELES_PANEL} valor={papel} alCambiar={setPapel} talla="md" />
+        </div>
+      </Campo>
       <Campo nombre="Probar aquí" nota="El mismo ticket del recibo, con lo que hayas elegido arriba.">
         <Boton tono="secundario" talla="chico" disabled={ocupada} aria-busy={ocupada || undefined} onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(PRUEBA))))} className="mt-3">
           {impresora.fase === 'impreso' && impresora.vistaLista ? 'Imprimir otra' : 'Imprimir una prueba'}
         </Boton>
-        {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Prueba ${PRUEBA.folio}`} papel={<PapelTicket t={PRUEBA} />} className="a-impresion-ajustada mt-4" />}
+        {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Prueba ${PRUEBA.folio}`} impreso="Prueba impresa" papel={<PapelTicket t={PRUEBA} />} className="a-impresion-ajustada mt-4" />}
       </Campo>
     </Seccion>
   )
@@ -642,14 +652,14 @@ function Menus() {
       />
       <FilaInterruptor
         titulo="Velo bajo el texto"
-        nota="Con el menú ya abierto, un tinte más sobre el vidrio: las tarjetas de atrás dejan de leerse entre las filas. Apagado, el vidrio queda como lo afinó el kit."
+        nota="Con el menú ya abierto, un tinte más sobre el vidrio: las tarjetas de atrás dejan de leerse entre las filas. Apagado, el vidrio deja ver un poco más de lo que hay detrás."
         activo={p.veloMenus}
         alCambiar={(v) => setPersonal('veloMenus', v)}
       />
-      <Campo nombre="Tempo" nota={p.tempoMenus === 'rapido' ? 'Abre en 250 ms y cierra en 200: para lo que se abre decenas de veces por turno.' : 'El tiempo con que se hizo el kit, de casi 0.6 s: se aprecia más el vidrio y se siente más lento.'}>
+      <Campo nombre="Tempo" nota={p.tempoMenus === 'rapido' ? 'Abre en 250 ms y cierra en 200: para lo que se abre decenas de veces por turno.' : 'Casi 0.6 s: se aprecia más el vidrio y se siente más lento.'}>
         <Segmentado etiqueta="Tempo de los menús" opciones={TEMPOS} valor={p.tempoMenus} alCambiar={(v) => setPersonal('tempoMenus', v)} talla="md" />
       </Campo>
-      <Campo nombre="Forma de pago" nota={p.formaPago === 'lista' ? 'En Cobrar, una lista que estira el cuello desde su botón, con su ícono en cada forma.' : 'En Cobrar, las tres formas a la vista, como en la ronda 2.'}>
+      <Campo nombre="Forma de pago" nota={p.formaPago === 'lista' ? 'En Cobrar, una lista que estira el cuello desde su botón, con su ícono en cada forma.' : 'En Cobrar, las tres formas a la vista, en una fila.'}>
         <Segmentado etiqueta="Forma de pago" opciones={FORMAS} valor={p.formaPago} alCambiar={(v) => setPersonal('formaPago', v)} talla="md" />
       </Campo>
       <Campo nombre="Estación en Cocina" nota={p.filtroCocina === 'botones' ? 'Las estaciones quedan a la vista con lo que les falta; el orden y lo que salió van en el menú de la vista.' : 'Todo en un solo menú: estación, orden y lo que salió. La cabecera de Cocina queda más limpia.'}>

@@ -45,7 +45,7 @@ export const SERVICIOS = [
 
 // ─── Recibo ─────────────────────────────────────────────────────────────────
 export const TICKET = {
-  folio: 'A-04817',
+  folio: 'MP-4176',
   mesa: 5,
   mesero: 'Itzel',
   fecha: 'jue 13 dic · 20:14',

@@ -1,4 +1,4 @@
-// Aura · TODOS los tokens de diseño viven aquí: paletas, radios, desenfoques, sombras, resortes y
+// Morphiq POS · TODOS los tokens de diseño viven aquí: paletas, radios, desenfoques, sombras, resortes y
 // niveles de movimiento. De este archivo salen las variables CSS (`tokensCss`, que app.tsx inyecta
 // antes de pintar) y los números que usa el código (la malla del fondo, los resortes de los gestos).
 // Para iterar el estilo se toca este archivo y nada más.
@@ -86,6 +86,9 @@ export const TEMAS: Record<Tema, Record<string, string>> = {
     // La superficie opaca (lo que no deja ver el gradiente) y la tinta que se lee sobre ella.
     solido: '#ffffff',
     'solido-tinta': '#15161c',
+    // El papel térmico del ticket: blanco con una sola tinta en los dos temas (es un objeto, no una superficie del tema).
+    termico: '#ffffff',
+    'termico-tinta': '#141418',
     anillo: '#2f5bff',
     // Estados: el tono crudo es para lo que se ve (íconos, barras, puntos: ≥3:1). El `-texto` es la versión
     // más honda para letras: llega a ≥4.5:1 sobre su propio fondo teñido y sobre la tarjeta.
@@ -113,6 +116,9 @@ export const TEMAS: Record<Tema, Record<string, string>> = {
     raya: 'rgb(255 232 214 / 0.11)',
     solido: '#2b221d',
     'solido-tinta': '#f8f0e8',
+    // En oscuro el papel baja un poco de brillo para no deslumbrar; la tinta es la misma.
+    termico: '#efebe5',
+    'termico-tinta': '#141418',
     anillo: '#ffb27a',
     // En oscuro el verde y el ámbar ya leen bien como texto; el rojo sube un paso de claridad.
     bien: '#5fd9a4',

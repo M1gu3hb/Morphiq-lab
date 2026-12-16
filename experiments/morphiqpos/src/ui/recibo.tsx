@@ -5,7 +5,7 @@ import { avisar } from './aviso'
 import { Boton } from './controles'
 import { cx } from './base'
 import { Impresion } from './impresion'
-import { msDeImpresion, trabajoNuevo, useImpresora } from './impresora'
+import { msDeImpresion, trabajoNuevo, useImpresora, usePapel } from './impresora'
 import { PapelTicket, renglonesDe, ticketDeMuestra } from './ticket'
 
 // El recibo: el último ticket que salió, sobre la ranura de la impresora. Borde perforado arriba y abajo y una
@@ -29,8 +29,9 @@ export function Recibo({ cargando, deshabilitado, className }: { cargando?: bool
     }, 1200)
   }
 
+  const ancho = usePapel()
   return (
-    <div className={cx('s-recibo-caja', className)} data-deshabilitado={deshabilitado ? '' : undefined}>
+    <div className={cx('s-recibo-caja', className)} data-papel={ancho} data-deshabilitado={deshabilitado ? '' : undefined}>
       <Impresion
         control={impresora}
         reposo="ticket"

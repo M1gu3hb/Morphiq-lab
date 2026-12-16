@@ -1,4 +1,4 @@
-/* Aura · El ticket que se imprime (ui/impresion.tsx): una ranura de vidrio y el papel que sale de ella.
+/* Morphiq POS · El ticket que se imprime (ui/impresion.tsx): una ranura de vidrio y el papel que sale de ella.
 
    · La ventana (`.a-impresion-boca`) corta justo en la rendija: lo que está debajo sigue dentro de la impresora.
    · Mientras imprime, lo de arriba de la ventana se difumina: sólo se ve la última parte. Al cortar, el
@@ -21,6 +21,9 @@
   width: var(--a-papel);
   max-width: 100%;
   margin-inline: auto;
+}
+.a-impresion[data-papel='58'] {
+  --a-papel: 240px;
 }
 .a-impresion[data-entra] {
   animation: a-impresion-entra 300ms var(--ease-out) both;
