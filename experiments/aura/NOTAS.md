@@ -847,3 +847,29 @@ fluidez. Al integrar, cada parte se probó sola sobre la última versión public
     gráficas). Falta decidir si se borran.
   - Los filtros de Mesas y Cocina no se guardan en la URL: al recargar vuelven a «todo».
   - No se probó en WebKit (Safari) ni en pantallas táctiles reales; el tacto se emuló en Chromium.
+
+## 9. Ronda 3
+
+Pedido: quitar el «slop» y subir la calidad para vender Aura como la interfaz final de Morphiq POS. Todo lo
+hace la sesión principal; los agentes, si los hay, sólo leen código. La investigación completa, la primera
+auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
+
+### Bloque 1: investigación, skills y auditoría
+
+- **Referencias.** Ron Design Lab (perfil y archivos originales del CDN; las páginas de cada shot no se
+  dejan leer sin navegador), el video «UI Inspiration», las cuatro grabaciones de la ronda 2 (resultaron
+  ser referencias de rondesignlab, sogaso y tamal215529), sogaso (DINEOS, AI Cooking), Juice Lab y el kit
+  original 3.4.26. Las capturas quedaron fuera del repo.
+- **Skills instaladas** (en `~/.claude/skills`, fuera del repo): `liquid-glass` del kit y, de MengTo/Skills,
+  audit-ai-design-slop, no-ai-design-slop, refract-liquid-glass, shade-glass-button-press,
+  black-liquid-glass, moss-glass-controls, css-border-gradient, framed-tech-dark-border-gradient,
+  gradient-border-flashlight, liquid-metal-border, beam-glow-states, css-alpha-masking, progressive-blur,
+  atmosphere-background, mesh-gradient-dark-blue-clean, gooey-blob-system, animation-systems,
+  optimize-web-animations, skeuomorphic-ui, high-contrast-skeuomorphic-clean, beautiful-shadows,
+  number-details y video-to-superprompt.
+- **Auditoría.** Ocho hallazgos; el mayor es la ficha con punto usada para todo. Se encontró la causa del
+  «+» que a veces no responde: su contenedor (`relative z-10`) se queda con el toque que la seña deja pasar
+  (`orden.tsx`, ficha del platillo). Se arregla en el bloque 4 junto con la gota.
+- **Decisiones.** Estados en cinco caminos con *Tipográfico* por defecto; avisos en dos (el `GlassToaster`
+  del kit y uno que sale de la barra); gota con vidrio real del kit en capa propia; el kit se copia entero
+  a 3.4.26 (mismo UI SDK, no hay que subir versiones).
