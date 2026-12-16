@@ -40,6 +40,7 @@
     d2.setAttribute('data-relleno', uno(o.relleno, al, 'no'));
     d2.setAttribute('data-brillo', si(bool(o.brillo, true)));
     d2.setAttribute('data-fichas-liquidas', si(bool(o.fichasLiquidas, false)));
+    d2.setAttribute('data-comanda-liquida', si(bool(o.comandaLiquida, true)));
     d2.setAttribute('data-color-categoria', si(bool(o.colorCategoria, true)));
     d2.setAttribute('data-cifras', uno(o.cifras, ['delgada', 'matriz', 'cursiva'], 'delgada'));
     d2.setAttribute('data-estados', uno(o.estados, ['tipo', 'grabado', 'luz', 'canto', 'instrumento'], 'tipo'));

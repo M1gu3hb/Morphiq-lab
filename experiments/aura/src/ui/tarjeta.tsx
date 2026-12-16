@@ -1,7 +1,9 @@
 import { ArrowExpand01Icon, ArrowShrink01Icon } from '@hugeicons/core-free-icons'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { cx, Ico, Orden, vars } from './base'
+import { GlassLayer, type GlassOptics } from '@/components/liquid-glass'
+
+import { cx, Ico, Orden, useVidrioDespierto, vars } from './base'
 import { useConstruye } from './construir'
 
 // La tarjeta de cristal lechoso. Dos capas: el «hueco» (su lugar en la retícula, que nunca se anima al
@@ -94,10 +96,15 @@ export type TarjetaProps = {
   destacada?: boolean
   /** Cómo se llama la tarjeta, para el botón de despegar. */
   nombre?: string
+  /**
+   * Cuerpo de vidrio líquido del kit (WebGL): la tarjeta refracta el fondo con un bisel y un velo lechoso para que
+   * el texto se lea. Antes de que el vidrio despierte, y sin WebGL2, es el cristal lechoso de siempre.
+   */
+  vidrio?: boolean
   children: ReactNode
 }
 
-export function Tarjeta({ i = 0, hueco, className, talla = 'tarjeta', material = 'cristal', silueta = true, despega, destacada = Boolean(despega), nombre, children }: TarjetaProps) {
+export function Tarjeta({ i = 0, hueco, className, talla = 'tarjeta', material = 'cristal', silueta = true, despega, destacada = Boolean(despega), nombre, vidrio = false, children }: TarjetaProps) {
   const ref = useRef<HTMLDivElement>(null)
   const { activo, alternar } = useContext(HeroeCtx)
   const flota = despega !== undefined && activo === despega
@@ -106,7 +113,20 @@ export function Tarjeta({ i = 0, hueco, className, talla = 'tarjeta', material =
   return (
     <div ref={ref} className={cx('a-hueco', hueco)} data-construye={construye ? '' : undefined} data-silueta={silueta ? '' : undefined} data-despegable={despega ? '' : undefined} style={vars({ '--i': i })}>
       <Orden.Provider value={i}>
-        <section className={cx('a-cristal a-entra', className)} data-talla={talla} data-material={material} data-destacada={destacada ? '' : undefined}>
+        <section
+          className={cx('a-cristal a-entra', className)}
+          data-talla={talla}
+          data-material={material}
+          data-destacada={destacada ? '' : undefined}
+          data-glass-host={vidrio ? '' : undefined}
+          data-liquida={vidrio ? '' : undefined}
+          data-brillo={vidrio ? 'no' : undefined}
+          data-borde={vidrio ? 'no' : undefined}
+        >
+          {vidrio && <VidrioTarjeta />}
+          {/* Donde la gota deja su onda (ui/gota.tsx). Fijo: el kit vuelve a leer el vidrio cada vez que cambian los
+              hijos de su anfitrión, y en un vidrio de este tamaño eso es un cuadro caro. */}
+          {vidrio && <span className="a-onda-cupo" aria-hidden="true" />}
           {children}
           {despega && (
             <button
@@ -123,6 +143,34 @@ export function Tarjeta({ i = 0, hueco, className, talla = 'tarjeta', material =
       </Orden.Provider>
     </div>
   )
+}
+
+/**
+ * Óptica de una tarjeta grande de vidrio (la comanda). Bisel angosto con dispersión y un hilo de luz en el filo; el
+ * centro queda plano, con un velo lechoso y desenfoque, porque encima van listas y cifras que se tienen que leer.
+ */
+const OPTICA_TARJETA: GlassOptics = {
+  bendMode: 'bezel',
+  bendDepth: 0.16,
+  refraction: 2.4,
+  dispersion: 0.7,
+  rimShine: 0.85,
+  saturation: 1.35,
+  frostMix: 1,
+  frostEdge: 0.35,
+  light: 1,
+  shadow: 0,
+  cursorLight: false,
+  borderColor: '#ffffff',
+  borderAlpha: 0.45,
+  borderWidth: 1,
+  dark: { tint: 0.5, tintColor: '#17110d', borderAlpha: 0.3 },
+}
+
+/** El vidrio de una tarjeta: espera a que la pantalla se arme (`useVidrioDespierto`) y no se mueve con el puntero. */
+function VidrioTarjeta() {
+  const despierto = useVidrioDespierto()
+  return despierto ? <GlassLayer material="clear" blur={7} tint={0.32} swell={false} pull={false} optics={OPTICA_TARJETA} /> : null
 }
 
 /** Algo suelto sobre el gradiente (un título, una fila de controles) que entra en el mismo orden que las tarjetas. */

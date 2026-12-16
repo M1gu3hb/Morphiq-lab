@@ -45,6 +45,8 @@ export type Personal = {
   brillo: boolean
   /** Fichas de vidrio líquido del kit (WebGL). */
   fichasLiquidas: boolean
+  /** La comanda de «Tomar orden» es un cuerpo de vidrio líquido del kit, y la gota de cada platillo se funde en ella. */
+  comandaLiquida: boolean
   /** Gradiente por categoría de la carta. */
   colorCategoria: boolean
   /** 0–1: cuánto se nota el fondo. */
@@ -83,6 +85,7 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   relleno: 'no',
   brillo: true,
   fichasLiquidas: false,
+  comandaLiquida: true,
   colorCategoria: true,
   fondoIntensidad: 1,
   fondoSaturacion: 1,
@@ -131,6 +134,7 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'desenfoque':
     case 'brillo':
     case 'fichasLiquidas':
+    case 'comandaLiquida':
     case 'colorCategoria':
       return bool(v)
     case 'bordes':
@@ -381,6 +385,7 @@ export function efectivo(): Prefs {
       : {
           ...p,
           fichasLiquidas: n >= 1 ? false : p.fichasLiquidas,
+          comandaLiquida: n >= 1 ? false : p.comandaLiquida,
           desenfoque: n >= 2 ? false : p.desenfoque,
           barra: n >= 3 ? 'cristal' : p.barra,
           fondo: n >= 4 ? 'css' : p.fondo,
@@ -412,6 +417,7 @@ function aplicar() {
     ['data-relleno', e.relleno],
     ['data-brillo', si(e.brillo)],
     ['data-fichas-liquidas', si(e.fichasLiquidas)],
+    ['data-comanda-liquida', si(e.comandaLiquida)],
     ['data-color-categoria', si(e.colorCategoria)],
     ['data-cifras', e.cifras],
     ['data-estados', e.estados],

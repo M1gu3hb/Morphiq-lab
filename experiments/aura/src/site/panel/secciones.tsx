@@ -232,6 +232,15 @@ function Tarjetas() {
         alCambiar={(v) => setPersonal('fichasLiquidas', v)}
         aviso={p.fichasLiquidas && nivel >= 1 && 'Auto las apagó por ahora para cuidar la fluidez.'}
       />
+      <FilaCostosa
+        clave="comanda"
+        nivel="medio"
+        titulo="Comanda de vidrio líquido"
+        nota="En «Tomar orden» la comanda es vidrio de verdad, y cada platillo llega a ella como una gota que se funde en su borde. Apagada, la línea aparece sin gota."
+        activo={p.comandaLiquida}
+        alCambiar={(v) => setPersonal('comandaLiquida', v)}
+        aviso={p.comandaLiquida && nivel >= 1 && 'Auto la apagó por ahora para cuidar la fluidez.'}
+      />
     </Seccion>
   )
 }
@@ -383,10 +392,10 @@ function EstadosYAvisos() {
 
 const PASOS_AHORRO = [
   'Todo encendido, como lo elegiste.',
-  'Apagó las fichas de vidrio líquido.',
-  'Apagó las fichas de vidrio líquido y el desenfoque real.',
-  'Apagó las fichas, el desenfoque real y puso la barra flotante en cristal simple.',
-  'Apagó las fichas, el desenfoque, puso la barra en cristal simple y el fondo en CSS, quieto.',
+  'Apagó las fichas y la comanda de vidrio líquido.',
+  'Apagó las fichas y la comanda de vidrio líquido, y el desenfoque real.',
+  'Apagó el vidrio líquido de fichas y comanda, el desenfoque real y puso la barra flotante en cristal simple.',
+  'Apagó el vidrio líquido de fichas y comanda, el desenfoque, puso la barra en cristal simple y el fondo en CSS, quieto.',
 ]
 
 const COSTO_FONDO: Record<ModoFondo, NivelCosto | null> = { auto: null, webgl: 'medio', css: 'bajo' }
