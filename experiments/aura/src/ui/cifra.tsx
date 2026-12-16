@@ -1,12 +1,19 @@
 import NumberFlow, { continuous, type Format } from '@number-flow/react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
-import { usePrefs, type EstiloCifras } from '~/site/prefs'
+import { GlassCounter } from '@/components/liquid-glass/glass-counter'
+import { usePrefs, type CambioCifras, type EstiloCifras } from '~/site/prefs'
 
 import { cx, useAterrizo, useConteo } from './base'
 
 // La cifra de Aura: enorme y delgada, con el signo, los decimales y la unidad más chicos.
 // Rueda dígito por dígito (NumberFlow) cuando su tarjeta aterriza y cada vez que cambia.
+//
+// Ocho estilos (panel → Tipografía), todos con el mismo lenguaje: delgada, cursiva, contorno fino, decimales
+// apilados, tambor que gira (`GlassCounter` del kit), segmentos finos de visor, matriz de puntos y matriz fina.
+// El peso, el tamaño de los centavos y el del signo o la unidad son variables de CSS (`--a-cifra-peso`,
+// `--a-cifra-dec`, `--a-cifra-mon`); el cambio de valor puede ir a la manera de cada estilo (rueda), contando,
+// fundiéndose o de golpe. En «calma», siempre de golpe.
 //
 // NumberFlow dibuja en un shadow root que la foto del kit de vidrio no recorre: el mismo número va
 // también como texto de relleno transparente en la misma celda, para que el vidrio que pase por encima
@@ -41,7 +48,7 @@ function Relleno({ texto }: { texto: string }) {
     return () => ro.disconnect()
   }, [])
   return (
-    <span aria-hidden className="col-start-1 row-start-1 inline-flex select-none whitespace-pre [-webkit-text-fill-color:transparent]">
+    <span aria-hidden className="col-start-1 row-start-1 inline-flex select-none whitespace-pre [-webkit-text-fill-color:transparent] [-webkit-text-stroke:0]">
       {/* La muestra se mide fuera de vista, dentro de una caja de 0 × 0 que la recorta: sin ella, cerca del borde derecho
           sus diez dígitos se salían de la pantalla y en el teléfono la página se podía desplazar de lado (25 px en el Día). */}
       <span className="pointer-events-none absolute size-0 overflow-hidden">
@@ -93,41 +100,108 @@ export type CifraProps = {
   sufijo?: string
   /** Cómo se lee en voz alta («$47,386.50»). Por defecto, lo que se ve. */
   lectura?: string
-  /** Tamaño de los chicos (signo, centavos, unidad) respecto al número. */
+  /** Escala de los chicos (signo, centavos, unidad) sobre lo que diga el panel: 0.42 es lo normal. */
   chico?: number
   className?: string
   /** Fuerza un estilo en vez del elegido en el panel (las muestras del panel). */
   estilo?: EstiloCifras
+  /** Fuerza la manera de cambiar (las muestras del panel). */
+  cambio?: CambioCifras
 }
 
-export function Cifra({ valor, decimales = 0, prefijo, sufijo, lectura, chico = 0.42, className, estilo }: CifraProps) {
-  const { movimiento, cifras: elegido } = usePrefs()
-  const cifras = estilo ?? elegido
-  const anima = movimiento !== 'calma'
-  const matriz = cifras === 'matriz'
-  const v = useConteo(valor)
+/** «Cuenta»: la cifra pasa por los valores de en medio, en 0.9 s, con un ease-out fuerte (llega rápido y se asienta). */
+function useCuenta(destino: number, activa: boolean) {
+  const [v, setV] = useState(destino)
+  const actual = useRef(destino)
+  useEffect(() => {
+    if (!activa) {
+      actual.current = destino
+      return
+    }
+    const a = actual.current
+    if (a === destino) return setV(destino)
+    const t0 = performance.now()
+    let cuadro = 0
+    const paso = (t: number) => {
+      const k = Math.min(1, (t - t0) / 900)
+      const n = a + (destino - a) * (1 - Math.pow(1 - k, 4))
+      actual.current = n
+      setV(n)
+      if (k < 1) cuadro = requestAnimationFrame(paso)
+    }
+    cuadro = requestAnimationFrame(paso)
+    return () => cancelAnimationFrame(cuadro)
+  }, [destino, activa])
+  return activa ? v : destino
+}
+
+/** El número sin animación propia (contando, fundiéndose o en calma): texto plano con cifras tabulares. */
+const Plano = ({ texto }: { texto: string }) => <span className="tabular-nums">{texto}</span>
+
+/** Una parte de la cifra (el entero o los centavos) en el estilo pedido. `anima`: con su manera propia de cambiar. */
+function Parte({ estilo, valor, formato, texto, anima, peso, chica }: { estilo: EstiloCifras; valor: number; formato: Format; texto: string; anima: boolean; peso: number; chica?: boolean }) {
+  if (estilo === 'matriz' || estilo === 'matrizFina') return <MatrizViva texto={texto} anima={anima} fina={estilo === 'matrizFina'} peso={peso} />
+  // En los centavos el trazo va más grueso en proporción: fino en chico ya no se lee.
+  if (estilo === 'segmentos') return <Segmentos texto={texto} anima={anima} peso={chica ? peso + 120 : peso} />
+  if (estilo === 'tambor') return anima ? <GlassCounter value={valor} follow locales="es-MX" format={formato} className="a-tambor" /> : <Plano texto={texto} />
+  return anima ? <Rueda valor={valor} formato={formato} anima /> : <Plano texto={texto} />
+}
+
+export function Cifra({ valor, decimales = 0, prefijo, sufijo, lectura, chico = 0.42, className, estilo, cambio }: CifraProps) {
+  const p = usePrefs()
+  const cifras = estilo ?? p.cifras
+  const modo: CambioCifras = p.movimiento === 'calma' ? 'sin' : (cambio ?? p.cifraCambio)
+  const v = useCuenta(useConteo(valor), modo === 'cuenta')
   const entero = decimales ? Math.floor(v + 1e-9) : Math.round(v)
-  const centavos = decimales ? Math.round((v - entero) * 100) : 0
+  const centavos = decimales ? Math.min(99, Math.round((v - entero) * 100)) : 0
   const dicho = lectura ?? `${prefijo ?? ''}${enteroTexto.format(decimales ? Math.floor(valor + 1e-9) : Math.round(valor))}${decimales ? `.${String(Math.round((valor % 1) * 100)).padStart(2, '0')}` : ''}${sufijo ?? ''}`
-  const menor = { fontSize: `${chico}em`, letterSpacing: '-0.01em' }
+  const k = chico / 0.42
+  const mon: CSSProperties = { fontSize: `calc(var(--a-cifra-mon, 0.42) * ${k}em)`, letterSpacing: '-0.01em' }
+  const dec: CSSProperties = { fontSize: `calc(var(--a-cifra-dec, 0.42) * ${k}em)`, letterSpacing: '-0.01em' }
+  const anima = modo === 'rueda'
+  const puntos = cifras === 'matriz' || cifras === 'matrizFina' || cifras === 'segmentos'
+  const apilada = cifras === 'apilada'
+  const textoEntero = enteroTexto.format(entero)
+  const textoCentavos = String(centavos).padStart(2, '0')
+  const cuerpo = (
+    <>
+      <span className="a-cifra-entero inline-flex items-baseline">
+        <Parte estilo={cifras} valor={entero} formato={ENTERO} texto={textoEntero} anima={anima} peso={p.cifraPeso} />
+      </span>
+      {decimales > 0 && (
+        <span className={cx('a-centavos a-cifra-chico inline-flex items-baseline text-suave', puntos ? 'ml-[0.12em]' : 'ml-[0.06em]')} style={dec}>
+          {puntos ? (
+            <Parte estilo={cifras} valor={centavos} formato={DOS} texto={`.${textoCentavos}`} anima={anima} peso={p.cifraPeso} chica />
+          ) : (
+            <>
+              {!apilada && '.'}
+              <Parte estilo={cifras} valor={centavos} formato={DOS} texto={textoCentavos} anima={anima} peso={p.cifraPeso} />
+            </>
+          )}
+        </span>
+      )}
+    </>
+  )
   return (
     <span role="img" aria-label={dicho} className={cx('a-cifra inline-flex items-baseline whitespace-nowrap', className)} data-estilo={cifras}>
       <span aria-hidden className="contents">
         {prefijo && (
-          <span className="mr-[0.08em] self-start pt-[0.3em] font-normal text-suave" style={menor}>
+          <span className="a-cifra-chico a-cifra-signo mr-[0.08em] self-start pt-[0.3em] text-suave" style={mon}>
             {prefijo}
           </span>
         )}
         {/* Puntal: sin texto la línea sería sólo la altura de los puntos (0.72em) y la cifra se montaría sobre lo de arriba; con él ocupa lo mismo que la delgada. */}
-        {matriz && <span className="invisible w-0 overflow-hidden">0</span>}
-        {matriz ? <MatrizViva texto={enteroTexto.format(entero)} anima={anima} /> : <Rueda valor={entero} formato={ENTERO} anima={anima} />}
-        {decimales > 0 && (
-          <span className={cx('a-centavos inline-flex items-baseline font-normal text-suave', matriz ? 'ml-[0.12em]' : 'ml-[0.06em]')} style={menor}>
-            {matriz ? <MatrizViva texto={`.${String(centavos).padStart(2, '0')}`} anima={anima} /> : <>.<Rueda valor={centavos} formato={DOS} anima={anima} /></>}
+        {puntos && <span className="invisible w-0 overflow-hidden">0</span>}
+        {/* «Fundido»: cada valor nuevo entra desde un desenfoque corto (la llave lo vuelve a montar). */}
+        {modo === 'fundido' ? (
+          <span key={`${textoEntero}.${textoCentavos}`} className="a-cifra-funde inline-flex items-baseline">
+            {cuerpo}
           </span>
+        ) : (
+          cuerpo
         )}
         {sufijo && (
-          <span className="ml-[0.14em] font-normal text-suave" style={menor}>
+          <span className="a-cifra-chico ml-[0.14em] text-suave" style={mon}>
             {sufijo}
           </span>
         )}
@@ -217,7 +291,8 @@ export function MatrizCuenta({ valor, digitos, alto, lectura, className }: { val
  * En «calma» o con movimiento reducido no hay fundido ni escalonado: el cambio es directo.
  * El SVG lo pinta tal cual la foto del vidrio del kit (no necesita el texto de relleno de `Rueda`).
  */
-function MatrizViva({ texto, anima }: { texto: string; anima: boolean }) {
+function MatrizViva({ texto, anima, fina, peso = 250 }: { texto: string; anima: boolean; fina?: boolean; peso?: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   // `act`: lo que está encendido. Va un cuadro detrás de `texto` para que lo nuevo parta de apagado y se vea el fundido.
   const [act, setAct] = useState(anima ? '' : texto)
   useEffect(() => {
@@ -245,15 +320,97 @@ function MatrizViva({ texto, anima }: { texto: string; anima: boolean }) {
   }
   const w = Math.max(1, x - 1)
   return (
-    <svg aria-hidden viewBox={`-0.5 -0.5 ${w} 7`} style={{ height: '0.72em', width: `${(w * 0.72) / 7}em` }} className="a-matriz a-matriz-viva block shrink-0 overflow-visible">
-      {puntos.map((p) => (
-        <circle
-          key={p.k}
-          cx={p.x}
-          cy={p.y}
-          r={0.37}
-          fill="currentColor"
-          style={{ opacity: p.on ? 1 : 0.13, transition: anima ? 'opacity 240ms ease-out' : 'none', transitionDelay: anima ? `${p.d}ms` : undefined }}
+    <svg aria-hidden viewBox={`-0.5 -0.5 ${w} 7`} style={{ height: '0.72em', width: `${(w * 0.72) / 7}em` }} className="a-matriz a-matriz-viva block shrink-0 overflow-visible" data-fina={fina ? '' : undefined}>
+      {fina && (
+        // La matriz fina: cada punto del glifo es un cuadro de 2 × 2 puntitos (el patrón arranca en la orilla del primer cuadro).
+        <defs>
+          <pattern id={`${id}p`} x={-0.5} y={-0.5} width={0.5} height={0.5} patternUnits="userSpaceOnUse">
+            <circle cx={0.25} cy={0.25} r={radioFino(peso)} fill="currentColor" />
+          </pattern>
+        </defs>
+      )}
+      {puntos.map((p) => {
+        const estilo = { opacity: p.on ? 1 : fina ? 0.1 : 0.13, transition: anima ? 'opacity 240ms ease-out' : 'none', transitionDelay: anima ? `${p.d}ms` : undefined }
+        return fina ? (
+          <rect key={p.k} x={p.x - 0.5} y={p.y - 0.5} width={1} height={1} fill={`url(#${id}p)`} style={estilo} />
+        ) : (
+          <circle key={p.k} cx={p.x} cy={p.y} r={radioPunto(peso)} fill="currentColor" style={estilo} />
+        )
+      })}
+    </svg>
+  )
+}
+
+/** El radio del punto según el peso de la cifra: 250 da el punto de siempre (0.37), más peso lo engorda. */
+const radioPunto = (peso: number) => Math.min(0.46, 0.37 * (1 + (peso - 250) / 500))
+const radioFino = (peso: number) => Math.min(0.235, 0.19 * (1 + (peso - 250) / 500))
+
+// ─── Segmentos finos ────────────────────────────────────────────────────────
+// Dígitos de siete segmentos de trazo fino, como un visor de caja registradora. Los apagados se quedan a la vista,
+// muy tenues. Cada segmento es el mismo <line> mientras la cifra vive (llave: posición desde la derecha y letra):
+// al cambiar sólo se encienden o se apagan, con un barrido corto de 16 ms por segmento.
+
+const SEGMENTOS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' }
+/** Cada segmento en una celda de 10 × 18, con un respiro en las esquinas. */
+const TRAZO: Record<string, [number, number, number, number]> = {
+  a: [1.4, 0, 8.6, 0],
+  b: [10, 1.4, 10, 7.6],
+  c: [10, 10.4, 10, 16.6],
+  d: [1.4, 18, 8.6, 18],
+  e: [0, 10.4, 0, 16.6],
+  f: [0, 1.4, 0, 7.6],
+  g: [1.4, 9, 8.6, 9],
+}
+const ORDEN_SEG = 'afbgecd'
+
+function Segmentos({ texto, anima, peso = 250 }: { texto: string; anima: boolean; peso?: number }) {
+  const [act, setAct] = useState(anima ? '' : texto)
+  useEffect(() => {
+    if (!anima) return setAct(texto)
+    const id = requestAnimationFrame(() => setAct(texto))
+    return () => cancelAnimationFrame(id)
+  }, [texto, anima])
+  const trazo = 1.15 * (1 + (peso - 250) / 300)
+  const piezas: { k: string; x1: number; y1: number; x2: number; y2: number; on: boolean; d: number; punto?: boolean }[] = []
+  let x = 0
+  const n = texto.length
+  for (let i = 0; i < n; i++) {
+    const c = texto[i]
+    const desdeDerecha = n - 1 - i
+    const previo = act[act.length - 1 - desdeDerecha]
+    if (c === '.' || c === ',') {
+      // El punto decimal y la coma de millares: un trazo cortito al pie, angosto.
+      const coma = c === ','
+      piezas.push({ k: `${desdeDerecha}.p`, x1: x + 1.2, y1: coma ? 17.2 : 18, x2: coma ? x + 0.4 : x + 1.2, y2: coma ? 20 : 18, on: previo === c, d: 0, punto: true })
+      x += 4.6
+      continue
+    }
+    const seg = SEGMENTOS[c]
+    if (!seg) {
+      x += 6
+      continue
+    }
+    const antes = (previo && SEGMENTOS[previo]) || ''
+    for (const l of ORDEN_SEG) {
+      const [x1, y1, x2, y2] = TRAZO[l]
+      piezas.push({ k: `${desdeDerecha}.${l}`, x1: x + x1, y1, x2: x + x2, y2, on: antes.includes(l), d: ORDEN_SEG.indexOf(l) * 16 })
+    }
+    x += 15
+  }
+  // `on` es lo que estaba (`act` va un cuadro detrás): al cuadro siguiente ya es `texto` y los segmentos cambian con su fundido.
+  const w = Math.max(1, x - 5 + 2)
+  return (
+    <svg aria-hidden viewBox={`-1 -1 ${w} 20`} style={{ height: '0.8em', width: `${(w * 0.8) / 20}em` }} className="a-segmentos block shrink-0 overflow-visible" strokeLinecap="round">
+      {piezas.map((s) => (
+        <line
+          key={s.k}
+          x1={s.x1}
+          y1={s.y1}
+          x2={s.x2}
+          y2={s.y2}
+          stroke="currentColor"
+          strokeWidth={s.punto ? trazo * 1.25 : trazo}
+          style={{ opacity: s.on ? 1 : s.punto ? 0 : 0.08, transition: anima ? 'opacity 220ms ease-out' : 'none', transitionDelay: anima ? `${s.d}ms` : undefined }}
         />
       ))}
     </svg>

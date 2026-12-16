@@ -273,7 +273,7 @@
 
 /* ── Texto ───────────────────────────────────────────────────────────────── */
 .a-cifra {
-  font-weight: 250;
+  font-weight: var(--a-cifra-peso, 250);
   letter-spacing: -0.045em;
   line-height: 0.95;
   font-variant-numeric: tabular-nums;
