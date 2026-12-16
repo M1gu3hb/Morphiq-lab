@@ -13,6 +13,7 @@ const port = Number(process.env.PORT || 4321);
 const TYPES = { '.exe': 'application/octet-stream', '.apk': 'application/vnd.android.package-archive', '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.txt': 'text/plain; charset=utf-8' };
 const vercel = JSON.parse(await readFile(path.join(root, 'vercel.json'), 'utf8'));
 const rewrites = vercel.rewrites || [];
+const redirects = vercel.redirects || [];
 const headersFor = (p) => Object.fromEntries((vercel.headers || []).filter((h) => new RegExp('^' + h.source + '$').test(p)).flatMap((h) => h.headers.map((x) => [x.key.toLowerCase(), x.value]))); // mismas cabeceras que producción (incluida la CSP)
 const toRe = (src) => new RegExp('^' + src.replace(/:[a-z]+/gi, '[^/]+') + '$');
 const gated = gateConfig.matcher.map(toRe); // mismas rutas que el matcher de Vercel (incluidas las de un segmento, /:page)
@@ -66,9 +67,18 @@ http.createServer(async (req, res) => {
       }
       return false;
     };
+    // Las redirecciones de vercel.json van antes que todo (también antes del candado), como en Vercel.
+    const rd = redirects.find((r) => toRe(r.source).test(p));
+    if (rd) {
+      const vals = p.match(new RegExp('^' + rd.source.replace(/:[a-z]+/gi, '([^/]+)') + '$')).slice(1);
+      const dest = (rd.source.match(/:[a-z]+/gi) || []).reduce((d, n, i) => d.replace(n, vals[i]), rd.destination) + url.search;
+      res.writeHead(rd.permanent ? 308 : 307, { location: dest }); return res.end();
+    }
     // El candado (middleware.js) corre antes que los archivos, igual que en Vercel.
     if (gated.some((re) => re.test(p))) {
-      const to = gate(new Request('http://localhost' + req.url, { headers: { cookie: req.headers.cookie || '' } })).headers.get('x-middleware-rewrite');
+      const r = gate(new Request('http://localhost' + req.url, { headers: { cookie: req.headers.cookie || '' } }));
+      if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { res.writeHead(r.status, { location: r.headers.get('location') }); return res.end(); }
+      const to = r.headers.get('x-middleware-rewrite');
       if (to) { if (await serve(new URL(to).pathname)) return; }
     }
     if (await serve(p)) return;

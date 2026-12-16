@@ -16,7 +16,10 @@ export const config = {
     // Liquid Animations: una sola página (SPA) que sirve también /liquid/<sección> (reescritura en vercel.json).
     // Sólo un segmento: sus archivos (/liquid/js/…, /liquid/css/…, /liquid/assets/…) no pasan por aquí.
     '/liquid', '/liquid/', '/liquid/index', '/liquid/index.html', '/liquid/:page',
-    // Aura: igual que Liquid, una sola página que sirve también /aura/<sección>.
+    // Morphiq POS: igual que Liquid, una sola página que sirve también /morphiqpos/<sección>.
+    '/morphiqpos', '/morphiqpos/', '/morphiqpos/index', '/morphiqpos/index.html', '/morphiqpos/:page',
+    // El nombre de antes (/aura): vercel.json lo redirige a /morphiqpos; si una petición llega aquí, pasa por el
+    // mismo candado y sólo con acceso se redirige (ver abajo).
     '/aura', '/aura/', '/aura/index', '/aura/index.html', '/aura/:page',
   ],
 };
@@ -35,8 +38,19 @@ export function hasAccess(cookieHeader, root) {
   return good.length === got.length && timingSafeEqual(good, got);
 }
 
+/** /aura y /aura/<sección> → la misma pantalla en /morphiqpos (con su consulta). `null` si no es una ruta vieja. */
+export function rutaNueva(url) {
+  const u = new URL(url);
+  if (!/^\/aura(\/|$)/.test(u.pathname)) return null;
+  u.pathname = u.pathname.replace(/^\/aura/, '/morphiqpos').replace(/\/index(\.html)?$/, '').replace(/\/$/, '') || '/morphiqpos';
+  return u;
+}
+
 export default function middleware(request) {
   const root = process.env.LAB_KEY || process.env.BLOB_READ_WRITE_TOKEN || '';
-  if (hasAccess(request.headers.get('cookie'), root)) return next();
+  if (hasAccess(request.headers.get('cookie'), root)) {
+    const nueva = rutaNueva(request.url);
+    return nueva ? Response.redirect(nueva, 308) : next();
+  }
   return rewrite(new URL('/gate', request.url), { headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }
