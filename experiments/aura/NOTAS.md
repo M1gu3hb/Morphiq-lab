@@ -897,3 +897,55 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
   originales y laboratorios) y Morfi (`/pet`) cargan sin errores de consola en Chromium; el menú se abrió
   cuadro por cuadro en el laboratorio; Aura se ve igual que antes (comparadas Día y Cobrar).
 - **Pendiente.** `/liquid` no tiene todavía páginas de documentación para Carousel y Counter.
+
+### Bloque 3: estados sin punto (3.1) y avisos (3.2)
+
+- **Familia de estados** (`ui/estado.tsx`, `styles/partes/estados.css`). Dos piezas: `Estado` (cómo va algo:
+  tono `bien | alerta | mal | neutro`, opcional `vivo`, icono y talla grande) y `Comparacion` (cuánto cambió
+  contra algo, con flecha fina, `mejorBaja` para lo que conviene que baje, como la merma). Cinco caminos de
+  verdad distintos, en el panel → *Estados y avisos* → «Estilo de estados», y en Piezas → Estados:
+  - **Tipográfico** (por defecto): la palabra en el tono de su texto (no el color crudo), sin contenedor. Vivo
+    = un subrayado que aparece y se va; en «calma» y con ahorro no hay.
+  - **Grabado**: placa con bisel y un filete de color incrustado abajo.
+  - **Luz en el vidrio**: la luz del tono entra por el borde izquierdo de una cápsula de cristal.
+  - **Canto**: la palabra como en Tipográfico y, además, se enciende el filo de abajo de su tarjeta
+    (`:has()`; sólo la tarjeta más interna, y «mal» gana a «alerta»).
+  - **Instrumento**: un dial con aguja (la aguja dice el tono por su ángulo, no sólo por color); la
+    comparación usa una regla con la marca de «antes» al centro.
+  Se eligió Tipográfico por defecto porque es el que menos ruido mete en pantallas con muchas cosas (Mesas,
+  Cocina) y el que mejor sirve de primer nivel; los otros cuatro quedan para que elijas.
+- **Dónde se aplicó.** Día (abierto, cuentas por cobrar, meta de la comanda, «va a llegar»), Mesas (cabecera de
+  la ficha con su tono por estado, llamadas, «llevan más tiempo»), Cocina (estado de cada comanda y resumen de
+  cabecera), Cobrar, Corte (cuadre del cajón), Orden, Inicio, Componentes, Servicio y Métrica.
+- **Lo que se quitó.** El punto de luz en todas partes (píldoras, pestañas de categoría, líneas y grupos de la
+  comanda, sugerencias). `Delta` y las píldoras de tono: `Pildora` quedó sólo con material (`neutro`,
+  `acento`, `solido`, `cristal`) y sin punto. `ui/chips.tsx` se borró (nadie la usaba fuera de Piezas). Las
+  filas de píldoras de las cabeceras («6 personas», «atiende Itzel», «38 min») son ahora una línea de datos
+  («6 personas · atiende Itzel · llevan 38 min»), que se lee de un vistazo y no compite con la acción.
+- **Pills de Cobrar.** Propina rápida: un `Segmentado` (Sin propina · 10 · 15 · 20 %), con material y sin punto.
+  «Parte X de Y» es texto. La forma de pago ya era un segmentado; en el bloque 4 pasa a `GlassSelect`.
+- **Avisos** (`ui/aviso.tsx`). La API no cambia (`avisar()`, `cerrarAviso()`, 51 llamadas). Dos caminos en el
+  panel → «Estilo de avisos»:
+  - **Desde la barra** (por omisión). La barra flotante se estira hacia arriba (520 ms, desde su borde de
+    abajo) y suelta una gota de su mismo cristal; un hilo con forma de reloj de arena las une y se corta; la
+    gota sube y se abre en una isla con resorte (`--a-resorte-vivo`, rebota un poco de ancho) y el texto entra
+    desenfocado. Al irse, la isla se cierra en gota, cae y la barra se la traga. Los que siguen ahí se apilan
+    detrás (asoman 9 px) y la pila se abre en lista al pasar el ratón, al tocarla o al entrar el foco; mientras
+    está abierta, ningún aviso se va. «Deshacer» y cerrar en cada aviso. En «calma» aparecen y se van
+    fundiéndose, sin gota ni barra que se mueve. Por qué no el vidrio del kit en la gota: la cohesión del
+    motor sólo une vidrios que se hinchan (`swell`), y la barra no se hincha; y la gota que el kit sabe soltar
+    (`data-glass-drop="above"`) estira el cuerpo entero hacia arriba, que en una barra ancha se ve como si la
+    barra creciera. La gota es CSS (anchura y altura con resorte), así que cuesta poco en tabletas.
+  - **Llegar**: el `GlassToaster` del kit tal cual, abajo al centro sobre la barra. La página se inclina hacia
+    donde va a quedar el aviso y suelta una onda al llegar (sin eso en «calma»); la pila se abre en lista con
+    «Mostrar menos» y «Borrar todo». `avisar()` lo manda a la cola del kit (`createToaster`) cuando ese es el
+    estilo; «mal» se anuncia de inmediato (tipo `error`), lo demás con cortesía.
+  En los dos: sin círculo de color ni punto; el icono, si lo hay, va en tinta suave y sólo «alerta» y «mal» lo
+  tiñen. Al cambiar de estilo, lo que estaba a la vista se va.
+- **Comprobado.** `typecheck`, `build` y `npm test` en verde. Capturas de las siete pantallas a 1440, 1024 y
+  390 px, claro y oscuro, y a 1024 en «calma»; el panel en claro y oscuro. La llegada y la salida del aviso
+  se revisaron cuadro por cuadro (animaciones en pausa y llevadas a 0, 50, 100… 700 ms, con el reloj de la
+  página detenido para que el aviso no se fuera solo), a 1440 claro, 390 oscuro y 1024 «calma». A 390 el
+  rebote de ancho pasaba de la orilla: se limita a 5 px de cada lado.
+- **Para elegir.** «Estilo de estados» (Tipográfico, Grabado, Luz en el vidrio, Canto, Instrumento) y «Estilo
+  de avisos» (Desde la barra, Llegar).
