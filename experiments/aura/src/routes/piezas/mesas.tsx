@@ -27,8 +27,9 @@ function Estados({ i }: { i: number }) {
         ))}
       </div>
       <p className="a-etiqueta mt-8 max-w-[62ch] text-pretty">
-        Cada uno se distingue sin color: libre es hueca, reservada punteada con su hora, sentada tiene las sillas oscuras y la tabla hueca, esperando se llena desde abajo, comiendo es sólida, la cuenta lleva un ticket, por cobrar late
-        despacio, por limpiar va rayada, la que llama tiene doble anillo, la unida una cadena y fuera de servicio va tachada. En calma, nada late.
+        Cada uno se distingue por forma y material antes que por color: libre es cristal hueco; reservada, una costura de puntos con su hora; sin pedir tiene las sillas ocupadas y la tabla hueca;
+        esperando, un arco fino que recorre la orilla y se cierra en ámbar al pasar la meta; comiendo es cristal macizo; la cuenta lleva su ticket en la orilla; por cobrar, el canto encendido y el billete; por limpiar,
+        el cristal esmerilado y las sillas movidas; la que llama, una onda que sale de ella; la unida, contorno doble; fuera de servicio, hundida con las sillas metidas. En calma nada late ni sale.
       </p>
     </Tarjeta>
   )
@@ -109,7 +110,7 @@ function Selector({ i }: { i: number }) {
 
 export function PiezasMesas({ i }: { i: number }) {
   return (
-    <Seccion i={i} titulo="Mesas" nota="La mesa del mapa en sus once estados, cada uno con su forma además del color, y las transiciones entre ellos. También el selector compacto.">
+    <Seccion i={i} titulo="Mesas" nota="La mesa del mapa en sus once estados, cada uno con su forma y su material, y las transiciones entre ellos: el arco que avanza, la costura que se acomoda, el esmerilado que barre, las sillas que se mueven. También el selector compacto.">
       <div className="grid gap-4">
         <Estados i={i + 1} />
         <div className="grid gap-4 xl:grid-cols-2">

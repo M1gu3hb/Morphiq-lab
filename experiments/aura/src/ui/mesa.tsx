@@ -1,19 +1,22 @@
-import { Invoice01Icon, Link01Icon, Notification03Icon } from '@hugeicons/core-free-icons'
+import { Invoice01Icon, Link01Icon, Money03Icon, Notification03Icon } from '@hugeicons/core-free-icons'
 import type { CSSProperties } from 'react'
 
 import { mxn0 } from '~/data/restaurante'
-import { estadoVisual, META_ESPERA, PLANO, ZONAS, type Mesa } from '~/data/salon'
+import { estadoVisual, META_ESPERA, PLANO, ZONAS, type Forma, type Mesa } from '~/data/salon'
 
 import { cx, Ico } from './base'
 
-// La mesa como objeto: una tabla con sus sillas alrededor, vista desde arriba. El estado se lee por
-// la forma y el relleno, no sólo por el color (once estados, ver ESTADOS en data/salon.ts):
-//   libre hueca · reservada punteada · sentada con sillas oscuras y tabla hueca · esperando con la tabla
-//   que se llena desde abajo · comiendo sólida · cuenta sólida con un ticket · por cobrar en el color de
-//   alerta, latiendo despacio · por limpiar rayada · llamando con doble anillo que late · unida con
-//   contorno doble y un candado de cadena · fuera de servicio tachada.
-// Cada estado es una capa que entra o sale con transiciones de CSS (interrumpibles): la mesa se
-// transforma en su lugar. En «calma» o con movimiento reducido las capas sólo se funden.
+// La mesa como objeto: una tabla con sus sillas alrededor, vista desde arriba. El estado se lee por la forma,
+// el material y lo que pasa con las sillas, no por un relleno de color (once estados, ver ESTADOS en data/salon.ts):
+//   libre: cristal hueco, sillas en su lugar · reservada: una costura de puntos en la orilla y la hora
+//   sentada: sillas ocupadas, tabla hueca con filo de tinta · esperando: un arco fino que recorre la orilla
+//   según lo que llevan esperando, y que se cierra en ámbar al pasar la meta · comiendo: cristal macizo
+//   cuenta: macizo con el ticket en la orilla · por cobrar: macizo con el canto encendido en ámbar y el billete
+//   por limpiar: cristal esmerilado y las sillas movidas, como las dejan al irse · llamando: una onda que sale
+//   de la mesa y la campana · unida: contorno doble y el puente del plano · fuera: hundida, con las sillas
+//   metidas y una raya fina.
+// Cada estado entra o sale con transiciones de CSS (interrumpibles): la mesa se transforma en su lugar. En
+// «calma» o con movimiento reducido las capas sólo se funden y nada late.
 
 type Silla = { x: number; y: number; w: number; h: number; giro: number }
 
@@ -26,7 +29,7 @@ function sillasDe(m: Mesa): Silla[] {
     return Array.from({ length: m.sillas }, (_, k) => {
       const abajo = k >= porLado
       const j = abajo ? k - porLado : k
-      return { x: 7 + ((j + 0.5) / porLado) * 86, y: abajo ? 94.5 : 5.5, w: ancho, h: 10, giro: 0 }
+      return { x: 7 + ((j + 0.5) / porLado) * 86, y: abajo ? 94.5 : 5.5, w: ancho, h: 10, giro: abajo ? 180 : 0 }
     })
   }
   // Redonda o cuadrada: repartidas en círculo. Con dos, una frente a otra a los lados.
@@ -84,55 +87,89 @@ export const datoDe = (m: Mesa, corto = false) => {
   return `${m.minutos} min`
 }
 
-/** Las marcas que se prenden en la esquina: el ticket de la cuenta, la campana de la llamada, la cadena de las unidas. */
-function marcasDe(m: Mesa) {
+/**
+ * Las marcas de la orilla, cuentas de vidrio con su ícono en tinta: el ticket de la cuenta pedida, el billete de la
+ * que está por cobrar, la campana de la llamada y la cadena de las unidas (en el plano ya lo dice el puente).
+ */
+function marcasDe(m: Mesa, enPlano?: boolean) {
   const v = estadoVisual(m)
   const lista: { id: string; icono: typeof Invoice01Icon; tono: 'tinta' | 'alerta' }[] = []
   if (v === 'cuenta') lista.push({ id: 'ticket', icono: Invoice01Icon, tono: 'tinta' })
-  if (v === 'unida') lista.push({ id: 'cadena', icono: Link01Icon, tono: 'tinta' })
+  if (v === 'cobrar') lista.push({ id: 'cobro', icono: Money03Icon, tono: 'alerta' })
+  if (v === 'unida' && !enPlano) lista.push({ id: 'cadena', icono: Link01Icon, tono: 'tinta' })
   if (m.estado === 'llamando') lista.push({ id: 'campana', icono: Notification03Icon, tono: 'alerta' })
   return lista
 }
 
-function Marcas({ mesa }: { mesa: Mesa }) {
-  return marcasDe(mesa).map((k, i) => (
+function Marcas({ mesa, enPlano }: { mesa: Mesa; enPlano?: boolean }) {
+  return marcasDe(mesa, enPlano).map((k, i) => (
     <span key={k.id} className="a-mesa-marca" data-tono={k.tono} data-lado={i === 0 ? 'derecha' : 'izquierda'}>
-      <Ico icon={k.icono} size={11} stroke={2.2} />
+      <Ico icon={k.icono} size={11} stroke={2} />
     </span>
   ))
 }
 
-/** Las capas que cambian entre estados: relleno que sube, línea punteada, rayas y tacha. Cada una entra y sale sola. */
-function Capas({ mesa }: { mesa: Mesa }) {
-  const v = estadoVisual(mesa)
-  const f = Math.min(1, (mesa.espera ?? 0) / META_ESPERA)
-  const sube = v === 'esperando' ? (1 - f) * 100 : v === 'libre' || v === 'reservada' || v === 'sentada' || v === 'limpiar' || v === 'fuera' ? 100 : 0
+/** El radio de la orilla de cada forma, para que el trazo la siga (sin viewBox: las unidades son px). */
+const RADIO: Record<Forma, string> = { redonda: '50%', banco: '50%', cuadrada: '26%', larga: '18' }
+/** El de la ficha del selector: su radio de control menos el borde. */
+const RADIO_FICHA = '14.5'
+
+/** Lo que va de la espera: antes de la comanda, nada; esperando, lo que llevan de la meta; después, completo. */
+function avanceEspera(m: Mesa) {
+  const v = estadoVisual(m)
+  if (v === 'esperando') return Math.min(1, (m.espera ?? 0) / META_ESPERA)
+  return v === 'libre' || v === 'reservada' || v === 'sentada' || v === 'fuera' ? 0 : 1
+}
+
+/**
+ * El trazo fino de la orilla: la costura de puntos de «reservada» y el arco de «esperando» sobre su pista. El arco
+ * arranca arriba y avanza en el sentido del reloj; al servir se cierra y se funde en la tabla maciza.
+ */
+function Trazo({ mesa, radio }: { mesa: Mesa; radio: string }) {
+  const pasada = estadoVisual(mesa) === 'esperando' && (mesa.espera ?? 0) >= META_ESPERA
+  const geo = { width: '100%', height: '100%', rx: radio, ry: radio }
+  return (
+    <svg aria-hidden className="a-mesa-trazo" data-pasada={pasada ? '' : undefined}>
+      <rect className="a-mesa-costura" {...geo} />
+      <rect className="a-mesa-pista" {...geo} />
+      <rect className="a-mesa-arco" {...geo} pathLength={100} style={{ strokeDashoffset: 100 - avanceEspera(mesa) * 100 }} />
+    </svg>
+  )
+}
+
+/** Las capas de material dentro de la tabla: el esmerilado de «por limpiar» y la raya de «fuera». */
+function Capas() {
   return (
     <span aria-hidden className="a-mesa-capas">
-      <span className="a-mesa-relleno" data-pasada={v === 'esperando' && (mesa.espera ?? 0) >= META_ESPERA ? '' : undefined} style={{ transform: `translateY(${sube}%)` }} />
-      <span className="a-mesa-linea" />
-      <span className="a-mesa-trama" />
+      <span className="a-mesa-escarcha" />
       <span className="a-mesa-tacha" />
     </span>
   )
 }
 
 /** La mesa entera, sin botón: sillas, tabla con sus capas, marcas y los anillos de «llamando». */
-function Cuerpo({ mesa, sinNumero }: { mesa: Mesa; sinNumero?: boolean }) {
+function Cuerpo({ mesa, sinNumero, enPlano }: { mesa: Mesa; sinNumero?: boolean; enPlano?: boolean }) {
   const v = estadoVisual(mesa)
   const dato = datoDe(mesa)
   return (
     <>
       {sillasDe(mesa).map((s, k) => (
-        <i key={k} className="a-mesa-silla" data-ocupada={k < mesa.comensales ? '' : undefined} style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, rotate: `${s.giro}deg` }} />
+        <i
+          key={k}
+          className="a-mesa-silla"
+          data-ocupada={k < mesa.comensales ? '' : undefined}
+          // `--a-par`: hacia qué lado se ladea cada silla cuando la mesa queda por limpiar.
+          style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, rotate: `${s.giro}deg`, '--a-par': k % 2 ? 1 : -1.3 } as CSSProperties}
+        />
       ))}
       <span className="a-mesa-llama" />
       <span className="a-mesa-tabla" data-estado={v}>
-        <Capas mesa={mesa} />
+        <Capas />
+        <Trazo mesa={mesa} radio={RADIO[mesa.forma]} />
         {!sinNumero && <span className="a-mesa-numero">{mesa.n}</span>}
         {!sinNumero && dato && <span className="a-mesa-dato">{dato}</span>}
       </span>
-      <Marcas mesa={mesa} />
+      <Marcas mesa={mesa} enPlano={enPlano} />
     </>
   )
 }
@@ -176,7 +213,7 @@ export function MesaObjeto({
       style={{ ...lugar, aspectRatio: `${mesa.w} / ${mesa.h}`, ...style }}
     >
       <span aria-hidden className="contents">
-        <Cuerpo mesa={mesa} />
+        <Cuerpo mesa={mesa} enPlano={enPlano} />
       </span>
     </button>
   )
@@ -209,7 +246,8 @@ export function SelectorMesa({ mesas, valor, alElegir, puede, className }: { mes
               const ok = puede ? puede(m) : true
               return (
                 <button key={m.n} type="button" aria-pressed={elegida} aria-label={dicho(m)} disabled={!ok} className="a-mesa-ficha" data-estado={estadoVisual(m)} data-llamando={m.estado === 'llamando' ? '' : undefined} onClick={() => alElegir(m.n)}>
-                  <Capas mesa={m} />
+                  <Capas />
+                  <Trazo mesa={m} radio={RADIO_FICHA} />
                   <span className="a-mesa-ficha-n">{m.n}</span>
                   <span className="a-mesa-ficha-dato">{datoDe(m, true)}</span>
                   <Marcas mesa={m} />
