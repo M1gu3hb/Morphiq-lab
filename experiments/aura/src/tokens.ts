@@ -250,12 +250,22 @@ export const MATERIAL_TEMA: Record<Tema, Record<string, string>> = {
     'bisel-filo': 'rgb(255 255 255 / 0.7)',
     // El destello de arriba (más fuerte que el brillo plano de antes) y su resplandor.
     'brillo-pico': 'rgb(255 255 255 / 1)',
-    // La luz del relleno: un velo blanco arriba a la izquierda.
-    'relleno-luz': 'radial-gradient(120% 85% at 0% 0%, rgb(255 255 255 / 0.34), transparent 58%)',
     // Tintas sobre el relleno de gradiente (pastel luminoso).
     'relleno-tinta': '#14151b',
     'relleno-suave': '#2a2e3b',
     'relleno-tenue': '#343949',
+    // La luz que recorre el borde: el tono del borde, un poco más claro.
+    viaja: 'color-mix(in oklab, var(--a-mat-borde-1), #fff 12%)',
+    // La luz del canto bajo el dedo.
+    toque: 'var(--a-mat-borde-1)',
+    // Canto de metal líquido: luz, medio y sombra (se tiñen con la paleta en materiales.css).
+    'metal-luz': '#ffffff',
+    'metal-medio': '#b9bdca',
+    'metal-sombra': '#6a6f7e',
+    // Vidrioso: el canto que refracta (luz y sombra interiores) y el brillo de arriba.
+    'vidrio-luz': '255 255 255',
+    'vidrio-sombra': '40 44 70',
+    'vidrio-brillo': '255 255 255',
   },
   dark: {
     'cristal-rgb': '46 36 30',
@@ -269,12 +279,18 @@ export const MATERIAL_TEMA: Record<Tema, Record<string, string>> = {
     'bisel-sombra': 'rgb(0 0 0 / 0.5)',
     'bisel-filo': 'rgb(255 232 214 / 0.2)',
     'brillo-pico': 'rgb(255 238 224 / 0.6)',
-    // La brasa de la paleta en la esquina de arriba a la derecha.
-    'relleno-luz': 'radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--a-mat-relleno-brillo) 45%, transparent), transparent 62%)',
     // Sobre relleno hondo y brillante.
     'relleno-tinta': '#ffffff',
     'relleno-suave': '#f4eae0',
     'relleno-tenue': '#e8dccf',
+    viaja: 'color-mix(in oklab, var(--a-mat-borde-1), #fff 40%)',
+    toque: 'rgb(255 236 220 / 0.85)',
+    'metal-luz': '#fff4ea',
+    'metal-medio': '#8f847b',
+    'metal-sombra': '#2f2824',
+    'vidrio-luz': '255 238 224',
+    'vidrio-sombra': '0 0 0',
+    'vidrio-brillo': '255 240 228',
   },
 }
 
@@ -292,17 +308,16 @@ export function materialPaleta(id: PaletaId, tema: Tema) {
       // Relleno: el gradiente vívido de la paleta, todavía lo bastante claro para la tinta oscura (calendario naranja→rosa).
       'relleno-de': vivoLegible(m1, 0.95, 0.66, MATERIAL_TEMA.light['relleno-tenue']),
       'relleno-a': vivoLegible(m2, 0.95, 0.66, MATERIAL_TEMA.light['relleno-tenue']),
-      'relleno-brillo': mezcla(m3, '#ffffff', 0.35),
     }
   }
   return {
     'borde-1': mezcla(m1, '#ffffff', 0.55),
     'borde-2': mezcla(m2, '#ffffff', 0.5),
     'borde-3': p.acento,
-    // Relleno: hondo, con una brasa de la paleta en una esquina.
-    'relleno-de': mezcla(m1, '#000000', 0.3),
-    'relleno-a': mezcla(m2, '#000000', 0.25),
-    'relleno-brillo': mezcla(m1, '#ffffff', 0.3),
+    // Relleno: la brasa de la paleta, un poco levantada para que se vea al difuminarse sobre el cristal oscuro (la tinta
+    // blanca sigue pasando 4.5:1 sobre el color pleno).
+    'relleno-de': mezcla(m1, '#ffffff', 0.06),
+    'relleno-a': mezcla(m2, '#ffffff', 0.08),
   }
 }
 
@@ -385,7 +400,16 @@ export const TIEMPOS = {
 } as const
 
 /** El fondo de malla: resolución (1 de cada `escala` px), cuadros por segundo y velocidad de la respiración. */
-export const FONDO = { escala: 6, fps: 30, velocidad: 0.35, lentoBajo: 50 } as const
+export const FONDO = {
+  escala: 6,
+  fps: 30,
+  velocidad: 0.35,
+  lentoBajo: 50,
+  /** El grano CSS se multiplica por esto en el estilo «grano» (las tarjetas granuladas de Ron Design Lab lo llevan marcado). */
+  granoFuerte: 2.6,
+  /** Lo que dura el resplandor de un pulso en el fondo CSS (ms). */
+  pulsoCss: 1600,
+} as const
 
 // ─── Variables CSS ──────────────────────────────────────────────────────────
 
@@ -407,6 +431,8 @@ export function tokensCss() {
     raiz[`resorte-${k}-ms`] = `${ms}ms`
   }
   for (const [k, v] of Object.entries(TIEMPOS)) raiz[`t-${k}`] = `${v}ms`
+  raiz['grano-fuerte'] = FONDO.granoFuerte
+  raiz['t-pulso-fondo'] = `${FONDO.pulsoCss}ms`
   css.push(bloque(':root', raiz))
   for (const tema of ['light', 'dark'] as const) {
     const categorias: Record<string, string> = {}

@@ -171,6 +171,39 @@
   background-size: 160px 160px;
   mix-blend-mode: overlay;
 }
+/* «Grano»: el grano es parte del estilo, se marca más. */
+[data-fondo-estilo='grano'] .a-fondo-grano {
+  opacity: calc(var(--a-grano) * var(--a-grano-fuerte, 2.6));
+}
+/* El pulso del fondo CSS: un resplandor del color de la paleta que crece desde su punto y se apaga. */
+.a-fondo-pulso {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--a-pulso-x, 50%) var(--a-pulso-y, 55%),
+    color-mix(in srgb, var(--a-pulso-c, #fff) calc(var(--a-pulso-f, 1) * 75%), transparent) 0%,
+    color-mix(in srgb, var(--a-pulso-c, #fff) calc(var(--a-pulso-f, 1) * 30%), transparent) 22%,
+    transparent 46%
+  );
+}
+.a-fondo-pulso[data-vivo] {
+  animation: a-fondo-pulso var(--a-t-pulso-fondo, 1600ms) cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes a-fondo-pulso {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
 
 /* ── Marco ───────────────────────────────────────────────────────────────── */
 .a-app {

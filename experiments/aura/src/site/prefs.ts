@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
+import { ESTILOS_FONDO, type EstiloFondo } from '~/fondo/malla'
 import type { Movimiento, PaletaId, Tema } from '~/tokens'
 
 // Lo que el visitante elige en Aura y se recuerda: tema, intensidad de movimiento, paleta fija (o la de
@@ -13,7 +14,13 @@ export type VidrioBarra = 'vivo' | 'quieto' | 'cristal'
 
 /** Dónde se aplica un detalle: en ninguna tarjeta, solo en las destacadas o en todas. */
 export type Alcance = 'no' | 'destacadas' | 'todas'
-export type TecnicaBorde = 'mascara' | 'esquina' | 'bisel'
+/** Las técnicas del borde de gradiente (partes/materiales.css). */
+export type TecnicaBorde = 'mascara' | 'esquina' | 'bisel' | 'lados' | 'esquinas' | 'fundido' | 'biselFino' | 'metal' | 'opuestas'
+export const TECNICAS_BORDE: readonly TecnicaBorde[] = ['mascara', 'esquina', 'bisel', 'lados', 'esquinas', 'fundido', 'biselFino', 'metal', 'opuestas']
+/** Hacia dónde se difumina el relleno de gradiente: de arriba hacia abajo, de lado a lado, de esquina a esquina o sólo en dos esquinas. */
+export type DireccionRelleno = 'vertical' | 'horizontal' | 'diagonal' | 'esquinas'
+export const DIRECCIONES_RELLENO: readonly DireccionRelleno[] = ['vertical', 'horizontal', 'diagonal', 'esquinas']
+export type { EstiloFondo }
 export type EstiloCifras = 'delgada' | 'matriz' | 'cursiva'
 /** Cómo se dibujan los estados y las comparaciones (ui/estado.tsx): ninguno lleva ficha ni punto. */
 export type EstiloEstados = 'tipo' | 'grabado' | 'luz' | 'canto' | 'instrumento'
@@ -51,10 +58,17 @@ export type Personal = {
   bordeFuerza: number
   /** px 1–4: grosor del borde. */
   bordeGrosor: number
-  /** Tarjeta con gradiente completo. */
+  /** Una luz que recorre el borde muy despacio (sólo en las destacadas; Auto la apaga primero). */
+  bordeLuz: boolean
+  /** Tarjeta con relleno de gradiente que se difumina hacia el cristal. */
   relleno: Alcance
+  rellenoDireccion: DireccionRelleno
+  /** 0–1: cuánto color lleva el relleno y hasta dónde llega antes de volverse cristal. */
+  rellenoFuerza: number
   /** Brillo especular en el filo superior. */
   brillo: boolean
+  /** Con la transparencia alta, la tarjeta se lee como pieza de vidrio: canto que refracta, brillo fino y esmerilado. */
+  vidrioso: boolean
   /** Fichas de vidrio líquido del kit (WebGL). */
   fichasLiquidas: boolean
   /** La comanda de «Tomar orden» es un cuerpo de vidrio líquido del kit, y la gota de cada platillo se funde en ella. */
@@ -73,6 +87,11 @@ export type Personal = {
   fondoIntensidad: number
   /** 0.4–1.6: saturación del fondo. */
   fondoSaturacion: number
+  fondoEstilo: EstiloFondo
+  /** 0–1: cuánto fluye el fondo (velocidad y amplitud juntas). En «calma» se queda quieto. */
+  fondoMovimiento: number
+  /** El fondo responde un poco a lo que pasa: un cobro, una comanda, otra pantalla. */
+  fondoReacciona: boolean
   animaciones: Record<Animacion, boolean>
   cifras: EstiloCifras
   estados: EstiloEstados
@@ -89,7 +108,7 @@ export type Prefs = {
   barra: VidrioBarra
 } & Personal
 
-/** Cuánto se renuncia a lo vistoso en el modo Auto: 0 nada; 1 sin fichas ni comanda líquidas; 2 además sin desenfoque real ni menús líquidos; 3 además barra en cristal CSS; 4 además fondo CSS. */
+/** Cuánto se renuncia a lo vistoso en el modo Auto: 0 nada; 1 sin fichas ni comanda líquidas ni luz que viaja en los bordes; 2 además sin desenfoque real ni menús líquidos; 3 además barra en cristal CSS; 4 además fondo CSS. */
 export type Ahorro = 0 | 1 | 2 | 3 | 4
 
 const TODAS_ANIMACIONES = Object.fromEntries(ANIMACIONES.map((a) => [a, true])) as Record<Animacion, boolean>
@@ -102,8 +121,12 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   bordeTecnica: 'esquina',
   bordeFuerza: 0.6,
   bordeGrosor: 1.5,
+  bordeLuz: true,
   relleno: 'no',
+  rellenoDireccion: 'diagonal',
+  rellenoFuerza: 0.6,
   brillo: true,
+  vidrioso: true,
   fichasLiquidas: false,
   comandaLiquida: true,
   menusLiquidos: true,
@@ -115,6 +138,9 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   colorCategoria: true,
   fondoIntensidad: 1,
   fondoSaturacion: 1,
+  fondoEstilo: 'fluida',
+  fondoMovimiento: 0.5,
+  fondoReacciona: true,
   animaciones: Object.freeze({ ...TODAS_ANIMACIONES }),
   cifras: 'delgada',
   estados: 'tipo',
@@ -128,12 +154,13 @@ export const RANGOS = {
   desenfoqueRadio: { min: 4, max: 40, paso: 1 },
   bordeFuerza: { min: 0, max: 1, paso: 0.05 },
   bordeGrosor: { min: 1, max: 4, paso: 0.5 },
+  rellenoFuerza: { min: 0.1, max: 1, paso: 0.05 },
+  fondoMovimiento: { min: 0, max: 1, paso: 0.05 },
   fondoIntensidad: { min: 0, max: 1, paso: 0.05 },
   fondoSaturacion: { min: 0.4, max: 1.6, paso: 0.05 },
 } as const satisfies Record<string, Rango>
 
 const ALCANCES: readonly Alcance[] = ['no', 'destacadas', 'todas']
-const TECNICAS: readonly TecnicaBorde[] = ['mascara', 'esquina', 'bisel']
 const CIFRAS: readonly EstiloCifras[] = ['delgada', 'matriz', 'cursiva']
 const PALETAS_VALIDAS: readonly string[] = ['lima', 'electrico', 'cielo', 'brasa', 'uva', 'humo']
 
@@ -156,6 +183,8 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'bordeGrosor':
     case 'fondoIntensidad':
     case 'fondoSaturacion':
+    case 'rellenoFuerza':
+    case 'fondoMovimiento':
       return numero(v, RANGOS[k])
     case 'desenfoque':
     case 'brillo':
@@ -164,12 +193,19 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'menusLiquidos':
     case 'veloMenus':
     case 'colorCategoria':
+    case 'bordeLuz':
+    case 'vidrioso':
+    case 'fondoReacciona':
       return bool(v)
     case 'bordes':
     case 'relleno':
       return uno(v, ALCANCES)
     case 'bordeTecnica':
-      return uno(v, TECNICAS)
+      return uno(v, TECNICAS_BORDE)
+    case 'rellenoDireccion':
+      return uno(v, DIRECCIONES_RELLENO)
+    case 'fondoEstilo':
+      return uno(v, ESTILOS_FONDO)
     case 'cifras':
       return uno(v, CIFRAS)
     case 'estados':
@@ -421,6 +457,7 @@ export function efectivo(): Prefs {
       : {
           ...p,
           fichasLiquidas: n >= 1 ? false : p.fichasLiquidas,
+          bordeLuz: n >= 1 ? false : p.bordeLuz,
           comandaLiquida: n >= 1 ? false : p.comandaLiquida,
           desenfoque: n >= 2 ? false : p.desenfoque,
           menusLiquidos: n >= 2 ? false : p.menusLiquidos,
@@ -451,8 +488,14 @@ function aplicar() {
     ['data-desenfoque', si(e.desenfoque)],
     ['data-bordes', e.bordes],
     ['data-borde-tecnica', e.bordeTecnica],
+    ['data-borde-luz', si(e.bordeLuz)],
     ['data-relleno', e.relleno],
+    ['data-relleno-dir', e.rellenoDireccion],
     ['data-brillo', si(e.brillo)],
+    ['data-vidrioso', si(e.vidrioso)],
+    // El esmerilado sólo entra con la transparencia alta (con poca, la tarjeta ya es casi opaca).
+    ['data-esmerilado', e.vidrioso && e.transparencia >= 0.5 ? '' : null],
+    ['data-fondo-estilo', e.fondoEstilo],
     ['data-fichas-liquidas', si(e.fichasLiquidas)],
     ['data-comanda-liquida', si(e.comandaLiquida)],
     ['data-color-categoria', si(e.colorCategoria)],
@@ -466,7 +509,7 @@ function aplicar() {
     if (v === null) d.removeAttribute(k)
     else if (d.getAttribute(k) !== v) d.setAttribute(k, v)
   }
-  const css = `:root{--a-transparencia:${e.transparencia};--a-desenfoque:${e.desenfoqueRadio}px;--a-borde-fuerza:${e.bordeFuerza};--a-borde-grosor:${e.bordeGrosor}px;--a-fondo-intensidad:${e.fondoIntensidad};--a-fondo-saturacion:${e.fondoSaturacion}}`
+  const css = `:root{--a-transparencia:${e.transparencia};--a-desenfoque:${e.desenfoqueRadio}px;--a-borde-fuerza:${e.bordeFuerza};--a-borde-grosor:${e.bordeGrosor}px;--a-relleno-fuerza:${e.rellenoFuerza};--a-fondo-intensidad:${e.fondoIntensidad};--a-fondo-saturacion:${e.fondoSaturacion}}`
   let st = document.getElementById('a-personal')
   if (!st) {
     st = document.createElement('style')

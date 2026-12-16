@@ -1,20 +1,34 @@
 import { FONDO } from '~/tokens'
 
-// La malla de gradiente de Aura: cinco manchas de color que se mezclan y respiran despacio, pintadas
-// con un shader WebGL pequeño en un <canvas> de baja resolución (1 de cada FONDO.escala px; el
-// navegador lo estira: como todo es de baja frecuencia no se nota) y a FONDO.fps cuadros por segundo.
+// El fondo vivo de Aura (ronda 3, 3.5): un shader WebGL pequeño en un <canvas> de baja resolución (1 de cada
+// FONDO.escala px; el navegador lo estira: todo es de baja frecuencia y no se nota) a FONDO.fps cuadros por
+// segundo. El grano fino no va aquí (a esta resolución se vería borroso): es la capa CSS `.a-fondo-grano`, a
+// resolución completa, encima del lienzo.
 //
-// El lienzo está en el DOM y conserva su dibujo (`preserveDrawingBuffer`): así la foto de la página
-// que toma el kit Liquid Glass (dom-snapshot.ts pinta los <canvas> con drawImage) trae el gradiente,
-// y el vidrio transparente lo refracta. Es la respuesta de Aura al «el kit no ve gradientes».
+// Cuatro estilos, con los cinco colores de la paleta y su papel:
+//   · fluida (por defecto): siete manchas que se mezclan sobre un espacio que se pliega dos veces (torsión
+//     de ruido sobre ruido), así que el color FLUYE en lugar de sólo respirar; encima, zonas de luz y de sombra.
+//   · grano: un horizonte encendido que nace del canto de abajo y se funde hacia un cielo lavado, como las
+//     tarjetas «grainy» de Ron Design Lab; el grano CSS va más fuerte.
+//   · aurora: cortinas de color con el canto de abajo definido y rayos verticales que se apagan hacia arriba.
+//   · seda: la malla sobre una tela con pliegues anchos que atrapan la luz.
+// Todos comparten la revelación desde el papel, el fundido de paleta (las manchas se agitan mientras cambia)
+// y el pulso: una luz que se abre desde un punto cuando pasa algo (un cobro, una comanda, otra pantalla).
+// Al cambiar de estilo, el nuevo se funde sobre el anterior (dos pasadas en el mismo lienzo, sólo durante el
+// fundido).
+//
+// El lienzo NO entra en la foto de la página del kit (`.a-fondo` lleva `data-glass-skip`, ver app.css): lo que el
+// vidrio refracta es la malla CSS fija de <body> (`mallaCss`), que aproxima cada estilo.
 
 export type Colores = { malla: readonly string[]; papel: string }
+export type EstiloFondo = 'fluida' | 'grano' | 'aurora' | 'seda'
+export const ESTILOS_FONDO: readonly EstiloFondo[] = ['fluida', 'grano', 'aurora', 'seda']
 
 type RGB = [number, number, number]
 
 const VERT = `attribute vec2 p; varying vec2 v; void main(){ v = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`
 
-const FRAG = `
+const CABEZA = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -27,38 +41,197 @@ uniform float uT;
 uniform float uAsp;
 uniform float uRev;
 uniform float uAgita;
+uniform float uMov;
+uniform float uOscuro;
+uniform float uAlfa;
+uniform vec4 uPulso;
 
-vec2 onda(vec2 p, float t, float a) {
-  p += a * 0.16 * vec2(sin(p.y * 2.3 + t * 0.9), cos(p.x * 1.9 - t * 0.7));
-  p += a * 0.08 * vec2(sin(p.y * 4.7 - t * 0.6 + 1.3), cos(p.x * 4.1 + t * 0.8 + 2.1));
-  return p;
+// Ruido de valor con interpolación quíntica y un hash sin seno (estable en GPUs de media precisión).
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
 }
-float peso(vec2 q, vec2 c, float fuerza) {
-  float d = distance(q, c);
-  return fuerza / (pow(d, 2.6) + 0.012);
+float ruido(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
+const mat2 GIRO = mat2(1.6, 1.2, -1.2, 1.6);
+float fbm(vec2 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    s += a * ruido(p);
+    p = GIRO * p;
+    a *= 0.5;
+  }
+  return s / 0.9375;
+}
+float fbm2(vec2 p) {
+  return (0.5 * ruido(p) + 0.25 * ruido(GIRO * p)) / 0.75;
+}
+// Peso de una mancha: cae con la distancia (más alto el exponente, más definida).
+float peso(vec2 q, vec2 c, float fuerza, float e) {
+  return fuerza / (pow(distance(q, c), e) + 0.015);
+}
+float luma(vec3 c) {
+  return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+// La sombra de un color: más oscuro y con más croma (multiplicar a secas lo agrisa, sobre todo en los pasteles).
+vec3 ahondar(vec3 c) {
+  return max(mix(vec3(luma(c)), c, 1.4), 0.0) * 0.8;
+}
+`
+
+/** Lo que cada estilo pinta: `escena(p, t)` en espacio lineal; `p` va de 0 a uAsp en x y de 0 a 1 en y (y hacia arriba). */
+const ESCENAS: Record<EstiloFondo, string> = {
+  fluida: `
+vec3 escena(vec2 p, float t) {
+  float a = uMov * (1.0 + uAgita * 1.2);
+  // Un campo de flujo de baja frecuencia, plegado sobre sí mismo: el color viaja por esos pliegues (no respira en su sitio).
+  vec2 q = vec2(fbm2(p * 0.85 + vec2(0.0, t * 0.05)), fbm2(p * 0.85 + vec2(5.2, 1.3) - vec2(t * 0.042, 0.0)));
+  vec2 r = vec2(fbm2(p * 1.05 + 2.4 * q + vec2(1.7, 9.2) + t * 0.032), fbm2(p * 1.05 + 2.4 * q + vec2(8.3, 2.8) - t * 0.027));
+  vec2 w = p + a * (0.36 * (q - 0.5) + 0.26 * (r - 0.5));
+  // Un giro lento alrededor del centro: lo de afuera se arrastra más que lo de adentro.
+  vec2 cen = vec2(0.5 * uAsp, 0.5);
+  vec2 dc = w - cen;
+  float ang = a * 0.22 * sin(t * 0.06) * exp(-dot(dc, dc) * 1.4);
+  w = cen + mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * dc;
+  vec2 c0 = vec2(0.08 * uAsp, 0.94) + 0.06 * vec2(sin(t * 0.23), cos(t * 0.19));
+  vec2 c1 = vec2(0.92 * uAsp, 0.88) + 0.11 * vec2(sin(t * 0.17 + 1.0), cos(t * 0.21 + 2.0));
+  vec2 c2 = vec2(0.9 * uAsp, 0.1) + 0.11 * vec2(sin(t * 0.2 + 3.0), cos(t * 0.15 + 1.0));
+  vec2 c3 = vec2(0.08 * uAsp, 0.06) + 0.11 * vec2(sin(t * 0.14 + 5.0), cos(t * 0.24 + 4.0));
+  vec2 c4 = vec2(0.5 * uAsp, 0.5) + vec2(0.24 * uAsp * sin(t * 0.11 + 2.0), 0.22 * cos(t * 0.09 + 6.0));
+  // Dos manchas más que cruzan despacio: una del tono de arriba, otra del de abajo.
+  vec2 c5 = vec2((0.32 + 0.22 * sin(t * 0.07 + 0.6)) * uAsp, 0.68 + 0.16 * cos(t * 0.1 + 1.9));
+  vec2 c6 = vec2((0.68 + 0.2 * cos(t * 0.08 + 2.4)) * uAsp, 0.3 + 0.15 * sin(t * 0.12 + 0.3));
+  float w0 = peso(w, c0, 1.5, 3.0);
+  float w1 = peso(w, c1, 1.0, 3.0);
+  float w2 = peso(w, c2, 1.0, 3.0);
+  float w3 = peso(w, c3, 1.0, 3.0);
+  float w4 = peso(w, c4, 0.45, 3.0);
+  float w5 = peso(w, c5, 0.38, 3.2);
+  float w6 = peso(w, c6, 0.38, 3.2);
+  vec3 col = (uC[0] * w0 + uC[1] * w1 + uC[2] * w2 + uC[3] * w3 + uC[4] * w4 + uC[2] * w5 + uC[1] * w6) / (w0 + w1 + w2 + w3 + w4 + w5 + w6);
+  // Dos tonos opuestos mezclados se agrisan: se les devuelve el croma.
+  col = max(mix(vec3(luma(col)), col, 1.2), 0.0);
+  // Luz y sombra anchas que siguen el mismo plegado. La sombra ahonda el color (no lo agrisa); la luz lo levanta.
+  float l = smoothstep(0.35, 0.78, r.x);
+  float s = smoothstep(0.42, 0.82, q.y) * (1.0 - l);
+  col = mix(col, ahondar(col), s * mix(0.32, 0.45, uOscuro));
+  col = mix(col, mix(col, vec3(1.0), 0.4), l * 0.28 * (1.0 - uOscuro));
+  col += uOscuro * 0.06 * l * mix(uC[1], uC[3], 0.5);
+  return col;
+}`,
+  grano: `
+vec3 escena(vec2 p, float t) {
+  float x = p.x / uAsp;
+  float a = uMov * (1.0 + uAgita);
+  // El horizonte: un arco ancho (más alto al centro, como el borde de un planeta) que ondula despacio.
+  float dx = x - 0.5 - 0.08 * sin(t * 0.04);
+  float h = 0.27 - 0.42 * dx * dx + a * (0.035 * sin(x * 2.6 + t * 0.21) + 0.05 * (fbm2(vec2(x * 1.7 + 3.0, t * 0.05)) - 0.5));
+  float d = v.y - h;
+  // Cielo: del tono del canto de arriba al de en medio, que se calienta al bajar.
+  vec3 cielo = mix(uC[2], uC[0], smoothstep(0.0, 0.9, d));
+  cielo = mix(cielo, uC[3], 0.18 * smoothstep(0.45, 1.0, v.y) * (0.5 + 0.5 * sin(x * 3.1 - t * 0.07)));
+  // El horizonte encendido y su resplandor, más fuerte donde lo empuja una ola ancha.
+  float ola = 0.7 + 0.3 * fbm2(vec2(x * 2.4 - t * 0.04, 1.0));
+  float resplandor = exp(-max(d, 0.0) * 4.2) * ola;
+  vec3 col = mix(cielo, uC[1], clamp(resplandor, 0.0, 1.0));
+  float ds = distance(vec2(x, v.y), vec2(0.5 + 0.16 * sin(t * 0.05), h)) * 2.2;
+  float sol = exp(-ds * ds);
+  col = mix(col, mix(uC[1], vec3(1.0), 0.25 * (1.0 - uOscuro)), sol * 0.5);
+  // Bajo el horizonte, el suelo (c3) con su borde iluminado.
+  float suelo = smoothstep(0.0, -0.05, d);
+  col = mix(col, mix(uC[3], uC[1], 0.35 * exp(d * 14.0)), suelo * 0.92);
+  col *= 1.0 - 0.12 * smoothstep(-0.05, -0.3, d);
+  return col;
+}`,
+  aurora: `
+vec3 escena(vec2 p, float t) {
+  float x = p.x / uAsp;
+  float a = uMov * (1.0 + uAgita);
+  // Debajo, el cielo: del tono de abajo al de arriba.
+  vec3 col = mix(mix(uC[3], uC[0], 0.5), uC[0], smoothstep(0.0, 0.9, v.y));
+  // Tres cintas de luz que cruzan en diagonal y ondulan. Cada una tiene un alma brillante y se desvanece
+  // parejo hacia los dos lados; su ancho respira a lo largo, y adentro lleva estrías finas, como una aurora.
+  for (int k = 0; k < 3; k++) {
+    float fk = float(k);
+    vec3 ck = k == 0 ? uC[1] : (k == 1 ? uC[2] : uC[4]);
+    float centro = 0.78 - 0.27 * fk - 0.22 * (x - 0.5) + a * (0.08 * sin(x * (2.1 + 0.6 * fk) + t * (0.13 + 0.04 * fk) + fk * 2.1) + 0.07 * (fbm2(vec2(x * 1.4 + fk * 3.7, t * 0.04)) - 0.5));
+    float ancho = 0.085 + 0.07 * fbm2(vec2(x * 1.2 + fk * 5.1 - t * 0.03, fk * 2.0));
+    float d = (v.y - centro) / ancho;
+    float cinta = exp(-d * d);
+    float estria = 0.82 + 0.18 * fbm2(vec2(x * 9.0 + fk * 11.0 + 0.8 * sin(t * 0.05 + fk), t * 0.03 + d * 0.15));
+    float f = clamp(cinta * estria, 0.0, 1.0);
+    col = mix(col, ck, f * mix(0.85, 0.62, uOscuro));
+    col += uOscuro * ck * f * 0.45;
+  }
+  return col;
+}`,
+  seda: `
+float tela(vec2 p, float t, float a) {
+  float f = sin(p.x * 3.4 + p.y * 1.5 + 2.0 * a * fbm2(p * 0.8 + vec2(t * 0.04, -t * 0.03)) + t * 0.11);
+  f += 0.55 * sin(p.y * 3.8 - p.x * 1.1 + 1.6 * a * fbm2(p * 1.2 + 4.0 - t * 0.035) - t * 0.08);
+  return f;
+}
+vec3 escena(vec2 p, float t) {
+  float a = uMov * (1.0 + uAgita);
+  vec2 c0 = vec2(0.1 * uAsp, 0.92) + 0.05 * vec2(sin(t * 0.2), cos(t * 0.17));
+  vec2 c1 = vec2(0.9 * uAsp, 0.86) + 0.08 * vec2(sin(t * 0.15 + 1.0), cos(t * 0.19 + 2.0));
+  vec2 c2 = vec2(0.88 * uAsp, 0.12) + 0.08 * vec2(sin(t * 0.18 + 3.0), cos(t * 0.13 + 1.0));
+  vec2 c3 = vec2(0.1 * uAsp, 0.08) + 0.08 * vec2(sin(t * 0.12 + 5.0), cos(t * 0.21 + 4.0));
+  vec2 c4 = vec2(0.5 * uAsp, 0.5) + vec2(0.2 * uAsp * sin(t * 0.09 + 2.0), 0.2 * cos(t * 0.08 + 6.0));
+  float w0 = peso(p, c0, 1.4, 2.6);
+  float w1 = peso(p, c1, 1.0, 2.6);
+  float w2 = peso(p, c2, 1.0, 2.6);
+  float w3 = peso(p, c3, 1.0, 2.6);
+  float w4 = peso(p, c4, 0.6, 2.6);
+  vec3 col = (uC[0] * w0 + uC[1] * w1 + uC[2] * w2 + uC[3] * w3 + uC[4] * w4) / (w0 + w1 + w2 + w3 + w4);
+  col = max(mix(vec3(luma(col)), col, 1.15), 0.0);
+  // Los pliegues: la pendiente de la tela contra una luz de arriba a la izquierda. Del lado de la sombra el color
+  // se ahonda; del de la luz, sube y lleva un brillo de satín.
+  float e = 0.01;
+  float h0 = tela(p, t, a);
+  vec2 g = vec2(tela(p + vec2(e, 0.0), t, a) - h0, tela(p + vec2(0.0, e), t, a) - h0) / e;
+  vec3 n = normalize(vec3(-g * 0.34, 1.0));
+  float luz = dot(n, normalize(vec3(-0.5, 0.6, 0.62)));
+  float lado = clamp((luz - 0.62) * 3.0, -1.0, 1.0);
+  col = mix(col, ahondar(ahondar(col)), max(-lado, 0.0) * mix(0.5, 0.6, uOscuro));
+  col = mix(col, mix(col, vec3(1.0), 0.55), max(lado, 0.0) * 0.6 * (1.0 - uOscuro));
+  float satin = pow(max(luz, 0.0), 24.0);
+  col += satin * mix(vec3(0.16), uC[1] * 0.22 + 0.03, uOscuro);
+  return col;
+}`,
+}
+
+const PIE = `
 void main() {
   vec2 p = vec2(v.x * uAsp, v.y);
-  float t = uT;
-  vec2 q = onda(p, t, 1.0 + uAgita * 1.4);
-  vec2 c0 = vec2(0.08 * uAsp, 0.94) + 0.05 * vec2(sin(t * 0.31), cos(t * 0.27));
-  vec2 c1 = vec2(0.94 * uAsp, 0.90) + 0.12 * vec2(sin(t * 0.23 + 1.0), cos(t * 0.29 + 2.0));
-  vec2 c2 = vec2(0.92 * uAsp, 0.06) + 0.12 * vec2(sin(t * 0.27 + 3.0), cos(t * 0.21 + 1.0));
-  vec2 c3 = vec2(0.06 * uAsp, 0.04) + 0.12 * vec2(sin(t * 0.19 + 5.0), cos(t * 0.33 + 4.0));
-  vec2 c4 = vec2(0.52 * uAsp, 0.48) + vec2(0.24 * uAsp * sin(t * 0.17 + 2.0), 0.26 * cos(t * 0.13 + 6.0));
-  float w0 = peso(q, c0, 1.5);
-  float w1 = peso(q, c1, 1.0);
-  float w2 = peso(q, c2, 1.0);
-  float w3 = peso(q, c3, 1.0);
-  float w4 = peso(q, c4, 0.55);
-  vec3 col = (uC[0] * w0 + uC[1] * w1 + uC[2] * w2 + uC[3] * w3 + uC[4] * w4) / (w0 + w1 + w2 + w3 + w4);
+  // El pulso: una luz que se abre desde su punto y empuja un poco el líquido.
+  vec2 pp = vec2(uPulso.x * uAsp, uPulso.y);
+  float dp = distance(p, pp);
+  float frente = uPulso.w;
+  float df = (dp - frente) * 3.2;
+  float anillo = clamp(uPulso.z * (exp(-df * df) + 0.5 * exp(-dp * 3.0)), 0.0, 1.0);
+  p += (p - pp) * 0.08 * uPulso.z * exp(-dp * 2.0) * uMov;
+  vec3 col = escena(p, uT);
+  // Donde pasa la luz, el color se aviva y toma el tono del pulso; en oscuro, además, se enciende.
+  vec3 luzP = mix(uC[1], uC[3], 0.25);
+  vec3 viva = max(mix(vec3(luma(col)), col, 1.7), 0.0);
+  col = mix(col, mix(viva, luzP, 0.4), anillo * 0.6);
+  col += uOscuro * luzP * anillo * 0.5;
   // La revelación: un domo desenfocado que sube desde abajo y descubre el gradiente sobre el papel.
   float x = v.x - 0.5;
   float borde = uRev * 2.05 - 0.5 - 0.9 * x * x;
   float m = 1.0 - smoothstep(borde - 0.04, borde + 0.38, v.y);
-  col = mix(uPapel, col, m);
-  gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
+  col = mix(uPapel, max(col, 0.0), m);
+  gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), uAlfa);
 }`
+
+const fragmento = (estilo: EstiloFondo) => CABEZA + ESCENAS[estilo] + PIE
 
 /** Un color «#rrggbb» en RGB lineal (se mezcla en lineal para que los cruces no se ensucien). */
 function lineal(hex: string): RGB {
@@ -131,23 +304,37 @@ export function ajustarColores(colores: Colores, { intensidad, saturacion }: Aju
   }
 }
 
+/** Un pulso: dónde (0–1 de la ventana, y hacia abajo como en CSS) y qué tan fuerte (0–1). */
+export type Pulso = { x?: number; y?: number; fuerza?: number }
+
 export type Malla = {
   /** Lleva la malla a estos colores en `ms` (0: al momento). Mientras cambia, las manchas se agitan. */
   pintar(colores: Colores, ms?: number): void
   /** Cubre con el papel y deja subir el gradiente en `ms`. */
   revelar(ms: number): void
-  /** Velocidad de la respiración (0: quieta). */
+  /** Velocidad del tiempo (0: quieta). */
   ritmo(n: number): void
+  /** Cuánto se pliega el líquido (0 nada, 1 lo de diseño, 1.6 mucho). */
+  amplitud(n: number): void
+  /** Cambia de estilo; con `ms` > 0 el nuevo se funde sobre el anterior. */
+  estilo(e: EstiloFondo, ms?: number): void
+  /** Si el tema es oscuro (la luz se suma en lugar de aclarar). */
+  oscuro(si: boolean): void
+  /** Una luz que se abre desde un punto. */
+  pulso(p: Pulso): void
   /** Vuelve a medir el lienzo (cambió la ventana). */
   medir(): void
   destruir(): void
 }
 
+/** Lo que dura un pulso, en ms: la luz sube rápido y se va despacio. */
+const PULSO_MS = 1900
+
 /**
- * Monta la malla en `canvas`. Devuelve `null` si no hay WebGL (el fondo CSS toma su lugar).
+ * Monta la malla en `canvas`. Devuelve `null` si no hay WebGL o el shader no compila (el fondo CSS toma su lugar).
  * Los cuadros por segundo de la página los mide fondo.tsx con su propio medidor (no depende de esta malla).
  */
-export function crearMalla(canvas: HTMLCanvasElement): Malla | null {
+export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fluida'): Malla | null {
   const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'low-power' })
   if (!gl) return null
   const armar = (tipo: number, fuente: string) => {
@@ -158,33 +345,40 @@ export function crearMalla(canvas: HTMLCanvasElement): Malla | null {
     return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null
   }
   const vs = armar(gl.VERTEX_SHADER, VERT)
-  const fs = armar(gl.FRAGMENT_SHADER, FRAG)
-  const prog = gl.createProgram()
-  if (!vs || !fs || !prog) return null
-  gl.attachShader(prog, vs)
-  gl.attachShader(prog, fs)
-  gl.linkProgram(prog)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null
-  gl.useProgram(prog)
+  if (!vs) return null
   const buf = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buf)
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-  const lugar = gl.getAttribLocation(prog, 'p')
-  gl.enableVertexAttribArray(lugar)
-  gl.vertexAttribPointer(lugar, 2, gl.FLOAT, false, 0, 0)
-  const u = {
-    c: gl.getUniformLocation(prog, 'uC'),
-    papel: gl.getUniformLocation(prog, 'uPapel'),
-    t: gl.getUniformLocation(prog, 'uT'),
-    asp: gl.getUniformLocation(prog, 'uAsp'),
-    rev: gl.getUniformLocation(prog, 'uRev'),
-    agita: gl.getUniformLocation(prog, 'uAgita'),
+
+  type Programa = { prog: WebGLProgram; u: Record<string, WebGLUniformLocation | null>; lugar: number }
+  const programas = new Map<EstiloFondo, Programa | null>()
+  /** Compila el estilo la primera vez que se pide (los demás no cuestan nada hasta que se eligen). */
+  const programa = (e: EstiloFondo): Programa | null => {
+    if (programas.has(e)) return programas.get(e)!
+    const fs = armar(gl.FRAGMENT_SHADER, fragmento(e))
+    const prog = gl.createProgram()
+    let r: Programa | null = null
+    if (fs && prog) {
+      gl.attachShader(prog, vs)
+      gl.attachShader(prog, fs)
+      gl.linkProgram(prog)
+      if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        const u: Programa['u'] = {}
+        for (const n of ['uC', 'uPapel', 'uT', 'uAsp', 'uRev', 'uAgita', 'uMov', 'uOscuro', 'uAlfa', 'uPulso']) u[n] = gl.getUniformLocation(prog, n)
+        r = { prog, u, lugar: gl.getAttribLocation(prog, 'p') }
+      }
+    }
+    programas.set(e, r)
+    return r
   }
+  if (!programa(inicial)) return null
 
   let vivo = true
   let cuadro = 0
   let tiempo = Math.random() * 40
   let ritmo = 1
+  let amp = 1
+  let oscuro = 0
   let pintado = 0
   // Colores: de dónde viene, a dónde va y cuánto lleva.
   let desde: RGB[] = []
@@ -193,6 +387,13 @@ export function crearMalla(canvas: HTMLCanvasElement): Malla | null {
   let cambio = { t0: 0, ms: 0 }
   // Revelación.
   let rev = { t0: 0, ms: 0 }
+  // Estilo: el de ahora y, mientras se funde, el anterior.
+  let estilo = inicial
+  let previo: EstiloFondo | null = null
+  let fundido = { t0: 0, ms: 0 }
+  // Pulso.
+  let pul = { x: 0.5, y: 0.5, t0: 0, fuerza: 0 }
+  const plano = new Float32Array(15)
 
   const medir = () => {
     const ancho = Math.max(64, Math.min(384, Math.round(canvas.clientWidth / FONDO.escala)))
@@ -212,28 +413,61 @@ export function crearMalla(canvas: HTMLCanvasElement): Malla | null {
     pedir()
   }
 
+  /** Una pasada de un estilo con su opacidad (1: tapa; menos: se funde sobre lo que había). */
+  const pasada = (e: EstiloFondo, alfa: number, agita: number, r: number, pulso: [number, number, number, number]) => {
+    const pr = programa(e)
+    if (!pr) return
+    gl.useProgram(pr.prog)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.enableVertexAttribArray(pr.lugar)
+    gl.vertexAttribPointer(pr.lugar, 2, gl.FLOAT, false, 0, 0)
+    for (let i = 0; i < 5; i++) plano.set(ahora[i] ?? [1, 1, 1], i * 3)
+    const papel = ahora[5] ?? [1, 1, 1]
+    const u = pr.u
+    gl.uniform3fv(u.uC, plano)
+    gl.uniform3f(u.uPapel, papel[0], papel[1], papel[2])
+    gl.uniform1f(u.uT, tiempo)
+    gl.uniform1f(u.uAsp, canvas.width / Math.max(1, canvas.height))
+    gl.uniform1f(u.uRev, 1 - Math.pow(1 - r, 3))
+    gl.uniform1f(u.uAgita, agita)
+    gl.uniform1f(u.uMov, amp)
+    gl.uniform1f(u.uOscuro, oscuro)
+    gl.uniform1f(u.uAlfa, alfa)
+    gl.uniform4f(u.uPulso, pulso[0], pulso[1], pulso[2], pulso[3])
+    if (alfa < 1) {
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+    } else gl.disable(gl.BLEND)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+
   const dibujar = (t: number) => {
     const k = cambio.ms ? Math.min(1, (t - cambio.t0) / cambio.ms) : 1
     const r = rev.ms ? Math.min(1, (t - rev.t0) / rev.ms) : 1
+    const f = fundido.ms ? Math.min(1, (t - fundido.t0) / fundido.ms) : 1
     if (hacia.length) ahora = hacia.map((c, i) => mezcla(desde[i] ?? c, c, suave(k)))
     if (k >= 1) cambio.ms = 0
     if (r >= 1) rev.ms = 0
-    const plano = new Float32Array(15)
-    for (let i = 0; i < 5; i++) plano.set(ahora[i] ?? [1, 1, 1], i * 3)
-    const papel = ahora[5] ?? [1, 1, 1]
+    if (f >= 1) {
+      fundido.ms = 0
+      previo = null
+    }
+    // El pulso: sube en 18 % de su vida y se apaga despacio; el frente de luz viaja hacia afuera.
+    const vida = pul.fuerza ? Math.min(1, (t - pul.t0) / PULSO_MS) : 1
+    if (vida >= 1) pul.fuerza = 0
+    const sube = Math.min(1, vida / 0.18)
+    const envolvente = pul.fuerza * (vida < 0.18 ? suave(sube) : Math.pow(1 - (vida - 0.18) / 0.82, 2))
+    const pulso: [number, number, number, number] = [pul.x, pul.y, envolvente, 0.05 + vida * 0.9]
     // Mientras cambia de paleta o se revela, la mancha se mueve más: es color en movimiento.
     const agita = Math.max(Math.sin(Math.PI * k), 1 - r)
-    gl.uniform3fv(u.c, plano)
-    gl.uniform3f(u.papel, papel[0], papel[1], papel[2])
-    gl.uniform1f(u.t, tiempo)
-    gl.uniform1f(u.asp, canvas.width / Math.max(1, canvas.height))
-    gl.uniform1f(u.rev, 1 - Math.pow(1 - r, 3))
-    gl.uniform1f(u.agita, agita)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    return agita
+    if (previo) {
+      pasada(previo, 1, agita, r, pulso)
+      pasada(estilo, suave(f), agita, r, pulso)
+    } else pasada(estilo, 1, agita, r, pulso)
+    return agita + envolvente * 0.6
   }
 
-  const activo = () => ritmo > 0 || cambio.ms > 0 || rev.ms > 0
+  const activo = () => ritmo > 0 || cambio.ms > 0 || rev.ms > 0 || fundido.ms > 0 || pul.fuerza > 0
 
   const paso = (t: number) => {
     cuadro = 0
@@ -242,7 +476,7 @@ export function crearMalla(canvas: HTMLCanvasElement): Malla | null {
       const dt = pintado ? Math.min(0.1, (t - pintado) / 1000) : 0
       pintado = t
       const agita = dibujar(t)
-      tiempo += dt * FONDO.velocidad * (ritmo + agita * 3)
+      tiempo += dt * FONDO.velocidad * (ritmo + agita * 3 * Math.min(1, ritmo + 0.35))
     }
     if (activo() && document.visibilityState === 'visible') cuadro = requestAnimationFrame(paso)
     else pintado = 0
@@ -273,6 +507,27 @@ export function crearMalla(canvas: HTMLCanvasElement): Malla | null {
       ritmo = n
       pedir()
     },
+    amplitud(n) {
+      amp = n
+      pedir()
+    },
+    estilo(e, ms = 0) {
+      if (e === estilo || !programa(e)) return
+      previo = ms > 0 && ahora.length ? estilo : null
+      estilo = e
+      fundido = previo ? { t0: performance.now(), ms } : { t0: 0, ms: 0 }
+      if (!previo && ahora.length) dibujar(performance.now())
+      pedir()
+    },
+    oscuro(si) {
+      oscuro = si ? 1 : 0
+      pedir()
+    },
+    pulso({ x = 0.5, y = 0.55, fuerza = 1 }) {
+      // y llega hacia abajo (como en CSS); el shader la quiere hacia arriba.
+      pul = { x: Math.min(1, Math.max(0, x)), y: 1 - Math.min(1, Math.max(0, y)), t0: performance.now(), fuerza: Math.min(1, Math.max(0, fuerza)) }
+      pedir()
+    },
     medir,
     destruir() {
       vivo = false
@@ -284,16 +539,41 @@ export function crearMalla(canvas: HTMLCanvasElement): Malla | null {
 }
 
 /**
- * El mismo gradiente como degradados radiales CSS: la versión ligera, sin WebGL.
- * La mancha del centro es la base y las cuatro esquinas se funden encima, como en la malla.
+ * El mismo fondo como degradados CSS: la versión ligera, sin WebGL, y lo que el vidrio del kit ve en su foto
+ * de la página. Cada estilo con su forma: manchas en las esquinas, horizonte, cortinas o pliegues.
  */
-export function mallaCss({ malla, papel }: Colores) {
+export function mallaCss({ malla, papel }: Colores, estilo: EstiloFondo = 'fluida') {
   const [c0, c1, c2, c3, c4] = malla
+  if (estilo === 'grano')
+    return [
+      `radial-gradient(70% 42% at 50% 92%, ${c1} 0%, transparent 100%)`,
+      `linear-gradient(to top, ${c3} 0%, ${c1} 16%, ${c2} 46%, ${c0} 100%)`,
+      papel,
+    ].join(', ')
+  if (estilo === 'aurora')
+    return [
+      `radial-gradient(90% 26% at 30% 36%, ${c1} 0%, transparent 100%)`,
+      `radial-gradient(80% 22% at 70% 52%, ${c2} 0%, transparent 100%)`,
+      `radial-gradient(90% 24% at 45% 68%, ${c3} 0%, transparent 100%)`,
+      `linear-gradient(${c0}, color-mix(in srgb, ${c0}, ${c4} 35%))`,
+      papel,
+    ].join(', ')
+  if (estilo === 'seda')
+    return [
+      `linear-gradient(115deg, transparent 20%, color-mix(in srgb, ${c0} 40%, transparent) 34%, transparent 46%, transparent 58%, color-mix(in srgb, ${c0} 30%, transparent) 70%, transparent 82%)`,
+      `radial-gradient(78% 82% at 0% 0%, ${c0} 0%, transparent 100%)`,
+      `radial-gradient(70% 78% at 100% 0%, ${c1} 0%, transparent 100%)`,
+      `radial-gradient(76% 76% at 100% 100%, ${c2} 0%, transparent 100%)`,
+      `radial-gradient(70% 72% at 0% 100%, ${c3} 0%, transparent 100%)`,
+      `linear-gradient(${c4}, ${c4})`,
+      papel,
+    ].join(', ')
   return [
     `radial-gradient(78% 82% at 0% 0%, ${c0} 0%, ${c0} 18%, transparent 100%)`,
     `radial-gradient(70% 78% at 100% 0%, ${c1} 0%, transparent 100%)`,
     `radial-gradient(76% 76% at 100% 100%, ${c2} 0%, transparent 100%)`,
     `radial-gradient(70% 72% at 0% 100%, ${c3} 0%, transparent 100%)`,
+    `radial-gradient(46% 40% at 38% 62%, ${c4} 0%, transparent 100%)`,
     `linear-gradient(${c4}, ${c4})`,
     papel,
   ].join(', ')

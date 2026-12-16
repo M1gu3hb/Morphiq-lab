@@ -5,6 +5,7 @@ import { billetesPara, METODOS, type Metodo } from '~/data/caja'
 import { importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva } from '~/data/menu'
 import { enServicio, esperaCobro, MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
 import { estadoVisual } from '~/data/salon'
+import { avivarFondo } from '~/fondo/fondo'
 import { mallaCss } from '~/fondo/malla'
 import { animacionActiva, usePrefs } from '~/site/prefs'
 import { asomar } from '~/site/router'
@@ -324,6 +325,8 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   useEffect(() => {
     if (fase === 'reposo') return
     asomar(fase === 'pliega' || fase === 'listo' || fase === 'sale' ? PALETA_COBRO.exito : PALETA_COBRO[metodo])
+    // Al confirmarse el pago, el fondo se aviva desde la palomita (o desde el centro, si no hay escena).
+    if (fase === 'pliega') avivarFondo({ desde: discoRef.current, fuerza: 1 })
   }, [fase, metodo])
   useEffect(
     () => () => {

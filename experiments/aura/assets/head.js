@@ -32,13 +32,19 @@
     var radio = num(o.desenfoqueRadio, 18, 4, 40, 1);
     var fuerza = num(o.bordeFuerza, 0.6, 0, 1, 0.05);
     var grosor = num(o.bordeGrosor, 1.5, 1, 4, 0.5);
+    var rfuerza = num(o.rellenoFuerza, 0.6, 0.1, 1, 0.05);
     var intensidad = num(o.fondoIntensidad, 1, 0, 1, 0.05);
     var saturacion = num(o.fondoSaturacion, 1, 0.4, 1.6, 0.05);
     d2.setAttribute('data-desenfoque', si(bool(o.desenfoque, false)));
     d2.setAttribute('data-bordes', uno(o.bordes, al, 'destacadas'));
-    d2.setAttribute('data-borde-tecnica', uno(o.bordeTecnica, ['mascara', 'esquina', 'bisel'], 'esquina'));
+    d2.setAttribute('data-borde-tecnica', uno(o.bordeTecnica, ['mascara', 'esquina', 'bisel', 'lados', 'esquinas', 'fundido', 'biselFino', 'metal', 'opuestas'], 'esquina'));
+    d2.setAttribute('data-borde-luz', si(bool(o.bordeLuz, true)));
     d2.setAttribute('data-relleno', uno(o.relleno, al, 'no'));
+    d2.setAttribute('data-relleno-dir', uno(o.rellenoDireccion, ['vertical', 'horizontal', 'diagonal', 'esquinas'], 'diagonal'));
     d2.setAttribute('data-brillo', si(bool(o.brillo, true)));
+    d2.setAttribute('data-vidrioso', si(bool(o.vidrioso, true)));
+    if (bool(o.vidrioso, true) && transparencia >= 0.5) d2.setAttribute('data-esmerilado', '');
+    d2.setAttribute('data-fondo-estilo', uno(o.fondoEstilo, ['fluida', 'grano', 'aurora', 'seda'], 'fluida'));
     d2.setAttribute('data-fichas-liquidas', si(bool(o.fichasLiquidas, false)));
     d2.setAttribute('data-comanda-liquida', si(bool(o.comandaLiquida, true)));
     d2.setAttribute('data-color-categoria', si(bool(o.colorCategoria, true)));
@@ -52,6 +58,6 @@
     if (sin.length) d2.setAttribute('data-sin', sin.join(' ')); else d2.removeAttribute('data-sin');
     var st = document.getElementById('a-personal');
     if (!st) { st = document.createElement('style'); st.id = 'a-personal'; document.head.appendChild(st); }
-    st.textContent = ':root{--a-transparencia:' + transparencia + ';--a-desenfoque:' + radio + 'px;--a-borde-fuerza:' + fuerza + ';--a-borde-grosor:' + grosor + 'px;--a-fondo-intensidad:' + intensidad + ';--a-fondo-saturacion:' + saturacion + '}';
+    st.textContent = ':root{--a-transparencia:' + transparencia + ';--a-desenfoque:' + radio + 'px;--a-borde-fuerza:' + fuerza + ';--a-borde-grosor:' + grosor + 'px;--a-relleno-fuerza:' + rfuerza + ';--a-fondo-intensidad:' + intensidad + ';--a-fondo-saturacion:' + saturacion + '}';
   } catch (e) {}
 })();

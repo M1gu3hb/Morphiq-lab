@@ -1,8 +1,9 @@
 import { Add01Icon, ArrowRight01Icon, ChefHatIcon, Invoice01Icon, SlidersHorizontalIcon, Table01Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 
 import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
 import { enServicio, esperaCobro, MESEROS, mxn, mxn0 } from '~/data/restaurante'
+import { avivarFondo } from '~/fondo/fondo'
 import { estadoVisual } from '~/data/salon'
 import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
@@ -496,9 +497,12 @@ export default function Orden() {
   const hayCocina = enCocina.length > 0 || previo > 0
   const todoEnCocina = nuevas.length === 0 && hayCocina
   const estiraCuerpo = useEstirar(cuerpo, `${vacia ? 'v' : ''}${hayCocina ? 'c' : ''}${nuevas.length > 0 ? 'n' : ''}${todoEnCocina ? 'l' : ''}`)
-  const enviar = () => {
+  const enviar = (e: MouseEvent<HTMLElement>) => {
+    const boton = e.currentTarget
     const n = enviarACocina(mesa.n)
-    if (n) avisar({ titulo: 'Comanda enviada a cocina', detalle: `Mesa ${mesa.n} · ${piezas(n)}`, icono: ChefHatIcon })
+    if (!n) return
+    avisar({ titulo: 'Comanda enviada a cocina', detalle: `Mesa ${mesa.n} · ${piezas(n)}`, icono: ChefHatIcon })
+    avivarFondo({ desde: boton, fuerza: 0.7 })
   }
 
   if (!enServicio(mesa.estado))
