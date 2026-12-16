@@ -1308,3 +1308,124 @@ const impresora = useImpresora(miImpresora) // { fase, fallo, trabajo, intento, 
   - «Cambio de valor»: Su manera, Contando, Fundido o Directo.
 - *Impresora* → «Qué contesta la impresora»: Imprime, Sin papel, Tapa abierta o Sin conexión, con «Probar aquí».
 
+
+### Bloque 7: segunda auditoría anti-slop, guías web y pase de fluidez
+
+Lo hizo la sesión principal. Los agentes sólo leyeron el código contra las *Web Interface Guidelines*: cinco
+grupos (pantallas, galería, piezas, gráficas y sitio, estilos) y 89 hallazgos, algunos repetidos entre grupos. Cada uno se comprobó en el código
+antes de tocarlo; los que no se arreglaron están abajo, con la razón.
+
+**Anti-slop (lo que quedaba del catálogo).**
+
+- **La comparación ya no lleva flecha** (Día, Inicio, Métrica, galería). La cifra va con peso y en tinta; la
+  dirección la dicen «más / menos que ayer» o el signo (`+4.8 %`, `−3.1 %`). Sólo lo malo toma su tono, como en los
+  estados. Se ve igual en los cinco estilos de estado: Tipográfico, Grabado, Luz, Canto e Instrumento.
+- **La métrica de la galería** ya no aprieta la comparación junto a la etiqueta. Va etiqueta, cifra y debajo la
+  frase. La cifra se mide contra el ancho de la tarjeta (`min(2.5rem, 22cqi)`): en tres columnas a 1024 baja un poco
+  en vez de tocar el canto.
+- **El costo del panel ya no es una píldora con punto.** Es un nivel de tres barras (bajo, medio, alto) junto a la
+  palabra: el nivel se lee por cuántas están llenas, no por el color.
+- **«Color por categoría»** se previsualiza con fichas chicas que llevan el gradiente de su categoría, como en la
+  carta, en vez de puntos de color.
+- **Orden: la comanda empieza arriba.** La cabecera (Mesa 5, quién atiende) pasó a la columna de la carta, así que
+  a 1440 la comanda ya enseña tres líneas o más antes de doblar, no una y media. El final de su lista se desvanece
+  (18 px) cuando hay más abajo.
+- **Las pestañas de la carta en el teléfono** avisan que hay más: el borde por donde siguen se desvanece, ligado al
+  desplazamiento (CSS `animation-timeline: scroll()`; sin soporte, no hay velo). La primera ya no queda corrida 6 px:
+  el ajuste de la tira ahora respeta su aire (`scroll-padding-inline`).
+- **Cocina** se queda como está. El color de las palabras y del reloj es la convención de una pantalla de cocina,
+  y siempre lleva la palabra («Atrasada», «Apurar», «En tiempo»). No es relleno.
+
+**Desbordes.** Un barrido por todas las pantallas a 390 y 1024 buscó texto fuera de la pantalla o de su caja
+recortada. Encontró dos:
+
+- la propina rápida se salía de su tarjeta a 390 (ahora baja a su propia línea);
+- la comparación larga ensanchaba la galería a 1024 (ahora se parte en líneas).
+
+**Guías web: lo que se arregló.**
+
+- **Teclado y lector de pantalla**:
+  - Los avisos se anuncian desde dos regiones vivas fijas (una cortés y una de alerta) que existen desde el
+    principio. Antes cada isla nacía ya llena dentro de un popover oculto y a veces no se leía.
+  - Con una tarjeta despegada (modo héroe), lo de atrás queda `inert`: el Tab no cae en controles invisibles.
+  - En el teléfono, la hoja del panel deja inerte la página de atrás; en pantallas anchas no, porque ahí se ve
+    al lado.
+  - Los saltos de sección del panel mueven el foco al título de la sección.
+  - «Quién atiende» (Mesas) y «Elige uno» (personalizar un platillo) son grupos de radios con flechas y una sola
+    parada de Tab. El helper es `teclasRadio` en `ui/base.tsx`, el mismo de las paletas.
+  - La carta vuelve a ser lista: el `tabpanel` es un `div` y adentro va el `ul`.
+  - Títulos de tarjeta como `h2` en Día y Mesas.
+  - El error de pantalla avisa con `role="alert"` y lleva `h1`; la carga anuncia «Cargando la pantalla…».
+  - El foco ya se ve en:
+    - la muestra de paleta elegida (el contorno cambia al anillo);
+    - el título de Corte;
+    - las mesas apagadas y las piezas tachadas (vuelven enteras con el foco);
+    - la primera y la última fila del elegidor de mesas.
+- **Gestos con alternativa**: la línea de tiempo también se usa tocando; la hora tocada va a la aguja.
+- **Etiquetas que se tocan**: «Entran comandas de ejemplo» (Cocina) es un `label` del interruptor.
+- **Botones honestos**:
+  - «Quitar» deja deshacer.
+  - «6 menos / 6 más» en lugar de «Una menos / Seis más».
+  - «Enviar por correo» en lugar de «Enviar».
+  - «Sumar una venta» en lugar de «Probar».
+  - Los botones que cambian de texto ya no llevan además `aria-pressed`.
+  - Una sugerencia agregada se quita con otro toque.
+- **Cifras**: los centavos se calculan en centavos enteros (12.996 era «12.99» y se leía «12.100»; ahora «13.00»).
+  Los montos de la galería salen de `mxn0`. Lo tecleado en el teclado de cobro lleva separador de miles. «Cambio /
+  Faltan» es la región viva; la hora de la reserva ya no se anuncia dos veces.
+- **Copia**:
+  - los textos de carga terminan en «…»;
+  - los conteos van en cifras («8 semanas», «2 perillas»);
+  - «1 minuto» en singular;
+  - la marca va con `translate="no"` (Día, Inicio, ticket, corte).
+- **Estados**: hover con puntero fino donde faltaba:
+  - la ficha de mesa;
+  - «Deshacer» del aviso;
+  - el botón de menú sin vidrio;
+  - las tejas y opciones del panel;
+  - las filas del resumen de Mesas;
+  - las muestras de paleta;
+  - el platillo (se afirma el canto; luz en el borde, no relleno).
+- **Calma y reduced motion**:
+  - nada se mueve al presionar: botones, teclas, pestañas, platillos, leyenda, carrito y «Deshacer»;
+  - la mesa ya no crece al elegirla, lo dice el anillo;
+  - la equis de la leyenda sólo se funde.
+- **Modo Auto**: el desenfoque de entrada de las tarjetas cuenta como «desenfoque real» y se apaga desde el ahorro 2.
+- **Pulso del fondo**: crece desde donde cae la luz (`transform-origin`), no desde el centro de la capa.
+
+**Lo que no se cambió, y por qué.**
+
+- **Porcentajes con espacio** («12.4 %»): es la norma del español (RAE) y es igual en toda Aura. `Intl` de es-MX da
+  «12.4%», así que se arman a mano a propósito.
+- **Animar alto o ancho en piezas chicas**: la isla del aviso, el pie y la ventana de la impresora, el perno del
+  interruptor, el asa del pliegue, el punto del carrusel y el reparto. Así se ve que es el mismo objeto creciendo; con
+  `scale` se deformaría el texto. Son cajas chicas y aisladas, de medio segundo o menos.
+- **El desenfoque al entrar y en los fundidos de texto**: es lo que une las dos fases de un fundido. En calma es 0 y
+  el modo Auto lo apaga.
+- **La tarjeta de servicio entera se toca con el puntero.** El botón visible hace lo mismo con teclado.
+- **El eje «$20k», las horas «20:15» y los días «lu, ma»**: formato corto elegido para gráficas y calendario.
+
+**Pase de fluidez.**
+
+- La entrada de Orden cuadro por cuadro a 390, en cámara lenta ×4: el cristal llega desenfocado y enfoca, la tira
+  de pestañas entra con su sección y el fondo cambia de color sin saltos.
+- Las cifras grandes de Corte, que en una foto salieron revueltas, eran la rueda de entrada a medio camino: a 1.5,
+  6 y 9 s ya están quietas.
+
+**Comprobado.**
+
+- `typecheck`, `build` y `npm test` en verde.
+- Con un script en el navegador:
+  - radios con flechas y una parada de Tab (Mesas y personalizar);
+  - etiqueta de Cocina;
+  - región viva del aviso;
+  - héroe inerte y de vuelta;
+  - panel a 390 inerte y de vuelta (a 1440 la página sigue viva), y salto de sección con foco;
+  - la carta como lista;
+  - la galería en calma sin errores;
+  - la línea de tiempo por toque.
+- Capturas de Día, Mesas y Corte a 1024 en claro y oscuro. Cobrar, Cocina, Orden, Mesas y Día a 390. «Quién atiende»,
+  el personalizador y el recibo en claro (1440) y oscuro (390). La comparación en los cinco estilos de estado.
+- **Sin dependencias nuevas.**
+
+**Para elegir:** nada nuevo en el panel. Las decisiones de este bloque son correcciones, no estilos.
