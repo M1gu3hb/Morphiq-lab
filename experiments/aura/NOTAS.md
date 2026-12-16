@@ -1166,3 +1166,145 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
   - «Relleno de gradiente», con «Hacia dónde se difumina» (Diagonal, Vertical, Lateral o Esquinas) y «Fuerza del
     relleno».
 - La galería de Componentes (*Materiales*) enseña todo lado a lado.
+
+### Bloque 6: mesas (3.6), cifras (3.10) y el ticket que se imprime (3.11)
+
+**3.6 · Los estados de la mesa, por forma y material** (`ui/mesa.tsx`, `styles/partes/mesas.css`).
+
+- **Ninguno depende de un relleno de color.** Cada estado se lee por el contorno, el material o las sillas. El
+  color sólo se suma en los dos que piden actuar ya (por cobrar y llaman), y siempre junto con una forma y un ícono.
+  - **Libre**: cristal claro, con un filo fino y su brillo arriba.
+  - **Reservada**: sin sombra y con una costura de puntos alrededor, como un lugar apartado. Lleva la hora.
+  - **Sentados (sin pedir)**: un contorno fino.
+  - **Esperando comida**: un arco rodea la mesa y crece con la espera. Al pasar la meta se pone en ámbar y el dato
+    de minutos también.
+  - **Comiendo**: el arco se cierra y se desvanece.
+  - **Pidieron la cuenta**: un contorno más firme, una sombra, y la marca de la cuenta.
+  - **Por cobrar**: el canto se enciende en ámbar y respira despacio (3.4 s), con la marca del billete.
+  - **Por limpiar**: cristal esmerilado, y las sillas quedan chuecas y levantadas.
+  - **Unida**: un segundo contorno separado de la mesa. Fuera del plano lleva además la marca de la cadena.
+  - **Fuera de servicio**: hundida, con una raya en diagonal y las sillas metidas bajo la mesa.
+  - **Llaman**: un anillo quieto y una onda que sale de él, con la marca de la campana.
+- **Las marcas son fichas de cristal** con su ícono; las urgentes llevan la tinta ámbar de texto (pasa 4.5:1).
+- **Cada cambio se anima a su manera:** el arco crece o se cierra, la costura se cose, el esmerilado y la raya
+  barren, y las sillas se mueven con un resorte. En «calma» todo es un fundido de 160 ms: el arco, el esmerilado y
+  la raya aparecen sin barrer, y las sillas saltan a su lugar.
+- **La leyenda tiene dos versiones** (panel → *Menús* → «Estados en Mesas»):
+  - **Menú** (por defecto): un botón «Estados» en la cabecera, junto a las zonas, abre la leyenda en menú líquido,
+    agrupada por momento del servicio y con cuántas mesas hay en cada estado. Al elegir uno se resaltan sus mesas
+    en el plano y el botón dice cuál y cuántas; «Dejar de resaltar» lo quita.
+  - **Pliegue**: la leyenda vive al pie del plano y se abre jalando su asa. Basta un tirón rápido (0.11 px/ms) para
+    abrirla o cerrarla; si no, decide la mitad del recorrido. Pasado el tope resiste como liga y llega con el resorte
+    firme. Un toque también la abre o la cierra.
+- En la galería de Componentes, «Los once estados» y una mesa de muestra que recorre todos los cambios.
+
+**3.10 · Cifras** (`ui/cifra.tsx`, `styles/partes/cifras.css`; panel → *Tipografía*).
+
+- **Ocho estilos**, todos con el mismo lenguaje: el número grande y fino, y lo chico en segundo plano.
+  - **Delgada** (por defecto) y **Cursiva**: los de antes.
+  - **Contorno**: el número en trazo, con Geist más pesado por dentro para que el contorno no se vea flaco. Antes se
+    dibujaba doble; ya no.
+  - **Apilada**: los centavos suben y se subrayan, como en una etiqueta de precio.
+  - **Tambor**: cada dígito gira como el tambor de una caja registradora (el `GlassCounter` del kit).
+  - **Segmentos**: dígitos de siete segmentos en SVG. Los apagados se quedan al 8 %; al cambiar, los segmentos se
+    encienden en orden, uno tras otro.
+  - **Matriz** y **Matriz fina**: una retícula de puntos. La fina parte cada punto en cuatro más chicos.
+- **Peso** (150 a 450, 250 por defecto): Geist es variable, así que todos los estilos se engrosan juntos. Los trazos
+  de los segmentos y los puntos de las matrices siguen al peso.
+- **Centavos** y **Signo y unidad** (0.3 a 0.7 em, 0.42 por defecto): el tamaño de lo chico respecto al número.
+- **Cambio de valor**:
+  - **Su manera** (por defecto): la rueda, el tambor, los segmentos o los puntos, según el estilo.
+  - **Contando**: pasa por los valores de en medio en 900 ms.
+  - **Fundido**: el valor nuevo entra desenfocado en 340 ms.
+  - **Directo**: sin animación.
+
+  «Calma» siempre va directo. El panel tiene una cifra viva con «Probar» para verlo.
+- **Sin dependencias nuevas**: el tambor es del kit.
+
+**3.11 · El ticket que se imprime** (`ui/impresora.ts`, `ui/impresion.tsx`, `ui/ticket.tsx`,
+`styles/partes/impresion.css`).
+
+- **Qué se ve.** Una ranura de vidrio, con su canto encendido y una rendija oscura, y el papel que sale de ella.
+  - **Enviando**: una luz corre por dentro de la rendija.
+  - **Imprimiendo**: se abre una ventana sobre la ranura y el papel sube a paso constante (una térmica no acelera).
+    Sólo se ve la última parte: lo ya impreso se pierde en un difuminado hacia arriba.
+  - **Impreso**: sale la cola en blanco y la rendija destella (el corte). El ticket gana su perforado de abajo, se
+    separa 4 px y la ventana crece con el resorte firme: el ticket cae completo, tal como quedó.
+  - **Falló**: si ya había papel afuera, se regresa a la ranura; la ventana se cierra y aparece «Reintentar».
+  - La página (o el panel) sigue al ticket si se sale de la vista, sin quedar bajo la barra flotante.
+- **Es el ticket real.** `PapelTicket` es el mismo papel del recibo de la galería. En Cobrar lleva las líneas de la
+  cuenta, que se guardan al cobrar porque la mesa se queda sin comanda: rondas anteriores, platillos, subtotal, IVA,
+  propina, total, cambio si hubo, forma de pago y folio.
+- **Dónde:**
+  - En **Cobrar**, al terminar, «Imprimir ticket» saca el ticket debajo de la tarjeta.
+  - En el **recibo** (Componentes → Recibo), el recibo ahora es el último ticket sobre su ranura. «Imprimir» se lleva
+    el anterior hacia arriba y saca uno nuevo.
+  - En **Corte**, con el turno cerrado, «Imprimir otra vez» saca el corte en papel: efectivo contado, diferencia,
+    lo que va al banco, el fondo de mañana y la venta.
+  - En el panel, «Probar aquí».
+- **Los fallos que se enseñan**, uno de cada forma:
+  - **Sin conexión**: la impresora no contesta; tras 2.4 s se rinde y no sale papel.
+  - **Tapa abierta**: contesta al instante, sin papel.
+  - **Sin papel**: se acaba el rollo a medio ticket y el papel se regresa.
+  - Atasco y papel por acabarse se quedaron fuera: el primero se ve igual que «sin papel», y el segundo es un aviso,
+    no un fallo.
+- **El simulador** (panel → *Impresora*): Imprime, Sin papel, Tapa abierta o Sin conexión. Se guarda en
+  `morphiq-aura-impresora`, fuera de la personalización, porque no es una preferencia del producto. Al reintentar,
+  la simulada imprime bien, como si ya se hubiera puesto el rollo; así se ve la vuelta completa sin ir al panel.
+  Imprimir otra vez después de un fallo cuenta como reintentar.
+- **«Calma» y reduced motion**: nada se mueve. El pie dice lo que pasa y el ticket aparece con un fundido al
+  imprimirse.
+- **Lo que cuesta**: transform y opacidad, salvo el alto de la ventana al abrir, cortar y cerrar (medio segundo cada
+  vez). La sombra del papel se compone una vez y viaja con él.
+
+**Para conectar la impresora real en el POS** (`ui/impresora.ts`):
+
+```ts
+type FaseImpresora = 'lista' | 'enviando' | 'imprimiendo' | 'impreso' | 'fallo'
+type FalloImpresora = 'sinConexion' | 'tapaAbierta' | 'sinPapel'
+type Impresora = {
+  nombre: string
+  // Manda el trabajo y avisa lo que la impresora confirme. Devuelve cómo cancelarlo.
+  imprimir(trabajo: { id: string; ms: number }, avisos: { empezo(): void; termino(): void; fallo(f: FalloImpresora): void }, intento: number): () => void
+}
+const impresora = useImpresora(miImpresora) // { fase, fallo, trabajo, intento, ocupada, imprimir, reintentar, cerrar }
+```
+
+- `lista → enviando → imprimiendo → impreso`, o `→ fallo` desde enviando o imprimiendo. «Reintentar» manda el mismo
+  trabajo otra vez (`intento` sube).
+- **El adaptador real** sólo llama `empezo` cuando la impresora acepta el trabajo, `termino` cuando confirma el corte
+  y `fallo(...)` con la causa. En ESC/POS eso sale del estado automático (ASB) o de `DLE EOT`; en un servicio de
+  impresión, de su respuesta.
+- **Los avisos se cuidan solos**: uno de otro trabajo o de otro intento, o fuera de orden, se ignora. Si la impresora
+  sólo avisa al final (`termino` sin `empezo`), también vale.
+- **La vista nunca se adelanta.** El papel sale a paso estimado (`msDeImpresion`, unos 105 ms por renglón). Si llega
+  al final antes de la confirmación, espera con la cola adentro. Si la confirmación llega antes (lo normal con una
+  térmica), termina de salir y entonces corta.
+- **`ocupada`** dice si se puede mandar otro: sigue ocupada mientras la vista enseña el desenlace. `vistaTermino()`
+  lo llama la vista; sin vista, usa `fase`.
+- **Los tiempos** viven en `tokens.ts` → `IMPRESION`: ventana, difuminado, cola, hueco, lo que tarda en irse el
+  ticket anterior, el regreso y el resorte.
+
+**Comprobado.**
+
+- `typecheck`, `build` y `npm test` en verde.
+- La impresión, cuadro por cuadro:
+  - en el recibo: claro y oscuro, éxito, sin papel y sin conexión;
+  - en Cobrar: a 1440 claro y a 390 claro y oscuro;
+  - en Corte: a 1440 claro y a 390 oscuro;
+  - en el panel: falla, reintenta y sale;
+  - en «calma».
+- El plano de Mesas, a 1440 claro y oscuro, 1024 claro en «calma» y 390 oscuro en «calma». La leyenda en menú y en
+  pliegue: tocar, jalar despacio y tirón.
+- Las transiciones de la mesa de muestra, cuadro por cuadro. Las ocho cifras, con sus cambios, en el panel y la
+  galería, con peso normal y con 420. El Día a 1024 con segmentos en «calma» y a 390 oscuro.
+
+**Para elegir:**
+
+- *Menús* → «Estados en Mesas»: Menú o Pliegue.
+- *Tipografía*:
+  - el estilo de cifra (ocho, con muestra viva);
+  - «Peso», «Centavos» y «Signo y unidad»;
+  - «Cambio de valor»: Su manera, Contando, Fundido o Directo.
+- *Impresora* → «Qué contesta la impresora»: Imprime, Sin papel, Tapa abierta o Sin conexión, con «Probar aquí».
+
