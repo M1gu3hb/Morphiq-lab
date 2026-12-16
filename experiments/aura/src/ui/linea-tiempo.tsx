@@ -5,6 +5,7 @@ import { cx, vars } from './base'
 // La línea de tiempo arrastrable: una regla de horas que se mueve bajo una aguja fija en el centro y se
 // ajusta a cuartos de hora al soltar (para elegir, por ejemplo, la hora de una reserva). Los valores son
 // minutos desde la medianoche. Es un `slider`: flechas ±15 min, Re Pág y Av Pág ±1 h, Inicio y Fin.
+// Quien no puede arrastrar también la usa: un toque sin arrastre lleva a la aguja la hora tocada.
 
 const PX_MIN = 3
 
@@ -34,13 +35,14 @@ export function LineaTiempo({
 }) {
   // Mientras se arrastra, la regla sigue al dedo sin ajustarse (`libre`); al soltar cae en el cuarto.
   const [libre, setLibre] = useState<number | null>(null)
-  const agarre = useRef<{ x: number; desde: number } | null>(null)
+  const agarre = useRef<{ x: number; desde: number; lejos: number } | null>(null)
   const poner = (v: number) => {
     const justo = Math.max(min, Math.min(max, Math.round((v - min) / paso) * paso + min))
     if (justo !== valor) alCambiar(justo)
   }
   const mover = (e: PointerEvent) => {
     if (!agarre.current) return
+    agarre.current.lejos = Math.max(agarre.current.lejos, Math.abs(e.clientX - agarre.current.x))
     const m = Math.max(min, Math.min(max, agarre.current.desde - (e.clientX - agarre.current.x) / PX_MIN))
     setLibre(m)
     poner(m)
@@ -48,6 +50,15 @@ export function LineaTiempo({
   const soltar = () => {
     agarre.current = null
     setLibre(null)
+  }
+  // Un toque (casi sin moverse): la hora que estaba bajo el dedo va a la aguja del centro.
+  const tocar = (e: PointerEvent<HTMLDivElement>) => {
+    const a = agarre.current
+    if (a && a.lejos < 5) {
+      const r = e.currentTarget.getBoundingClientRect()
+      poner(a.desde + (e.clientX - (r.left + r.width / 2)) / PX_MIN)
+    }
+    soltar()
   }
   const tecla = (e: KeyboardEvent) => {
     const a: Record<string, number> = { ArrowRight: valor + paso, ArrowUp: valor + paso, ArrowLeft: valor - paso, ArrowDown: valor - paso, PageUp: valor + 60, PageDown: valor - 60, Home: min, End: max }
@@ -76,11 +87,11 @@ export function LineaTiempo({
       onPointerDown={(e) => {
         if (e.button !== 0 || deshabilitado) return
         e.currentTarget.setPointerCapture(e.pointerId)
-        agarre.current = { x: e.clientX, desde: valor }
+        agarre.current = { x: e.clientX, desde: valor, lejos: 0 }
         setLibre(valor)
       }}
       onPointerMove={mover}
-      onPointerUp={soltar}
+      onPointerUp={tocar}
       onPointerCancel={soltar}
       onLostPointerCapture={soltar}
     >

@@ -106,7 +106,7 @@ export type Forma = 'barras' | 'linea' | 'anillo' | 'medidor' | 'calor' | 'horiz
 export function Esqueleto({ forma, alto = 120, className }: { forma: Forma; alto?: number; className?: string }) {
   return (
     <div role="status" className={cx('relative w-full', className)} style={{ height: alto }}>
-      <span className="sr-only">Cargando la gráfica</span>
+      <span className="sr-only">Cargando la gráfica…</span>
       <div aria-hidden className="absolute inset-0">
         {forma === 'barras' && (
           <div className="flex h-full items-end justify-between gap-1.5">

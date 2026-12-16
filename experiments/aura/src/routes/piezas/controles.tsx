@@ -1,7 +1,7 @@
 import { Add01Icon, ArrowRight01Icon, ChefHatIcon, NoteEditIcon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useState } from 'react'
 
-import { mxn } from '~/data/restaurante'
+import { mxn, mxn0 } from '~/data/restaurante'
 import { cx, Ico } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
 import { Boton, BotonLiquido, Pildora, Segmentado } from '~/ui/controles'
@@ -80,7 +80,7 @@ function Contadores({ i }: { i: number }) {
           <Contador etiqueta="Mezcal" valor={6} max={6} alCambiar={() => {}} />
         </Estado>
         <Estado nombre="Cargando">
-          <Contador etiqueta="Guardando" valor={3} cargando alCambiar={() => {}} />
+          <Contador etiqueta="Guardando…" valor={3} cargando alCambiar={() => {}} />
         </Estado>
         <Estado nombre="Deshabilitado">
           <Contador etiqueta="Cuenta cerrada" valor={3} deshabilitado alCambiar={() => {}} />
@@ -288,10 +288,10 @@ function Progresos({ i }: { i: number }) {
       </Estado>
       <div className="flex flex-wrap items-center gap-3">
         <Boton talla="chico" tono="secundario" onClick={() => setHechas((h) => Math.max(0, h - 6))}>
-          Una menos
+          6 menos
         </Boton>
         <Boton talla="chico" tono="secundario" onClick={() => setHechas((h) => Math.min(60, h + 6))}>
-          Seis más
+          6 más
         </Boton>
       </div>
       <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
@@ -318,9 +318,8 @@ function Tiempos({ i }: { i: number }) {
     <Tarjeta i={i} className="space-y-7 p-6 sm:p-8">
       <div>
         <p className="a-etiqueta">Reservación a las</p>
-        <p className="a-cifra mt-1 text-[3rem]" aria-live="polite">
-          {horaTexto(hora)}
-        </p>
+        {/* Sin región viva: la línea de tiempo ya dice la hora al moverse (aria-valuetext); aquí se anunciaría dos veces. */}
+        <p className="a-cifra mt-1 text-[3rem]">{horaTexto(hora)}</p>
       </div>
       <Estado nombre="De 12:00 a 24:00, a cuartos de hora: arrastra la regla" className="w-full">
         <LineaTiempo etiqueta="Hora de la reservación" valor={hora} alCambiar={setHora} />
@@ -390,22 +389,26 @@ function Teclados({ i }: { i: number }) {
   const [escrito, setEscrito] = useState('500')
   const total = 386.5
   const recibido = Number(escrito || 0)
+  // Lo escrito, con separador de miles en la parte entera (los centavos se dejan como se van tecleando).
+  const [entero, decimal] = escrito.split('.')
+  const escritoTexto = `${new Intl.NumberFormat('es-MX').format(Number(entero || 0))}${decimal !== undefined ? `.${decimal}` : ''}`
   return (
     <Tarjeta i={i} className="grid items-center gap-x-12 gap-y-8 p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_20rem]">
       <div>
         <p className="a-etiqueta">Recibido</p>
-        <p className="a-cifra mt-1 text-[3.5rem]" aria-live="polite">
+        <p className="a-cifra mt-1 text-[3.5rem]">
           <span className="mr-[0.08em] align-top text-[0.42em] font-normal text-suave">$</span>
-          {escrito || '0'}
+          {escritoTexto}
         </p>
-        <p className="a-etiqueta mt-4">
+        {/* Lo que el cajero necesita oír a cada tecla: cuánto falta o cuánto hay que dar de cambio. */}
+        <p className="a-etiqueta mt-4" aria-live="polite" aria-atomic="true">
           Cuenta de {mxn(total)}.{' '}
           <span className={cx('font-medium tabular-nums', recibido >= total ? 'text-bien' : 'text-alerta')}>{recibido >= total ? `Cambio ${mxn(recibido - total)}` : `Faltan ${mxn(total - recibido)}`}</span>
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           {[400, 500, 1000].map((b) => (
             <Boton key={b} tono="secundario" talla="chico" onClick={() => setEscrito(String(b))}>
-              {mxn(b).replace('.00', '')}
+              {mxn0(b)}
             </Boton>
           ))}
           <Boton tono="fantasma" talla="chico" onClick={() => setEscrito('')}>
@@ -573,7 +576,7 @@ export function PiezasControles({ i }: { i: number }) {
               </Boton>
             </Estado>
             <Estado nombre="Cambia al presionar">
-              <Boton tono={guardado ? 'secundario' : 'primario'} antes={guardado ? Tick02Icon : undefined} onClick={() => setGuardado((g) => !g)} aria-pressed={guardado}>
+              <Boton tono={guardado ? 'secundario' : 'primario'} antes={guardado ? Tick02Icon : undefined} onClick={() => setGuardado((g) => !g)}>
                 {guardado ? 'Propina guardada' : 'Guardar propina'}
               </Boton>
             </Estado>

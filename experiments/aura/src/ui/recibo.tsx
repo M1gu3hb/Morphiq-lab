@@ -38,7 +38,7 @@ export function Recibo({ cargando, deshabilitado, className }: { cargando?: bool
         papel={
           cargando ? (
             <div role="status" data-cargando aria-busy>
-              <span className="sr-only">Cargando el recibo</span>
+              <span className="sr-only">Cargando el recibo…</span>
               <span aria-hidden className="a-hueso mx-auto h-4 w-28 rounded-full" />
               <span aria-hidden className="a-hueso mx-auto mt-2 h-3 w-40 rounded-full" />
               {[88, 70, 80, 62].map((w, j) => (
@@ -63,7 +63,7 @@ export function Recibo({ cargando, deshabilitado, className }: { cargando?: bool
           {impresora.fase === 'impreso' && impresora.vistaLista ? 'Reimprimir' : 'Imprimir'}
         </Boton>
         <Boton tono="secundario" talla="chico" antes={Mail01Icon} disabled={cargando || deshabilitado || enviando} aria-busy={enviando || undefined} onClick={enviar}>
-          {enviando ? 'Enviando…' : 'Enviar'}
+          {enviando ? 'Enviando…' : 'Enviar por correo'}
         </Boton>
       </div>
     </div>

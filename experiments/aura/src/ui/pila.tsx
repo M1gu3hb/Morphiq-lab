@@ -80,7 +80,7 @@ export function Pila({
   if (cargando)
     return (
       <div role="status" className={cx('s-pila', className)} data-cargando>
-        <span className="sr-only">Cargando las tarjetas</span>
+        <span className="sr-only">Cargando las tarjetas…</span>
         <div aria-hidden className="s-pila-escena">
           {[2, 1, 0].map((d) => (
             <div key={d} className="s-carta" data-atras={d > 0 ? '' : undefined} style={vars({ '--d': d })}>
@@ -131,7 +131,7 @@ export function Pila({
           <Ico icon={ArrowLeft01Icon} size={18} />
         </button>
         <span className="a-etiqueta tabular-nums" aria-live="polite">
-          {tope + 1} de {n}
+          {n ? `${tope + 1} de ${n}` : 'Sin tarjetas'}
         </span>
         <button type="button" className="a-redondo s-pila-b" aria-label="Tarjeta siguiente" disabled={deshabilitada || n < 2} onClick={() => pasar(1)}>
           <Ico icon={ArrowRight01Icon} size={18} />

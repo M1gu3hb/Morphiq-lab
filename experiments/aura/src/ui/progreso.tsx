@@ -39,7 +39,7 @@ export function Progreso({
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={indeterminada ? undefined : valor}
-      aria-valuetext={indeterminada ? 'Cargando' : texto}
+      aria-valuetext={indeterminada ? 'Cargando…' : texto}
       aria-busy={indeterminada || undefined}
       data-indeterminada={indeterminada ? '' : undefined}
       data-lograda={lograda ? '' : undefined}

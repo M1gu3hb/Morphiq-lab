@@ -152,9 +152,13 @@ export function Cifra({ valor, decimales = 0, prefijo, sufijo, lectura, chico = 
   const cifras = estilo ?? p.cifras
   const modo: CambioCifras = p.movimiento === 'calma' ? 'sin' : (cambio ?? p.cifraCambio)
   const v = useCuenta(useConteo(valor), modo === 'cuenta')
-  const entero = decimales ? Math.floor(v + 1e-9) : Math.round(v)
-  const centavos = decimales ? Math.min(99, Math.round((v - entero) * 100)) : 0
-  const dicho = lectura ?? `${prefijo ?? ''}${enteroTexto.format(decimales ? Math.floor(valor + 1e-9) : Math.round(valor))}${decimales ? `.${String(Math.round((valor % 1) * 100)).padStart(2, '0')}` : ''}${sufijo ?? ''}`
+  // En centavos enteros: 12.996 es 13.00 (no 12.99) y se lee «13.00» (no «12.100»).
+  const enCentavos = Math.round(v * 100)
+  const entero = decimales ? Math.floor(enCentavos / 100) : Math.round(v)
+  const centavos = decimales ? enCentavos - entero * 100 : 0
+  const valorCentavos = Math.round(valor * 100)
+  const enteroDicho = decimales ? Math.floor(valorCentavos / 100) : Math.round(valor)
+  const dicho = lectura ?? `${prefijo ?? ''}${enteroTexto.format(enteroDicho)}${decimales ? `.${String(valorCentavos - enteroDicho * 100).padStart(2, '0')}` : ''}${sufijo ?? ''}`
   const k = chico / 0.42
   const mon: CSSProperties = { fontSize: `calc(var(--a-cifra-mon, 0.42) * ${k}em)`, letterSpacing: '-0.01em' }
   const dec: CSSProperties = { fontSize: `calc(var(--a-cifra-dec, 0.42) * ${k}em)`, letterSpacing: '-0.01em' }

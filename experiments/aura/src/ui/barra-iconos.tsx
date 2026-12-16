@@ -59,7 +59,7 @@ export function BarraIconos({
   if (cargando)
     return (
       <div role="status" className={cx('s-barra', className)} data-cargando>
-        <span className="sr-only">Cargando la barra</span>
+        <span className="sr-only">Cargando la barra…</span>
         {items.map((x) => (
           <span key={x.id} aria-hidden className="s-barra-b">
             <span className="a-hueso size-[22px] rounded-full" />

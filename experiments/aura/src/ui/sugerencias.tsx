@@ -35,8 +35,9 @@ export function Sugerencias({
   const quita = (id: string) => setAgregadas((s) => new Set([...s].filter((x) => x !== id)))
   const primera = opciones.find((o) => !o.agotado)?.id
 
+  // Es un interruptor (aria-pressed): otro toque la quita, sin aviso (ya se ve que se fue).
   const toca = (o: Sugerencia) => {
-    if (agregadas.has(o.id)) return
+    if (agregadas.has(o.id)) return quita(o.id)
     setAgregadas((s) => new Set(s).add(o.id))
     avisar({ titulo: 'Agregado a la comanda', detalle: `${o.nombre} · ${mxn0(o.precio)}`, tono: 'bien', icono: Tick02Icon, accion: { texto: 'Deshacer', alHacer: () => quita(o.id) } })
   }
@@ -49,7 +50,7 @@ export function Sugerencias({
       </div>
       {cargando ? (
         <div role="status" className="s-fichas" data-cargando>
-          <span className="sr-only">Cargando las sugerencias</span>
+          <span className="sr-only">Cargando las sugerencias…</span>
           {[132, 96, 150].map((w) => (
             <span key={w} aria-hidden className="a-hueso h-11 rounded-full" style={{ width: w }} />
           ))}

@@ -61,7 +61,7 @@ function Metricas({ i }: { i: number }) {
           ))}
         </div>
         <p className="sr-only" role="status">
-          Cargando la métrica
+          Cargando la métrica…
         </p>
       </Tarjeta>
       <Tarjeta i={i + 3} talla="ficha" className="flex min-h-[13.5rem] flex-col p-5">
@@ -152,7 +152,7 @@ function Graficas({ i }: { i: number }) {
 
 // ─── Gráficas ───────────────────────────────────────────────────────────────
 
-const ETIQUETAS_CARGANDO = 'Cargando'
+const ETIQUETAS_CARGANDO = 'Cargando…'
 
 /** Una tarjeta de muestra: nombre arriba y la gráfica abajo. */
 function MuestraGrafica({ i, nombre, nota, hueco, centro, children }: { i: number; nombre: string; nota?: string; hueco?: string; centro?: boolean; children: ReactNode }) {
@@ -239,8 +239,8 @@ function GraficasNuevas({ i }: { i: number }) {
             etiqueta="Metas del turno"
             metas={[
               { clave: 'a', nombre: 'Comensales', valor: d.comensales / 400, centro: <Cifra valor={d.comensales} className="text-[1.5rem]" />, pie: d.comensales >= 400 ? 'Meta lograda' : `Faltan ${400 - d.comensales}` },
-              { clave: 'b', nombre: 'Ticket promedio', valor: ticket / 330, centro: <Cifra valor={Math.round(ticket)} prefijo="$" className="text-[1.5rem]" />, pie: ticket >= 330 ? 'Meta lograda' : 'Meta $330' },
-              { clave: 'c', nombre: 'Venta del día', valor: d.venta / META_DIA, centro: <Cifra valor={Math.round((d.venta / META_DIA) * 100)} sufijo="%" className="text-[1.5rem]" />, pie: 'Meta $65,000' },
+              { clave: 'b', nombre: 'Ticket promedio', valor: ticket / 330, centro: <Cifra valor={Math.round(ticket)} prefijo="$" className="text-[1.5rem]" />, pie: ticket >= 330 ? 'Meta lograda' : `Meta ${mxn0(330)}` },
+              { clave: 'c', nombre: 'Venta del día', valor: d.venta / META_DIA, centro: <Cifra valor={Math.round((d.venta / META_DIA) * 100)} sufijo="%" className="text-[1.5rem]" />, pie: `Meta ${mxn0(META_DIA)}` },
             ]}
           />
         </MuestraGrafica>
@@ -322,7 +322,9 @@ const PARADAS = [
 function BarraDeMuestra() {
   const [aqui, setAqui] = useState<(typeof PARADAS)[number]['id']>('mesas')
   // Igual que la barra real: la lente líquida con la animación `indicador`, salvo con la barra en cristal (ahorro).
-  const lente = useAnimacion('indicador') && useEfectivo().barra !== 'cristal'
+  // Los dos hooks siempre, en el mismo orden: con `&&` el segundo dejaba de llamarse en calma y la pieza se caía.
+  const efectivo = useEfectivo()
+  const lente = useAnimacion('indicador') && efectivo.barra !== 'cristal'
   return (
     <div role="group" aria-label="Barra flotante de muestra" className="max-w-full py-2 pb-4">
       <Capsula
@@ -345,7 +347,20 @@ function BarrasDeAccion({ i }: { i: number }) {
   const acciones = [
     { id: 'compartir', nombre: 'Compartir', icono: Share08Icon, onClick: () => avisar({ titulo: 'Cuenta compartida', detalle: 'Mesa 5 · enlace copiado', icono: Share08Icon }) },
     { id: 'editar', nombre: 'Editar', icono: Edit02Icon, onClick: () => avisar({ titulo: 'Editando la cuenta', detalle: 'Mesa 5', icono: Edit02Icon }) },
-    { id: 'quitar', nombre: 'Quitar', icono: Delete02Icon, onClick: () => avisar({ titulo: 'Cuenta quitada', detalle: 'Mesa 5', tono: 'alerta', icono: Delete02Icon }) },
+    {
+      id: 'quitar',
+      nombre: 'Quitar',
+      icono: Delete02Icon,
+      // Quitar no pregunta: deja deshacer en el aviso, que es más rápido que un «¿seguro?».
+      onClick: () =>
+        avisar({
+          titulo: 'Cuenta quitada',
+          detalle: 'Mesa 5',
+          tono: 'alerta',
+          icono: Delete02Icon,
+          accion: { texto: 'Deshacer', alHacer: () => avisar({ titulo: 'Cuenta de vuelta', detalle: 'Mesa 5' }) },
+        }),
+    },
   ]
   return (
     <Tarjeta i={i} className="grid gap-x-8 gap-y-10 p-6 sm:grid-cols-2 sm:p-8">
@@ -404,17 +419,17 @@ function Fondos({ i }: { i: number }) {
   const medida = useFondoMedida()
   return (
     <>
-      <div role="radiogroup" aria-label="Paleta del fondo" className="grid grid-cols-2 gap-4 md:grid-cols-3">
+      {/* Un interruptor por paleta (se puede soltar para volver a la del panel), no un grupo de radios. */}
+      <div role="group" aria-label="Paleta del fondo" className="grid grid-cols-2 gap-4 md:grid-cols-3">
         {PALETA_IDS.map((id, j) => {
           const elegida = paleta === id
           return (
             <Suelta key={id} i={i + j}>
               <button
                 type="button"
-                role="radio"
-                aria-checked={elegida}
+                aria-pressed={elegida}
                 onClick={() => setPaleta(elegida ? null : id)}
-                className={cx('press group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-ficha text-left outline-offset-4', elegida && 'outline-2 outline-tinta')}
+                className={cx('a-muestra-paleta press relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-ficha text-left outline-offset-4', elegida && 'outline-2 outline-tinta')}
                 style={{ boxShadow: 'var(--a-sombra-tarjeta), inset 0 0 0 1px var(--a-filo)' }}
               >
                 <span aria-hidden className="a-muestra absolute -inset-[18%]" style={{ background: mallaCss(PALETAS[id][tema]), animationDelay: `${j * -7}s` }} />

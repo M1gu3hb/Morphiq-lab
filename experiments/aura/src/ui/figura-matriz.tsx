@@ -46,7 +46,7 @@ export function FiguraMatriz({
       <h3 className="a-etiqueta">{titulo}</h3>
       {cargando ? (
         <div role="status" data-cargando className="mt-5">
-          <span className="sr-only">Cargando la figura</span>
+          <span className="sr-only">Cargando la figura…</span>
           <span aria-hidden className="a-hueso block h-10 w-28 rounded-[8px]" />
           <span aria-hidden className="a-hueso mt-6 block h-2 w-full rounded-full" />
           <span aria-hidden className="a-hueso mt-6 block h-16 w-full rounded-[12px]" />

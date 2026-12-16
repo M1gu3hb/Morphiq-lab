@@ -41,7 +41,7 @@ export function Avatares({
   if (cargando)
     return (
       <div role="status" className="s-avatares" data-cargando>
-        <span className="sr-only">Cargando al equipo</span>
+        <span className="sr-only">Cargando al equipo…</span>
         {[0, 1, 2, 3].map((j) => (
           <span key={j} aria-hidden className="s-avatar">
             <span className="a-hueso size-full rounded-full" />

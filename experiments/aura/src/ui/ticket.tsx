@@ -1,4 +1,4 @@
-import { mxn } from '~/data/restaurante'
+import { mxn, NEGOCIO } from '~/data/restaurante'
 import { totalesTicket, TICKET } from '~/data/muestras'
 
 import { Cifra } from './cifra'
@@ -40,7 +40,9 @@ export function PapelTicket({ t }: { t: DatosTicket }) {
   return (
     <>
       <header className="text-center">
-        <p className="text-[0.9375rem] font-medium tracking-[0.01em]">Morphiq POS · Roma Norte</p>
+        <p className="text-[0.9375rem] font-medium tracking-[0.01em]">
+          <span translate="no">{NEGOCIO.nombre}</span> · {NEGOCIO.sucursal}
+        </p>
         <p className="s-recibo-tenue mt-0.5">
           Mesa {t.mesa} · {t.mesero} · {t.fecha}
         </p>

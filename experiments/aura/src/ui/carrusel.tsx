@@ -70,7 +70,7 @@ export function Carrusel({
     <section aria-roledescription="carrusel" aria-label={etiqueta} className={cx('s-carrusel', className)} data-deshabilitado={deshabilitado ? '' : undefined}>
       {cargando ? (
         <div role="status" className="s-carril" data-cargando>
-          <span className="sr-only">Cargando las diapositivas</span>
+          <span className="sr-only">Cargando las diapositivas…</span>
           {[0, 1].map((j) => (
             <div key={j} aria-hidden className="s-diapo">
               <span className="a-hueso h-3 w-20 rounded-full" />
@@ -80,7 +80,7 @@ export function Carrusel({
           ))}
         </div>
       ) : (
-        <div ref={carril} className="s-carril" tabIndex={deshabilitado ? -1 : 0} aria-live="off" aria-label={`${etiqueta}, diapositivas. Flechas izquierda y derecha para moverte.`} onKeyDown={alTeclear}>
+        <div ref={carril} role="group" className="s-carril" tabIndex={deshabilitado ? -1 : 0} aria-live="off" aria-label={`${etiqueta}, diapositivas. Flechas izquierda y derecha para moverte.`} onKeyDown={alTeclear}>
           {hojas.map((h, j) => (
             <div key={j} role="group" aria-roledescription="diapositiva" aria-label={`${j + 1} de ${n}`} className="s-diapo-caja">
               {h}
@@ -97,7 +97,7 @@ export function Carrusel({
             <button key={j} type="button" className="s-punto" aria-label={`Ir a la diapositiva ${j + 1} de ${n}`} aria-current={j === actual ? 'true' : undefined} disabled={cargando || deshabilitado} onClick={() => ir(j)} />
           ))}
         </div>
-        <button type="button" className="a-redondo s-pila-b" aria-label="Diapositiva siguiente" disabled={cargando || deshabilitado || actual === n - 1} onClick={() => ir(actual + 1)}>
+        <button type="button" className="a-redondo s-pila-b" aria-label="Diapositiva siguiente" disabled={cargando || deshabilitado || actual >= n - 1} onClick={() => ir(actual + 1)}>
           <Ico icon={ArrowRight01Icon} size={18} />
         </button>
       </div>

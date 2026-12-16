@@ -47,7 +47,7 @@ export function Servicio({
   if (cargando)
     return (
       <article role="status" className="a-cristal s-tarjeta s-servicio" data-cargando>
-        <span className="sr-only">Cargando el servicio</span>
+        <span className="sr-only">Cargando el servicio…</span>
         <div aria-hidden className="flex items-center gap-3">
           <span className="a-hueso size-11 rounded-[14px]" />
           <span className="a-hueso h-4 w-36 rounded-full" />

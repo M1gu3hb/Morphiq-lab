@@ -67,7 +67,7 @@ function Recorrido({ i }: { i: number }) {
             <Boton tono="secundario" talla="chico" onClick={() => paso(1)}>
               Siguiente
             </Boton>
-            <Boton tono={corre ? 'primario' : 'fantasma'} talla="chico" aria-pressed={corre} onClick={() => setCorre((c) => !c)}>
+            <Boton tono={corre ? 'primario' : 'fantasma'} talla="chico" onClick={() => setCorre((c) => !c)}>
               {corre ? 'Detener' : 'Recorrer solo'}
             </Boton>
           </div>
