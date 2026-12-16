@@ -1,8 +1,10 @@
 import { Cancel01Icon, Moon02Icon, PreferenceHorizontalIcon, Settings01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
 import { useId, type ReactNode } from 'react'
 
+import { NEGOCIO } from '~/data/restaurante'
 import { Avisos } from '~/ui/aviso'
 import { Ico } from '~/ui/base'
+import { LogoMorphiq } from '~/ui/logo'
 import { Menu, MenuBoton, MenuCasilla, MenuGrupo, MenuGrupoRadio, MenuLista, MenuOpcion, MenuRadio, MenuRaya, MenuRotulo } from '~/ui/menus'
 import { MOVIMIENTOS, type Movimiento } from '~/tokens'
 
@@ -15,7 +17,7 @@ import { movimientoForzado, setMovimiento, usePrefs } from './prefs'
 import { Enlace } from './router'
 import { calentarTema, girarTema } from './tema'
 
-// El marco de Aura: una cabecera ligera (marca, tema y ajustes), la pantalla y la barra flotante.
+// El marco del POS: una cabecera ligera (marca, tema y ajustes), la pantalla y la barra flotante.
 // La cabecera y la barra no entran ni salen con las pantallas: son lo que se queda.
 
 const ORDEN_MOVIMIENTO: Movimiento[] = ['calma', 'normal', 'viva']
@@ -87,14 +89,19 @@ function Cabecera() {
   return (
     // El aire de arriba es el de siempre: antes lo daba, sin querer, el enlace para saltar al contenido.
     <header className="a-columna relative z-[45] mt-[2.375rem] flex h-[4.5rem] items-center justify-between gap-4">
-      <div className="flex min-w-0 items-baseline gap-3">
-        <Enlace a="" className="flex items-center gap-2.5 rounded-full text-[1.0625rem] font-medium tracking-[-0.02em] outline-offset-4">
-          <span aria-hidden className="a-orbe size-[1.125rem] rounded-full" />
-          <span translate="no">Aura</span>
+      <div className="flex min-w-0 items-center gap-4">
+        {/* La marca lleva al inicio. Desde 640 px va la palabra; en el teléfono, el símbolo (más chico se pierden las letras). */}
+        <Enlace a="" aria-label="Morphiq POS, inicio" className="flex items-center rounded-control outline-offset-4">
+          <span className="hidden sm:block">
+            <LogoMorphiq variante="word" alto={28} />
+          </span>
+          <span className="sm:hidden">
+            <LogoMorphiq variante="icon" alto={32} />
+          </span>
         </Enlace>
-        <a href="/" className="a-etiqueta hidden rounded-full outline-offset-4 transition-colors duration-200 hover:text-tinta sm:block">
-          <span translate="no">Morphiq Lab</span> · 004
-        </a>
+        <span className="a-etiqueta hidden truncate sm:block" translate="no">
+          {NEGOCIO.sucursal}
+        </span>
       </div>
       <div className="flex items-center gap-2">
         <button type="button" className="a-redondo" aria-label={oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro cálido'} onPointerEnter={(e) => calentarTema(e.currentTarget)} onFocus={(e) => calentarTema(e.currentTarget)} onClick={(e) => girarTema(oscuro ? 'light' : 'dark', e.currentTarget)}>

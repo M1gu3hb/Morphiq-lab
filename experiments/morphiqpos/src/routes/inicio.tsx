@@ -15,9 +15,10 @@ import { Cifra, Matriz } from '~/ui/cifra'
 import { BotonEnlace, BotonLiquido } from '~/ui/controles'
 import { Comparacion, Estado } from '~/ui/estado'
 import { AnilloMesas, Barras } from '~/ui/graficas'
+import { LogoMorphiq } from '~/ui/logo'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
-// El índice de Aura: qué es, las seis pantallas con una probada de cada una, las piezas y los ajustes.
+// El inicio: el turno de un vistazo, las seis pantallas con una probada de cada una, las piezas y los ajustes.
 
 const PIEZAS = [
   'Tarjeta de métrica',
@@ -43,13 +44,13 @@ const PIEZAS = [
 const PROPINA = 10
 const BARRAS_PROPINA = 26
 
-/** Una pantalla en el índice: su número, su nombre (que es el enlace de toda la tarjeta) y una probada abajo. */
-function Pantalla({ i, hueco, a, marca, tinta = true, children }: { i: number; hueco: string; a: RutaId; marca: string; tinta?: boolean; children: ReactNode }) {
+/** Una pantalla en el inicio: su número (un detalle, no un rótulo), su nombre (que es el enlace de toda la tarjeta) y una probada abajo. */
+function Pantalla({ i, hueco, a, n, tinta = true, children }: { i: number; hueco: string; a: RutaId; n: number; tinta?: boolean; children: ReactNode }) {
   return (
     <Tarjeta i={i} hueco={hueco} className="flex flex-col p-6 sm:p-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="a-etiqueta tabular-nums">{marca}</p>
+          <p aria-hidden className="a-numero-detalle">{String(n).padStart(2, '0')}</p>
           <h2 className="mt-2 text-[1.75rem] leading-tight font-light tracking-[-0.03em]">
             <Enlace a={a} className="rounded-control outline-offset-4 after:absolute after:inset-0 after:rounded-[inherit]">
               {RUTAS[a].titulo}
@@ -91,29 +92,32 @@ export default function Inicio() {
     <>
       <section className="pt-8 pb-10 sm:pt-14 sm:pb-14 lg:pt-20">
         <Suelta i={0}>
-          <p className="a-etiqueta">
-            <span translate="no">Morphiq Lab</span> · experimento 004
-          </p>
+          <span className="hidden sm:block">
+            <LogoMorphiq variante="full" alto={48} />
+          </span>
+          <span className="sm:hidden">
+            <LogoMorphiq variante="full" alto={38} />
+          </span>
         </Suelta>
         <Suelta i={1}>
           <h1 className="mt-6 max-w-[14ch] text-[clamp(3rem,9.4vw,6rem)] leading-[0.96] font-extralight tracking-[-0.04em]">La caja, hecha de luz.</h1>
         </Suelta>
         <Suelta i={2}>
           <p className="mt-6 max-w-[52ch] text-[1.0625rem] leading-relaxed text-pretty text-suave sm:text-[1.125rem]">
-            Aura es el laboratorio visual del punto de venta: gradientes de malla que respiran, cristal lechoso y vidrio líquido. Pantallas completas de <span translate="no">{NEGOCIO.nombre}</span> con datos de ejemplo, para decidir
-            estilo y movimiento antes de llevarlos al producto.
+            Mesas, comandas, cocina, cobro y corte de caja en un solo lugar. El turno fluye de la primera mesa al cierre, y cada toque
+            responde.
           </p>
         </Suelta>
         <Suelta i={3} className="mt-8 flex flex-wrap items-center gap-3">
-          <BotonEnlace a="dashboard" icono={ArrowRight01Icon}>
-            Abrir el dashboard
+          <BotonEnlace a="mesas" icono={ArrowRight01Icon}>
+            Abrir el mapa de mesas
           </BotonEnlace>
-          <BotonLiquido a="componentes">Ver las piezas</BotonLiquido>
+          <BotonLiquido a="dashboard">Ver el día</BotonLiquido>
         </Suelta>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-12" onPointerOver={asoma} onPointerLeave={() => asomar(null)}>
-        <Pantalla i={4} hueco="lg:col-span-7" a="dashboard" marca="Pantalla 1">
+        <Pantalla i={4} hueco="lg:col-span-7" a="dashboard" n={1}>
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10">
             <div>
               <p className="a-etiqueta">Venta de hoy</p>
@@ -126,7 +130,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={5} hueco="lg:col-span-5" a="mesas" marca="Pantalla 2">
+        <Pantalla i={5} hueco="lg:col-span-5" a="mesas" n={2}>
           <div className="mt-auto flex flex-wrap items-center gap-x-7 gap-y-4 pt-10">
             <AnilloMesas mesas={SALON_INICIAL} etiqueta={`${ocupadas} de ${SALON_INICIAL.length} mesas ocupadas`} className="size-[7.25rem]">
               <span className="block text-[1.75rem] leading-none font-light tracking-[-0.03em] tabular-nums">{ocupadas}</span>
@@ -141,7 +145,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={5} hueco="lg:col-span-5" a="orden" marca="Pantalla 3">
+        <Pantalla i={5} hueco="lg:col-span-5" a="orden" n={3}>
           <div className="mt-auto pt-10">
             <p className="a-etiqueta tabular-nums">
               Mesa {MESA_EJEMPLO} · {piezasDe(COMANDA_EJEMPLO)} piezas
@@ -151,7 +155,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={6} hueco="lg:col-span-7" a="cobrar" marca="Pantalla 4">
+        <Pantalla i={6} hueco="lg:col-span-7" a="cobrar" n={4}>
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10">
             <div>
               <p className="a-etiqueta tabular-nums">
@@ -167,7 +171,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={6} hueco="lg:col-span-7" a="cocina" marca="Pantalla 5">
+        <Pantalla i={6} hueco="lg:col-span-7" a="cocina" n={5}>
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10">
             <div>
               <p className="a-etiqueta">De la comanda a la mesa, en promedio</p>
@@ -181,7 +185,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={7} hueco="lg:col-span-5" a="corte" marca="Pantalla 6">
+        <Pantalla i={7} hueco="lg:col-span-5" a="corte" n={6}>
           <div className="mt-auto pt-10">
             <p className="a-etiqueta">Debe haber en el cajón</p>
             <Cifra valor={debeHaber} decimales={2} prefijo="$" lectura={mxn(debeHaber)} className="mt-1 text-[clamp(2.25rem,5vw,3.25rem)]" />
@@ -192,7 +196,7 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={7} hueco="lg:col-span-12" a="componentes" tinta={false} marca={`${PIEZAS.length} piezas`}>
+        <Pantalla i={7} hueco="lg:col-span-12" a="componentes" tinta={false} n={7}>
           <p className="mt-auto max-w-[90ch] pt-8 text-[0.9375rem] leading-relaxed text-pretty text-suave">{PIEZAS.join(' · ')}</p>
         </Pantalla>
 
@@ -206,9 +210,12 @@ export default function Inicio() {
       </div>
 
       <Suelta i={8}>
-        <p className="a-etiqueta mt-8 max-w-[70ch] text-pretty">
-          Todos los datos son de mentira. El vidrio líquido es el kit del experimento 002, importado sin tocarlo. Los colores, radios, desenfoques y resortes salen de un solo archivo de tokens.
-        </p>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <LogoMorphiq variante="stack" alto={44} />
+          <p className="a-etiqueta">
+            Sucursal <span translate="no">{NEGOCIO.sucursal}</span>
+          </p>
+        </footer>
       </Suelta>
     </>
   )
