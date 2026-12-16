@@ -1,9 +1,10 @@
-import { Notification01Icon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
+import { FilterHorizontalIcon, Notification01Icon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 
 import { comandaDe, ESTACIONES, estacionDe, LLEGADAS, reloj, RITMO, urgenciaDe, type Comanda, type Estacion, type Urgencia } from '~/data/cocina'
 import { platillo } from '~/data/menu'
 import { COCINA, MESEROS } from '~/data/restaurante'
+import { usePrefs } from '~/site/prefs'
 import { alternarPieza, entraComanda, regresarComanda, sacarComanda, terminarPiezas, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, vars } from '~/ui/base'
@@ -12,6 +13,7 @@ import { Boton, Segmentado } from '~/ui/controles'
 import { Interruptor } from '~/ui/entradas'
 import { Estado } from '~/ui/estado'
 import { useEstirar } from '~/ui/estirar'
+import { Menu, MenuBoton, MenuCasilla, MenuGrupo, MenuGrupoRadio, MenuLista, MenuRadio, MenuRaya, MenuRotulo } from '~/ui/menus'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // Cocina: lo que se lee a dos metros. Cada comanda es una ficha con su reloj en matriz de puntos, que
@@ -19,6 +21,18 @@ import { Suelta, Tarjeta } from '~/ui/tarjeta'
 // Con el filtro, cada estación ve sólo lo suyo.
 
 type Filtro = 'todo' | Estacion
+type Orden = 'viejas' | 'nuevas' | 'mesa'
+
+const ORDENES: { value: Orden; label: string; corto: string }[] = [
+  { value: 'viejas', label: 'Más viejas primero', corto: 'Viejas primero' },
+  { value: 'nuevas', label: 'Más nuevas primero', corto: 'Nuevas primero' },
+  { value: 'mesa', label: 'Por número de mesa', corto: 'Por mesa' },
+]
+const ORDENAR: Record<Orden, (a: Comanda, b: Comanda) => number> = {
+  viejas: (a, b) => a.entro - b.entro,
+  nuevas: (a, b) => b.entro - a.entro,
+  mesa: (a, b) => a.mesa - b.mesa || a.entro - b.entro,
+}
 
 const TEXTO: Record<Urgencia, string> = { bien: 'En tiempo', alerta: 'Apurar', mal: 'Atrasada' }
 const COLOR: Record<Urgencia, string> = { bien: 'text-bien', alerta: 'text-alerta', mal: 'text-mal' }
@@ -119,6 +133,9 @@ export default function Cocina() {
   const s = useSesion()
   const ahora = useAhora()
   const [filtro, setFiltro] = useState<Filtro>('todo')
+  const [orden, setOrden] = useState<Orden>('viejas')
+  const [verSalidas, setVerSalidas] = useState(true)
+  const { filtroCocina } = usePrefs()
   const [entran, setEntran] = useState(true)
   const lista = useRef<HTMLUListElement>(null)
   // Las que ya estaban al abrir entran escalonadas; las que llegan después, de inmediato.
@@ -138,7 +155,7 @@ export default function Cocina() {
   }, [entran])
 
   const enCurso = s.cocina.filter((c) => !c.salio)
-  const visibles = filtro === 'todo' ? enCurso : enCurso.filter((c) => c.piezas.some((p) => estacionDe(p.platillo) === filtro))
+  const visibles = (filtro === 'todo' ? enCurso : enCurso.filter((c) => c.piezas.some((p) => estacionDe(p.platillo) === filtro))).sort(ORDENAR[orden])
   // Orden de llegada (ui/construir.ts): cuántas hay y las atrasadas (0), los filtros (1) y las comandas de la más vieja a la más nueva (1…).
   const antiguedad = [...visibles].sort((a, b) => a.entro - b.entro).map((c) => c.id)
   const salieron = s.cocina.filter((c) => c.salio).sort((a, b) => b.salio! - a.salio!)
@@ -151,8 +168,9 @@ export default function Cocina() {
   const atrasadas = urgencias.filter((u) => u === 'mal').length
   const porApurar = urgencias.filter((u) => u === 'alerta').length
   const faltan = (e: Estacion) => enCurso.reduce((n, c) => n + c.piezas.reduce((m, p) => m + (!p.hecha && estacionDe(p.platillo) === e ? p.cantidad : 0), 0), 0)
+  const nombreFiltro = filtro === 'todo' ? 'Todas las estaciones' : ESTACIONES[filtro].nombre
   const opciones = [
-    { value: 'todo' as Filtro, label: 'Todo' },
+    { value: 'todo' as Filtro, label: 'Todo', 'aria-label': undefined as string | undefined },
     ...(Object.keys(ESTACIONES) as Estacion[]).map((e) => ({
       value: e as Filtro,
       label: (
@@ -215,7 +233,53 @@ export default function Cocina() {
       </div>
 
       <Suelta i={1} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4">
-        <Segmentado etiqueta="Estación" opciones={opciones} valor={filtro} alCambiar={setFiltro} talla="md" />
+        <div className="flex flex-wrap items-center gap-3">
+          {filtroCocina === 'botones' && <Segmentado etiqueta="Estación" opciones={opciones} valor={filtro} alCambiar={setFiltro} talla="md" />}
+          {/* El resto de la vista (y la estación, si así se eligió en el panel) sale del botón por el cuello gotoso. */}
+          <Menu apertura="estirar">
+            <MenuBoton icono={FilterHorizontalIcon} flecha aria-label={`Vista de cocina: ${filtroCocina === 'menu' ? `${nombreFiltro}, ` : ''}${ORDENES.find((o) => o.value === orden)!.label.toLowerCase()}`}>
+              {filtroCocina === 'menu' ? (
+                <>
+                  {nombreFiltro}
+                  <span className="font-normal text-suave">{ORDENES.find((o) => o.value === orden)!.corto}</span>
+                </>
+              ) : (
+                ORDENES.find((o) => o.value === orden)!.corto
+              )}
+            </MenuBoton>
+            <MenuLista align="start" className="min-w-64">
+              {filtroCocina === 'menu' && (
+                <>
+                  <MenuGrupo>
+                    <MenuRotulo>Estación</MenuRotulo>
+                    <MenuGrupoRadio value={filtro} onValueChange={(v) => setFiltro(v as Filtro)}>
+                      {opciones.map((o) => (
+                        <MenuRadio key={o.value} value={o.value} aria-label={o['aria-label']}>
+                          <span className="flex items-baseline gap-1.5">{o.label}</span>
+                        </MenuRadio>
+                      ))}
+                    </MenuGrupoRadio>
+                  </MenuGrupo>
+                  <MenuRaya />
+                </>
+              )}
+              <MenuGrupo>
+                <MenuRotulo>Orden</MenuRotulo>
+                <MenuGrupoRadio value={orden} onValueChange={(v) => setOrden(v as Orden)}>
+                  {ORDENES.map((o) => (
+                    <MenuRadio key={o.value} value={o.value}>
+                      {o.label}
+                    </MenuRadio>
+                  ))}
+                </MenuGrupoRadio>
+              </MenuGrupo>
+              <MenuRaya />
+              <MenuCasilla value="salidas" checked={verSalidas} onCheckedChange={(v) => setVerSalidas(v)}>
+                Mostrar las que salieron
+              </MenuCasilla>
+            </MenuLista>
+          </Menu>
+        </div>
         <div className="flex items-center gap-3">
           <span id="cocina-entran" className="text-[0.875rem] text-suave">
             Entran comandas de ejemplo
@@ -240,7 +304,7 @@ export default function Cocina() {
         </Tarjeta>
       )}
 
-      {salieron.length > 0 && (
+      {verSalidas && salieron.length > 0 && (
         <Suelta i={4} className="pt-8">
           <h2 className="a-etiqueta">Salieron hace poco</h2>
           <ul ref={salidas} {...estiraSalidas} className="mt-3 flex flex-wrap gap-2">

@@ -1,39 +1,89 @@
-import { Cancel01Icon, Moon02Icon, Settings01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, Moon02Icon, PreferenceHorizontalIcon, Settings01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
 import { useId, type ReactNode } from 'react'
 
 import { Avisos } from '~/ui/aviso'
 import { Ico } from '~/ui/base'
+import { Menu, MenuBoton, MenuCasilla, MenuGrupo, MenuGrupoRadio, MenuLista, MenuOpcion, MenuRadio, MenuRaya, MenuRotulo } from '~/ui/menus'
+import { MOVIMIENTOS, type Movimiento } from '~/tokens'
 
 import { BarraFlotante } from './barra'
 import { MedidorCosto } from './panel/costo'
-import { alternarPanel, usePanelAbierto } from './panel/estado'
+import { abrirPanel, alternarPanel, cerrarPanel, usePanelAbierto } from './panel/estado'
 import { PanelPersonalizacion } from './panel/panel'
-import { BotonPantallaCompleta } from './pantalla-completa'
-import { usePrefs } from './prefs'
+import { BotonPantallaCompleta, usePantallaCompleta } from './pantalla-completa'
+import { movimientoForzado, setMovimiento, usePrefs } from './prefs'
 import { Enlace } from './router'
 import { calentarTema, girarTema } from './tema'
 
 // El marco de Aura: una cabecera ligera (marca, tema y ajustes), la pantalla y la barra flotante.
 // La cabecera y la barra no entran ni salen con las pantallas: son lo que se queda.
 
-/** El engrane de la cabecera: abre y cierra el panel de personalización (y lleva el medidor de costo, siempre montado). */
-function HojaAjustes() {
+const ORDEN_MOVIMIENTO: Movimiento[] = ['calma', 'normal', 'viva']
+
+/**
+ * Ajustes rápidos (3.4): el engrane es un menú líquido que crece desde él, con lo que se cambia a media
+ * jornada (movimiento y pantalla completa) y la entrada al panel. El tema se queda en su botón: es lo que
+ * más se toca y su giro sale de ahí.
+ */
+function AjustesRapidos() {
+  const { movimiento } = usePrefs()
+  const abierto = usePanelAbierto()
+  const pantalla = usePantallaCompleta()
+  const forzado = movimientoForzado()
+  return (
+    <Menu>
+      <MenuBoton id="a-engrane" redondo talla="chico" icono={Settings01Icon} aria-label="Ajustes rápidos" />
+      <MenuLista align="end" className="min-w-60">
+        <MenuGrupo>
+          <MenuRotulo>{forzado ? 'Movimiento · reducido por el sistema' : 'Movimiento'}</MenuRotulo>
+          <MenuGrupoRadio value={movimiento} onValueChange={(m) => setMovimiento(m as Movimiento)}>
+            {ORDEN_MOVIMIENTO.map((m) => (
+              <MenuRadio key={m} value={m} disabled={forzado && m !== 'calma'}>
+                {MOVIMIENTOS[m].nombre}
+              </MenuRadio>
+            ))}
+          </MenuGrupoRadio>
+        </MenuGrupo>
+        {pantalla.disponible && (
+          <>
+            <MenuRaya />
+            <MenuCasilla value="pantalla" checked={pantalla.activa} disabled={pantalla.porF11} closeOnSelect onCheckedChange={() => pantalla.alternar()}>
+              {pantalla.porF11 ? 'Pantalla completa · sal con F11' : 'Pantalla completa'}
+            </MenuCasilla>
+          </>
+        )}
+        <MenuRaya />
+        <MenuOpcion icono={PreferenceHorizontalIcon} onSelect={() => (abierto ? cerrarPanel() : abrirPanel())}>
+          {abierto ? 'Cerrar personalización' : 'Personalización…'}
+        </MenuOpcion>
+      </MenuLista>
+    </Menu>
+  )
+}
+
+/** El engrane de la cabecera: abre y cierra el panel de personalización (o los ajustes rápidos, según el panel) y lleva el medidor de costo, siempre montado. */
+function HojaAjustes({ menu }: { menu: boolean }) {
   const id = useId()
   const abierto = usePanelAbierto()
   return (
     <>
       <MedidorCosto />
-      <button id="a-engrane" type="button" className="a-redondo" aria-label="Personalización" aria-haspopup="dialog" aria-expanded={abierto} aria-controls={id} onClick={alternarPanel}>
-        <Ico icon={abierto ? Cancel01Icon : Settings01Icon} size={18} />
-      </button>
+      {menu ? (
+        <AjustesRapidos />
+      ) : (
+        <button id="a-engrane" type="button" className="a-redondo" aria-label="Personalización" aria-haspopup="dialog" aria-expanded={abierto} aria-controls={id} onClick={alternarPanel}>
+          <Ico icon={abierto ? Cancel01Icon : Settings01Icon} size={18} />
+        </button>
+      )}
       <PanelPersonalizacion id={id} />
     </>
   )
 }
 
 function Cabecera() {
-  const { tema } = usePrefs()
+  const { tema, cabecera } = usePrefs()
   const oscuro = tema === 'dark'
+  const menu = cabecera === 'menu'
   return (
     // El aire de arriba es el de siempre: antes lo daba, sin querer, el enlace para saltar al contenido.
     <header className="a-columna relative z-[45] mt-[2.375rem] flex h-[4.5rem] items-center justify-between gap-4">
@@ -50,8 +100,8 @@ function Cabecera() {
         <button type="button" className="a-redondo" aria-label={oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro cálido'} onPointerEnter={(e) => calentarTema(e.currentTarget)} onFocus={(e) => calentarTema(e.currentTarget)} onClick={(e) => girarTema(oscuro ? 'light' : 'dark', e.currentTarget)}>
           <Ico icon={oscuro ? Sun03Icon : Moon02Icon} size={18} />
         </button>
-        <BotonPantallaCompleta />
-        <HojaAjustes />
+        {!menu && <BotonPantallaCompleta />}
+        <HojaAjustes menu={menu} />
       </div>
     </header>
   )
