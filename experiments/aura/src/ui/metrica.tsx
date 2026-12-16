@@ -50,17 +50,17 @@ export function Metrica({
   const toca = () => !deshabilitada && !cargando && alTocar?.()
   return (
     <article className={cx('a-cristal s-tarjeta s-toca s-metrica', className)} data-forzar={forzar} aria-disabled={deshabilitada || undefined} aria-busy={cargando || undefined} onClick={toca}>
-      <header className="flex items-center justify-between gap-3">
-        <h3 className="a-etiqueta">{etiqueta}</h3>
-        {cargando ? <span aria-hidden className="a-hueso h-[18px] w-16 rounded-full" /> : <Comparacion cambio={cambio} contra={contra} />}
-      </header>
-      <div className="mt-4">
+      <h3 className="a-etiqueta">{etiqueta}</h3>
+      {/* Etiqueta, cifra y luego cómo va contra antes: la comparación ya es una frase y se lee debajo del número, no apretada junto a la etiqueta. */}
+      {/* La cifra se mide contra el ancho de la tarjeta: en tres columnas a 1024 baja un poco en vez de tocar el canto. */}
+      <div className="@container mt-3">
         {cargando ? (
           <span aria-hidden className="a-hueso block h-10 w-40 rounded-[10px]" />
         ) : (
-          <Cifra valor={valor} decimales={decimales} prefijo={prefijo} sufijo={sufijo} className="text-[2.5rem]" />
+          <Cifra valor={valor} decimales={decimales} prefijo={prefijo} sufijo={sufijo} className="text-[min(2.5rem,22cqi)]" />
         )}
       </div>
+      <div className="mt-1.5 min-h-[18px]">{cargando ? <span aria-hidden className="a-hueso block h-[18px] w-36 rounded-full" /> : <Comparacion cambio={cambio} contra={contra} />}</div>
       <div className="mt-5">
         {cargando ? (
           <Esqueleto forma={grafica === 'area' ? 'linea' : 'barras'} alto={72} />

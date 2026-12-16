@@ -90,27 +90,22 @@
   display: none;
 }
 
-/* La comparación: flecha de trazo fino y la cifra en el tono; la frase, en la tinta suave. */
+/* La comparación: la cifra con peso, en tinta (sólo lo malo toma su tono); la frase, en la tinta suave.
+   Sin flecha: la dirección la dicen «más / menos que…» o el signo. */
 .a-comparacion {
   gap: 0.3rem;
+  max-width: 100%;
   color: var(--a-tinta-suave);
-}
-.a-comparacion-flecha {
-  flex-shrink: 0;
-  width: 0.95em;
-  height: 0.95em;
-  fill: none;
-  stroke: var(--a-e-c);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .a-comparacion-texto {
   min-width: 0;
   white-space: normal;
 }
 .a-comparacion-cifra {
-  font-weight: 560;
+  font-weight: 600;
+  color: var(--a-tinta);
+}
+.a-comparacion[data-tono='mal'] .a-comparacion-cifra {
   color: var(--a-e-t);
 }
 
@@ -273,9 +268,6 @@
 
 :is(html[data-estados='instrumento'] .a-comparacion:not([data-estilo]), .a-comparacion[data-estilo='instrumento']) {
   gap: 0.4375rem;
-}
-:is(html[data-estados='instrumento'] .a-comparacion:not([data-estilo]), .a-comparacion[data-estilo='instrumento']) .a-comparacion-flecha {
-  display: none;
 }
 :is(html[data-estados='instrumento'] .a-comparacion:not([data-estilo]), .a-comparacion[data-estilo='instrumento']) .a-comparacion-regla {
   display: block;

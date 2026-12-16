@@ -63,15 +63,6 @@ export function Estado({
   )
 }
 
-/** La flecha de trazo fino: sube a la derecha o baja a la derecha. */
-function Flecha({ sube }: { sube: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 12 12" className="a-comparacion-flecha">
-      {sube ? <path d="M3 9 9 3M4.5 3H9v4.5" /> : <path d="M3 3l6 6M9 4.5V9H4.5" />}
-    </svg>
-  )
-}
-
 /** La regla del estilo «instrumento»: marcas, la de en medio es «antes», y la aguja corrida según el cambio. */
 function Regla({ cambio, tope }: { cambio: number; tope: number }) {
   const x = 20 + Math.max(-1, Math.min(1, cambio / tope)) * 16
@@ -88,13 +79,17 @@ function Regla({ cambio, tope }: { cambio: number; tope: number }) {
   )
 }
 
-const pct = (n: number) => `${Math.abs(n * 100).toFixed(1)} %`
+const pct = (n: number) => `${Math.abs(n * 100).toFixed(1)}\u00a0%`
+/** Sin frase, el signo dice hacia dónde fue (con el menos tipográfico). */
+const conSigno = (n: number) => `${n >= 0 ? '+' : '\u2212'}${pct(n)}`
 
 /**
- * Cuánto cambió algo contra su referencia, sin ficha: flecha de trazo fino, la cifra y, si hay contra qué,
- * la frase («12.4 % más que ayer a esta hora»). El tono sale de si es bueno: con `mejorBaja` bajar es bueno
- * (minutos en cocina). En «instrumento» es una regla con la aguja corrida; en «grabado» y «luz», el
- * material de su estilo. En «canto» se dibuja como en «tipo»: una comparación no enciende la tarjeta.
+ * Cuánto cambió algo contra su referencia, sin ficha ni flecha: la cifra y, si hay contra qué, la frase
+ * («12.4 % más que ayer a esta hora»); sin frase, la cifra lleva su signo (+4.8 %). La dirección la dicen las
+ * palabras o el signo, nunca un color ni una flecha. El tono sale de si es bueno: con `mejorBaja` bajar es
+ * bueno (minutos en cocina). En «tipo» la cifra va en tinta con peso y sólo lo malo toma su tono; en
+ * «instrumento» es una regla con la aguja corrida; en «grabado» y «luz», el material de su estilo. En «canto»
+ * se dibuja como en «tipo»: una comparación no enciende la tarjeta.
  */
 export function Comparacion({
   cambio,
@@ -119,16 +114,13 @@ export function Comparacion({
   return (
     <span className={cx('a-comparacion', className)} data-tono={tono} data-talla={talla} data-estilo={estilo}>
       <Regla cambio={cambio} tope={0.25} />
-      <Flecha sube={sube} />
       <span className="a-comparacion-texto">
-        <span className="a-comparacion-cifra">{pct(cambio)}</span>
-        {contra ? (
+        <span className="a-comparacion-cifra">{contra ? pct(cambio) : conSigno(cambio)}</span>
+        {contra && (
           <span className="a-comparacion-contra">
             {' '}
             {sube ? 'más' : 'menos'} que {contra}
           </span>
-        ) : (
-          <span className="sr-only">{sube ? ' más' : ' menos'}</span>
         )}
       </span>
     </span>
