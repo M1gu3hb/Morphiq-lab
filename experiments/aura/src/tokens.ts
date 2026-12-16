@@ -399,6 +399,41 @@ export const TIEMPOS = {
   vidrio: 900,
 } as const
 
+/** Las curvas de app.css (`--ease-out`, `--ease-in-out`) para lo que se anima desde JS. */
+export const CURVAS = {
+  /** Lo que entra o se va: arranca rápido y llega suave. */
+  salida: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  /** Lo que se mueve en pantalla de un lugar a otro. */
+  vaiven: 'cubic-bezier(0.77, 0, 0.175, 1)',
+} as const
+
+/**
+ * El ticket que se imprime (ui/impresion.tsx). El papel avanza a paso constante (una térmica no acelera);
+ * todo lo demás va con resortes: la ventana que se abre, el ticket que cae completo al cortarse.
+ */
+export const IMPRESION = {
+  /** px: lo alto de la ventana por donde se ve la última parte de la impresión. */
+  ventana: 188,
+  /** px: el difuminado de arriba de la ventana (lo ya impreso se pierde hacia arriba). */
+  fundido: 56,
+  /** px: el margen en blanco del pie del ticket, que sale ya impreso todo lo demás, justo antes del corte. */
+  cola: 30,
+  /** ms que tarda en salir esa cola. */
+  colaMs: 150,
+  /** px que se separa el ticket de la ranura al cortarse. */
+  hueco: 4,
+  /** ms que tarda en irse el ticket anterior cuando se imprime otro (se lo llevan hacia arriba). */
+  arranca: 260,
+  /** Cuánto tarda en regresar el papel a la ranura si la impresora falla: ms por px, y sus límites. */
+  regresaPorPx: 1.15,
+  regresaMin: 300,
+  regresaMax: 580,
+  /** El resorte de la ventana y del ticket que cae completo. */
+  resorte: 'firme',
+  /** El papel nuevo empieza a salir cuando la ventana lleva esta fracción del resorte (ya casi abierta). */
+  abreAntes: 0.45,
+} as const satisfies Record<string, number | ResorteId>
+
 /** El fondo de malla: resolución (1 de cada `escala` px), cuadros por segundo y velocidad de la respiración. */
 export const FONDO = {
   escala: 6,
