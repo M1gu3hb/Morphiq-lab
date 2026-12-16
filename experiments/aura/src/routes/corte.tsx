@@ -11,6 +11,8 @@ import { cx } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
 import { Boton, BotonEnlace } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
+import { Impresion } from '~/ui/impresion'
+import { msDeImpresion, trabajoNuevo, useImpresora } from '~/ui/impresora'
 import { Contador, FilaInterruptor } from '~/ui/entradas'
 import { Reparto } from '~/ui/graficas'
 import { Perilla } from '~/ui/perilla'
@@ -72,7 +74,49 @@ function FilaConteo({ d, piezas, alCambiar }: { d: Denominacion; piezas: number;
 
 type Cierre = { venta: number; contado: number; diferencia: number; deposito: number; fondo: number }
 
+/** El corte en papel: lo que sale de la impresora de la barra al imprimirlo (ui/impresion.tsx). */
+function PapelCorte({ cierre }: { cierre: Cierre }) {
+  return (
+    <>
+      <header className="text-center">
+        <p className="text-[0.9375rem] font-medium tracking-[0.01em]">Morphiq POS · Roma Norte</p>
+        <p className="s-recibo-tenue mt-0.5">
+          Corte de caja · {TURNO.caja} · {TURNO.cajera}
+        </p>
+        <p className="s-recibo-tenue">
+          Turno de {TURNO.abrio} a {AHORA.texto} · <span className="tabular-nums">{TURNO.tickets}</span> tickets
+        </p>
+      </header>
+      <dl className="s-sumas mt-5">
+        <div>
+          <dt>Efectivo contado</dt>
+          <dd>{mxn(cierre.contado)}</dd>
+        </div>
+        <div>
+          <dt>Diferencia</dt>
+          <dd>{cierre.diferencia === 0 ? 'Cuadra' : conSigno(cierre.diferencia)}</dd>
+        </div>
+        <div>
+          <dt>Al banco</dt>
+          <dd>{mxn(cierre.deposito)}</dd>
+        </div>
+        <div>
+          <dt>Fondo de mañana</dt>
+          <dd>{mxn(cierre.fondo)}</dd>
+        </div>
+      </dl>
+      <div className="s-total">
+        <span className="text-[0.8125rem] font-medium tracking-[0.04em] uppercase">Venta</span>
+        <Cifra valor={cierre.venta} decimales={2} prefijo="$" cambio="sin" lectura={mxn(cierre.venta)} className="text-[2.25rem]" />
+      </div>
+      <div aria-hidden className="s-corte" />
+      <p className="s-recibo-tenue text-center">Entrega {TURNO.cajera} · recibe quien abre mañana</p>
+    </>
+  )
+}
+
 function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void }) {
+  const impresora = useImpresora()
   return (
     <div className="mx-auto max-w-[44rem] pt-6 text-center sm:pt-12">
       <Suelta i={0}>
@@ -113,7 +157,13 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
           <BotonEnlace a="dashboard" icono={ArrowRight01Icon}>
             Ver el día
           </BotonEnlace>
-          <Boton tono="secundario" antes={PrinterIcon} onClick={() => avisar({ titulo: 'Corte en la impresora de la barra', detalle: `${TURNO.caja} · ${TURNO.cajera}`, icono: PrinterIcon })}>
+          <Boton
+            tono="secundario"
+            antes={PrinterIcon}
+            disabled={impresora.ocupada}
+            aria-busy={impresora.ocupada || undefined}
+            onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(9)))}
+          >
             Imprimir otra vez
           </Boton>
           <Boton tono="fantasma" antes={Undo02Icon} onClick={alReabrir}>
@@ -121,6 +171,7 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
           </Boton>
         </div>
       </Tarjeta>
+      {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Corte de ${TURNO.caja}`} papel={<PapelCorte cierre={cierre} />} className="mt-8" />}
     </div>
   )
 }

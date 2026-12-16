@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 
 import { billetesPara, METODOS, type Metodo } from '~/data/caja'
 import { importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva } from '~/data/menu'
-import { enServicio, esperaCobro, MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
+import { AHORA, enServicio, esperaCobro, MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
 import { estadoVisual } from '~/data/salon'
 import { avivarFondo } from '~/fondo/fondo'
 import { mallaCss } from '~/fondo/malla'
@@ -21,7 +21,10 @@ import { EscenaEfectivo } from '~/ui/cobro/efectivo'
 import { useGuion, type Paso } from '~/ui/cobro/guion'
 import { EscenaTarjeta } from '~/ui/cobro/tarjeta'
 import { EscenaTransferencia } from '~/ui/cobro/transferencia'
+import { Impresion } from '~/ui/impresion'
+import { msDeImpresion, trabajoNuevo, useImpresora } from '~/ui/impresora'
 import { Selector, type OpcionSelector } from '~/ui/menus'
+import { PapelTicket, renglonesDe, type DatosTicket } from '~/ui/ticket'
 import { ElegirMesa } from '~/ui/elegir-mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
@@ -61,7 +64,19 @@ const FORMAS_LISTA: readonly OpcionSelector<Metodo>[] = [
   { value: 'transferencia', label: 'Transferencia SPEI', icono: BankIcon },
 ]
 
-type Recibo = { mesa: number; total: number; propina: number; metodo: Metodo; cambio: number; partes: number; folio: string; /** Centro de la palomita de la escena, para que el recibo la reciba volando. */ desde?: { x: number; y: number } }
+type Recibo = {
+  mesa: number
+  total: number
+  propina: number
+  metodo: Metodo
+  cambio: number
+  partes: number
+  folio: string
+  /** El ticket tal como se imprime: las líneas se guardan al cobrar, porque la mesa se queda sin comanda. */
+  ticket: DatosTicket
+  /** Centro de la palomita de la escena, para que el recibo la reciba volando. */
+  desde?: { x: number; y: number }
+}
 
 /** Una fila de «concepto … importe». */
 function Renglon({ nombre, children, fuerte }: { nombre: ReactNode; children: ReactNode; fuerte?: boolean }) {
@@ -154,6 +169,9 @@ function ConTransferencia({ mesa, aPagar }: { mesa: number; aPagar: number }) {
 
 function Exito({ recibo }: { recibo: Recibo }) {
   const titulo = useRef<HTMLHeadingElement>(null)
+  // La impresora de la barra: el ticket sale debajo de la tarjeta, de su ranura (ui/impresion.tsx).
+  const impresora = useImpresora()
+  const imprimiendo = impresora.ocupada
   const marca = useRef<HTMLSpanElement>(null)
   const viene = Boolean(recibo.desde)
   // Llega de la escena del cobro: la palomita sigue donde estaba y sube a su lugar con un resorte (FLIP).
@@ -213,14 +231,21 @@ function Exito({ recibo }: { recibo: Recibo }) {
           <BotonEnlace a="mesas" icono={ArrowRight01Icon}>
             Volver al mapa
           </BotonEnlace>
-          <Boton tono="secundario" antes={PrinterIcon} onClick={() => avisar({ titulo: 'Ticket en la impresora de la barra', detalle: `Folio ${recibo.folio}`, icono: PrinterIcon })}>
-            Imprimir ticket
+          <Boton
+            tono="secundario"
+            antes={PrinterIcon}
+            disabled={imprimiendo}
+            aria-busy={imprimiendo || undefined}
+            onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(recibo.ticket))))}
+          >
+            {impresora.fase === 'impreso' && impresora.vistaLista ? 'Reimprimir ticket' : 'Imprimir ticket'}
           </Boton>
           <Boton tono="fantasma" antes={WhatsappIcon} onClick={() => avisar({ titulo: 'Ticket enviado por WhatsApp', detalle: 'Al número que dejó el cliente', icono: WhatsappIcon })}>
             Enviar por WhatsApp
           </Boton>
         </div>
       </Tarjeta>
+      {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Ticket ${recibo.folio}`} papel={<PapelTicket t={recibo.ticket} />} className="mt-8" />}
     </div>
   )
 }
@@ -360,7 +385,26 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
       return
     }
     entrega.current = true
-    alTerminar({ mesa: mesa.n, total, propina: montoPropina, metodo, cambio, partes, folio: `MP-${4181 + s.pagos.length}`, desde })
+    const folio = `MP-${4181 + s.pagos.length}`
+    const subtotal = centavos(sinIva(consumo))
+    const ticket: DatosTicket = {
+      folio,
+      mesa: mesa.n,
+      mesero: MESEROS[mesa.mesero].corto,
+      fecha: `hoy · ${AHORA.texto}`,
+      lineas: [
+        ...(previo > 0 ? [{ cant: 1, nombre: 'Rondas anteriores', total: previo }] : []),
+        ...lineas.map((l) => ({ cant: l.cantidad, nombre: platilloDe(l.platillo).nombre, total: importeDe(l) })),
+      ],
+      subtotal,
+      iva: centavos(consumo - subtotal),
+      propina: montoPropina,
+      propinaPct: propina / 100,
+      total,
+      metodo: partes > 1 ? `${partes} partes · ${METODOS[metodo].nombre} la última` : METODOS[metodo].nombre,
+      cambio: cambio > 0.004 ? cambio : undefined,
+    }
+    alTerminar({ mesa: mesa.n, total, propina: montoPropina, metodo, cambio, partes, folio, ticket, desde })
     cobrarMesa(mesa.n)
   }
   const alCobrar = () => {
