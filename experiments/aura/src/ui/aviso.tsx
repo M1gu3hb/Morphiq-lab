@@ -1,10 +1,22 @@
-import { Cancel01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
-import { Ico, type IconoDe } from './base'
+import { GlassToast, GlassToastAction, GlassToastDescription, GlassToaster, GlassToastTitle, createToaster } from '@/components/liquid-glass/glass-toast'
 
-// Avisos: cápsulas de cristal que bajan desde arriba, dicen qué pasó y se van solas. Se lanzan desde
-// cualquier parte con `avisar()`; `<Avisos />` va una sola vez en el marco.
+import { usePrefs, type EstiloAvisos } from '~/site/prefs'
+
+import { cx, Ico, type IconoDe } from './base'
+
+// Avisos: dicen qué pasó y se van solos. Se lanzan desde cualquier parte con `avisar()`; `<Avisos />` va una
+// sola vez en el marco y decide cómo llegan (panel → «Estilo de avisos»):
+//
+// · «Desde la barra» (por omisión): la barra flotante se estira y suelta una gota de su mismo cristal; la
+//   gota sube, se abre en una isla con el aviso y, al irse, vuelve a caer en la barra, que se la traga.
+//   Los avisos que siguen ahí se apilan detrás del nuevo y se abren en lista al pasar el puntero o al tocarlos.
+// · «Llegar»: el `GlassToaster` del kit (vidrio del motor). La página se inclina hacia donde va a quedar el
+//   aviso y suelta una onda cuando llega; la pila se abre en lista con «Mostrar menos» y «Borrar todo».
+//
+// Sin color de tono de fondo ni punto: el título dice qué pasó y el icono, si lo hay, de qué se trata.
 
 export type Aviso = {
   id: number
@@ -14,15 +26,21 @@ export type Aviso = {
   icono?: IconoDe
   /** Un botón dentro del aviso, para deshacer lo que se acaba de hacer. */
   accion?: { texto: string; alHacer: () => void }
-  /** Ya va de salida (se funde antes de quitarse). */
+  /** Ya va de salida (vuelve a la barra o se funde antes de quitarse). */
   sale?: boolean
 }
 
 const DURA = 4200
 // Con algo que deshacer se queda más: hay que alcanzar a leerlo y a tocarlo.
 const DURA_ACCION = 7000
-const SALIDA = 220
+// Lo que tarda en volver a la barra (CSS: a-aviso-cierra + a-aviso-baja).
+const SALIDA = 300
 const MAXIMO = 3
+/** Separación entre la barra y el aviso de enfrente, en px (CSS: --a-avisos-hueco). */
+const HUECO = 12
+/** Cuánto asoma cada aviso de la pila detrás del de enfrente, y la separación entre avisos ya en lista. */
+const ASOMA = 9
+const ENTRE = 8
 
 let lista: readonly Aviso[] = []
 let serie = 0
@@ -32,7 +50,12 @@ const poner = (l: readonly Aviso[]) => {
   oyentes.forEach((o) => o())
 }
 
+// Adónde van: a la lista propia (la barra) o a la cola del GlassToaster. Lo pone <Avisos /> al montarse.
+let destino: EstiloAvisos | null = null
+const cola = createToaster<ReactNode>({ duration: DURA })
+
 export function cerrarAviso(id: number) {
+  if (destino === 'llegar') return void cola.dismiss(String(id))
   if (!lista.some((a) => a.id === id && !a.sale)) return
   poner(lista.map((a) => (a.id === id ? { ...a, sale: true } : a)))
   window.setTimeout(() => poner(lista.filter((a) => a.id !== id)), SALIDA)
@@ -40,6 +63,19 @@ export function cerrarAviso(id: number) {
 
 export function avisar(a: Omit<Aviso, 'id' | 'sale'>) {
   const id = ++serie
+  if (destino === 'llegar') {
+    cola({
+      id: String(id),
+      title: a.titulo,
+      description: a.detalle,
+      // El tipo decide cómo lo anuncia el lector de pantalla («mal» interrumpe); el dibujo es el nuestro.
+      type: a.tono === 'mal' ? 'error' : a.tono === 'alerta' ? 'warning' : 'default',
+      duration: a.accion ? DURA_ACCION : DURA,
+      action: a.accion ? { label: a.accion.texto, onAction: () => a.accion!.alHacer() } : undefined,
+      data: { icono: a.icono, tono: a.tono },
+    })
+    return id
+  }
   const vivos = lista.filter((x) => !x.sale)
   // Si ya hay muchos, el más viejo se va.
   if (vivos.length >= MAXIMO) cerrarAviso(vivos[0].id)
@@ -47,61 +83,235 @@ export function avisar(a: Omit<Aviso, 'id' | 'sale'>) {
   return id
 }
 
-const COLOR = { bien: 'var(--a-bien)', alerta: 'var(--a-alerta)', mal: 'var(--a-mal)' } as const
-const FONDO = { bien: 'var(--a-bien-fondo)', alerta: 'var(--a-alerta-fondo)', mal: 'var(--a-mal-fondo)' } as const
+/** El color del icono: sólo «alerta» y «mal» lo tiñen; lo demás va en tinta suave. */
+const COLOR_ICONO = { bien: 'text-tinta-suave', alerta: 'text-[var(--a-alerta-texto)]', mal: 'text-[var(--a-mal-texto)]' } as const
 
-function Uno({ aviso }: { aviso: Aviso }) {
-  // Se va solo; el reloj se detiene mientras el puntero o el foco estén encima.
+// ─── «Desde la barra» ───────────────────────────────────────────────────────
+
+/** Reinicia una animación de la barra (estirarse al soltar, tragar al recibir). */
+function mueveBarra(attr: 'data-suelta' | 'data-traga') {
+  const nav = document.querySelector<HTMLElement>('.a-barra-flotante')
+  if (!nav) return
+  nav.removeAttribute('data-suelta')
+  nav.removeAttribute('data-traga')
+  void nav.offsetWidth
+  nav.setAttribute(attr, '')
+  const quita = (e: AnimationEvent) => {
+    if (e.target !== nav) return
+    nav.removeAttribute(attr)
+    nav.removeEventListener('animationend', quita)
+  }
+  nav.addEventListener('animationend', quita)
+}
+
+type Lugar = { k: number; y: number; escala: number; detras: boolean }
+
+function Uno({ aviso, lugar, pausado, calma, alMedir }: { aviso: Aviso; lugar: Lugar; pausado: boolean; calma: boolean; alMedir: (id: number, alto: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const fila = useRef<HTMLDivElement>(null)
+
+  // Se mide antes de pintar: la isla crece hasta la altura de su fila. Y nace: gota que suelta la barra.
+  useLayoutEffect(() => {
+    const el = ref.current
+    const f = fila.current
+    if (!el || !f) return
+    const mide = () => {
+      const alto = f.offsetHeight
+      el.style.setProperty('--a-aviso-alto', `${alto}px`)
+      alMedir(aviso.id, alto)
+    }
+    mide()
+    if (calma) el.setAttribute('data-aparece', '')
+    else {
+      el.setAttribute('data-brota', '')
+      mueveBarra('data-suelta')
+    }
+    const ro = new ResizeObserver(mide)
+    ro.observe(f)
+    return () => ro.disconnect()
+    // (Una vez, al llegar.)
+  }, [])
+
+  // Al irse el de enfrente, la barra se lo traga.
   useEffect(() => {
-    if (aviso.sale) return
+    if (aviso.sale && lugar.k === 0 && !calma) window.setTimeout(() => mueveBarra('data-traga'), 170)
+  }, [aviso.sale])
+
+  // Se va solo; el reloj se detiene mientras la pila está abierta, con el puntero o el foco encima.
+  const reanuda = useRef(false)
+  useEffect(() => {
+    if (aviso.sale || pausado) {
+      if (pausado) reanuda.current = true
+      return
+    }
     const dura = aviso.accion ? DURA_ACCION : DURA
-    let t = window.setTimeout(() => cerrarAviso(aviso.id), dura)
-    const el = document.getElementById(`aviso-${aviso.id}`)
-    const pausa = () => window.clearTimeout(t)
-    const sigue = () => {
-      window.clearTimeout(t)
-      t = window.setTimeout(() => cerrarAviso(aviso.id), dura / 2)
-    }
-    el?.addEventListener('pointerenter', pausa)
-    el?.addEventListener('pointerleave', sigue)
-    el?.addEventListener('focusin', pausa)
-    el?.addEventListener('focusout', sigue)
-    return () => {
-      window.clearTimeout(t)
-      el?.removeEventListener('pointerenter', pausa)
-      el?.removeEventListener('pointerleave', sigue)
-      el?.removeEventListener('focusin', pausa)
-      el?.removeEventListener('focusout', sigue)
-    }
-  }, [aviso.id, aviso.sale, aviso.accion])
+    const t = window.setTimeout(() => cerrarAviso(aviso.id), reanuda.current ? dura / 2 : dura)
+    return () => window.clearTimeout(t)
+  }, [aviso.id, aviso.sale, aviso.accion, pausado])
 
   const tono = aviso.tono ?? 'bien'
   return (
-    <div id={`aviso-${aviso.id}`} role="status" className="a-aviso a-flotante" data-sale={aviso.sale ? '' : undefined}>
-      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full" style={{ color: COLOR[tono], background: FONDO[tono] }}>
-        <Ico icon={aviso.icono ?? Tick02Icon} size={18} stroke={2} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[0.9375rem] leading-snug font-medium">{aviso.titulo}</span>
-        {aviso.detalle && <span className="a-etiqueta block">{aviso.detalle}</span>}
-      </span>
-      {aviso.accion && (
-        <button
-          type="button"
-          className="a-aviso-accion"
-          onClick={() => {
-            aviso.accion!.alHacer()
-            cerrarAviso(aviso.id)
-          }}
-        >
-          {aviso.accion.texto}
-        </button>
-      )}
-      <button type="button" className="a-aviso-cierra" aria-label="Cerrar aviso" onClick={() => cerrarAviso(aviso.id)}>
-        <Ico icon={Cancel01Icon} size={15} />
-      </button>
+    <div
+      ref={ref}
+      id={`aviso-${aviso.id}`}
+      role={tono === 'mal' ? 'alert' : 'status'}
+      className="a-aviso"
+      data-k={lugar.k}
+      data-sale={aviso.sale ? '' : undefined}
+      data-detras={lugar.detras ? '' : undefined}
+      aria-hidden={lugar.detras || undefined}
+      inert={lugar.detras || undefined}
+      style={{ '--a-aviso-y': `${lugar.y}px`, '--a-aviso-escala': lugar.escala, zIndex: 20 - lugar.k * 2 + (aviso.sale ? 1 : 0) } as CSSProperties}
+    >
+      <div className="a-aviso-dentro">
+        <div ref={fila} className="a-aviso-fila">
+          {aviso.icono && <Ico icon={aviso.icono} size={18} className={COLOR_ICONO[tono]} />}
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] leading-snug font-medium">{aviso.titulo}</span>
+            {aviso.detalle && <span className="a-etiqueta block">{aviso.detalle}</span>}
+          </span>
+          {aviso.accion && (
+            <button
+              type="button"
+              className="a-aviso-accion"
+              onClick={() => {
+                aviso.accion!.alHacer()
+                cerrarAviso(aviso.id)
+              }}
+            >
+              {aviso.accion.texto}
+            </button>
+          )}
+          <button type="button" className="a-aviso-cierra" aria-label="Cerrar aviso" onClick={() => cerrarAviso(aviso.id)}>
+            <Ico icon={Cancel01Icon} size={15} />
+          </button>
+        </div>
+      </div>
     </div>
   )
+}
+
+function DesdeLaBarra({ avisos, suelo, calma }: { avisos: readonly Aviso[]; suelo: number; calma: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [altos, setAltos] = useState<ReadonlyMap<number, number>>(new Map())
+  const [abierta, setAbierta] = useState(false)
+  const [encima, setEncima] = useState(false)
+  const vivos = avisos.filter((a) => !a.sale)
+  const varios = vivos.length > 1
+  // Con el ratón se abre al pasar encima; al tacto, al tocarla; con el teclado, al entrar el foco.
+  const enLista = (abierta || encima) && varios
+
+  // Con uno solo no hay lista que abrir.
+  useEffect(() => {
+    if (!varios) setAbierta(false)
+  }, [varios])
+  // Abierta al tacto, se cierra al tocar fuera.
+  useEffect(() => {
+    if (!abierta) return
+    const fuera = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setAbierta(false)
+    }
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAbierta(false)
+    document.addEventListener('pointerdown', fuera)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', fuera)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [abierta])
+
+  const alto = (id: number) => altos.get(id) ?? 56
+  // Dónde va cada uno: k es cuántos avisos vivos más nuevos tiene (0, el de enfrente).
+  const lugares = new Map<number, Lugar>()
+  for (const a of avisos) {
+    const nuevos = vivos.filter((v) => v.id > a.id)
+    const k = nuevos.length
+    const y = enLista ? -nuevos.reduce((s, v) => s + alto(v.id) + ENTRE, 0) : -ASOMA * k
+    lugares.set(a.id, { k, y, escala: enLista ? 1 : 1 - 0.045 * k, detras: !enLista && k > 0 })
+  }
+  const frente = vivos.length ? alto(vivos[vivos.length - 1].id) : 0
+  const altoPila = enLista ? vivos.reduce((s, v) => s + alto(v.id), 0) + ENTRE * (vivos.length - 1) : frente + ASOMA * Math.max(0, vivos.length - 1)
+
+  return (
+    <div
+      ref={ref}
+      className="a-avisos-pila"
+      data-abierta={enLista ? '' : undefined}
+      style={{ '--a-avisos-suelo': `${suelo + HUECO}px`, '--a-avisos-alto': `${altoPila}px` } as CSSProperties}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setEncima(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setEncima(false)}
+      onFocus={() => setAbierta(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setAbierta(false)}
+      // Al tacto, tocar la pila la abre en lista.
+      onClick={(e) => varios && !abierta && !(e.target as HTMLElement).closest('button') && setAbierta(true)}
+    >
+      {avisos.map((a) => (
+        <Uno
+          key={a.id}
+          aviso={a}
+          lugar={lugares.get(a.id)!}
+          pausado={encima || abierta}
+          calma={calma}
+          alMedir={(id, h) => setAltos((m) => (m.get(id) === h ? m : new Map(m).set(id, h)))}
+        />
+      ))}
+    </div>
+  )
+}
+
+// ─── «Llegar»: el GlassToaster del kit ─────────────────────────────────────
+
+function Llegar({ suelo, calma }: { suelo: number; calma: boolean }) {
+  return (
+    <GlassToaster
+      toaster={cola}
+      side="bottom"
+      align="center"
+      offset={suelo + HUECO}
+      gather={!calma}
+      title="Avisos"
+      labels={{ less: 'Mostrar menos', clear: 'Borrar todo' }}
+      aria-label="Avisos"
+      className="w-[min(25rem,calc(100vw-1.5rem))]"
+    >
+      {(t) => {
+        const d = (t.data ?? {}) as { icono?: IconoDe; tono?: Aviso['tono'] }
+        return (
+          <GlassToast icon={d.icono ? <Ico icon={d.icono} size={18} className={cx('a-aviso-icono', COLOR_ICONO[d.tono ?? 'bien'])} /> : null}>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
+              <GlassToastTitle />
+              <GlassToastDescription />
+            </div>
+            <GlassToastAction />
+          </GlassToast>
+        )
+      }}
+    </GlassToaster>
+  )
+}
+
+// ─── El contenedor ─────────────────────────────────────────────────────────
+
+/** Cuánto hay de la orilla de abajo de la pantalla al borde de arriba de la barra flotante, en px. */
+function useSuelo() {
+  const [suelo, setSuelo] = useState(0)
+  useLayoutEffect(() => {
+    const nav = document.querySelector<HTMLElement>('.a-barra-flotante')
+    const mide = () => {
+      // Desde el borde de abajo, que no se mueve cuando la barra se estira (se estira desde abajo).
+      const r = nav?.getBoundingClientRect()
+      setSuelo(nav && r?.height ? Math.round(window.innerHeight - r.bottom + nav.offsetHeight) : 16)
+    }
+    mide()
+    const ro = nav ? new ResizeObserver(mide) : null
+    if (nav) ro!.observe(nav)
+    window.addEventListener('resize', mide)
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', mide)
+    }
+  }, [])
+  return suelo
 }
 
 export function Avisos() {
@@ -112,8 +322,22 @@ export function Avisos() {
     },
     () => lista,
   )
-  // Los avisos van en la capa superior del navegador (popover), para quedar encima de una hoja abierta.
-  // Si un aviso nuevo llega con un diálogo modal a la vista, el contenedor se vuelve a subir.
+  const { avisos: modo, movimiento } = usePrefs()
+  const calma = movimiento === 'calma'
+  const suelo = useSuelo()
+
+  // Al cambiar de estilo, lo que estaba a la vista se va y lo nuevo llega por el camino elegido.
+  useEffect(() => {
+    destino = modo
+    return () => {
+      destino = null
+      poner([])
+      cola.dismiss()
+    }
+  }, [modo])
+
+  // Los avisos de la barra van en la capa superior del navegador (popover), para quedar encima de una hoja
+  // abierta. Si un aviso nuevo llega con un diálogo modal a la vista, el contenedor se vuelve a subir.
   const ref = useRef<HTMLDivElement>(null)
   const ultimo = avisos.length ? avisos[avisos.length - 1].id : 0
   useEffect(() => {
@@ -128,11 +352,11 @@ export function Avisos() {
     if (abierto && document.querySelector('dialog:modal')) el.hidePopover()
     if (!el.matches(':popover-open')) el.showPopover()
   }, [ultimo])
+
+  if (modo === 'llegar') return <Llegar suelo={suelo} calma={calma} />
   return (
     <div ref={ref} className="a-avisos" role="region" aria-label="Avisos">
-      {avisos.map((a) => (
-        <Uno key={a.id} aviso={a} />
-      ))}
+      <DesdeLaBarra avisos={avisos} suelo={suelo} calma={calma} />
     </div>
   )
 }
