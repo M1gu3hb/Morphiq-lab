@@ -464,7 +464,8 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
 
         <div inert={empezada || ocupado} data-apagado={empezada || ocupado ? '' : undefined} className="a-cobro-lado grid min-w-0 gap-4 lg:col-span-7 lg:col-start-1">
           <Tarjeta i={2} className="p-6 sm:p-7">
-            <div className="flex items-end justify-between gap-4">
+            {/* En un teléfono el segmentado no cabe junto a la cifra: baja a su propia línea en vez de salirse de la tarjeta. */}
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
               <div>
                 <h2 className="a-etiqueta">Propina</h2>
                 <Cifra valor={propina} sufijo="%" lectura={`${propina} por ciento`} className="mt-1 text-[3rem]" />

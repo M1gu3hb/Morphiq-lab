@@ -8,7 +8,7 @@ import { estadoVisual } from '~/data/salon'
 import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
-import { cx, Ico, useMedia, vars } from '~/ui/base'
+import { cx, Ico, teclasRadio, useMedia, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
 import { Boton, BotonEnlace, BotonLiquido } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
@@ -39,23 +39,26 @@ function Pestanas({ valor, alCambiar, cuenta, idPanel }: { valor: Categoria; alC
     document.getElementById(`${idPanel}-${sig.id}`)?.focus()
   }
   return (
-    <div role="tablist" aria-label="Categorías de la carta" className="a-pestanas" onKeyDown={tecla}>
-      {CATEGORIAS.map((c) => {
-        const n = cuenta(c.id)
-        const aqui = c.id === valor
-        return (
-          <button key={c.id} id={`${idPanel}-${c.id}`} type="button" role="tab" aria-selected={aqui} aria-controls={idPanel} tabIndex={aqui ? 0 : -1} className="a-pestana" data-categoria={c.id} onClick={() => alCambiar(c.id)}>
-            {c.nombre}
-            {n > 0 && (
-              <span key={n} className={cx('a-brinca grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums', aqui ? 'bg-papel text-tinta' : 'bg-tinta text-papel')}>
-                <span className="sr-only">, </span>
-                {n}
-                <span className="sr-only"> por enviar</span>
-              </span>
-            )}
-          </button>
-        )
-      })}
+    // El marco recibe la entrada de la pantalla; la tira de adentro se queda con su desvanecido ligado al desplazamiento.
+    <div>
+      <div role="tablist" aria-label="Categorías de la carta" className="a-pestanas" onKeyDown={tecla}>
+        {CATEGORIAS.map((c) => {
+          const n = cuenta(c.id)
+          const aqui = c.id === valor
+          return (
+            <button key={c.id} id={`${idPanel}-${c.id}`} type="button" role="tab" aria-selected={aqui} aria-controls={idPanel} tabIndex={aqui ? 0 : -1} className="a-pestana" data-categoria={c.id} onClick={() => alCambiar(c.id)}>
+              {c.nombre}
+              {n > 0 && (
+                <span key={n} className={cx('a-brinca grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums', aqui ? 'bg-papel text-tinta' : 'bg-tinta text-papel')}>
+                  <span className="sr-only">, </span>
+                  {n}
+                  <span className="sr-only"> por enviar</span>
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -226,11 +229,15 @@ function Grupos({ p, e, compacto }: { p: Platillo; e: Eleccion; compacto?: boole
               <span className="text-[0.9375rem] font-medium">{grupo.nombre}</span>
               <span className="a-etiqueta">{grupo.modo === 'una' ? 'Elige uno' : 'Los que quieras'}</span>
             </legend>
-            <div className={cx('flex flex-wrap gap-2', compacto ? 'mt-2.5' : 'mt-3')}>
-              {grupo.opciones.map((o) => {
+            {/* «Elige uno» es un grupo de radios (flechas para cambiar); «Los que quieras», botones que se alternan. */}
+            <div role={grupo.modo === 'una' ? 'radiogroup' : undefined} aria-label={grupo.modo === 'una' ? grupo.nombre : undefined} className={cx('flex flex-wrap gap-2', compacto ? 'mt-2.5' : 'mt-3')}>
+              {grupo.opciones.map((o, j) => {
                 const puesta = e.opciones[g]?.includes(o.id) ?? false
+                const una = grupo.modo === 'una'
+                const alguna = (e.opciones[g]?.length ?? 0) > 0
+                const marca = una ? { role: 'radio', 'aria-checked': puesta, tabIndex: puesta || (!alguna && j === 0) ? 0 : -1, onKeyDown: teclasRadio } : { 'aria-pressed': puesta }
                 return (
-                  <button key={o.id} type="button" aria-pressed={puesta} onClick={() => e.alternar(g, o.id)} className={cx('a-pestana', !puesta && 'a-hundido')}>
+                  <button key={o.id} type="button" {...marca} onClick={() => e.alternar(g, o.id)} className={cx('a-pestana', !puesta && 'a-hundido')}>
                     {o.nombre}
                     {o.precio && <span className={cx('font-normal tabular-nums', puesta ? 'opacity-80' : 'text-suave')}>+{mxn0(o.precio)}</span>}
                   </button>
@@ -416,8 +423,8 @@ function Grupo({ g, mesa }: { g: { id: Categoria; nombre: string; lineas: Linea[
 }
 
 /**
- * Mide cuánto aire le queda a la comanda: dónde empieza la retícula (para que a scrollY=0 todo quepa entre el
- * encabezado y la barra flotante) y cuánto ocupa la barra desde el borde de abajo, más una holgura. Las deja en
+ * Mide cuánto aire le queda a la comanda: dónde empieza la retícula (para que a scrollY=0 todo quepa entre lo
+ * de arriba y la barra flotante) y cuánto ocupa la barra desde el borde de abajo, más una holgura. Las deja en
  * `--comanda-y` y `--comanda-barra` (las lee partes/cobro.css). No cambia nada de la barra: sólo la lee.
  */
 function useEspacioComanda(rejilla: RefObject<HTMLElement | null>) {
@@ -426,7 +433,9 @@ function useEspacioComanda(rejilla: RefObject<HTMLElement | null>) {
     if (!el) return
     const mide = () => {
       const barra = document.querySelector('nav.a-barra-flotante')?.getBoundingClientRect()
-      el.style.setProperty('--comanda-y', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
+      // La comanda empieza donde empieza la retícula, más su margen de arriba (la retícula no es sticky; la comanda sí).
+      const arriba = parseFloat(getComputedStyle(el).paddingTop) || 0
+      el.style.setProperty('--comanda-y', `${Math.round(el.getBoundingClientRect().top + window.scrollY + arriba)}px`)
       if (barra) el.style.setProperty('--comanda-barra', `${Math.round(window.innerHeight - barra.top + 16)}px`)
     }
     mide()
@@ -530,32 +539,35 @@ export default function Orden() {
 
   return (
     <>
-      <Suelta i={0} className="a-orden-cab flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-4 pb-6 sm:pt-8 sm:pb-8">
-        <div>
-          <p className="a-etiqueta">Tomar orden</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mesa {mesa.n}</h1>
-            <CambiarMesa talla="chico">Cambiar mesa</CambiarMesa>
-          </div>
-          {/* El contexto de la mesa en una sola línea de texto, no en fichas que parecen filtros. */}
-          <p className="mt-2.5 text-[0.9375rem] text-suave">
-            <span className="font-medium text-tinta tabular-nums">{mesa.comensales}</span> {mesa.comensales === 1 ? 'persona' : 'personas'} · atiende{' '}
-            <span className="font-medium text-tinta">{MESEROS[mesa.mesero].corto}</span> · llevan <span className="font-medium text-tinta tabular-nums">{mesa.minutos} min</span>
-          </p>
-        </div>
-      </Suelta>
-
-      <div ref={rejilla} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      {/* El encabezado va en la columna de la carta: así la comanda empieza arriba, a su lado, y le cabe más. */}
+      <div ref={rejilla} className="a-orden-rejilla grid grid-cols-1 items-start gap-4 pt-4 sm:pt-8 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7 xl:col-span-8">
+          <Suelta i={0} className="a-orden-cab pb-6 sm:pb-8">
+            <div>
+              <p className="a-etiqueta">Tomar orden</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <h1 className="text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mesa {mesa.n}</h1>
+                <CambiarMesa talla="chico">Cambiar mesa</CambiarMesa>
+              </div>
+              {/* El contexto de la mesa en una sola línea de texto, no en fichas que parecen filtros. */}
+              <p className="mt-2.5 text-[0.9375rem] text-suave">
+                <span className="font-medium text-tinta tabular-nums">{mesa.comensales}</span> {mesa.comensales === 1 ? 'persona' : 'personas'} · atiende{' '}
+                <span className="font-medium text-tinta">{MESEROS[mesa.mesero].corto}</span> · llevan <span className="font-medium text-tinta tabular-nums">{mesa.minutos} min</span>
+              </p>
+            </div>
+          </Suelta>
           <h2 className="sr-only">Carta</h2>
           <Suelta i={0}>
             <Pestanas valor={categoria} alCambiar={setCategoria} cuenta={porCategoria} idPanel={idPanel} />
           </Suelta>
-          <ul key={categoria} id={idPanel} role="tabpanel" onPointerEnter={(e) => calentarGota(e.currentTarget)} aria-label={CATEGORIAS.find((c) => c.id === categoria)!.nombre} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {CARTA.filter((p) => p.categoria === categoria).map((p, j) => (
-              <Ficha key={p.id} p={p} i={1 + Math.floor(j / 3)} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alPersonalizar={() => setPersonaliza(p)} ancho={ancho} alAgregarCon={agregarPersonalizado} />
-            ))}
-          </ul>
+          {/* El panel es un div y adentro va la lista: con role en el <ul> los platillos perdían su «lista, N elementos». */}
+          <div key={categoria} id={idPanel} role="tabpanel" onPointerEnter={(e) => calentarGota(e.currentTarget)} aria-label={CATEGORIAS.find((c) => c.id === categoria)!.nombre} className="mt-4">
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {CARTA.filter((p) => p.categoria === categoria).map((p, j) => (
+                <Ficha key={p.id} p={p} i={1 + Math.floor(j / 3)} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alPersonalizar={() => setPersonaliza(p)} ancho={ancho} alAgregarCon={agregarPersonalizado} />
+              ))}
+            </ul>
+          </div>
         </div>
 
         <Tarjeta i={1} hueco="a-comanda-hueco lg:col-span-5 xl:col-span-4" className="a-comanda flex flex-col p-5 sm:p-6" vidrio={comandaLiquida}>
