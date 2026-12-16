@@ -1,7 +1,7 @@
-# Aura · notas de diseño
+# Morphiq POS · notas de diseño
 
-Laboratorio visual para definir la UI final de MorphiqPOS (restaurante). Todo vive aquí, en
-`experiments/aura/`; el repo del POS no se toca. Este archivo se escribió **antes** de construir y se
+La interfaz final de Morphiq POS (restaurante): aquí se graban los videos de lanzamiento, los de cómo funciona
+y los pósters. Todo vive en `experiments/morphiqpos/`; el repo del POS no se toca. Este archivo se escribió **antes** de construir y se
 actualiza al cerrar cada bloque.
 
 ## 1. Lectura del estilo (video «UI Inspiration», 10 min)
@@ -41,7 +41,7 @@ en hojas de contacto. Se ignoraron los reels de código; se leyeron fotos y carr
 
 Se toma **estructura y sensación**; ninguna pantalla se copia.
 
-## 2. Traducción a Aura
+## 2. Traducción al POS
 
 - **Negocio de ejemplo:** Morphiq POS (en la ronda 1 se llamó «Lumbre · cocina de brasa»), restaurante
   mexicano con 22 mesas. Datos falsos
@@ -105,7 +105,7 @@ rotaciones, pseudo-elementos ni filtros CSS.
 ### Mediciones
 
 Chromium sin GPU (render por software, el peor caso posible: sirven para comparar entre sí, no como
-cifra absoluta), `/aura/dashboard` a 1440 × 900:
+cifra absoluta), `/morphiqpos/dashboard` a 1440 × 900:
 
 | Configuración | fps |
 | --- | --- |
@@ -250,7 +250,7 @@ Lo que se corrigió:
   tocó (él mismo se salta el giro cuando su hoja de menú tapa la página).
 - **La fila con interruptor es una etiqueta de verdad** (`<label>`), no un `div` con `onClick`.
 - **Tomar orden tiene su nivel de encabezado** entre «Mesa 5» y cada platillo («Carta», sólo para
-  lectores de pantalla); el campo de nota lleva `name` y su ejemplo termina en «…»; «Aura» y
+  lectores de pantalla); el campo de nota lleva `name` y su ejemplo termina en «…»; «Morphiq POS» y
   «Morphiq Lab» van con `translate="no"`.
 
 Lo que se revisó y ya cumplía: foco visible en todo (los dos `outline: none` son el contenido y el
@@ -271,7 +271,7 @@ Lo que se dejó como está, a propósito:
 - **El segmentado del kit mide 32 px de alto** (27 en su talla chica). Pasa el mínimo de 24 px y el
   kit no se edita.
 
-**Para medir en la tablet real:** abrir `/aura/dashboard`, Ajustes → Fondo. Ahí sale la cifra en vivo
+**Para medir en la tablet real:** abrir `/morphiqpos/dashboard`, Ajustes → Fondo. Ahí sale la cifra en vivo
 («Malla en WebGL · N cuadros por segundo»). Anotarla con la barra en Vivo, Quieto y Cristal, y con el
 fondo en WebGL y CSS; en «Auto» el propio fondo baja de nivel si no sostiene 50.
 
@@ -314,10 +314,10 @@ secciones y la píldora que se vuelve barra).
   Con espacio duro, para que el nombre no se parta entre líneas. Los platillos y datos se quedan.
 - **Giro de tema como en Liquid.** `site/tema.ts` llama a `sweepPage` del kit con los mismos números y
   las mismas dos paletas que `experiments/liquid/src/site/theme.ts` (la demo «Toggle the theme» de
-  glimm), desde el mismo botón de la cabecera. El kit no se tocó; lo que hubo que resolver en Aura:
+  glimm), desde el mismo botón de la cabecera. El kit no se tocó; lo que hubo que resolver en el POS:
   - **La foto salía vacía.** El giro inclina una foto de la página que el kit pinta en un lienzo, y pinta
     lo fijo (`position: fixed`) al final, encima de todo, para que se vea lo que va pegado a la ventana.
-    El fondo de Aura es fijo y opaco: la foto era sólo la malla. Mientras dura el giro el fondo pasa a
+    El fondo del POS es fijo y opaco: la foto era sólo la malla. Mientras dura el giro el fondo pasa a
     `absolute`, en el scroll actual y del alto de la ventana (ocupa lo mismo y no se mueve), y vuelve a
     `fixed` cuando `<html>` suelta `data-sweep` (con un tope de 9 s por si acaso).
   - **La cifra grande se corría en la foto.** El lienzo no aplica `tabular-nums`, así que el número de
@@ -364,7 +364,7 @@ secciones y la píldora que se vuelve barra).
 
 ### Bloque 2: personalización (tarjetas, vidrio, color, tipografía)
 
-- **Dónde vive.** Todo sale de `site/prefs.ts` y se guarda en `localStorage` (`morphiq-aura-personal`,
+- **Dónde vive.** Todo sale de `site/prefs.ts` y se guarda en `localStorage` (`morphiqpos-personal`,
   un JSON; las seis claves de la ronda 1 siguen como estaban). `assets/head.js` aplica lo mismo antes de
   pintar, para que no haya un cuadro con los valores de serie. En `<html>` quedan atributos
   (`data-desenfoque`, `data-bordes`, `data-borde-tecnica`, `data-relleno`, `data-brillo`,
@@ -372,7 +372,7 @@ secciones y la píldora que se vuelve barra).
   apagadas, `data-ahorro`) y unas variables (`--a-transparencia`, `--a-desenfoque`, `--a-borde-fuerza`,
   `--a-borde-grosor`, `--a-fondo-intensidad`, `--a-fondo-saturacion`): el CSS de cada parte sólo mira
   eso. Los límites de cada deslizador están en `RANGOS`. «Copiar configuración» saca un JSON que empieza
-  con `"aura": 1`; «Pegar» acepta sólo lo que reconoce y dice qué ignoró.
+  con `"morphiqpos": 1`; «Pegar» acepta sólo lo que reconoce y dice qué ignoró.
 - **El panel** (`site/panel/`, estilos en `styles/partes/panel.css`). El engrane de la cabecera abre un
   panel pegado a la derecha (desde 768 px, 25 rem) o, en el teléfono, una hoja que sube desde abajo (85 %
   del alto). No es modal: la pantalla de atrás se sigue usando mientras se ajusta, y Esc lo cierra y
@@ -401,7 +401,7 @@ secciones y la píldora que se vuelve barra).
   - Restablecer se puede deshacer desde el aviso.
 - **Contraste del panel y del segmentado.** La superficie del panel es papel al 91 %; el peor caso de la
   tinta suave es 6.6:1 en claro y 8.6:1 en oscuro. El segmentado del kit pinta las opciones no elegidas en
-  un gris de ~4.3:1. Ahora, en todo Aura, van en tinta suave (la que pasa 4.5:1 sobre las tarjetas) y en
+  un gris de ~4.3:1. Ahora, en todo el POS, van en tinta suave (la que pasa 4.5:1 sobre las tarjetas) y en
   tinta al pasar el puntero. Es una regla global en `app.css`, junto a `.a-segmentado`.
 - **La cabecera sube de capa** (`z-[45]`): el panel vive dentro de ella y la barra flotante (capa 40) le
   tapaba el pie. Las tarjetas despegadas (60) y los avisos (60) siguen encima de todo.
@@ -651,7 +651,7 @@ formas viven en `styles/partes/mesas.css`. Cada estado se distingue por la forma
 | Esperando comida | Un relleno que sube desde abajo según lo que llevan esperando |
 | Comiendo | Sólida |
 | Pidieron la cuenta | Sólida, con filo de tinta y la marca del ticket |
-| Por cobrar | El color de alerta de Aura, y late despacio |
+| Por cobrar | El color de alerta del POS, y late despacio |
 | Pagada / por limpiar | Tenue, con rayas diagonales que barren de izquierda a derecha |
 | Llamando / tiempo excedido | Un doble anillo que late alrededor de la mesa, encima de su estado de antes, con la campana |
 | Unida | Contorno doble y la marca de cadena; el plano dibuja el contorno común y un puente entre las mesas |
@@ -850,7 +850,7 @@ fluidez. Al integrar, cada parte se probó sola sobre la última versión public
 
 ## 9. Ronda 3
 
-Pedido: quitar el «slop» y subir la calidad para vender Aura como la interfaz final de Morphiq POS. Todo lo
+Pedido: quitar el «slop» y subir la calidad para vender esta interfaz como la final de Morphiq POS. Todo lo
 hace la sesión principal; los agentes, si los hay, sólo leen código. La investigación completa, la primera
 auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
 
@@ -895,7 +895,7 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
   «carpeta liquid-glass» de las páginas de documentación apunta al commit nuevo.
 - **Comprobado.** `typecheck`, `build` y `npm test` en verde. Las 46 páginas de `/liquid` (documentación,
   originales y laboratorios) y Morfi (`/pet`) cargan sin errores de consola en Chromium; el menú se abrió
-  cuadro por cuadro en el laboratorio; Aura se ve igual que antes (comparadas Día y Cobrar).
+  cuadro por cuadro en el laboratorio; el POS se ve igual que antes (comparadas Día y Cobrar).
 - **Pendiente.** `/liquid` no tiene todavía páginas de documentación para Carousel y Counter.
 
 ### Bloque 3: estados sin punto (3.1) y avisos (3.2)
@@ -982,7 +982,7 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
 
 - **Cómo se armaron.** Con las piezas que exporta el kit (`useGlassPopup`, `GlassPopupAnchor`,
   `GlassPopupSurface`, `GlassPopupContext` y el contenido y las filas de `glass-menu`, `glass-popover` y
-  `glass-select`). El kit no se editó. Sus disparadores traen clases fijas, así que Aura tiene los suyos con su
+  `glass-select`). El kit no se editó. Sus disparadores traen clases fijas, así que el POS tiene los suyos con su
   tipografía, su tinta y sus tallas: 48 px, o 40 px en talla chica. Tres familias:
   - **`Menu`**: el vidrio del botón se lanza hacia donde va el menú, se pasa y vuelve, como en iOS 26.
     `apertura="estirar"` es la del `GlassDropdownMenu`: la lista sale por un cuello que se adelgaza y se
@@ -1010,7 +1010,7 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
 - **Tempo.** «Rápido» es la opción `quick` del kit: abre en unos 250 ms y cierra en 200. Va por defecto porque
   estos menús se abren decenas de veces por turno. «El del kit» tarda unos 0.6 s.
 - **Velo.** El vidrio del kit está afinado sobre una página de texto: tiñe 60 % y deja pasar un 11 % de la
-  página nítida. Sobre las tarjetas de Aura, llenas de nombres y cifras, esas letras se leían entre las filas.
+  página nítida. Sobre las tarjetas del POS, llenas de nombres y cifras, esas letras se leían entre las filas.
   Cuando el vidrio aterriza (260 ms con el tempo rápido) entra un tinte más del sólido del tema, al 46 %. Al
   cerrar se va en 70 ms, antes que el vidrio. Tiene su interruptor en el panel.
 - **Detalles.**
@@ -1018,9 +1018,9 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
   - Los rótulos de grupo van al 100 % de opacidad (el kit los deja al 55 % y no llegaban a 4.5:1).
   - Si una tarjeta no cabe ni arriba ni abajo (Personalizar en una tableta de 768 px de alto), se queda en la
     ventana y su parte de en medio se desplaza, con un desvanecido abajo mientras quede algo por ver.
-- **El fondo y las fotos del kit.** Este arreglo vale para todo el vidrio de Aura.
+- **El fondo y las fotos del kit.** Este arreglo vale para todo el vidrio del POS.
   - **El problema.** El kit pinta lo `position: fixed` al final de su foto de la página, encima de todo. El
-    fondo de Aura es fijo, así que el vidrio refractaba la malla pura y no las tarjetas. En oscuro, cada menú
+    fondo del POS es fijo, así que el vidrio refractaba la malla pura y no las tarjetas. En oscuro, cada menú
     se encendía de naranja unos 300 ms al abrir.
   - **El arreglo.** `.a-fondo` queda fuera de las fotos (`data-glass-skip`). En su lugar, `<body>` lleva la
     misma malla en CSS, fija a la ventana (`--a-malla`, que publica `fondo.tsx`). Nadie la ve, porque el fondo
@@ -1249,7 +1249,7 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
   - Atasco y papel por acabarse se quedaron fuera: el primero se ve igual que «sin papel», y el segundo es un aviso,
     no un fallo.
 - **El simulador** (panel → *Impresora*): Imprime, Sin papel, Tapa abierta o Sin conexión. Se guarda en
-  `morphiq-aura-impresora`, fuera de la personalización, porque no es una preferencia del producto. Al reintentar,
+  `morphiqpos-impresora`, fuera de la personalización, porque no es una preferencia del producto. Al reintentar,
   la simulada imprime bien, como si ya se hubiera puesto el rollo; así se ve la vuelta completa sin ir al panel.
   Imprimir otra vez después de un fallo cuenta como reintentar.
 - **«Calma» y reduced motion**: nada se mueve. El pie dice lo que pasa y el ticket aparece con un fundido al
@@ -1395,7 +1395,7 @@ recortada. Encontró dos:
 
 **Lo que no se cambió, y por qué.**
 
-- **Porcentajes con espacio** («12.4 %»): es la norma del español (RAE) y es igual en toda Aura. `Intl` de es-MX da
+- **Porcentajes con espacio** («12.4 %»): es la norma del español (RAE) y es igual en todo el POS. `Intl` de es-MX da
   «12.4%», así que se arman a mano a propósito.
 - **Animar alto o ancho en piezas chicas**: la isla del aviso, el pie y la ventana de la impresora, el perno del
   interruptor, el asa del pliegue, el punto del carrusel y el reparto. Así se ve que es el mismo objeto creciendo; con
@@ -1429,3 +1429,64 @@ recortada. Encontró dos:
 - **Sin dependencias nuevas.**
 
 **Para elegir:** nada nuevo en el panel. Las decisiones de este bloque son correcciones, no estilos.
+
+## 10. Ronda 4
+
+El experimento deja de llamarse Aura: es Morphiq POS, con su marca y sin nada de laboratorio a la vista. El
+avance, bloque por bloque, está en `RONDA-4.md`.
+
+### Bloque 1 · Nombre y marca
+
+**Qué cambió.** La carpeta es `experiments/morphiqpos/` y la ruta `/morphiqpos` (cada pantalla en
+`/morphiqpos/<sección>`). `/aura` y `/aura/<sección>` redirigen con 308 a la misma pantalla nueva, con su
+consulta, en `vercel.json` (`redirects`) y en `middleware.js` (`rutaNueva`). Las preferencias guardadas con
+`morphiq-aura-*` pasan solas a `morphiqpos-*` en `assets/head.js`, antes de pintar: si ya hay una clave nueva, gana
+la nueva, y la vieja se borra. Los títulos de pestaña son «Pantalla · Morphiq POS» (`tituloDe` en `routes.ts`).
+
+**Lecturas elegidas.**
+
+- *La redirección con el mismo candado.* Sin código, `/aura` muestra la pantalla de acceso tal cual, sin
+  `Location`: nadie sin acceso se entera de la ruta nueva. Con código, 308. En Vercel, corra antes la redirección de
+  `vercel.json` o el middleware, el candado se sostiene: `/morphiqpos` está detrás del mismo candado. `dev.mjs`
+  aplica las redirecciones de `vercel.json` igual que Vercel y `test-api.mjs` prueba los dos casos.
+- *La carpeta `site/brand/logo/` no existe* (ni en `main`, otras ramas, MorphiqPOS, morphiq-pos-apps, Drive ni
+  producción). No se redibuja ni se usan los PNG/WEBP viejos: todo el sistema apunta a un solo mapa de nombres
+  (`ARCHIVOS_LOGO` en `src/ui/logo.tsx`): `morphiq-<composición>[-oscuro]-sin-fondo.svg` para la interfaz y
+  `morphiq-ticket-una-tinta-<composición>.svg` para el ticket. Mientras falten, va el nombre en texto, con el
+  mismo alto, y un solo `console.info`. Se probó con SVG de prueba en esa carpeta (luego borrados): el logo
+  aparece solo, con su pintura según el tema, en el encabezado, el inicio, la entrada y el ticket.
+- *`<img src>` y no SVG en línea.* Cada SVG es su propio documento: sus `id` de degradados no chocan entre
+  composiciones ni pinturas, y no hay que reprefijarlos. Se pintan las dos pinturas y el CSS deja ver la del
+  tema (`[data-theme]`): cambiar de tema no recarga ni parpadea. Abajo de 28 px se usa `icon`.
+- *La pantalla de entrada.* El `stack` (las dos pinturas) y el nombre, centrados sobre el color del tema, que
+  aparecen a los 160 ms (en una carga rápida no se llega a ver) y se van creciendo un poco y desenfocándose
+  mientras entran las primeras tarjetas. En calma, sólo opacidad. Sus colores van fijos en el CSS porque los
+  tokens llegan con el JS.
+- *El ticket.* El papel térmico es blanco en los dos temas, con una sola tinta (`termico`, `termico-tinta` en
+  `tokens.ts`): es un objeto, no interfaz. Se eligió el ancho del papel en el panel (80 o 58 mm): a 80 va el
+  `full`; a 58, el `stack`, con letra mono más chica y el folio sin partirse.
+- *Folios.* Tickets `MP-` (la muestra es `MP-4176`; los cobros siguen en `MP-4181`), corte `MP-C-0213`.
+- *El prefijo `a-` de las clases se queda.* No se ve, y cambiarlo en miles de usos arriesga regresiones sin
+  ganancia visible. Al importar preferencias se sigue aceptando el marcador `aura` de los archivos exportados
+  antes.
+- *Favicon.* SVG del `icon` sin fondo, la pintura según `prefers-color-scheme`; PNG de 32 (sin fondo) y 180 (con
+  fondo, porque iOS rellena de negro lo transparente) que saca `node scripts/iconos-marca.mjs` de los mismos SVG.
+  El script se corre a mano para no sumar Playwright al build.
+- *El título del día.* Era «El día en {nombre}», que ahora leería «El día en Morphiq POS»: es «El día en Roma
+  Norte», con la fecha sola arriba.
+
+**Dónde más se aplicó el patrón.**
+
+- *Nada de laboratorio a la vista:* el enlace «Morphiq Lab · 004» del encabezado, la nota de laboratorio del
+  inicio (ahora un pie con el `stack` y la sucursal), `meta.json`, `og:*`, `noscript`, `aria-label` de la barra y
+  del logo, y las notas del panel y de Piezas que hablaban «del kit» o «de la ronda 2» (el tempo «El del kit» es
+  «Pausado»).
+- *La marca donde se imprime:* recibo, corte y la prueba de impresora del panel comparten `EncabezadoTicket`.
+- *El aviso de la impresora dice qué salió:* «Ticket impreso», «Corte impreso», «Prueba impresa» (antes, todo
+  era «Ticket impreso»).
+
+**Opciones nuevas del panel.** Impresora → «Ancho del papel»: 80 mm o 58 mm.
+
+**Falta de fuera.** Subir `site/brand/logo/` con los nombres del mapa (o cambiar el mapa) y correr
+`node scripts/iconos-marca.mjs`. La portada (`assets/cover.webp`) se vuelve a sacar al cerrar el bloque 2, ya sin
+la barra nativa.
