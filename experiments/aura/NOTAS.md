@@ -1050,3 +1050,119 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
   - «Engrane de la cabecera» (Ajustes rápidos o Panel directo).
 
   Y en *Tarjetas y vidrio*: «Comanda de vidrio líquido».
+
+### Bloque 5: fondos vivos (3.5), relleno difuminado (3.7), vidrioso (3.8) y bordes (3.9)
+
+**3.5 · Fondos de gradiente vivos** (`fondo/malla.ts`, `fondo/fondo.tsx`).
+
+- **Paper Shaders, evaluado y descartado.** `@paper-design/shaders-react` (0.0.84) es Apache-2.0 y pide atribución
+  («Powered by Paper Shaders»). El núcleo pesa unos 22 KB, más unos pocos por shader. Su `MeshGradient` es la misma
+  técnica que ya teníamos: manchas por distancia inversa, con distorsión y giro. Traerlo nos quitaba lo que cuida el
+  presupuesto: la malla a 1/6 de resolución y 30 cuadros, el fundido de paleta y el modo Auto. Se mejoró nuestro
+  shader. **No hay dependencias nuevas en este bloque.**
+- **Cuatro estilos**, con los cinco colores de la paleta y su papel:
+  - **Malla** (`fluida`, por defecto): siete manchas sobre un espacio que se pliega dos veces (ruido sobre ruido) y
+    gira despacio alrededor del centro, así el color fluye en lugar de sólo respirar. Encima, zonas anchas de luz y
+    de sombra que siguen el mismo plegado. La sombra ahonda el color y le sube el croma (`ahondar`): multiplicar a
+    secas agrisaba los pasteles. Dos tonos opuestos mezclados se agrisaban; se les devuelve el croma.
+  - **Grano**: un horizonte en arco, como el borde de un planeta, que ondula y enciende el cielo desde abajo, con
+    el grano CSS 2.6 veces más marcado. Es el estilo de las tarjetas granuladas de Ron Design Lab.
+  - **Aurora**: tres cintas de luz que cruzan en diagonal y ondulan, con un alma brillante, estrías finas y un ancho
+    que respira a lo largo. Las cortinas verticales de una aurora de verdad se probaron primero: en claro parecían
+    tiras de papel encimadas.
+  - **Seda**: la malla sobre una tela con pliegues anchos. La pendiente de cada pliegue contra la luz de arriba a la
+    izquierda ahonda un lado y aclara el otro, con un brillo de satín.
+- **Movimiento** (panel → *Color y fondo* → «Movimiento del fondo», de 0 a 100 %, 50 % por defecto): da la
+  velocidad y la amplitud de los pliegues. Con 50 % va a la velocidad de antes, pero fluye. En 0 se queda quieto y
+  la malla deja de pintar. «Calma» lo deja quieto siempre.
+- **Cambio de estilo**: el nuevo se funde sobre el anterior en 1.1 s (dos pasadas en el mismo lienzo, sólo mientras
+  dura). Cada estilo compila su shader la primera vez que se elige.
+- **El fondo responde** (`avivarFondo`, con su interruptor). Una luz se abre desde un punto: el color se aviva, toma
+  el tono del pulso y el líquido se empuja un poco; en oscuro, además, se enciende. Sube en 340 ms y se apaga en
+  1.9 s. Sale de la palomita al confirmarse un cobro (fuerza 1), del botón «Enviar a cocina» (0.7), de arriba a la
+  derecha cuando entra una comanda a Cocina (0.55) y del centro al cambiar de pantalla (0.6). En el fondo CSS es un
+  resplandor del tono de la paleta que crece y se apaga. Nunca en «calma».
+- **Versión CSS** (`mallaCss`): cada estilo tiene su aproximación (manchas, horizonte, cintas o pliegues). Es la
+  versión ligera para terminales lentas y lo que el vidrio del kit refracta en su foto de la página.
+- **El presupuesto no cambió**: el lienzo sigue a 1/6 de resolución y 30 cuadros. El grano es CSS a resolución
+  completa. Auto pasa el fondo a CSS en su último escalón, como antes. Los cuatro estilos cuestan casi lo mismo en
+  la GPU (de 4 a 12 muestras de ruido por píxel, a baja resolución); el panel mide el efecto al cambiar de estilo.
+
+**3.9 · Bordes** (`styles/partes/materiales.css`, `ui/canto.ts`).
+
+- **Máscara y esquina ya no se ven inclinadas.** La causa era la misma en las dos. «Máscara» pintaba el anillo con
+  un degradado a 135°, y sobre una tarjeta ancha esas líneas de color quedan en diagonal. «Esquina» usaba una elipse
+  de 135 % × 115 % arriba a la derecha y un reflejo abajo a la izquierda: un eje diagonal. Ahora ninguna técnica usa
+  ángulos fijos:
+  - «Máscara», que en el panel se llama **Anillo**, va en cónico desde el centro: arriba el primer tono, a los lados
+    el acento y abajo el segundo, simétrico de izquierda a derecha.
+  - **Esquina** enciende la de arriba a la derecha con una luz en círculo, que cae en los mismos píxeles por arriba y
+    por el lado. Abajo lleva el segundo tono, tenue.
+- **Seis técnicas nuevas**, todas sin filtros:
+  - **Lados**: cada lado lleva color en sus puntas y se desvanece hacia su centro.
+  - **Esquinas** (el combo): escuadras en las cuatro esquinas, en dos tonos cruzados.
+  - **Opuestas**: se encienden dos esquinas encontradas.
+  - **Fundido**: el color del filo entra en la tarjeta y se funde con el cristal.
+  - **Metal**: canto de metal líquido, en bandas de luz y sombra teñidas de la paleta.
+  - **Bisel fino**: el canto pulido de 1 px de una pieza de vidrio.
+
+  «Bisel» se queda como estaba. Las nueve están en el panel, cada una con su muestra viva.
+- **Más vida y acabado:**
+  - **Dos tonos** en todas: el primero manda arriba y el segundo abajo.
+  - **Luz que viaja**: un arco recorre el borde de las destacadas en 18 s, con un ángulo registrado (`@property`)
+    que sólo repinta el anillo de esas tarjetas. En «Metal» no hay arco: giran sus reflejos. Tiene interruptor, con
+    costo bajo. Auto la apaga en su primer escalón, y nunca corre en «calma» ni con menos movimiento.
+  - **El canto responde al toque** (`ui/canto.ts`, un solo oyente para toda la página). Al presionar dentro de una
+    tarjeta, su anillo se enciende alrededor del dedo en 90 ms. Al soltar se apaga en medio segundo. Una tarjeta
+    sin borde lo enciende sólo para eso.
+  - **Un grosor que se adelgaza**: el brillo del filo de arriba es ahora un lente, más grueso y brillante cerca del
+    centro-izquierda, que se adelgaza hasta desaparecer hacia los lados, con un resplandor corto debajo. Sustituye a
+    la línea pareja.
+- **La técnica por defecto sigue siendo Esquina**, ya sin la diagonal.
+
+**3.7 · Relleno de gradiente: difuminado y con vidrio.**
+
+- **Nunca al 100 %.** El color entra por un lado o una esquina y se vuelve cristal antes de llegar al otro. Las
+  paradas van suavizadas (seis, de 100 % a 0) para que el paso se vea desenfocado y no como una raya. En los cantos,
+  un halo del propio cristal lo esmerila. Encima lleva el brillo vidrioso de 3.8, siempre.
+- **Dirección** (panel, en tejas con muestra): Diagonal (de esquina a esquina, por defecto), Vertical, Lateral y
+  Esquinas (dos esquinas encontradas, cada una con su tono). Las formas siguen la proporción de la tarjeta: en una
+  tarjeta ancha nada queda inclinado.
+- **Fuerza** (de 10 a 100 %, 60 % por defecto): cuánto color lleva y hasta dónde llega. Con 60 %, el color se
+  vuelve cristal al 73 % del recorrido.
+- **Contraste.** Las tintas son las del relleno, que pasan 4.5:1 sobre el color pleno. Con la transparencia alta se
+  acercan a la tinta máxima, como en el cristal. En oscuro el relleno se levantó un poco para que se vea al
+  difuminarse sobre el cristal oscuro: el peor caso, la tinta tenue sobre Brasa, queda en 4.79:1.
+
+**3.8 · Efecto vidrioso** (panel → *Tarjetas y vidrio* → «Efecto vidrioso», encendido por defecto).
+
+- **Qué hace.** El canto refracta: luz adentro arriba a la izquierda, sombra abajo a la derecha, un hilo de
+  dispersión (rosado de un lado y cian del otro) y un contorno de medio píxel. Un brillo fino baja desde el filo. A
+  partir de 50 % de transparencia entra además un esmerilado finísimo, ruido gris al 9 %.
+- **Cuándo entra.** Gradual, entre 35 y 65 % de transparencia. Con el 40 % de siempre apenas se nota; con 70 % la
+  tarjeta se lee como una pieza de vidrio. En Componentes, la muestra «0.7, sin vidrioso» queda al lado de la de
+  «0.7, vidrioso».
+- **Cuánto cuesta.** Son sombras y un degradado más por tarjeta, sin filtros. El esmerilado es una imagen de
+  120 px que se decodifica una sola vez.
+
+**Comprobado.**
+
+- `typecheck`, `build` y `npm test` en verde.
+- Los fondos se fotografiaron solos (sin la app), en claro y en oscuro, con Lima, Brasa y Eléctrico.
+- El pulso se midió cuadro por cuadro al cambiar de pantalla, en WebGL claro, WebGL oscuro y CSS.
+- La luz que viaja se tomó en tres cuadros. El toque, apretado y soltado, en claro y en oscuro. En «calma» no corre
+  ninguna animación del borde.
+- El Día y el Inicio se revisaron a 1440 claro y oscuro, a 1024 claro y a 390 oscuro. La galería de Componentes,
+  a 1440 claro y oscuro. El panel, a 1440 y a 390.
+
+**Para elegir:**
+
+- *Color y fondo*: «Estilo de fondo» (Malla, Grano, Aurora o Seda), «Movimiento del fondo» (0 a 100 %) y «El fondo
+  responde» (sí o no).
+- *Tarjetas y vidrio*:
+  - «Efecto vidrioso» (sí o no).
+  - «Técnica del borde»: Esquina, Anillo, Lados, Esquinas, Opuestas, Fundido, Metal, Bisel fino o Bisel.
+  - «Luz que viaja» (sí o no).
+  - «Relleno de gradiente», con «Hacia dónde se difumina» (Diagonal, Vertical, Lateral o Esquinas) y «Fuerza del
+    relleno».
+- La galería de Componentes (*Materiales*) enseña todo lado a lado.
