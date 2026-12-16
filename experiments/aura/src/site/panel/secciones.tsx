@@ -10,6 +10,9 @@ import { avisar } from '~/ui/aviso'
 import { Boton, Segmentado } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
 import { FilaInterruptor } from '~/ui/entradas'
+import { Impresion } from '~/ui/impresion'
+import { msDeImpresion, setSimulacion, trabajoNuevo, useImpresora, useSimulacion, type Simulacion } from '~/ui/impresora'
+import { PapelTicket, renglonesDe, ticketDeMuestra } from '~/ui/ticket'
 
 import { Muestra } from '../ajustes'
 import { girarTema } from '../tema'
@@ -583,7 +586,46 @@ function EstadosYAvisos() {
   )
 }
 
-// ─── 7 · Menús ──────────────────────────────────────────────────────────────
+// ─── 7 · Impresora ──────────────────────────────────────────────────────────
+
+const SIMULADAS: { value: Simulacion; label: string; nota: string }[] = [
+  { value: 'imprime', label: 'Imprime', nota: 'Sale el ticket completo y se corta.' },
+  { value: 'sinPapel', label: 'Sin papel', nota: 'Se acaba el rollo a medio ticket y el papel se regresa.' },
+  { value: 'tapaAbierta', label: 'Tapa abierta', nota: 'Contesta al instante, sin sacar papel.' },
+  { value: 'sinConexion', label: 'Sin conexión', nota: 'Nadie contesta; se rinde a los dos segundos y medio.' },
+]
+const PRUEBA = ticketDeMuestra()
+
+function Impresora() {
+  const sim = useSimulacion()
+  const impresora = useImpresora()
+  const ocupada = impresora.ocupada
+  return (
+    <Seccion id="impresora" titulo="Impresora" nota="El ticket sale de su ranura en Cobrar y en el recibo de Componentes. Aquí no hay impresora de verdad: eliges qué contesta.">
+      <Campo nombre="Qué contesta la impresora" nota="Al reintentar imprime bien, como si ya hubieras puesto el rollo o cerrado la tapa.">
+        <div role="radiogroup" aria-label="Qué contesta la impresora" className="a-panel-opciones">
+          {SIMULADAS.map((o) => (
+            <label key={o.value} className="a-panel-opcion" data-elegida={o.value === sim ? '' : undefined}>
+              <input type="radio" name="impresora-simulada" value={o.value} checked={o.value === sim} onChange={() => setSimulacion(o.value)} className="sr-only" />
+              <span className="min-w-0">
+                <span className="block text-[0.875rem] font-medium">{o.label}</span>
+                <span className="a-etiqueta block text-pretty">{o.nota}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </Campo>
+      <Campo nombre="Probar aquí" nota="El mismo ticket del recibo, con lo que hayas elegido arriba.">
+        <Boton tono="secundario" talla="chico" disabled={ocupada} aria-busy={ocupada || undefined} onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(PRUEBA))))} className="mt-3">
+          {impresora.fase === 'impreso' && impresora.vistaLista ? 'Imprimir otra' : 'Imprimir una prueba'}
+        </Boton>
+        {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Prueba ${PRUEBA.folio}`} papel={<PapelTicket t={PRUEBA} />} className="a-impresion-ajustada mt-4" />}
+      </Campo>
+    </Seccion>
+  )
+}
+
+// ─── 8 · Menús ──────────────────────────────────────────────────────────────
 
 function Menus() {
   const p = usePrefs()
@@ -624,7 +666,7 @@ function Menus() {
   )
 }
 
-// ─── 8 · Rendimiento ────────────────────────────────────────────────────────
+// ─── 9 · Rendimiento ────────────────────────────────────────────────────────
 
 const PASOS_AHORRO = [
   'Todo encendido, como lo elegiste.',
@@ -704,6 +746,7 @@ export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[]
   { id: 'movimiento', nombre: 'Movimiento', Vista: Movimiento_ },
   { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
   { id: 'estados', nombre: 'Estados y avisos', Vista: EstadosYAvisos },
+  { id: 'impresora', nombre: 'Impresora', Vista: Impresora },
   { id: 'menus', nombre: 'Menús', Vista: Menus },
   { id: 'rendimiento', nombre: 'Rendimiento', Vista: Rendimiento },
 ]
