@@ -158,28 +158,35 @@
 .a-panel-costo:empty {
   display: none;
 }
-.a-panel-costo-pildora {
+.a-panel-costo-nivel {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 9px 3px 7px;
-  border-radius: 999px;
+  gap: 7px;
   font-weight: 500;
   color: var(--a-tinta);
-  background: var(--a-cristal-hundido);
 }
-.a-panel-costo-pildora::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--a-bien);
+.a-panel-costo-barras {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
 }
-.a-panel-costo-pildora[data-nivel='medio']::before {
-  background: var(--a-alerta);
+.a-panel-costo-barras i {
+  width: 3px;
+  height: 5px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--a-tinta) 20%, transparent);
 }
-.a-panel-costo-pildora[data-nivel='alto']::before {
-  background: var(--a-mal);
+.a-panel-costo-barras i:nth-child(2) {
+  height: 8px;
+}
+.a-panel-costo-barras i:nth-child(3) {
+  height: 11px;
+}
+.a-panel-costo-nivel[data-nivel='bajo'] i:nth-child(1),
+.a-panel-costo-nivel[data-nivel='medio'] i:nth-child(-n + 2),
+.a-panel-costo-nivel[data-nivel='alto'] i {
+  background: var(--a-tinta);
 }
 .a-panel-medida {
   font-variant-numeric: tabular-nums;
@@ -204,40 +211,34 @@
   padding: 12px 14px 14px;
 }
 .a-panel-cats {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin: 2px 0 6px;
   padding: 0;
   list-style: none;
 }
+/* Una tarjeta de platillo en miniatura: el nombre abajo, como en Tomar orden. */
 .a-panel-cat {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 11px 5px 9px;
-  border-radius: 999px;
+  display: flex;
+  align-items: flex-end;
+  min-height: 3.25rem;
+  padding: 8px 10px;
+  border-radius: var(--a-r-chico);
   font-size: 0.8125rem;
   font-weight: 500;
+  line-height: 1.2;
   color: var(--a-tinta);
   background: var(--a-cristal-hundido);
+  overflow-wrap: anywhere;
   transition:
     background-color 200ms var(--ease-out),
     color 200ms var(--ease-out);
 }
-.a-panel-cat-punto {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--a-tinta) 35%, transparent);
-}
 .a-panel-cats[data-activo] .a-panel-cat {
   color: var(--a-cat-tinta);
   background: linear-gradient(150deg, var(--a-cat-de), var(--a-cat-a));
-}
-.a-panel-cats[data-activo] .a-panel-cat-punto {
-  background: var(--a-cat-punto);
-  box-shadow: 0 0 0 1.5px var(--a-cat-tinta);
+  box-shadow: inset 0 1px 0 0 var(--a-brillo);
 }
 /* Estilo de cifras: cada teja lleva la cifra en su estilo; «Cambio de valor», una cifra viva y su botón. */
 .a-panel-teja-cifra {
@@ -330,6 +331,12 @@
 }
 [data-movimiento='calma'] .a-panel-teja:active {
   transform: none;
+}
+/* Con ratón, las que no están elegidas se asoman con un filo antes de tocarlas. */
+@media (hover: hover) and (pointer: fine) {
+  :is(.a-panel-teja, .a-panel-opcion):not([data-elegida]):hover {
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--a-tinta) 22%, transparent);
+  }
 }
 .a-panel-teja-muestra {
   position: relative;

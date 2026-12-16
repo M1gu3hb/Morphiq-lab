@@ -363,13 +363,12 @@ function Tarjetas() {
 
 // ─── 3 · Color ──────────────────────────────────────────────────────────────
 
-/** Los gradientes de las seis secciones de la carta: se apagan si el color por categoría está apagado. */
+/** Las seis secciones de la carta como las tarjetas de Tomar orden, en chico: con su gradiente, o en cristal si está apagado. */
 function VistaCategorias({ activo }: { activo: boolean }) {
   return (
     <ul aria-hidden className="a-panel-cats" data-activo={activo ? '' : undefined}>
       {CATEGORIAS.map((c) => (
         <li key={c.id} className="a-panel-cat" data-categoria={c.id}>
-          <span className="a-panel-cat-punto" />
           {c.nombre}
         </li>
       ))}
@@ -535,7 +534,7 @@ function Tipografia() {
               setVez((n) => n + 1)
             }}
           >
-            Probar
+            Sumar una venta
           </Boton>
         </div>
       </Campo>

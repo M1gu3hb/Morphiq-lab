@@ -11,7 +11,8 @@ import { SECCIONES } from './secciones'
 
 // El panel de personalización: en pantallas anchas un panel pegado a la derecha que no tapa la pantalla (los
 // cambios se ven en vivo detrás); en el teléfono, una hoja que sube desde abajo. No es modal: no atrapa el foco,
-// pero Esc lo cierra y el foco regresa a quien lo abrió.
+// pero Esc lo cierra y el foco regresa a quien lo abrió. En el teléfono la hoja tapa la pantalla, así que mientras
+// está abierta la página de atrás queda inerte: el Tab no se va a controles que no se ven.
 
 const SALIDA = 200
 
@@ -47,6 +48,22 @@ function Cuerpo({ id, visible }: { id: string; visible: boolean }) {
   }, [])
 
   useEffect(() => {
+    const hoja = matchMedia('(max-width: 767.98px)')
+    let apagados: HTMLElement[] = []
+    const pon = () => {
+      apagados.forEach((x) => (x.inert = false))
+      apagados = hoja.matches ? [...document.querySelectorAll<HTMLElement>('main, .a-barra-flotante')].filter((x) => !x.inert) : []
+      apagados.forEach((x) => (x.inert = true))
+    }
+    pon()
+    hoja.addEventListener('change', pon)
+    return () => {
+      hoja.removeEventListener('change', pon)
+      apagados.forEach((x) => (x.inert = false))
+    }
+  }, [])
+
+  useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       // Con un aviso o una tarjeta despegada abiertos, Esc es de ellos.
@@ -63,6 +80,8 @@ function Cuerpo({ id, visible }: { id: string; visible: boolean }) {
     if (!el || !caja) return
     const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.getAttribute('data-movimiento') === 'calma'
     caja.scrollTo({ top: el.offsetTop - caja.offsetTop - 4, behavior: reducido ? 'auto' : 'smooth' })
+    // El foco va con la vista: el siguiente Tab sigue dentro de la sección elegida, no en la lista de saltos.
+    document.getElementById(`panel-${s}-t`)?.focus({ preventScroll: true })
   }
 
   return (
@@ -170,16 +189,20 @@ function Pie() {
           </label>
           <textarea
             id="panel-zona"
+            name="configuracion"
+            autoComplete="off"
             ref={area}
             rows={5}
             spellCheck={false}
+            aria-invalid={zona.mensaje?.tono === 'mal' || undefined}
+            aria-describedby={zona.mensaje ? 'panel-zona-mensaje' : undefined}
             readOnly={zona.tipo === 'copiar'}
             value={zona.texto}
             onChange={(e) => setZona({ ...zona, texto: e.target.value, mensaje: undefined })}
             onFocus={(e) => zona.tipo === 'copiar' && e.currentTarget.select()}
           />
           {zona.mensaje && (
-            <p role={zona.mensaje.tono === 'mal' ? 'alert' : 'status'} className="a-panel-mensaje" data-tono={zona.mensaje.tono}>
+            <p id="panel-zona-mensaje" role={zona.mensaje.tono === 'mal' ? 'alert' : 'status'} className="a-panel-mensaje" data-tono={zona.mensaje.tono}>
               {zona.mensaje.texto}
             </p>
           )}

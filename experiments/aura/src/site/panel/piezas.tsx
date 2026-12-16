@@ -13,7 +13,7 @@ import { useMedido } from './costo'
 export function Seccion({ id, titulo, nota, children }: { id: string; titulo: string; nota?: string; children: ReactNode }) {
   return (
     <section id={`panel-${id}`} aria-labelledby={`panel-${id}-t`} className="a-panel-seccion">
-      <h3 id={`panel-${id}-t`} className="a-panel-titulo">
+      <h3 id={`panel-${id}-t`} tabIndex={-1} className="a-panel-titulo rounded-[6px] outline-offset-4">
         {titulo}
       </h3>
       {nota && <p className="a-etiqueta mt-1 text-pretty">{nota}</p>}
@@ -91,7 +91,13 @@ export function Costo({ nivel, clave, className }: { nivel: NivelCosto | null; c
   return (
     <p className={cx('a-panel-costo', className)}>
       {nivel && (
-        <span className="a-panel-costo-pildora" data-nivel={nivel}>
+        <span className="a-panel-costo-nivel" data-nivel={nivel}>
+          {/* Tres barras que suben: cuántas van llenas es el costo (por posición, no por color). */}
+          <span aria-hidden className="a-panel-costo-barras">
+            <i />
+            <i />
+            <i />
+          </span>
           {TEXTO_COSTO[nivel]}
         </span>
       )}
