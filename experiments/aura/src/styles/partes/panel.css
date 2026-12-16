@@ -311,6 +311,81 @@
   padding: 6px 10px 8px;
 }
 
+/* Tejas: opciones con su muestra viva arriba (técnica del borde, dirección del relleno, estilo de fondo). */
+.a-panel-tejas {
+  display: grid;
+  grid-template-columns: repeat(var(--columnas, 3), minmax(0, 1fr));
+  gap: 8px;
+}
+.a-panel-teja {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 6px 8px;
+  border-radius: var(--a-r-chico);
+  background: var(--a-cristal-hundido);
+  cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+.a-panel-teja[data-elegida] {
+  box-shadow: inset 0 0 0 2px var(--a-tinta);
+}
+.a-panel-teja:has(:focus-visible) {
+  outline: 2px solid var(--a-anillo);
+  outline-offset: 2px;
+}
+.a-panel-teja:active {
+  transform: scale(0.97);
+}
+[data-movimiento='calma'] .a-panel-teja:active {
+  transform: none;
+}
+.a-panel-teja-muestra {
+  position: relative;
+  display: grid;
+  height: 60px;
+  overflow: hidden;
+  border-radius: calc(var(--a-r-chico) - 3px);
+}
+.a-panel-teja-nombre {
+  padding-inline: 2px;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* La tarjeta de muestra, sobre su pedazo de malla. */
+.a-panel-teja-escena {
+  display: grid;
+  padding: 8px 9px;
+}
+.a-panel-teja-escena > .a-cristal {
+  --a-r-ficha: 10px;
+  --a-r-tarjeta: 10px;
+  border-radius: 10px;
+}
+.a-panel-teja-escena > .a-cristal::before {
+  display: none;
+}
+
+.a-panel-teja-fondo {
+  display: block;
+}
+/* «Grano» se reconoce por su grano: el mismo de la página, más marcado. */
+.a-panel-teja-fondo[data-estilo='grano']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
 /* Pie: restablecer, copiar y pegar */
 .a-panel-pie {
   flex: none;

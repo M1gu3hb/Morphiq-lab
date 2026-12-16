@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 
 import { Deslizador } from '~/ui/entradas'
 import { cx } from '~/ui/base'
@@ -101,5 +101,40 @@ export function Costo({ nivel, clave, className }: { nivel: NivelCosto | null; c
         </span>
       )}
     </p>
+  )
+}
+
+/**
+ * Opciones en tejas: cada una con su muestra viva arriba y su nombre abajo. Radios nativos (ocultos) con el mismo
+ * nombre: las flechas cambian de opción y el lector dice «3 de 9». La muestra no se anuncia (es decorativa).
+ */
+export function Tejas<T extends string>({
+  etiqueta,
+  opciones,
+  valor,
+  alCambiar,
+  muestra,
+  columnas = 3,
+}: {
+  etiqueta: string
+  opciones: readonly { value: T; label: string }[]
+  valor: T
+  alCambiar: (v: T) => void
+  muestra: (v: T) => ReactNode
+  columnas?: number
+}) {
+  const nombre = useId()
+  return (
+    <div role="radiogroup" aria-label={etiqueta} className="a-panel-tejas" style={{ '--columnas': columnas } as CSSProperties}>
+      {opciones.map((o) => (
+        <label key={o.value} className="a-panel-teja" data-elegida={o.value === valor ? '' : undefined}>
+          <input type="radio" name={nombre} value={o.value} checked={o.value === valor} onChange={() => alCambiar(o.value)} className="sr-only" />
+          <span aria-hidden className="a-panel-teja-muestra">
+            {muestra(o.value)}
+          </span>
+          <span className="a-panel-teja-nombre">{o.label}</span>
+        </label>
+      ))}
+    </div>
   )
 }

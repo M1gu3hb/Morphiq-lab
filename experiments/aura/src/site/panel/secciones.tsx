@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react'
 
 import { CATEGORIAS } from '~/data/menu'
 import { useFondoMedida } from '~/fondo/fondo'
-import { mallaCss } from '~/fondo/malla'
+import { mallaCss, type EstiloFondo } from '~/fondo/malla'
 import { PALETA_IDS, PALETAS, type Movimiento, type Tema } from '~/tokens'
 import { cx } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
@@ -27,6 +27,7 @@ import {
   usePrefs,
   type Alcance,
   type Cabecera,
+  type DireccionRelleno,
   type EstiloAvisos,
   type EstiloCifras,
   type EstiloEstados,
@@ -41,7 +42,7 @@ import {
 import { usePaletaPantalla } from '../router'
 import { ANIMACIONES_PANEL } from './animaciones'
 import { medirCambio } from './costo'
-import { Campo, CampoDeslizador, Costo, Seccion, type NivelCosto } from './piezas'
+import { Campo, CampoDeslizador, Costo, Seccion, Tejas, type NivelCosto } from './piezas'
 
 // Las ocho secciones del panel de personalización, en el orden en que se explican al usuario.
 
@@ -55,9 +56,27 @@ const ALCANCES: { value: Alcance; label: string }[] = [
   { value: 'todas', label: 'Todas' },
 ]
 const TECNICAS: { value: TecnicaBorde; label: string; nota: string }[] = [
-  { value: 'mascara', label: 'Máscara', nota: 'Un anillo continuo de gradiente alrededor de la tarjeta.' },
-  { value: 'esquina', label: 'Esquina', nota: 'Brilla a lo largo del borde y se enciende en una esquina.' },
+  { value: 'esquina', label: 'Esquina', nota: 'Se enciende arriba a la derecha y la luz corre por el filo; abajo, el segundo tono.' },
+  { value: 'mascara', label: 'Anillo', nota: 'Los tonos de la paleta rodean la tarjeta, simétricos de un lado y del otro.' },
+  { value: 'lados', label: 'Lados', nota: 'Cada lado lleva color en sus puntas y se desvanece hacia su centro.' },
+  { value: 'esquinas', label: 'Esquinas', nota: 'Escuadras en las cuatro esquinas, en dos tonos cruzados.' },
+  { value: 'opuestas', label: 'Opuestas', nota: 'Dos esquinas encontradas se encienden; el resto del filo, apenas.' },
+  { value: 'fundido', label: 'Fundido', nota: 'El color del filo entra en la tarjeta y se funde con el cristal.' },
+  { value: 'metal', label: 'Metal', nota: 'Un canto de metal líquido con reflejos de la paleta; con la luz que viaja, los reflejos giran.' },
+  { value: 'biselFino', label: 'Bisel fino', nota: 'El canto pulido de una pieza de vidrio: luz arriba, sombra abajo, 1 px.' },
   { value: 'bisel', label: 'Bisel', nota: 'Un borde grueso en relieve, como el canto de un vidrio biselado.' },
+]
+const DIRECCIONES: { value: DireccionRelleno; label: string; nota: string }[] = [
+  { value: 'diagonal', label: 'Diagonal', nota: 'De la esquina de arriba a la izquierda hacia la de enfrente.' },
+  { value: 'vertical', label: 'Vertical', nota: 'De arriba hacia abajo.' },
+  { value: 'horizontal', label: 'Lateral', nota: 'De un lado al otro.' },
+  { value: 'esquinas', label: 'Esquinas', nota: 'Sólo en dos esquinas encontradas, cada una con su tono.' },
+]
+const ESTILOS_DE_FONDO: { value: EstiloFondo; label: string; nota: string }[] = [
+  { value: 'fluida', label: 'Malla', nota: 'Manchas de color que fluyen sobre un líquido que se pliega, con zonas de luz y de sombra.' },
+  { value: 'grano', label: 'Grano', nota: 'Un horizonte encendido que sube desde abajo, con grano marcado.' },
+  { value: 'aurora', label: 'Aurora', nota: 'Cintas de luz que cruzan en diagonal y ondulan despacio.' },
+  { value: 'seda', label: 'Seda', nota: 'La malla sobre una tela con pliegues que atrapan la luz.' },
 ]
 const MOVIMIENTOS: { value: Movimiento; label: string }[] = [
   { value: 'calma', label: 'Calma' },
@@ -188,6 +207,9 @@ function Tarjetas() {
   const p = usePrefs()
   const nivel = useAhorro()
   const tecnica = TECNICAS.find((t) => t.value === p.bordeTecnica)!
+  const direccion = DIRECCIONES.find((d) => d.value === p.rellenoDireccion)!
+  const pantalla = usePaletaPantalla()
+  const malla = mallaCss(PALETAS[p.paleta ?? pantalla][p.tema])
   return (
     <Seccion id="tarjetas" titulo="Tarjetas y vidrio" nota="El material de las tarjetas: qué tanto deja ver el fondo, sus bordes y su brillo.">
       <VistaTarjetas />
@@ -220,13 +242,29 @@ function Tarjetas() {
           decir={(v) => `${v} píxeles`}
         />
       )}
+      <FilaInterruptor
+        titulo="Efecto vidrioso"
+        nota="Con la transparencia alta, la tarjeta se lee como una pieza de vidrio: el canto refracta un poquito, un brillo fino baja del filo y, desde 50 %, un esmerilado finísimo. Con 40 % apenas se nota."
+        activo={p.vidrioso}
+        alCambiar={(v) => setPersonal('vidrioso', v)}
+      />
       <Campo nombre="Bordes de gradiente" nota="Un contorno con los colores de la paleta. ¿En qué tarjetas?">
         <Segmentado etiqueta="Tarjetas con borde de gradiente" opciones={ALCANCES} valor={p.bordes} alCambiar={(v) => setPersonal('bordes', v)} talla="md" />
       </Campo>
       {p.bordes !== 'no' && (
         <>
           <Campo nombre="Técnica del borde" nota={tecnica.nota}>
-            <Segmentado etiqueta="Técnica del borde" opciones={TECNICAS} valor={p.bordeTecnica} alCambiar={(v) => setPersonal('bordeTecnica', v)} talla="md" />
+            <Tejas
+              etiqueta="Técnica del borde"
+              opciones={TECNICAS}
+              valor={p.bordeTecnica}
+              alCambiar={(v) => setPersonal('bordeTecnica', v)}
+              muestra={(v) => (
+                <span className="a-panel-teja-escena" style={{ background: malla }}>
+                  <span className="a-cristal" data-talla="ficha" data-borde={v} data-relleno="no" data-brillo="no" />
+                </span>
+              )}
+            />
           </Campo>
           <CampoDeslizador nombre="Fuerza del borde" clave="bordeFuerza" valor={p.bordeFuerza} alCambiar={(v) => setPersonal('bordeFuerza', v)} mostrar={porciento} decir={enPorciento} />
           <CampoDeslizador
@@ -237,12 +275,48 @@ function Tarjetas() {
             mostrar={(v) => `${v} px`}
             decir={(v) => `${v} píxeles`}
           />
+          <FilaCostosa
+            clave="bordeLuz"
+            nivel="bajo"
+            titulo="Luz que viaja"
+            nota="Un arco de luz recorre el borde de las tarjetas destacadas en 18 segundos (en «Metal» giran sus reflejos). Quieta en «calma»."
+            activo={p.bordeLuz}
+            alCambiar={(v) => setPersonal('bordeLuz', v)}
+            aviso={p.bordeLuz && nivel >= 1 && 'Auto la apagó por ahora para cuidar la fluidez.'}
+          />
         </>
       )}
-      <Campo nombre="Relleno de gradiente" nota="Tiñe toda la tarjeta con un gradiente de la paleta. ¿En cuáles?">
+      <Campo nombre="Relleno de gradiente" nota="El color de la paleta entra por un lado de la tarjeta y se difumina hacia el cristal, con un brillo de vidrio encima. ¿En cuáles?">
         <Segmentado etiqueta="Tarjetas con relleno de gradiente" opciones={ALCANCES} valor={p.relleno} alCambiar={(v) => setPersonal('relleno', v)} talla="md" />
       </Campo>
-      <FilaInterruptor titulo="Brillo en el filo" nota="Un destello fino en el borde de arriba, como luz sobre el canto del cristal." activo={p.brillo} alCambiar={(v) => setPersonal('brillo', v)} />
+      {p.relleno !== 'no' && (
+        <>
+          <Campo nombre="Hacia dónde se difumina" nota={direccion.nota}>
+            <Tejas
+              etiqueta="Dirección del difuminado"
+              opciones={DIRECCIONES}
+              valor={p.rellenoDireccion}
+              alCambiar={(v) => setPersonal('rellenoDireccion', v)}
+              columnas={4}
+              muestra={(v) => (
+                <span className="a-panel-teja-escena" style={{ background: malla }}>
+                  <span className="a-cristal" data-talla="ficha" data-borde="no" data-relleno="si" data-relleno-dir={v} data-brillo="no" />
+                </span>
+              )}
+            />
+          </Campo>
+          <CampoDeslizador
+            nombre="Fuerza del relleno"
+            nota="Cuánto color lleva y hasta dónde llega antes de volverse cristal."
+            clave="rellenoFuerza"
+            valor={p.rellenoFuerza}
+            alCambiar={(v) => setPersonal('rellenoFuerza', v)}
+            mostrar={porciento}
+            decir={enPorciento}
+          />
+        </>
+      )}
+      <FilaInterruptor titulo="Brillo en el filo" nota="Un lente de luz en el borde de arriba: más grueso cerca del centro, se adelgaza hacia los lados." activo={p.brillo} alCambiar={(v) => setPersonal('brillo', v)} />
       <FilaCostosa
         clave="fichas"
         nivel="alto"
@@ -283,8 +357,11 @@ function VistaCategorias({ activo }: { activo: boolean }) {
 
 function Color() {
   const p = usePrefs()
+  const pantalla = usePaletaPantalla()
+  const colores = PALETAS[p.paleta ?? pantalla][p.tema]
+  const estilo = ESTILOS_DE_FONDO.find((e) => e.value === p.fondoEstilo)!
   return (
-    <Seccion id="color" titulo="Color" nota="Qué tanto color lleva la pantalla.">
+    <Seccion id="color" titulo="Color y fondo" nota="Qué tanto color lleva la pantalla y cómo se mueve el fondo.">
       <FilaInterruptor
         titulo="Color por categoría"
         nota="Cada sección del menú de «Tomar orden» tiene su gradiente, y la comanda agrupa las líneas por categoría."
@@ -309,6 +386,35 @@ function Color() {
         alCambiar={(v) => setPersonal('fondoSaturacion', v)}
         mostrar={porciento}
         decir={enPorciento}
+      />
+      <Campo nombre="Estilo de fondo" nota={estilo.nota}>
+        <Tejas
+          etiqueta="Estilo de fondo"
+          opciones={ESTILOS_DE_FONDO}
+          valor={p.fondoEstilo}
+          alCambiar={(v) => {
+            medirCambio('fondoEstilo')
+            setPersonal('fondoEstilo', v)
+          }}
+          columnas={4}
+          muestra={(v) => <span className="a-panel-teja-fondo" data-estilo={v} style={{ background: mallaCss(colores, v) }} />}
+        />
+        <Costo nivel={null} clave="fondoEstilo" className="mt-2" />
+      </Campo>
+      <CampoDeslizador
+        nombre="Movimiento del fondo"
+        nota={p.movimiento === 'calma' ? 'Con el movimiento en «calma» el fondo se queda quieto.' : 'Qué tan rápido fluye y qué tanto se pliega. En 0 se queda quieto y no cuesta nada.'}
+        clave="fondoMovimiento"
+        valor={p.fondoMovimiento}
+        alCambiar={(v) => setPersonal('fondoMovimiento', v)}
+        mostrar={porciento}
+        decir={enPorciento}
+      />
+      <FilaInterruptor
+        titulo="El fondo responde"
+        nota="Poquito: una luz que se abre desde el cobro, la comanda que se envía o la que entra a cocina, y al cambiar de pantalla."
+        activo={p.fondoReacciona}
+        alCambiar={(v) => setPersonal('fondoReacciona', v)}
       />
     </Seccion>
   )
@@ -450,10 +556,10 @@ function Menus() {
 
 const PASOS_AHORRO = [
   'Todo encendido, como lo elegiste.',
-  'Apagó las fichas y la comanda de vidrio líquido.',
-  'Apagó las fichas y la comanda de vidrio líquido, el desenfoque real y el vidrio de los menús.',
-  'Apagó el vidrio líquido de fichas, comanda y menús, el desenfoque real y puso la barra flotante en cristal simple.',
-  'Apagó el vidrio líquido de fichas, comanda y menús, el desenfoque, puso la barra en cristal simple y el fondo en CSS, quieto.',
+  'Apagó las fichas y la comanda de vidrio líquido y la luz que recorre los bordes.',
+  'Apagó las fichas y la comanda de vidrio líquido, la luz de los bordes, el desenfoque real y el vidrio de los menús.',
+  'Apagó el vidrio líquido de fichas, comanda y menús, la luz de los bordes, el desenfoque real y puso la barra flotante en cristal simple.',
+  'Apagó el vidrio líquido de fichas, comanda y menús, la luz de los bordes, el desenfoque, puso la barra en cristal simple y el fondo en CSS, quieto.',
 ]
 
 const COSTO_FONDO: Record<ModoFondo, NivelCosto | null> = { auto: null, webgl: 'medio', css: 'bajo' }
@@ -522,7 +628,7 @@ function Rendimiento() {
 export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[] = [
   { id: 'apariencia', nombre: 'Apariencia', Vista: Apariencia },
   { id: 'tarjetas', nombre: 'Tarjetas y vidrio', Vista: Tarjetas },
-  { id: 'color', nombre: 'Color', Vista: Color },
+  { id: 'color', nombre: 'Color y fondo', Vista: Color },
   { id: 'movimiento', nombre: 'Movimiento', Vista: Movimiento_ },
   { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
   { id: 'estados', nombre: 'Estados y avisos', Vista: EstadosYAvisos },
