@@ -1,4 +1,4 @@
-import { Tick02Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useState } from 'react'
 
 import type { Categoria } from '~/data/menu'
@@ -10,7 +10,8 @@ import type { Forzar } from './superficies-base'
 
 // Sugerencias para una mesa, como burbujas de chat: un mensaje con lo que suele acompañar a lo pedido y, debajo,
 // fichas redondas por categoría. Tocar una la agrega y lo dice con un aviso (que ofrece deshacer).
-// Con «Color por categoría» encendido cada ficha toma el degradado de su sección; apagado, queda cristal con su punto.
+// Con «Color por categoría» encendido cada ficha toma el degradado de su sección; apagado, queda cristal. El signo dice
+// qué hace tocarla: «+» agrega; la palomita, ya está.
 
 export type Sugerencia = { id: string; cat: Categoria; nombre: string; precio: number; agotado: boolean }
 
@@ -70,8 +71,8 @@ export function Sugerencias({
                   aria-label={`${o.nombre}, ${mxn0(o.precio)}${o.agotado ? ', agotado' : puesta ? ', agregado' : ''}`}
                   onClick={() => toca(o)}
                 >
-                  <span aria-hidden className="s-ficha-punto">
-                    {puesta && <Ico icon={Tick02Icon} size={11} stroke={3} />}
+                  <span aria-hidden className="s-ficha-signo">
+                    <Ico icon={puesta ? Tick02Icon : Add01Icon} size={11} stroke={puesta ? 3 : 2.4} />
                   </span>
                   <span aria-hidden className="s-ficha-nombre">
                     {o.nombre}

@@ -268,6 +268,49 @@
   box-shadow: inset 0 0 0 2px var(--a-tinta);
 }
 
+/* Estilo de estados: una lista de opciones con su muestra a la derecha (radios nativos, ocultos). */
+.a-panel-opciones {
+  display: grid;
+  gap: 6px;
+}
+.a-panel-opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--a-r-chico);
+  background: var(--a-cristal-hundido);
+  cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+.a-panel-opcion[data-elegida] {
+  box-shadow: inset 0 0 0 2px var(--a-tinta);
+}
+.a-panel-opcion:has(:focus-visible) {
+  outline: 2px solid var(--a-anillo);
+  outline-offset: 2px;
+}
+.a-panel-opcion:active {
+  transform: scale(0.98);
+}
+[data-movimiento='calma'] .a-panel-opcion:active {
+  transform: none;
+}
+.a-panel-opcion-muestra {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 34px;
+  padding-inline: 4px;
+}
+.a-panel-opcion-muestra.a-cristal {
+  padding: 6px 10px 8px;
+}
+
 /* Pie: restablecer, copiar y pegar */
 .a-panel-pie {
   flex: none;

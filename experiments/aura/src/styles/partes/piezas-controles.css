@@ -369,7 +369,7 @@
 }
 
 /* ── Píldoras ────────────────────────────────────────────────────────────── */
-/* El texto de las tonales se mezcla con la tinta del tema: así llega a 4.5:1 sobre su propio fondo teñido. */
+/* Sólo contexto con material: los estados viven en estados.css, sin ficha ni punto. */
 /* Sin `position` aquí: la etiqueta flotante de las gráficas es una píldora con `absolute`, y una regla sin capa le gana. */
 .a-pildora {
   display: inline-flex;
@@ -388,21 +388,6 @@
   color: var(--a-tinta-suave);
   background: var(--a-cristal-hundido);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 6%, transparent);
-}
-.a-pildora[data-tono='bien'] {
-  color: color-mix(in oklab, var(--a-bien) 58%, var(--a-tinta));
-  background: var(--a-bien-fondo);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-bien) 24%, transparent);
-}
-.a-pildora[data-tono='alerta'] {
-  color: color-mix(in oklab, var(--a-alerta) 58%, var(--a-tinta));
-  background: var(--a-alerta-fondo);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-alerta) 26%, transparent);
-}
-.a-pildora[data-tono='mal'] {
-  color: color-mix(in oklab, var(--a-mal) 58%, var(--a-tinta));
-  background: var(--a-mal-fondo);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-mal) 24%, transparent);
 }
 .a-pildora[data-tono='acento'] {
   color: var(--a-acento-tinta);
@@ -432,155 +417,6 @@
   padding-inline: 0.875rem;
   font-size: 0.8125rem;
 }
-/* El punto con vida: un halo que nace de él y se apaga. */
-.a-punto {
-  position: relative;
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: currentColor;
-}
-.a-punto[data-vivo]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: inherit;
-  animation: a-halo 1.8s var(--ease-out) infinite;
-}
-@keyframes a-halo {
-  from {
-    transform: scale(1);
-    opacity: 0.55;
-  }
-  to {
-    transform: scale(3);
-    opacity: 0;
-  }
-}
-[data-movimiento='calma'] .a-punto[data-vivo]::after,
-[data-ahorro='2'] .a-punto[data-vivo]::after,
-[data-ahorro='3'] .a-punto[data-vivo]::after,
-[data-ahorro='4'] .a-punto[data-vivo]::after {
-  animation: none;
-  display: none;
-}
-
-/* ── Chips de estado ─────────────────────────────────────────────────────── */
-.a-chip {
-  --c: var(--a-tinta-tenue);
-  --h: 0;
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.5rem;
-  height: 30px;
-  padding-inline: 0.75rem 0.875rem;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  color: var(--a-tinta);
-  background: color-mix(in srgb, var(--c) calc(11% + var(--h) * 6%), var(--a-cristal-fuerte));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent),
-    inset 0 1px 0 var(--a-brillo),
-    0 1px 2px rgb(var(--a-sombra) / 0.08);
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 200ms var(--ease-out),
-    box-shadow 200ms var(--ease-out);
-}
-.a-chip[data-estado='activo'] {
-  --c: var(--a-acento);
-}
-.a-chip[data-estado='entiempo'] {
-  --c: var(--a-bien);
-}
-.a-chip[data-estado='retrasado'] {
-  --c: var(--a-mal);
-}
-.a-chip[data-estado='pausado'] {
-  --c: var(--a-tinta-tenue);
-}
-.a-chip-punto {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 0.4);
-}
-.a-chip-punto[data-vivo]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--c);
-  animation: a-halo 1.8s var(--ease-out) infinite;
-}
-[data-movimiento='calma'] .a-chip-punto[data-vivo]::after,
-[data-ahorro='2'] .a-chip-punto[data-vivo]::after,
-[data-ahorro='3'] .a-chip-punto[data-vivo]::after,
-[data-ahorro='4'] .a-chip-punto[data-vivo]::after {
-  animation: none;
-  display: none;
-}
-.a-chip-icono {
-  color: color-mix(in oklab, var(--c) 70%, var(--a-tinta));
-}
-/* Como filtro (botón): 44 px de blanco táctil, se hunde al presionar y el elegido se llena de tinta. */
-button.a-chip {
-  cursor: pointer;
-  user-select: none;
-}
-button.a-chip::after {
-  content: '';
-  position: absolute;
-  inset: -7px -4px;
-}
-@media (hover: hover) and (pointer: fine) {
-  button.a-chip:not(:disabled):hover {
-    --h: 1;
-  }
-}
-.a-chip[data-forzar='encima'] {
-  --h: 1;
-}
-button.a-chip:not(:disabled):active,
-.a-chip[data-forzar='presionado'] {
-  transform: scale(0.96);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c) 36%, transparent),
-    inset 0 2px 4px rgb(var(--a-sombra) / 0.18);
-}
-button.a-chip[aria-pressed='true'] {
-  color: var(--a-papel);
-  background: var(--a-tinta);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    0 4px 10px -4px rgb(var(--a-sombra) / 0.5);
-}
-button.a-chip[aria-pressed='true'] .a-chip-punto {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-papel) 24%, transparent);
-}
-.a-chip:disabled,
-.a-chip[data-deshabilitado] {
-  cursor: not-allowed;
-  color: var(--a-tinta-suave);
-  --c: var(--a-tinta-tenue);
-}
-.a-chip:disabled .a-chip-punto,
-.a-chip[data-deshabilitado] .a-chip-punto {
-  box-shadow: none;
-}
-
 /* ── Contador ────────────────────────────────────────────────────────────── */
 /* Un carril hundido con dos teclas que sobresalen. 34 px a la vista (44 en grande), 44 al tacto. */
 .a-contador {
@@ -1816,9 +1652,7 @@ button.a-chip[aria-pressed='true'] .a-chip-punto {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .a-giro,
-  .a-punto[data-vivo]::after,
-  .a-chip-punto[data-vivo]::after {
+  .a-giro {
     animation: none;
   }
 }

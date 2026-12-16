@@ -251,25 +251,25 @@ function Metricas({ i }: { i: number }) {
     <Suelta i={i}>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <Estado nombre="Área: ventas de la semana" className="w-full">
-          <Metrica etiqueta="Ventas de la semana" valor={v.valor} decimales={2} prefijo="$" cambio={v.cambio} contra="vs. anterior" datos={v.datos} textos={v.textos} marcas={v.marcas} alTocar={abre('Ventas de la semana')} />
+          <Metrica etiqueta="Ventas de la semana" valor={v.valor} decimales={2} prefijo="$" cambio={v.cambio} contra="la semana anterior" datos={v.datos} textos={v.textos} marcas={v.marcas} alTocar={abre('Ventas de la semana')} />
         </Estado>
         <Estado nombre="Barras: comensales por hora" className="w-full">
-          <Metrica etiqueta="Comensales hoy" valor={c.valor} cambio={c.cambio} contra="vs. ayer" datos={c.datos} grafica="barras" alTocar={abre('Comensales')} />
+          <Metrica etiqueta="Comensales hoy" valor={c.valor} cambio={c.cambio} contra="ayer" datos={c.datos} grafica="barras" alTocar={abre('Comensales')} />
         </Estado>
         <Estado nombre="Encima" className="w-full">
-          <Metrica etiqueta="Ventas de la semana" valor={v.valor} decimales={2} prefijo="$" cambio={v.cambio} contra="vs. anterior" datos={v.datos} textos={v.textos} marcas={v.marcas} forzar="encima" />
+          <Metrica etiqueta="Ventas de la semana" valor={v.valor} decimales={2} prefijo="$" cambio={v.cambio} contra="la semana anterior" datos={v.datos} textos={v.textos} marcas={v.marcas} forzar="encima" />
         </Estado>
         <Estado nombre="Presionado" className="w-full">
-          <Metrica etiqueta="Comensales hoy" valor={c.valor} cambio={c.cambio} contra="vs. ayer" datos={c.datos} grafica="barras" forzar="presionado" />
+          <Metrica etiqueta="Comensales hoy" valor={c.valor} cambio={c.cambio} contra="ayer" datos={c.datos} grafica="barras" forzar="presionado" />
         </Estado>
         <Estado nombre="Deshabilitado" className="w-full">
-          <Metrica etiqueta="Comensales hoy" valor={c.valor} cambio={c.cambio} contra="vs. ayer" datos={c.datos} grafica="barras" deshabilitada />
+          <Metrica etiqueta="Comensales hoy" valor={c.valor} cambio={c.cambio} contra="ayer" datos={c.datos} grafica="barras" deshabilitada />
         </Estado>
         <Estado nombre="Cargando" className="w-full">
           <Metrica etiqueta="Ventas de la semana" valor={0} cambio={0} contra="" datos={[]} cargando />
         </Estado>
         <Estado nombre="Sin datos" className="w-full">
-          <Metrica etiqueta="Propinas de hoy" valor={0} prefijo="$" cambio={0} contra="vs. ayer" datos={[]} vacia="Las propinas aparecen con el primer cobro." />
+          <Metrica etiqueta="Propinas de hoy" valor={0} prefijo="$" cambio={0} contra="ayer" datos={[]} vacia="Las propinas aparecen con el primer cobro." />
         </Estado>
       </div>
     </Suelta>

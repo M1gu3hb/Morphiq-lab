@@ -12,7 +12,8 @@ import { avisar } from '~/ui/aviso'
 import { BarraAccion } from '~/ui/barra-accion'
 import { cx, Ico } from '~/ui/base'
 import { Cifra, Matriz, MatrizCuenta } from '~/ui/cifra'
-import { Boton, Delta, Segmentado } from '~/ui/controles'
+import { Boton, Segmentado } from '~/ui/controles'
+import { Comparacion } from '~/ui/estado'
 import { Contador } from '~/ui/entradas'
 import { AnilloMesas, Barras, GraficaHoras, Linea, Reparto } from '~/ui/graficas'
 import { Anillos, Area, BarrasH, LineaAyer, MapaCalor, Medidor } from '~/ui/graficas2'
@@ -38,7 +39,7 @@ function Metricas({ i }: { i: number }) {
         <p className="a-etiqueta">Ticket promedio</p>
         <Cifra valor={ticket} decimales={2} prefijo="$" lectura={mxn(ticket)} className="mt-1.5 text-[2.75rem]" />
         <div className="mt-2.5">
-          <Delta cambio={0.048} />
+          <Comparacion cambio={0.048} />
         </div>
         <Barras className="mt-auto pt-4" alto={52} datos={[301, 312, 296, 322, 318, 318.4, ticket]} etiqueta="Ticket promedio de siete días" />
       </Tarjeta>
@@ -46,7 +47,7 @@ function Metricas({ i }: { i: number }) {
         <p className="a-etiqueta">Merma del día</p>
         <Cifra valor={3.8} decimales={2} sufijo="%" lectura="3.8 por ciento" className="mt-1.5 text-[2.75rem]" />
         <div className="mt-2.5">
-          <Delta cambio={-0.012} />
+          <Comparacion cambio={-0.012} mejorBaja />
         </div>
         <p className="a-etiqueta mt-auto pt-4">Material sólido, cambio a la baja</p>
       </Tarjeta>

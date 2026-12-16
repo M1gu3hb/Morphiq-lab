@@ -8,8 +8,9 @@ import { alternarPieza, entraComanda, regresarComanda, sacarComanda, terminarPie
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
-import { Boton, Pildora, Segmentado } from '~/ui/controles'
+import { Boton, Segmentado } from '~/ui/controles'
 import { Interruptor } from '~/ui/entradas'
+import { Estado } from '~/ui/estado'
 import { useEstirar } from '~/ui/estirar'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
@@ -71,7 +72,9 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
           </div>
           <div className={cx('shrink-0 text-right', COLOR[urgencia])}>
             <Matriz texto={reloj(segundos)} alto={28} lectura={`Lleva ${Math.floor(segundos / 60)} minutos en cocina`} className="ml-auto" />
-            <p className="mt-1.5 text-[0.6875rem] font-medium">{TEXTO[urgencia]}</p>
+            <p className="mt-1.5 flex justify-end">
+              <Estado tono={urgencia}>{TEXTO[urgencia]}</Estado>
+            </p>
           </div>
         </header>
         <div className="a-tiempo mx-1.5 mt-3" data-urgencia={urgencia} aria-hidden>
@@ -177,36 +180,35 @@ export default function Cocina() {
           </div>
         </Suelta>
         <Suelta i={0} className="min-w-0">
-          <ul className="flex flex-wrap gap-2 lg:justify-end" aria-live="polite">
+          {/* Lo que pide atención, como palabras en su tono; el promedio, como cifra con su rótulo. Sin fichas. */}
+          <ul className="flex flex-wrap items-baseline gap-x-5 gap-y-2 lg:justify-end" aria-live="polite">
             {atrasadas > 0 && (
               <li>
-                <Pildora tono="mal" talla="grande" punto>
+                <Estado tono="mal" talla="grande">
                   {atrasadas === 1 ? '1 atrasada' : `${atrasadas} atrasadas`}
-                </Pildora>
+                </Estado>
               </li>
             )}
             {porApurar > 0 && (
               <li>
-                <Pildora tono="alerta" talla="grande" punto>
+                <Estado tono="alerta" talla="grande">
                   {porApurar} por apurar
-                </Pildora>
+                </Estado>
               </li>
             )}
             {atrasadas + porApurar === 0 && (
               <li>
-                <Pildora tono="bien" talla="grande" punto>
+                <Estado tono="bien" talla="grande">
                   Todo en tiempo
-                </Pildora>
+                </Estado>
               </li>
             )}
-            <li>
-              <Pildora tono="cristal" talla="grande">
-                Promedio de hoy{' '}
-                <span className="tabular-nums">
-                  {COCINA.minutos}:{String(COCINA.segundos).padStart(2, '0')}
-                </span>
-                <span className="font-normal opacity-70">meta {COCINA.meta} min</span>
-              </Pildora>
+            <li className="text-[0.9375rem] text-suave">
+              Promedio de hoy{' '}
+              <span className="font-medium text-tinta tabular-nums">
+                {COCINA.minutos}:{String(COCINA.segundos).padStart(2, '0')}
+              </span>{' '}
+              · meta {COCINA.meta} min
             </li>
           </ul>
         </Suelta>

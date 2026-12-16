@@ -9,7 +9,8 @@ import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasD
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
-import { Boton, BotonEnlace, BotonLiquido, Pildora } from '~/ui/controles'
+import { Boton, BotonEnlace, BotonLiquido } from '~/ui/controles'
+import { Estado } from '~/ui/estado'
 import { Contador } from '~/ui/entradas'
 import { useConstruye } from '~/ui/construir'
 import { useEstirar } from '~/ui/estirar'
@@ -42,8 +43,6 @@ function Pestanas({ valor, alCambiar, cuenta, idPanel }: { valor: Categoria; alC
         const aqui = c.id === valor
         return (
           <button key={c.id} id={`${idPanel}-${c.id}`} type="button" role="tab" aria-selected={aqui} aria-controls={idPanel} tabIndex={aqui ? 0 : -1} className="a-pestana" data-categoria={c.id} onClick={() => alCambiar(c.id)}>
-            {/* El color de la sección: un punto discreto (sólo con «Color por categoría» encendido; ver categorias.css). */}
-            <span aria-hidden className="a-pestana-punto" />
             {c.nombre}
             {n > 0 && (
               <span key={n} className={cx('a-brinca grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums', aqui ? 'bg-papel text-tinta' : 'bg-tinta text-papel')}>
@@ -110,14 +109,11 @@ function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Pl
   return (
     <li className="a-hueco" data-construye={construye ? '' : undefined} style={vars({ '--i': i })}>
       <article ref={ficha} data-ficha={p.id} className="a-cristal a-entra a-platillo flex min-h-[10.75rem] flex-col p-4" data-talla="ficha" data-categoria={p.categoria} data-tiene={cantidad > 0 ? '' : undefined} data-agotado={p.agotado ? '' : undefined}>
+        {/* Las marcas son meta en texto, no fichas de color: lo que manda en la ficha es el nombre. */}
         {(p.marcas || p.agotado) && (
-          <p className="mb-2.5 flex flex-wrap gap-1.5">
-            {p.agotado && <Pildora tono="mal">Agotado</Pildora>}
-            {p.marcas?.map((m) => (
-              <Pildora key={m} tono={m === 'popular' ? 'acento' : m === 'picante' ? 'alerta' : m === 'vegetariano' ? 'bien' : 'neutro'}>
-                {MARCAS[m]}
-              </Pildora>
-            ))}
+          <p className="mb-2 flex flex-wrap items-baseline gap-x-2.5 text-[0.75rem] leading-tight font-medium text-suave">
+            {p.agotado && <Estado tono="mal">Agotado</Estado>}
+            {p.marcas && <span>{p.marcas.map((m) => MARCAS[m]).join(' · ')}</span>}
           </p>
         )}
         <h3 className="text-[0.9375rem] leading-snug font-medium text-pretty">
@@ -263,7 +259,7 @@ function LineaComanda({ l, mesa, marca }: { l: Linea; mesa: number; marca: boole
     cambiarCantidad(mesa, l.id, n)
   }
   return (
-    // Con el color por categoría, un punto del color de la sección marca la línea (categorias.css).
+    // Con el color por categoría, la línea va en el grupo de su sección (categorias.css).
     <li ref={li} data-e={l.id} data-linea={l.id} data-categoria={marca ? p.categoria : undefined} className={cx('grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3', !l.enviada && 'a-linea', marca && 'a-linea-cat')}>
       {l.enviada ? (
         <span className="mt-px min-w-6 text-[0.875rem] font-medium text-suave tabular-nums">{l.cantidad} ×</span>
@@ -272,8 +268,6 @@ function LineaComanda({ l, mesa, marca }: { l: Linea; mesa: number; marca: boole
       )}
       <span className={cx('min-w-0', !l.enviada && 'pt-1.5')}>
         <span className={cx('block text-[0.875rem] leading-snug text-pretty', l.enviada ? 'text-suave' : 'font-medium')}>
-          {/* Un punto del color de la sección antes del nombre: lleno si es nuevo, anillo si ya salió a cocina. */}
-          {marca && <span aria-hidden className="a-linea-punto" />}
           {p.nombre}
         </span>
         {resumen && <span className="a-etiqueta mt-0.5 block text-pretty">{resumen}</span>}
@@ -316,10 +310,7 @@ function Grupo({ g, mesa }: { g: { id: Categoria; nombre: string; lineas: Linea[
   const estira = useEstirar(ul, g.lineas.map(claveLinea).join())
   return (
     <li data-e={g.id} data-categoria={g.id} className="a-grupo">
-      <p className="a-grupo-cab a-etiqueta">
-        <span aria-hidden className="a-grupo-punto" />
-        {g.nombre}
-      </p>
+      <p className="a-grupo-cab a-etiqueta">{g.nombre}</p>
       <ul ref={ul} {...estira} className="divide-y divide-raya">
         {g.lineas.map((l) => (
           <LineaComanda key={l.id} l={l} mesa={mesa} marca />
@@ -447,24 +438,12 @@ export default function Orden() {
               Cambiar mesa
             </Boton>
           </div>
+          {/* El contexto de la mesa en una sola línea de texto, no en fichas que parecen filtros. */}
+          <p className="mt-2.5 text-[0.9375rem] text-suave">
+            <span className="font-medium text-tinta tabular-nums">{mesa.comensales}</span> {mesa.comensales === 1 ? 'persona' : 'personas'} · atiende{' '}
+            <span className="font-medium text-tinta">{MESEROS[mesa.mesero].corto}</span> · llevan <span className="font-medium text-tinta tabular-nums">{mesa.minutos} min</span>
+          </p>
         </div>
-        <ul className="flex flex-wrap gap-2">
-          <li>
-            <Pildora tono="cristal" talla="grande">
-              {mesa.comensales} {mesa.comensales === 1 ? 'persona' : 'personas'}
-            </Pildora>
-          </li>
-          <li>
-            <Pildora tono="cristal" talla="grande">
-              Atiende {MESEROS[mesa.mesero].corto}
-            </Pildora>
-          </li>
-          <li>
-            <Pildora tono="cristal" talla="grande">
-              <span className="tabular-nums">{mesa.minutos} min</span>
-            </Pildora>
-          </li>
-        </ul>
       </Suelta>
 
       <div ref={rejilla} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
@@ -486,9 +465,12 @@ export default function Orden() {
               Comanda
             </h2>
             {lineas.length > 0 && (
-              <Pildora key={piezasDe(lineas)} tono="solido" className="a-brinca">
-                <span className="tabular-nums">{piezas(piezasDe(lineas))}</span>
-              </Pildora>
+              <p className="text-[0.9375rem] text-suave">
+                <span key={piezasDe(lineas)} className="a-brinca inline-block font-medium text-tinta tabular-nums">
+                  {piezasDe(lineas)}
+                </span>{' '}
+                {piezasDe(lineas) === 1 ? 'pieza' : 'piezas'}
+              </p>
             )}
           </div>
 

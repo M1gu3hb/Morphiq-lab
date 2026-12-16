@@ -1,5 +1,5 @@
 import { Cifra } from './cifra'
-import { Delta } from './controles'
+import { Comparacion } from './estado'
 import { Barras } from './graficas'
 import { Area, Esqueleto, Vacia } from './graficas2'
 
@@ -52,7 +52,7 @@ export function Metrica({
     <article className={cx('a-cristal s-tarjeta s-toca s-metrica', className)} data-forzar={forzar} aria-disabled={deshabilitada || undefined} aria-busy={cargando || undefined} onClick={toca}>
       <header className="flex items-center justify-between gap-3">
         <h3 className="a-etiqueta">{etiqueta}</h3>
-        {cargando ? <span aria-hidden className="a-hueso h-[26px] w-16 rounded-full" /> : <Delta cambio={cambio} contra={contra} />}
+        {cargando ? <span aria-hidden className="a-hueso h-[18px] w-16 rounded-full" /> : <Comparacion cambio={cambio} contra={contra} />}
       </header>
       <div className="mt-4">
         {cargando ? (

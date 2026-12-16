@@ -13,7 +13,8 @@ import { PALETAS, RESORTES, resorteCss, type PaletaId } from '~/tokens'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
-import { Boton, BotonEnlace, BotonLiquido, Pildora, Segmentado } from '~/ui/controles'
+import { Boton, BotonEnlace, BotonLiquido, Segmentado } from '~/ui/controles'
+import { Estado } from '~/ui/estado'
 import { Contador, Deslizador, Teclado, teclear } from '~/ui/entradas'
 import { EscenaEfectivo } from '~/ui/cobro/efectivo'
 import { useGuion, type Paso } from '~/ui/cobro/guion'
@@ -28,7 +29,6 @@ import { Suelta, Tarjeta } from '~/ui/tarjeta'
 // paleta y la mesa queda por limpiar.
 
 const centavos = (n: number) => Math.round(n * 100) / 100
-const personas = (n: number) => (n === 1 ? '1 persona' : `${n} personas`)
 
 /** El fondo acompaña el cobro continuo: una paleta por método mientras se cobra y la lima al confirmar. */
 const PALETA_COBRO: Record<Metodo | 'exito', PaletaId> = { tarjeta: 'electrico', efectivo: 'cielo', transferencia: 'uva', exito: 'lima' }
@@ -46,6 +46,7 @@ function guionDe(metodo: Metodo, cambio: boolean, cifra: () => void, fin: () => 
 }
 
 const PROPINAS = [0, 10, 15, 20, 25].map((valor) => ({ valor, texto: `${valor} %` }))
+const PROPINAS_RAPIDAS = [0, 10, 15, 20].map((p) => ({ value: String(p), label: p === 0 ? 'Sin propina' : `${p} %` }))
 
 const FORMAS = [
   { value: 'efectivo', label: 'Efectivo', icon: <Ico icon={Cash01Icon} size={16} /> },
@@ -388,25 +389,18 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
               Cambiar mesa
             </Boton>
           </div>
-          <ul className="mt-4 flex flex-wrap gap-2">
-            <li>
-              <Pildora tono="cristal" talla="grande">
-                {personas(mesa.comensales)}
-              </Pildora>
-            </li>
-            <li>
-              <Pildora tono="cristal" talla="grande">
-                Atiende {MESEROS[mesa.mesero].corto}
-              </Pildora>
-            </li>
+          {/* El contexto en una línea de texto; lo que pide atención, como estado en su tono. */}
+          <p className="mt-2.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[0.9375rem] text-suave">
+            <span>
+              <span className="font-medium text-tinta tabular-nums">{mesa.comensales}</span> {mesa.comensales === 1 ? 'persona' : 'personas'} · atiende{' '}
+              <span className="font-medium text-tinta">{MESEROS[mesa.mesero].corto}</span>
+            </span>
             {esperaCobro(estadoVisual(mesa)) && (
-              <li>
-                <Pildora tono="alerta" talla="grande" punto>
-                  Pidió la cuenta{mesa.cuentaHace ? ` hace ${mesa.cuentaHace} min` : ''}
-                </Pildora>
-              </li>
+              <Estado tono="alerta" talla="grande">
+                Pidió la cuenta{mesa.cuentaHace ? ` hace ${mesa.cuentaHace} min` : ''}
+              </Estado>
             )}
-          </ul>
+          </p>
         </Suelta>
 
         {/* El total: enorme y directo sobre el gradiente. */}
@@ -427,13 +421,8 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
                 <h2 className="a-etiqueta">Propina</h2>
                 <Cifra valor={propina} sufijo="%" lectura={`${propina} por ciento`} className="mt-1 text-[3rem]" />
               </div>
-              <div className="flex flex-wrap justify-end gap-1.5 pb-1">
-                {[0, 10, 15, 20].map((p) => (
-                  <button key={p} type="button" aria-pressed={propina === p} data-talla="chica" className={cx('a-pestana tabular-nums', propina !== p && 'a-hundido')} onClick={() => setPropina(p)}>
-                    {p === 0 ? 'Sin propina' : `${p} %`}
-                  </button>
-                ))}
-              </div>
+              {/* Las propinas de siempre, en el mismo vidrio que la forma de pago. Con otro valor del deslizador, ninguna queda elegida. */}
+              <Segmentado etiqueta="Propina rápida" opciones={PROPINAS_RAPIDAS} valor={String(propina)} alCambiar={(v) => setPropina(Number(v))} talla="sm" className="mb-1" />
             </div>
             <Deslizador className="mt-6" etiqueta="Propina" valor={propina} alCambiar={setPropina} min={0} max={25} texto={`${propina} por ciento, ${mxn(montoPropina)}`} marcas={PROPINAS} />
           </Tarjeta>
@@ -459,9 +448,13 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Forma de pago</h2>
             {partes > 1 && (
-              <Pildora key={pagadas} tono="solido" className="a-brinca">
-                Parte {pagadas + 1} de {partes}
-              </Pildora>
+              <p className="text-[0.9375rem] text-suave">
+                Parte{' '}
+                <span key={pagadas} className="a-brinca inline-block font-medium text-tinta tabular-nums">
+                  {pagadas + 1}
+                </span>{' '}
+                de {partes}
+              </p>
             )}
           </div>
           <div inert={ocupado} className="mt-4">
@@ -486,9 +479,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">La cuenta</h2>
             {sinEnviar > 0 && (
-              <Pildora tono="alerta" punto>
-                {sinEnviar === 1 ? '1 pieza' : `${sinEnviar} piezas`} sin enviar a cocina
-              </Pildora>
+              <Estado tono="alerta">{sinEnviar === 1 ? '1 pieza' : `${sinEnviar} piezas`} sin enviar a cocina</Estado>
             )}
           </div>
           <ul className="mt-3 divide-y divide-raya">

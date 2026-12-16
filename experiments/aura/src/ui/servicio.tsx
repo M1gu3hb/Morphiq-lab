@@ -2,7 +2,8 @@ import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { mxn } from '~/data/restaurante'
 
 import { cx, Ico, type IconoDe } from './base'
-import { Boton, Pildora } from './controles'
+import { Boton } from './controles'
+import { Estado } from './estado'
 import type { Forzar } from './superficies-base'
 
 // La tarjeta de servicio: lo que el negocio tiene contratado («Terminal de cobro», «Facturación electrónica»…).
@@ -12,9 +13,9 @@ import type { Forzar } from './superficies-base'
 export type EstadoServicio = 'activo' | 'pausado' | 'vencido'
 
 const ESTADO = {
-  activo: { tono: 'bien', texto: 'Activo', punto: true },
-  pausado: { tono: 'neutro', texto: 'Pausado', punto: true },
-  vencido: { tono: 'alerta', texto: 'Pago pendiente', punto: true },
+  activo: { tono: 'bien', texto: 'Activo' },
+  pausado: { tono: 'neutro', texto: 'Pausado' },
+  vencido: { tono: 'alerta', texto: 'Pago pendiente' },
 } as const
 
 export function Servicio({
@@ -64,9 +65,7 @@ export function Servicio({
         <span aria-hidden className="s-icono">
           <Ico icon={icono} size={22} />
         </span>
-        <Pildora tono={e.tono} punto={e.punto}>
-          {e.texto}
-        </Pildora>
+        <Estado tono={e.tono}>{e.texto}</Estado>
       </div>
       <h3 className="mt-5 text-[1.0625rem] leading-tight font-medium tracking-[-0.015em]">{nombre}</h3>
       <p className="a-etiqueta mt-1">{plan}</p>

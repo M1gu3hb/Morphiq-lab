@@ -42,6 +42,8 @@
     d2.setAttribute('data-fichas-liquidas', si(bool(o.fichasLiquidas, false)));
     d2.setAttribute('data-color-categoria', si(bool(o.colorCategoria, true)));
     d2.setAttribute('data-cifras', uno(o.cifras, ['delgada', 'matriz', 'cursiva'], 'delgada'));
+    d2.setAttribute('data-estados', uno(o.estados, ['tipo', 'grabado', 'luz', 'canto', 'instrumento'], 'tipo'));
+    d2.setAttribute('data-avisos', uno(o.avisos, ['barra', 'llegar'], 'barra'));
     var anims = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'];
     var oa = o.animaciones && typeof o.animaciones === 'object' ? o.animaciones : {};
     var sin = [];

@@ -4,20 +4,21 @@ import { useState } from 'react'
 import { mxn } from '~/data/restaurante'
 import { cx, Ico } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
-import { Boton, BotonLiquido, Delta, Pildora, Segmentado } from '~/ui/controles'
+import { Boton, BotonLiquido, Pildora, Segmentado } from '~/ui/controles'
 import { Bloque } from '~/ui/bloque'
 import { aIso, Calendario, fechaLarga } from '~/ui/calendario'
-import { Chip } from '~/ui/chips'
 import { Dial } from '~/ui/dial'
 import { Contador, Deslizador, FilaInterruptor, Interruptor, Teclado, teclear } from '~/ui/entradas'
+import { Comparacion, Estado as EstadoTono, type TonoEstado } from '~/ui/estado'
 import { horaTexto, LineaTiempo } from '~/ui/linea-tiempo'
 import { Perilla } from '~/ui/perilla'
 import { Progreso } from '~/ui/progreso'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
+import type { EstiloEstados } from '~/site/prefs'
 
 import { Estado, Seccion } from './marco'
 
-// Las piezas de control de la librería (Componentes): píldoras, chips, botones, segmentado, contador, interruptor,
+// Las piezas de control de la librería (Componentes): estados, píldoras, botones, segmentado, contador, interruptor,
 // deslizadores, perillas, dial, progreso, línea de tiempo, fecha y teclado, cada una con sus estados (normal, encima,
 // presionado, deshabilitado y cargando). «Encima» y «presionado» se fuerzan con `forzar` para verlos sin cursor.
 // La página las pone en su lugar con <PiezasControles>.
@@ -32,6 +33,22 @@ const ICONOS = [
   { value: 'orden', label: 'Orden', icon: <Ico icon={NoteEditIcon} size={16} /> },
   { value: 'cocina', label: 'Cocina', icon: <Ico icon={ChefHatIcon} size={16} /> },
 ] as const
+
+// ─── Estados ────────────────────────────────────────────────────────────────
+
+const ESTILOS: { estilo: EstiloEstados; nombre: string; nota: string }[] = [
+  { estilo: 'tipo', nombre: 'Tipográfico', nota: 'La palabra en su tono junto a la cifra. Por defecto.' },
+  { estilo: 'grabado', nombre: 'Grabado', nota: 'Placa con bisel y un filete de color incrustado.' },
+  { estilo: 'luz', nombre: 'Luz en el vidrio', nota: 'Cápsula clara; la luz del tono entra por su borde.' },
+  { estilo: 'canto', nombre: 'Canto', nota: 'Se enciende el filo de abajo de su tarjeta.' },
+  { estilo: 'instrumento', nombre: 'Instrumento', nota: 'Un dial con aguja; para comparar, una regla.' },
+]
+const MUESTRAS: { tono: TonoEstado; texto: string; de: string; vivo?: boolean }[] = [
+  { tono: 'bien', texto: 'En tiempo', de: 'Mesa 8' },
+  { tono: 'alerta', texto: '3 por cobrar', de: 'Salón' },
+  { tono: 'mal', texto: 'Atrasada 6 min', de: 'Mesa 12', vivo: true },
+  { tono: 'neutro', texto: 'Libre', de: 'Mesa 4' },
+]
 
 // ─── Contador ───────────────────────────────────────────────────────────────
 
@@ -480,99 +497,63 @@ export function PiezasControles({ i }: { i: number }) {
   const [vivo, setVivo] = useState<'vivo' | 'quieto'>('vivo')
   const [guardado, setGuardado] = useState(false)
   const [guardando, setGuardando] = useState(false)
-  const [filtro, setFiltro] = useState<'todas' | 'retrasadas'>('todas')
   const guardar = () => {
     setGuardando(true)
     window.setTimeout(() => setGuardando(false), 1600)
   }
   return (
     <>
-      <Seccion i={i} titulo="Píldoras" nota="Estado y contexto en una cápsula. El color nunca va solo: lleva punto, flecha o texto, y el texto se mezcla con la tinta del tema para leerse sobre su fondo teñido.">
-        <Tarjeta i={i + 1} className="space-y-6 p-6 sm:p-8">
-          <div className="flex flex-wrap gap-2">
+      <Seccion
+        i={i}
+        titulo="Estados"
+        nota="Sin ficha ni punto. Cinco maneras de decir cómo va algo, que se eligen en el panel (Estados y avisos); aquí se ven todas. La palabra siempre está: el estado nunca es sólo color."
+      >
+        <Tarjeta i={i + 1} className="divide-y divide-raya px-6 py-2 sm:px-8">
+          {ESTILOS.map((e) => (
+            <div key={e.estilo} className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[11rem_1fr] md:items-center">
+              <div>
+                <p className="text-[0.9375rem] font-medium">{e.nombre}</p>
+                <p className="a-etiqueta mt-0.5 text-pretty">{e.nota}</p>
+              </div>
+              {e.estilo === 'canto' ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {MUESTRAS.map((m) => (
+                    <div key={m.texto} className="a-cristal rounded-ficha p-3.5" data-talla="ficha">
+                      <p className="a-etiqueta">{m.de}</p>
+                      <p className="mt-2">
+                        <EstadoTono tono={m.tono} vivo={m.vivo} estilo="canto">
+                          {m.texto}
+                        </EstadoTono>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                  {MUESTRAS.map((m) => (
+                    <EstadoTono key={m.texto} tono={m.tono} vivo={m.vivo} estilo={e.estilo}>
+                      {m.texto}
+                    </EstadoTono>
+                  ))}
+                  <Comparacion cambio={0.124} contra="ayer" estilo={e.estilo} />
+                  <Comparacion cambio={-0.031} estilo={e.estilo} />
+                </div>
+              )}
+            </div>
+          ))}
+        </Tarjeta>
+      </Seccion>
+
+      <Seccion i={i + 2} titulo="Píldoras" nota="Lo que queda en cápsula es contexto con material (hundida, cristal, acento, sólida), nunca un estado: no llevan punto ni color de alerta.">
+        <Tarjeta i={i + 3} className="space-y-6 p-6 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2">
             <Pildora>Neutra</Pildora>
             <Pildora tono="cristal">Cristal</Pildora>
             <Pildora tono="acento">Acento</Pildora>
             <Pildora tono="solido">Sólida</Pildora>
-            <Pildora tono="bien" punto>
-              A tiempo
-            </Pildora>
-            <Pildora tono="alerta" punto>
-              3 por cobrar
-            </Pildora>
-            <Pildora tono="mal" punto vivo>
-              Demorada 6 min
-            </Pildora>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Delta cambio={0.124} contra="vs ayer" />
-            <Delta cambio={-0.031} contra="vs ayer" />
-            <Delta cambio={0.124} contra="vs ayer a esta hora" talla="grande" />
             <Pildora tono="cristal" talla="grande" icono={ChefHatIcon}>
               Cocina
             </Pildora>
-          </div>
-        </Tarjeta>
-      </Seccion>
-
-      <Seccion i={i + 2} titulo="Chips de estado" nota="Punto o ícono más el nombre del estado. El texto va en la tinta del tema (se lee en claro, oscuro y con el panel muy transparente) y el color lo lleva el punto. El punto vivo late; en calma se queda quieto.">
-        <Tarjeta i={i + 3} className="space-y-6 p-6 sm:p-8">
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-5">
-            <Estado nombre="Con punto">
-              <span className="flex flex-wrap gap-2">
-                <Chip estado="activo" />
-                <Chip estado="entiempo" />
-                <Chip estado="retrasado" />
-                <Chip estado="pausado" />
-              </span>
-            </Estado>
-            <Estado nombre="Vivos: el punto late">
-              <span className="flex flex-wrap gap-2">
-                <Chip estado="activo" vivo>
-                  En vivo
-                </Chip>
-                <Chip estado="retrasado" vivo>
-                  Retrasado 6 min
-                </Chip>
-              </span>
-            </Estado>
-          </div>
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-5">
-            <Estado nombre="Con ícono">
-              <span className="flex flex-wrap gap-2">
-                <Chip estado="activo" conIcono />
-                <Chip estado="entiempo" conIcono />
-                <Chip estado="retrasado" conIcono />
-                <Chip estado="pausado" conIcono />
-              </span>
-            </Estado>
-          </div>
-          <div className="flex flex-wrap items-end gap-x-5 gap-y-5">
-            <Estado nombre="Filtro: normal y elegido">
-              <span className="flex gap-2">
-                <Chip estado="entiempo" alPulsar={() => setFiltro('todas')} seleccionado={filtro === 'todas'}>
-                  Todas
-                </Chip>
-                <Chip estado="retrasado" alPulsar={() => setFiltro('retrasadas')} seleccionado={filtro === 'retrasadas'}>
-                  Retrasadas
-                </Chip>
-              </span>
-            </Estado>
-            <Estado nombre="Encima">
-              <Chip estado="activo" alPulsar={() => {}} forzar="encima">
-                Activas
-              </Chip>
-            </Estado>
-            <Estado nombre="Presionado">
-              <Chip estado="activo" alPulsar={() => {}} forzar="presionado">
-                Activas
-              </Chip>
-            </Estado>
-            <Estado nombre="Deshabilitado">
-              <Chip estado="pausado" alPulsar={() => {}} deshabilitado>
-                Pausadas
-              </Chip>
-            </Estado>
           </div>
         </Tarjeta>
       </Seccion>

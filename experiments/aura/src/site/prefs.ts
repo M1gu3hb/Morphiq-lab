@@ -15,6 +15,12 @@ export type VidrioBarra = 'vivo' | 'quieto' | 'cristal'
 export type Alcance = 'no' | 'destacadas' | 'todas'
 export type TecnicaBorde = 'mascara' | 'esquina' | 'bisel'
 export type EstiloCifras = 'delgada' | 'matriz' | 'cursiva'
+/** Cómo se dibujan los estados y las comparaciones (ui/estado.tsx): ninguno lleva ficha ni punto. */
+export type EstiloEstados = 'tipo' | 'grabado' | 'luz' | 'canto' | 'instrumento'
+export const ESTILOS_ESTADOS: readonly EstiloEstados[] = ['tipo', 'grabado', 'luz', 'canto', 'instrumento']
+/** Cómo llegan los avisos (ui/aviso.tsx): desde la barra flotante, como gota, o con el Toaster del kit. */
+export type EstiloAvisos = 'barra' | 'llegar'
+export const ESTILOS_AVISOS: readonly EstiloAvisos[] = ['barra', 'llegar']
 export const ANIMACIONES = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'] as const
 export type Animacion = (typeof ANIMACIONES)[number]
 
@@ -47,6 +53,8 @@ export type Personal = {
   fondoSaturacion: number
   animaciones: Record<Animacion, boolean>
   cifras: EstiloCifras
+  estados: EstiloEstados
+  avisos: EstiloAvisos
 }
 
 export type Prefs = {
@@ -80,6 +88,8 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   fondoSaturacion: 1,
   animaciones: Object.freeze({ ...TODAS_ANIMACIONES }),
   cifras: 'delgada',
+  estados: 'tipo',
+  avisos: 'barra',
 } as Personal)
 
 type Rango = { min: number; max: number; paso: number }
@@ -130,6 +140,10 @@ function validar(k: keyof Personal, v: unknown): unknown {
       return uno(v, TECNICAS)
     case 'cifras':
       return uno(v, CIFRAS)
+    case 'estados':
+      return uno(v, ESTILOS_ESTADOS)
+    case 'avisos':
+      return uno(v, ESTILOS_AVISOS)
     case 'animaciones': {
       if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined
       const o = v as Record<string, unknown>
@@ -400,6 +414,8 @@ function aplicar() {
     ['data-fichas-liquidas', si(e.fichasLiquidas)],
     ['data-color-categoria', si(e.colorCategoria)],
     ['data-cifras', e.cifras],
+    ['data-estados', e.estados],
+    ['data-avisos', e.avisos],
     ['data-sin', sin || null],
     ['data-ahorro', nivelAhorro ? String(nivelAhorro) : null],
   ]

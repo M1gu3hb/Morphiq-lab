@@ -12,7 +12,8 @@ import { esRuta, RUTAS, type RutaId } from '~/site/routes'
 import { useSesion } from '~/site/sesion'
 import { Ico, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
-import { BotonEnlace, BotonLiquido, Delta, Pildora } from '~/ui/controles'
+import { BotonEnlace, BotonLiquido } from '~/ui/controles'
+import { Comparacion, Estado } from '~/ui/estado'
 import { AnilloMesas, Barras } from '~/ui/graficas'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
@@ -23,7 +24,7 @@ const PIEZAS = [
   'Cifra animada',
   'Matriz de puntos',
   'Mini gráficas',
-  'Píldoras',
+  'Estados',
   'Botones',
   'Botón líquido',
   'Segmentado',
@@ -43,13 +44,13 @@ const PROPINA = 10
 const BARRAS_PROPINA = 26
 
 /** Una pantalla en el índice: su número, su nombre (que es el enlace de toda la tarjeta) y una probada abajo. */
-function Pantalla({ i, hueco, a, marca, tinta = true, children }: { i: number; hueco: string; a: RutaId; marca: ReactNode; tinta?: boolean; children: ReactNode }) {
+function Pantalla({ i, hueco, a, marca, tinta = true, children }: { i: number; hueco: string; a: RutaId; marca: string; tinta?: boolean; children: ReactNode }) {
   return (
     <Tarjeta i={i} hueco={hueco} className="flex flex-col p-6 sm:p-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          {marca}
-          <h2 className="mt-3.5 text-[1.75rem] leading-tight font-light tracking-[-0.03em]">
+          <p className="a-etiqueta tabular-nums">{marca}</p>
+          <h2 className="mt-2 text-[1.75rem] leading-tight font-light tracking-[-0.03em]">
             <Enlace a={a} className="rounded-control outline-offset-4 after:absolute after:inset-0 after:rounded-[inherit]">
               {RUTAS[a].titulo}
             </Enlace>
@@ -90,9 +91,7 @@ export default function Inicio() {
     <>
       <section className="pt-8 pb-10 sm:pt-14 sm:pb-14 lg:pt-20">
         <Suelta i={0}>
-          <Pildora tono="cristal" talla="grande">
-            Morphiq Lab · experimento 004
-          </Pildora>
+          <p className="a-etiqueta">Morphiq Lab · experimento 004</p>
         </Suelta>
         <Suelta i={1}>
           <h1 className="mt-6 max-w-[14ch] text-[clamp(3rem,9.4vw,6rem)] leading-[0.96] font-extralight tracking-[-0.04em]">La caja, hecha de luz.</h1>
@@ -112,58 +111,45 @@ export default function Inicio() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-12" onPointerOver={asoma} onPointerLeave={() => asomar(null)}>
-        <Pantalla i={4} hueco="lg:col-span-7" a="dashboard" marca={<Pildora tono="acento">Pantalla 1</Pildora>}>
+        <Pantalla i={4} hueco="lg:col-span-7" a="dashboard" marca="Pantalla 1">
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10">
             <div>
               <p className="a-etiqueta">Venta de hoy</p>
               <Cifra valor={hoy.venta} decimales={2} prefijo="$" lectura={mxn(hoy.venta)} className="mt-1 text-[clamp(2.5rem,6vw,4rem)]" />
               <div className="mt-2.5">
-                <Delta cambio={hoy.venta / hoy.referencia.venta - 1} contra="vs ayer" />
+                <Comparacion cambio={hoy.venta / hoy.referencia.venta - 1} contra="ayer a esta hora" />
               </div>
             </div>
             <Barras className="w-full max-w-[17rem] gap-1" alto={84} datos={hoy.horas.filter((h) => !h.pronostico).map((h) => h.venta)} etiqueta="Venta por hora de hoy, en miniatura" />
           </div>
         </Pantalla>
 
-        <Pantalla i={5} hueco="lg:col-span-5" a="mesas" marca={<Pildora tono="acento">Pantalla 2</Pildora>}>
+        <Pantalla i={5} hueco="lg:col-span-5" a="mesas" marca="Pantalla 2">
           <div className="mt-auto flex flex-wrap items-center gap-x-7 gap-y-4 pt-10">
             <AnilloMesas mesas={SALON_INICIAL} etiqueta={`${ocupadas} de ${SALON_INICIAL.length} mesas ocupadas`} className="size-[7.25rem]">
               <span className="block text-[1.75rem] leading-none font-light tracking-[-0.03em] tabular-nums">{ocupadas}</span>
               <span className="mt-1 block text-[0.6875rem] text-suave">de {SALON_INICIAL.length}</span>
             </AnilloMesas>
-            <ul className="flex flex-wrap gap-1.5">
-              <li>
-                <Pildora tono="alerta" punto>
-                  {porCobrar} por cobrar
-                </Pildora>
-              </li>
-              <li>
-                <Pildora>{libres} libres</Pildora>
-              </li>
-              <li>
-                <Pildora>{reservadas} reservadas</Pildora>
-              </li>
-            </ul>
+            <p className="grid gap-1 text-[0.8125rem] text-suave">
+              <Estado tono="alerta">{porCobrar} por cobrar</Estado>
+              <span className="tabular-nums">
+                {libres} libres · {reservadas} reservadas
+              </span>
+            </p>
           </div>
         </Pantalla>
 
-        <Pantalla i={5} hueco="lg:col-span-5" a="orden" marca={<Pildora tono="acento">Pantalla 3</Pildora>}>
+        <Pantalla i={5} hueco="lg:col-span-5" a="orden" marca="Pantalla 3">
           <div className="mt-auto pt-10">
             <p className="a-etiqueta tabular-nums">
               Mesa {MESA_EJEMPLO} · {piezasDe(COMANDA_EJEMPLO)} piezas
             </p>
             <Cifra valor={consumo} decimales={2} prefijo="$" lectura={mxn(consumo)} className="mt-1 text-[clamp(2.25rem,5vw,3.25rem)]" />
-            <ul className="mt-4 flex flex-wrap gap-1.5">
-              {CATEGORIAS.map((c) => (
-                <li key={c.id}>
-                  <Pildora tono="cristal">{c.nombre}</Pildora>
-                </li>
-              ))}
-            </ul>
+            <p className="mt-3 text-[0.8125rem] text-suave">{CATEGORIAS.map((c) => c.nombre).join(' · ')}</p>
           </div>
         </Pantalla>
 
-        <Pantalla i={6} hueco="lg:col-span-7" a="cobrar" marca={<Pildora tono="acento">Pantalla 4</Pildora>}>
+        <Pantalla i={6} hueco="lg:col-span-7" a="cobrar" marca="Pantalla 4">
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10">
             <div>
               <p className="a-etiqueta tabular-nums">
@@ -179,53 +165,33 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={6} hueco="lg:col-span-7" a="cocina" marca={<Pildora tono="acento">Pantalla 5</Pildora>}>
+        <Pantalla i={6} hueco="lg:col-span-7" a="cocina" marca="Pantalla 5">
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10">
             <div>
               <p className="a-etiqueta">De la comanda a la mesa, en promedio</p>
               <Matriz texto={`${COCINA.minutos}:${String(COCINA.segundos).padStart(2, '0')}`} alto={46} lectura={`${COCINA.minutos} minutos ${COCINA.segundos} segundos`} className="mt-3" />
             </div>
-            <ul className="flex flex-wrap gap-1.5">
-              <li>
-                <Pildora tono="solido">{enCocina} en curso</Pildora>
-              </li>
-              {Object.values(ESTACIONES).map((e) => (
-                <li key={e.nombre}>
-                  <Pildora tono="cristal">{e.nombre}</Pildora>
-                </li>
-              ))}
-            </ul>
+            <p className="text-[0.8125rem] text-suave">
+              <span className="font-medium text-tinta tabular-nums">{enCocina}</span> en curso · {Object.values(ESTACIONES)
+                .map((e) => e.nombre)
+                .join(' · ')}
+            </p>
           </div>
         </Pantalla>
 
-        <Pantalla i={7} hueco="lg:col-span-5" a="corte" marca={<Pildora tono="acento">Pantalla 6</Pildora>}>
+        <Pantalla i={7} hueco="lg:col-span-5" a="corte" marca="Pantalla 6">
           <div className="mt-auto pt-10">
             <p className="a-etiqueta">Debe haber en el cajón</p>
             <Cifra valor={debeHaber} decimales={2} prefijo="$" lectura={mxn(debeHaber)} className="mt-1 text-[clamp(2.25rem,5vw,3.25rem)]" />
-            <ul className="mt-4 flex flex-wrap gap-1.5">
-              <li>
-                <Pildora tono="alerta" punto>
-                  Faltan {mxn(debeHaber - contado)}
-                </Pildora>
-              </li>
-              <li>
-                <Pildora tono="cristal">Conteo por billete</Pildora>
-              </li>
-              <li>
-                <Pildora tono="cristal">Dos perillas</Pildora>
-              </li>
-            </ul>
+            <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.8125rem] text-suave">
+              <Estado tono="alerta">Faltan {mxn(debeHaber - contado)}</Estado>
+              <span>conteo por billete · dos perillas</span>
+            </p>
           </div>
         </Pantalla>
 
-        <Pantalla i={7} hueco="lg:col-span-12" a="componentes" tinta={false} marca={<Pildora>{PIEZAS.length} piezas</Pildora>}>
-          <ul className="mt-auto flex flex-wrap gap-1.5 pt-8">
-            {PIEZAS.map((p) => (
-              <li key={p}>
-                <Pildora tono="cristal">{p}</Pildora>
-              </li>
-            ))}
-          </ul>
+        <Pantalla i={7} hueco="lg:col-span-12" a="componentes" tinta={false} marca={`${PIEZAS.length} piezas`}>
+          <p className="mt-auto max-w-[90ch] pt-8 text-[0.9375rem] leading-relaxed text-pretty text-suave">{PIEZAS.join(' · ')}</p>
         </Pantalla>
 
         <Tarjeta i={8} hueco="lg:col-span-12" className="p-6 sm:p-8">

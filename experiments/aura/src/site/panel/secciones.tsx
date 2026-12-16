@@ -4,8 +4,11 @@ import { CATEGORIAS } from '~/data/menu'
 import { useFondoMedida } from '~/fondo/fondo'
 import { mallaCss } from '~/fondo/malla'
 import { PALETA_IDS, PALETAS, type Movimiento, type Tema } from '~/tokens'
+import { cx } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
+import { avisar } from '~/ui/aviso'
 import { Boton, Segmentado } from '~/ui/controles'
+import { Estado } from '~/ui/estado'
 import { FilaInterruptor } from '~/ui/entradas'
 
 import { Muestra } from '../ajustes'
@@ -23,7 +26,9 @@ import {
   useAhorro,
   usePrefs,
   type Alcance,
+  type EstiloAvisos,
   type EstiloCifras,
+  type EstiloEstados,
   type ModoFondo,
   type TecnicaBorde,
   type Transicion,
@@ -34,7 +39,7 @@ import { ANIMACIONES_PANEL } from './animaciones'
 import { medirCambio } from './costo'
 import { Campo, CampoDeslizador, Costo, Seccion, type NivelCosto } from './piezas'
 
-// Las seis secciones del panel de personalización, en el orden en que se explican al usuario.
+// Las siete secciones del panel de personalización, en el orden en que se explican al usuario.
 
 const TEMAS: { value: Tema; label: string }[] = [
   { value: 'light', label: 'Claro' },
@@ -63,6 +68,17 @@ const CIFRAS: { value: EstiloCifras; label: string; corto: string }[] = [
   { value: 'delgada', label: 'Delgada', corto: 'Delgada' },
   { value: 'matriz', label: 'Matriz de puntos', corto: 'Matriz' },
   { value: 'cursiva', label: 'Delgada cursiva', corto: 'Cursiva' },
+]
+const ESTADOS: { value: EstiloEstados; label: string; nota: string }[] = [
+  { value: 'tipo', label: 'Tipográfico', nota: 'La palabra en su tono, sin contenedor.' },
+  { value: 'grabado', label: 'Grabado', nota: 'Placa con bisel y un filete de color.' },
+  { value: 'luz', label: 'Luz en el vidrio', nota: 'La luz del tono entra por el borde.' },
+  { value: 'canto', label: 'Canto', nota: 'Se enciende el filo de su tarjeta.' },
+  { value: 'instrumento', label: 'Instrumento', nota: 'Dial con aguja; regla para comparar.' },
+]
+const AVISOS: { value: EstiloAvisos; label: string }[] = [
+  { value: 'barra', label: 'Desde la barra' },
+  { value: 'llegar', label: 'Llegar' },
 ]
 const FONDOS: { value: ModoFondo; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -320,7 +336,50 @@ function Tipografia() {
   )
 }
 
-// ─── 6 · Rendimiento ────────────────────────────────────────────────────────
+// ─── 6 · Estados y avisos ───────────────────────────────────────────────────
+
+function EstadosYAvisos() {
+  const { estados, avisos } = usePrefs()
+  const probar = () =>
+    avisar({
+      titulo: 'Mesa 14 pidió la cuenta',
+      detalle: 'Itzel la lleva · $1,284.00',
+      accion: { texto: 'Deshacer', alHacer: () => avisar({ titulo: 'Se deshizo', detalle: 'La mesa 14 sigue comiendo' }) },
+    })
+  return (
+    <Seccion id="estados" titulo="Estados y avisos" nota="Cómo se lee el estado de una mesa, una comanda o una cifra, y cómo llegan los avisos.">
+      <Campo nombre="Estilo de estados" nota="Se aplica en el Día, Mesas, Orden, Cobrar, Cocina y Corte.">
+        <div role="radiogroup" aria-label="Estilo de estados" className="a-panel-opciones">
+          {ESTADOS.map((o) => (
+            <label key={o.value} className="a-panel-opcion" data-elegida={o.value === estados ? '' : undefined}>
+              <input type="radio" name="estilo-estados" value={o.value} checked={o.value === estados} onChange={() => setPersonal('estados', o.value)} className="sr-only" />
+              <span className="min-w-0">
+                <span className="block text-[0.875rem] font-medium">{o.label}</span>
+                <span className="a-etiqueta block truncate">{o.nota}</span>
+              </span>
+              {/* La muestra se dibuja con su propio estilo aunque no sea el elegido; «canto» necesita su tarjeta. */}
+              <span aria-hidden className={cx('a-panel-opcion-muestra', o.value === 'canto' && 'a-cristal')} data-talla={o.value === 'canto' ? 'ficha' : undefined}>
+                <Estado tono="alerta" estilo={o.value}>
+                  3 por cobrar
+                </Estado>
+              </span>
+            </label>
+          ))}
+        </div>
+      </Campo>
+      <Campo nombre="Estilo de avisos" nota={avisos === 'barra' ? 'La barra flotante se estira y suelta una gota que se abre en el aviso; al irse, la barra se la vuelve a tragar.' : 'El aviso del kit, en vidrio líquido: la página se inclina hacia él y suelta una onda; los que se juntan se abren en lista al tocarlos.'}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmentado etiqueta="Estilo de avisos" opciones={AVISOS} valor={avisos} alCambiar={(v) => setPersonal('avisos', v)} talla="md" />
+          <Boton tono="secundario" talla="chico" onClick={probar}>
+            Probar un aviso
+          </Boton>
+        </div>
+      </Campo>
+    </Seccion>
+  )
+}
+
+// ─── 7 · Rendimiento ────────────────────────────────────────────────────────
 
 const PASOS_AHORRO = [
   'Todo encendido, como lo elegiste.',
@@ -399,6 +458,7 @@ export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[]
   { id: 'color', nombre: 'Color', Vista: Color },
   { id: 'movimiento', nombre: 'Movimiento', Vista: Movimiento_ },
   { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
+  { id: 'estados', nombre: 'Estados y avisos', Vista: EstadosYAvisos },
   { id: 'rendimiento', nombre: 'Rendimiento', Vista: Rendimiento },
 ]
 

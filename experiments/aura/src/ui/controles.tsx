@@ -1,4 +1,3 @@
-import { ArrowDownRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 import { GlassLayer, GlassTabs, type GlassTabOption } from '@/components/liquid-glass'
@@ -11,48 +10,17 @@ import { cx, Ico, useVidrioDespierto, type IconoDe } from './base'
 // Liquid Glass (experimento 002), importado tal cual: aquí sólo se visten con los tokens de Aura.
 
 // ─── Píldoras ───────────────────────────────────────────────────────────────
+// Sólo contexto con material (hundida, cristal, acento, sólida). Los estados y las comparaciones viven en
+// ui/estado.tsx, sin ficha ni punto (ronda 3).
 
-export type TonoPildora = 'neutro' | 'bien' | 'alerta' | 'mal' | 'acento' | 'solido' | 'cristal'
+export type TonoPildora = 'neutro' | 'acento' | 'solido' | 'cristal'
 
-const TONO_PUNTO = { bien: 'var(--a-bien)', alerta: 'var(--a-alerta)', mal: 'var(--a-mal)' } as const
-
-export function Pildora({
-  tono = 'neutro',
-  talla,
-  punto,
-  vivo,
-  icono,
-  className,
-  children,
-}: {
-  tono?: TonoPildora
-  talla?: 'grande'
-  /** Un punto de estado: del color del texto, o de un tono propio sobre una píldora neutra. */
-  punto?: boolean | keyof typeof TONO_PUNTO
-  /** El punto late (algo pasa ahora mismo). En calma se queda quieto. */
-  vivo?: boolean
-  icono?: IconoDe
-  className?: string
-  children: ReactNode
-}) {
+export function Pildora({ tono = 'neutro', talla, icono, className, children }: { tono?: TonoPildora; talla?: 'grande'; icono?: IconoDe; className?: string; children: ReactNode }) {
   return (
     <span className={cx('a-pildora', className)} data-tono={tono} data-talla={talla}>
-      {punto && <span aria-hidden className="a-punto" data-vivo={vivo ? '' : undefined} style={typeof punto === 'string' ? { background: TONO_PUNTO[punto] } : undefined} />}
       {icono && <Ico icon={icono} size={13} stroke={2} />}
       {children}
     </span>
-  )
-}
-
-/** Cuánto cambió algo contra su referencia: sube en verde, baja en rojo, con flecha y con texto. */
-export function Delta({ cambio, contra, talla }: { cambio: number; contra?: string; talla?: 'grande' }) {
-  const sube = cambio >= 0
-  const texto = `${sube ? '+' : '−'}${Math.abs(cambio * 100).toFixed(1)} %`
-  return (
-    <Pildora tono={sube ? 'bien' : 'mal'} talla={talla} icono={sube ? ArrowUpRight01Icon : ArrowDownRight01Icon}>
-      <span className="tabular-nums">{texto}</span>
-      {contra && <span className="font-normal opacity-80">{contra}</span>}
-    </Pildora>
   )
 }
 

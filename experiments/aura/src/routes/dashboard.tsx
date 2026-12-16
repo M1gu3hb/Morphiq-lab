@@ -4,7 +4,8 @@ import { ACUM_AYER, ACUM_HOY, COMANDAS_A_TIEMPO, HORAS_SALON, META_DIA, METAS_TU
 import { AHORA, COCINA, DIAS, fechaLarga, hora, MESAS, MESEROS, miles, mxn, mxn0, NEGOCIO, PAGOS, PLATILLOS, SALON, SEMANA, type Dia } from '~/data/restaurante'
 import { cx, vars } from '~/ui/base'
 import { Cifra, Matriz, MatrizCuenta } from '~/ui/cifra'
-import { Delta, Pildora, Segmentado } from '~/ui/controles'
+import { Segmentado } from '~/ui/controles'
+import { Comparacion, Estado } from '~/ui/estado'
 import { AnilloMesas, Barras, GraficaHoras, Reparto, type BarraHora } from '~/ui/graficas'
 import { Anillos, Area, BarraFila, BarrasH, GrupoGrafica, LineaAyer, MapaCalor, Medidor, type MetaAnillo } from '~/ui/graficas2'
 import { FichaLiquida } from '~/ui/ficha-liquida'
@@ -42,19 +43,20 @@ function Venta({ dia }: { dia: Dia }) {
     <Tarjeta i={1} hueco="lg:col-span-7 lg:row-span-2" className="flex flex-col p-6 sm:p-8" despega="venta" nombre="la venta del día">
       <p className="a-etiqueta">{hoy ? 'Venta de hoy' : 'Venta de ayer'}</p>
       <Cifra valor={dia.venta} decimales={2} prefijo="$" lectura={mxn(dia.venta)} className="mt-2 text-[clamp(3.25rem,8.4vw,6.75rem)]" />
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Delta cambio={cambio} contra={`vs ${dia.referencia.texto}`} talla="grande" />
-        <Pildora talla="grande" tono="cristal">
+      {/* Debajo de la cifra, sin fichas: la comparación como frase y la cifra de apoyo con su rótulo. */}
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        <Comparacion cambio={cambio} contra={dia.referencia.texto} talla="grande" />
+        <p className="text-[0.9375rem] text-suave">
           {dia.cierreEstimado ? (
             <>
-              Cierre estimado <span className="tabular-nums">{mxn0(dia.cierreEstimado)}</span>
+              Cierre estimado <span className="font-medium text-tinta tabular-nums">{mxn0(dia.cierreEstimado)}</span>
             </>
           ) : (
             <>
-              Mejor hora <span className="tabular-nums">{hora(mejor.hora)}</span>
+              Mejor hora <span className="font-medium text-tinta tabular-nums">{hora(mejor.hora)}</span>
             </>
           )}
-        </Pildora>
+        </p>
       </div>
       <GraficaHoras
         className="mt-auto pt-14"
@@ -97,7 +99,7 @@ function Fichas({ dia }: { dia: Dia }) {
         <p className="a-etiqueta">Ticket promedio</p>
         <Cifra valor={ticket} decimales={2} prefijo="$" lectura={mxn(ticket)} className="mt-1.5 text-[clamp(2.25rem,4.4vw,3rem)]" />
         <div className="mt-2.5">
-          <Delta cambio={ticket / dia.ticketPromedioAntes - 1} />
+          <Comparacion cambio={ticket / dia.ticketPromedioAntes - 1} />
         </div>
         <Barras
           className="mt-auto pt-5"
@@ -127,12 +129,10 @@ function Fichas({ dia }: { dia: Dia }) {
           <Cifra valor={SALON.ocupadas} className="text-[2.5rem]" />
           <p className="a-etiqueta -mt-0.5">de {NEGOCIO.mesas}</p>
         </AnilloMesas>
-        <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
-          <Pildora tono="alerta" punto>
-            {SALON.cuenta} por cobrar
-          </Pildora>
-          <Pildora>{SALON.libres} libres</Pildora>
-        </div>
+        <p className="mt-auto flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-4 text-[0.8125rem] text-suave">
+          <Estado tono="alerta">{SALON.cuenta} por cobrar</Estado>
+          <span className="tabular-nums">{SALON.libres} libres</span>
+        </p>
       </FichaLiquida>
 
       <FichaLiquida i={3} className="flex flex-col p-5">
@@ -147,9 +147,7 @@ function Fichas({ dia }: { dia: Dia }) {
           <span className="font-medium text-tinta tabular-nums">{SALON.estancia} min</span> por mesa
         </p>
         <div className="mt-2.5">
-          <Pildora tono="bien" punto>
-            Meta de {COCINA.meta} min
-          </Pildora>
+          <Estado tono="bien">Bajo la meta de {COCINA.meta} min</Estado>
         </div>
       </FichaLiquida>
     </div>
@@ -249,24 +247,23 @@ const pctTexto = (n: number) => `${Math.round(n * 100)} %`
 /** Las horas del acumulado: «15 h» en el eje y «19:40» cuando el punto cae a media hora. */
 const horaAcum = (x: number) => (Number.isInteger(x) ? `${x} h` : `${Math.floor(x)}:${String(Math.round((x % 1) * 60)).padStart(2, '0')}`)
 
-function pildorasMeta(dia: Dia) {
+function lecturasMeta(dia: Dia) {
   const falta = META_DIA - dia.venta
   const hoy = dia.id === 'hoy'
   return (
     <>
       {falta > 0 ? (
-        <Pildora tono="cristal">
-          {hoy ? 'Faltan' : 'Faltaron'} <span className="tabular-nums">{mxn0(falta)}</span>
-        </Pildora>
+        <span className="text-[0.8125rem] text-suave">
+          {hoy ? 'Faltan' : 'Faltaron'} <span className="font-medium text-tinta tabular-nums">{mxn0(falta)}</span>
+        </span>
       ) : (
-        <Pildora tono="bien" punto>
-          Meta cumplida
-        </Pildora>
+        <Estado tono="bien">Meta cumplida</Estado>
       )}
       {dia.cierreEstimado && (
-        <Pildora tono={dia.cierreEstimado >= META_DIA ? 'bien' : 'alerta'} punto>
-          Cierre estimado <span className="tabular-nums">{mxn0(dia.cierreEstimado)}</span>
-        </Pildora>
+        <span className="text-[0.8125rem] text-suave">
+          <Estado tono={dia.cierreEstimado >= META_DIA ? 'bien' : 'alerta'}>{dia.cierreEstimado >= META_DIA ? 'Va a llegar' : 'No va a llegar'}</Estado> con un cierre de{' '}
+          <span className="font-medium text-tinta tabular-nums">{mxn0(dia.cierreEstimado)}</span>
+        </span>
       )}
     </>
   )
@@ -290,12 +287,12 @@ function Meta({ dia }: { dia: Dia }) {
           <Cifra valor={Math.round(avance * 100)} sufijo="%" lectura={pctTexto(avance)} className="text-[clamp(2.25rem,3.4vw,3rem)]" />
         </Medidor>
       </div>
-      {/* Si ayer lleva menos píldoras, se reserva el sitio de las de hoy: la tarjeta no cambia de alto al cambiar de día. */}
+      {/* Si ayer lleva menos lecturas, se reserva el sitio de las de hoy: la tarjeta no cambia de alto al cambiar de día. */}
       <div className="grid pt-5">
-        <div className="col-start-1 row-start-1 flex flex-wrap items-start gap-2">{pildorasMeta(dia)}</div>
+        <div className="col-start-1 row-start-1 flex flex-col items-start gap-1.5">{lecturasMeta(dia)}</div>
         {!hoy && (
-          <div aria-hidden className="invisible col-start-1 row-start-1 flex flex-wrap items-start gap-2">
-            {pildorasMeta(DIAS.hoy)}
+          <div aria-hidden className="invisible col-start-1 row-start-1 flex flex-col items-start gap-1.5">
+            {lecturasMeta(DIAS.hoy)}
           </div>
         )}
       </div>
@@ -316,7 +313,7 @@ function ContraAyer() {
             A las {AHORA.texto} llevas <span className="font-medium text-tinta">{mxn0(hoy.venta)}</span>; ayer a esta hora, {mxn0(hoy.referencia.venta)}
           </p>
         </div>
-        <Delta cambio={cambio} contra="vs ayer a esta hora" talla="grande" />
+        <Comparacion cambio={cambio} contra="ayer a esta hora" talla="grande" />
       </div>
       <LineaAyer
         className="mt-auto pt-8"
@@ -414,9 +411,9 @@ export default function Dashboard() {
           <h1 className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">El día en {NEGOCIO.nombre}</h1>
         </div>
         <div className="flex items-center gap-3">
-          <Pildora tono="cristal" talla="grande" punto="bien">
+          <Estado tono="bien" talla="grande">
             Abierto
-          </Pildora>
+          </Estado>
           <Segmentado etiqueta="Día que se muestra" opciones={RANGOS} valor={rango} alCambiar={setRango} />
         </div>
       </Suelta>

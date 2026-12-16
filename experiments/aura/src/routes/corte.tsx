@@ -9,7 +9,8 @@ import { avisar } from '~/ui/aviso'
 import { BarraAccion } from '~/ui/barra-accion'
 import { cx } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
-import { Boton, BotonEnlace, Pildora } from '~/ui/controles'
+import { Boton, BotonEnlace } from '~/ui/controles'
+import { Estado } from '~/ui/estado'
 import { Contador, FilaInterruptor } from '~/ui/entradas'
 import { Reparto } from '~/ui/graficas'
 import { Perilla } from '~/ui/perilla'
@@ -182,23 +183,10 @@ export default function Corte() {
           <h1 tabIndex={-1} className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em] outline-none">
             {TURNO.caja}
           </h1>
-          <ul className="mt-4 flex flex-wrap gap-2">
-            <li>
-              <Pildora tono="cristal" talla="grande">
-                {TURNO.cajera}
-              </Pildora>
-            </li>
-            <li>
-              <Pildora tono="cristal" talla="grande">
-                Abrió {TURNO.abrio}
-              </Pildora>
-            </li>
-            <li>
-              <Pildora tono="cristal" talla="grande">
-                <span className="tabular-nums">{TURNO.tickets}</span> tickets
-              </Pildora>
-            </li>
-          </ul>
+          <p className="mt-2.5 text-[0.9375rem] text-suave">
+            <span className="font-medium text-tinta">{TURNO.cajera}</span> · abrió <span className="font-medium text-tinta tabular-nums">{TURNO.abrio}</span> ·{' '}
+            <span className="font-medium text-tinta tabular-nums">{TURNO.tickets}</span> tickets
+          </p>
         </Suelta>
 
         {/* La venta del turno, directa sobre el gradiente, y cómo se cobró. */}
@@ -258,9 +246,9 @@ export default function Corte() {
                 <Cifra valor={contado} decimales={2} prefijo="$" lectura={mxn(contado)} className="mt-1 text-[2.75rem]" />
               </div>
               <p className="pb-1.5" aria-live="polite">
-                <Pildora key={estado.texto} tono={estado.tono} talla="grande" punto className="a-brinca">
+                <Estado key={estado.texto} tono={estado.tono} talla="grande" className="a-brinca">
                   {estado.texto}
-                </Pildora>
+                </Estado>
               </p>
             </div>
           </div>

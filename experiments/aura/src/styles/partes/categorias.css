@@ -3,24 +3,6 @@
    Los colores salen de `data-categoria="<id>"` (tokens.ts): --a-cat-de, --a-cat-a, --a-cat-punto, --a-cat-tinta.
    Todo cuelga de html[data-color-categoria='si']: con «no» la pantalla queda como era. */
 
-/* ── Pestañas: un punto con el color de la sección ───────────────────────── */
-.a-pestana-punto {
-  display: none;
-}
-html[data-color-categoria='si'] .a-pestana-punto {
-  display: block;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: -2px;
-  border-radius: 999px;
-  background: var(--a-cat-punto);
-}
-/* En la pestaña activa (fondo de tinta) el punto lleva un aro del color del papel: se ve en los dos temas. */
-html[data-color-categoria='si'] .a-pestana[aria-selected='true'] .a-pestana-punto {
-  box-shadow: 0 0 0 1.5px var(--a-papel);
-}
-
 /* ── Tarjetas de platillo: el gradiente de su sección ────────────────────── */
 /* Casi opaco (94 %): el texto se lee igual sobre cualquier punto de la malla. Especificidad alta a propósito:
    gana al relleno de gradiente global (html[data-relleno]) y a `.a-platillo[data-tiene]`. */
@@ -42,34 +24,19 @@ html[data-color-categoria='si'] .a-cristal.a-platillo[data-categoria][data-tiene
     inset 0 1.5px 0 0 var(--a-brillo);
 }
 
-/* ── Comanda: un punto de color antes del nombre y encabezados de grupo discretos ─ */
-.a-linea-punto {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  vertical-align: 0.05em;
-  border-radius: 999px;
-  background: var(--a-cat-punto);
-}
-/* Ya salió a cocina: el punto pasa a anillo hueco (no sólo cambia de color). */
-.a-linea-cat:not(.a-linea) .a-linea-punto {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--a-cat-punto);
-}
+/* ── Comanda: encabezados de grupo con un filo del color de la sección que se apaga hacia la derecha ── */
 .a-grupo-cab {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding-top: 12px;
   padding-bottom: 2px;
   font-size: 0.75rem;
   letter-spacing: 0.01em;
 }
-.a-grupo-punto {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--a-cat-punto);
+.a-grupo-cab::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--a-cat-punto) 75%, transparent), transparent 85%);
 }

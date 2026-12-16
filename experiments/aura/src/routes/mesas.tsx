@@ -9,8 +9,9 @@ import { abrirMesa, atender, consumoDe, elegirMesa, liberarMesa, limpiarMesa, li
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, useMedia } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
-import { Boton, BotonLiquido, Pildora, Segmentado, type TonoPildora } from '~/ui/controles'
+import { Boton, BotonLiquido, Segmentado } from '~/ui/controles'
 import { Contador } from '~/ui/entradas'
+import { Estado, type TonoEstado } from '~/ui/estado'
 import { AnilloMesas } from '~/ui/graficas'
 import { Hoja } from '~/ui/hoja'
 import { FiguraMesa, MesaObjeto } from '~/ui/mesa'
@@ -26,18 +27,18 @@ const FILTROS: readonly { value: Filtro; label: string }[] = [{ value: 'todo', l
 const personas = (n: number) => `${n} ${n === 1 ? 'persona' : 'personas'}`
 const FORMAS = { redonda: 'redonda', cuadrada: 'cuadrada', larga: 'larga', banco: 'banco de barra' } as const
 
-/** Cómo se rotula cada estado en su píldora de la tarjeta. */
-const PILDORA: Record<EstadoMesa, { tono: TonoPildora; punto?: boolean | 'alerta'; vivo?: boolean }> = {
-  libre: { tono: 'neutro', punto: true },
-  reservada: { tono: 'cristal' },
-  sentada: { tono: 'neutro', punto: true },
-  esperando: { tono: 'neutro', punto: true, vivo: true },
-  comiendo: { tono: 'bien', punto: true },
-  cuenta: { tono: 'alerta', punto: true },
-  cobrar: { tono: 'alerta', punto: true, vivo: true },
+/** El tono de cada estado en la cabecera de su mesa (ui/estado.tsx). `vivo`: alguien espera ahora mismo. */
+const TONO: Record<EstadoMesa, { tono: TonoEstado; vivo?: boolean }> = {
+  libre: { tono: 'neutro' },
+  reservada: { tono: 'neutro' },
+  sentada: { tono: 'neutro' },
+  esperando: { tono: 'neutro', vivo: true },
+  comiendo: { tono: 'bien' },
+  cuenta: { tono: 'alerta' },
+  cobrar: { tono: 'alerta', vivo: true },
   limpiar: { tono: 'neutro' },
-  llamando: { tono: 'alerta', punto: true, vivo: true },
-  unida: { tono: 'cristal' },
+  llamando: { tono: 'alerta', vivo: true },
+  unida: { tono: 'neutro' },
   fuera: { tono: 'neutro' },
 }
 
@@ -376,7 +377,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
   const [comensales, setComensales] = useState(Math.min(2, mesa.sillas))
   const [mesero, setMesero] = useState(mesa.mesero)
   const v = estadoVisual(mesa)
-  const p = PILDORA[mesa.estado]
+  const p = TONO[mesa.estado]
   const consumo = consumoDe(s, mesa.n)
   const orden = (e: React.MouseEvent<HTMLButtonElement>) => {
     elegirMesa(mesa.n)
@@ -387,12 +388,12 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
     navegar('cobrar', e.currentTarget)
   }
 
-  /** La cabecera de toda mesa: su estado en una píldora y qué significa. */
+  /** La cabecera de toda mesa: su estado y qué significa. */
   const cabeza = (texto?: ReactNode) => (
     <>
-      <Pildora tono={p.tono} punto={p.punto} vivo={p.vivo} icono={mesa.estado === 'reservada' ? Calendar03Icon : mesa.estado === 'unida' ? Link01Icon : undefined}>
+      <Estado tono={p.tono} vivo={p.vivo} talla="grande" icono={mesa.estado === 'reservada' ? Calendar03Icon : mesa.estado === 'unida' ? Link01Icon : undefined}>
         {texto ?? ESTADOS[mesa.estado].nombre}
-      </Pildora>
+      </Estado>
       <p className="mt-3 max-w-[40ch] text-[0.875rem] text-suave">{ESTADOS[mesa.estado].significa}</p>
     </>
   )
@@ -686,13 +687,13 @@ function Resumen({ s, alElegir }: { s: Sesion; alElegir: (m: Mesa) => void }) {
           </dl>
         </div>
         {llaman.length > 0 && (
-          <ul className="mt-5 flex flex-wrap gap-2">
+          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
             {llaman.map((m) => (
               <li key={m.n}>
-                <button type="button" onClick={() => alElegir(m)} className="press cursor-pointer rounded-full outline-offset-2">
-                  <Pildora tono="alerta" punto vivo icono={Notification03Icon}>
+                <button type="button" onClick={() => alElegir(m)} className="press -mx-1 cursor-pointer rounded-control px-1 py-1.5 outline-offset-2">
+                  <Estado tono="alerta" vivo icono={Notification03Icon}>
                     Mesa {m.n} llama al mesero
-                  </Pildora>
+                  </Estado>
                 </button>
               </li>
             ))}
@@ -718,9 +719,7 @@ function Resumen({ s, alElegir }: { s: Sesion; alElegir: (m: Mesa) => void }) {
                   </span>
                 </span>
                 {esperaCobro(estadoVisual(m)) ? (
-                  <Pildora tono="alerta" punto>
-                    {ESTADOS[estadoVisual(m)].nombre}
-                  </Pildora>
+                  <Estado tono="alerta">{ESTADOS[estadoVisual(m)].nombre}</Estado>
                 ) : (
                   <span className="text-[0.875rem] tabular-nums">{mxn0(consumoDe(s, m.n))}</span>
                 )}
