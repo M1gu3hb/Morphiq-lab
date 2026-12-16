@@ -35,6 +35,9 @@
     var rfuerza = num(o.rellenoFuerza, 0.6, 0.1, 1, 0.05);
     var intensidad = num(o.fondoIntensidad, 1, 0, 1, 0.05);
     var saturacion = num(o.fondoSaturacion, 1, 0.4, 1.6, 0.05);
+    var cpeso = num(o.cifraPeso, 250, 150, 450, 10);
+    var cdec = num(o.cifraDecimales, 0.42, 0.3, 0.7, 0.02);
+    var cmon = num(o.cifraMoneda, 0.42, 0.3, 0.7, 0.02);
     d2.setAttribute('data-desenfoque', si(bool(o.desenfoque, false)));
     d2.setAttribute('data-bordes', uno(o.bordes, al, 'destacadas'));
     d2.setAttribute('data-borde-tecnica', uno(o.bordeTecnica, ['mascara', 'esquina', 'bisel', 'lados', 'esquinas', 'fundido', 'biselFino', 'metal', 'opuestas'], 'esquina'));
@@ -48,7 +51,7 @@
     d2.setAttribute('data-fichas-liquidas', si(bool(o.fichasLiquidas, false)));
     d2.setAttribute('data-comanda-liquida', si(bool(o.comandaLiquida, true)));
     d2.setAttribute('data-color-categoria', si(bool(o.colorCategoria, true)));
-    d2.setAttribute('data-cifras', uno(o.cifras, ['delgada', 'matriz', 'cursiva'], 'delgada'));
+    d2.setAttribute('data-cifras', uno(o.cifras, ['delgada', 'cursiva', 'contorno', 'apilada', 'tambor', 'segmentos', 'matriz', 'matrizFina'], 'delgada'));
     d2.setAttribute('data-estados', uno(o.estados, ['tipo', 'grabado', 'luz', 'canto', 'instrumento'], 'tipo'));
     d2.setAttribute('data-avisos', uno(o.avisos, ['barra', 'llegar'], 'barra'));
     var anims = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'];
@@ -58,6 +61,6 @@
     if (sin.length) d2.setAttribute('data-sin', sin.join(' ')); else d2.removeAttribute('data-sin');
     var st = document.getElementById('a-personal');
     if (!st) { st = document.createElement('style'); st.id = 'a-personal'; document.head.appendChild(st); }
-    st.textContent = ':root{--a-transparencia:' + transparencia + ';--a-desenfoque:' + radio + 'px;--a-borde-fuerza:' + fuerza + ';--a-borde-grosor:' + grosor + 'px;--a-relleno-fuerza:' + rfuerza + ';--a-fondo-intensidad:' + intensidad + ';--a-fondo-saturacion:' + saturacion + '}';
+    st.textContent = ':root{--a-transparencia:' + transparencia + ';--a-desenfoque:' + radio + 'px;--a-borde-fuerza:' + fuerza + ';--a-borde-grosor:' + grosor + 'px;--a-relleno-fuerza:' + rfuerza + ';--a-fondo-intensidad:' + intensidad + ';--a-fondo-saturacion:' + saturacion + ';--a-cifra-peso:' + cpeso + ';--a-cifra-dec:' + cdec + ';--a-cifra-mon:' + cmon + '}';
   } catch (e) {}
 })();

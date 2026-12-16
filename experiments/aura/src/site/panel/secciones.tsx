@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { CATEGORIAS } from '~/data/menu'
 import { useFondoMedida } from '~/fondo/fondo'
@@ -27,6 +27,7 @@ import {
   usePrefs,
   type Alcance,
   type Cabecera,
+  type CambioCifras,
   type LeyendaMesas,
   type DireccionRelleno,
   type EstiloAvisos,
@@ -88,11 +89,24 @@ const TRANSICIONES: { value: Transicion; label: string }[] = [
   { value: 'gradiente', label: 'Gradiente' },
   { value: 'liquida', label: 'Líquida' },
 ]
-const CIFRAS: { value: EstiloCifras; label: string; corto: string }[] = [
-  { value: 'delgada', label: 'Delgada', corto: 'Delgada' },
-  { value: 'matriz', label: 'Matriz de puntos', corto: 'Matriz' },
-  { value: 'cursiva', label: 'Delgada cursiva', corto: 'Cursiva' },
+const CIFRAS: { value: EstiloCifras; label: string; nota: string }[] = [
+  { value: 'delgada', label: 'Delgada', nota: 'Enorme y delgada, con el signo y los centavos más chicos.' },
+  { value: 'cursiva', label: 'Cursiva', nota: 'La delgada, inclinada: más suelta, para un local más casual.' },
+  { value: 'contorno', label: 'Contorno', nota: 'Sólo el trazo del número, fino; los centavos van rellenos para leerse en chico.' },
+  { value: 'apilada', label: 'Apilada', nota: 'Los centavos arriba y subrayados, como en una etiqueta de precio.' },
+  { value: 'tambor', label: 'Tambor', nota: 'Cada dígito gira en su tambor hasta su valor (el GlassCounter del kit), y aterriza con un resorte.' },
+  { value: 'segmentos', label: 'Segmentos', nota: 'Un visor de siete segmentos de trazo fino; los apagados se quedan a la vista, muy tenues.' },
+  { value: 'matriz', label: 'Matriz', nota: 'Puntos de 5 × 7, como el visor de un aparato; los apagados quedan tenues.' },
+  { value: 'matrizFina', label: 'Matriz fina', nota: 'La misma matriz en una pantalla más fina: cada punto son cuatro puntitos.' },
 ]
+const CAMBIOS: { value: CambioCifras; label: string; nota: string }[] = [
+  { value: 'rueda', label: 'Su manera', nota: 'Cada estilo a su manera: los dígitos ruedan, el tambor gira, los puntos y los segmentos barren.' },
+  { value: 'cuenta', label: 'Contando', nota: 'Pasa por los valores de en medio, como un contador, y se asienta en menos de un segundo.' },
+  { value: 'fundido', label: 'Fundido', nota: 'El valor nuevo entra desde un desenfoque corto. Nada se desplaza.' },
+  { value: 'sin', label: 'Directo', nota: 'El valor cambia de golpe, sin animación. En «calma» siempre es así.' },
+]
+/** Lo que suma «Probar» en la muestra del cambio de valor: ventas de distinto tamaño para que cambien varios dígitos. */
+const SUMAS = [186.5, 1240, 74.25, 512.8]
 const ESTADOS: { value: EstiloEstados; label: string; nota: string }[] = [
   { value: 'tipo', label: 'Tipográfico', nota: 'La palabra en su tono, sin contenedor.' },
   { value: 'grabado', label: 'Grabado', nota: 'Placa con bisel y un filete de color.' },
@@ -457,19 +471,69 @@ function Movimiento_() {
 // ─── 5 · Tipografía ─────────────────────────────────────────────────────────
 
 function Tipografia() {
-  const { cifras } = usePrefs()
+  const p = usePrefs()
+  const [muestra, setMuestra] = useState(47386.5)
+  const [vez, setVez] = useState(0)
   return (
-    <Seccion id="tipografia" titulo="Tipografía" nota="Cómo se dibujan las cifras: ventas, totales y cuentas.">
-      <Campo nombre="Estilo de cifras">
-        <Segmentado etiqueta="Estilo de cifras" opciones={CIFRAS} valor={cifras} alCambiar={(v) => setPersonal('cifras', v)} talla="md" className="max-w-full" />
-        <div aria-hidden className="a-panel-cifras">
-          {CIFRAS.map((c) => (
-            // `data-cifras` en la muestra: cada una se dibuja con su estilo aunque no sea el elegido.
-            <button key={c.value} type="button" tabIndex={-1} data-cifras={c.value} data-elegida={c.value === cifras ? '' : undefined} onClick={() => setPersonal('cifras', c.value)}>
-              <Cifra valor={47386} prefijo="$" estilo={c.value} className="text-[1.5rem]" />
-              <span className="a-etiqueta mt-1 block">{c.corto}</span>
-            </button>
-          ))}
+    <Seccion id="tipografia" titulo="Tipografía" nota="Cómo se dibujan las cifras: ventas, totales y cuentas. Todos los estilos guardan el mismo lenguaje: el número grande y fino, y lo chico en segundo plano.">
+      <Campo nombre="Estilo de cifras" nota={CIFRAS.find((c) => c.value === p.cifras)?.nota}>
+        <Tejas
+          etiqueta="Estilo de cifras"
+          opciones={CIFRAS}
+          valor={p.cifras}
+          alCambiar={(v) => setPersonal('cifras', v)}
+          columnas={2}
+          muestra={(v) => (
+            <span className="a-panel-teja-cifra">
+              <Cifra valor={47386.5} decimales={2} prefijo="$" estilo={v} cambio="sin" className="text-[1.375rem]" />
+            </span>
+          )}
+        />
+      </Campo>
+      <CampoDeslizador
+        nombre="Peso"
+        nota="Qué tan gruesa es la cifra grande. Lo chico la sigue, siempre un poco más firme. En los puntos y los segmentos engorda el punto o el trazo."
+        clave="cifraPeso"
+        valor={p.cifraPeso}
+        alCambiar={(v) => setPersonal('cifraPeso', v)}
+        mostrar={(v) => String(v)}
+        decir={(v) => `peso ${v}`}
+        marcas={[{ valor: 250, texto: 'Normal' }]}
+      />
+      <CampoDeslizador
+        nombre="Centavos"
+        nota="El tamaño de los centavos junto al número."
+        clave="cifraDecimales"
+        valor={p.cifraDecimales}
+        alCambiar={(v) => setPersonal('cifraDecimales', v)}
+        mostrar={(v) => `${Math.round(v * 100)} %`}
+        decir={(v) => `${Math.round(v * 100)} por ciento del número`}
+        marcas={[{ valor: 0.42, texto: 'Normal' }]}
+      />
+      <CampoDeslizador
+        nombre="Signo y unidad"
+        nota="El tamaño del signo de pesos y de la unidad (%, min) junto al número."
+        clave="cifraMoneda"
+        valor={p.cifraMoneda}
+        alCambiar={(v) => setPersonal('cifraMoneda', v)}
+        mostrar={(v) => `${Math.round(v * 100)} %`}
+        decir={(v) => `${Math.round(v * 100)} por ciento del número`}
+        marcas={[{ valor: 0.42, texto: 'Normal' }]}
+      />
+      <Campo nombre="Cambio de valor" nota={CAMBIOS.find((c) => c.value === p.cifraCambio)?.nota}>
+        <Segmentado etiqueta="Cambio de valor" opciones={CAMBIOS} valor={p.cifraCambio} alCambiar={(v) => setPersonal('cifraCambio', v)} talla="md" className="max-w-full" />
+        <div className="a-panel-cifra-viva">
+          <Cifra valor={muestra} decimales={2} prefijo="$" className="text-[2.25rem]" />
+          <Boton
+            tono="secundario"
+            talla="chico"
+            onClick={() => {
+              setMuestra((m) => Math.round((m + SUMAS[vez % SUMAS.length]) * 100) / 100)
+              setVez((n) => n + 1)
+            }}
+          >
+            Probar
+          </Boton>
         </div>
       </Campo>
     </Seccion>

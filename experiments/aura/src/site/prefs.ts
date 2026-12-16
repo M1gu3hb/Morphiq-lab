@@ -21,7 +21,11 @@ export const TECNICAS_BORDE: readonly TecnicaBorde[] = ['mascara', 'esquina', 'b
 export type DireccionRelleno = 'vertical' | 'horizontal' | 'diagonal' | 'esquinas'
 export const DIRECCIONES_RELLENO: readonly DireccionRelleno[] = ['vertical', 'horizontal', 'diagonal', 'esquinas']
 export type { EstiloFondo }
-export type EstiloCifras = 'delgada' | 'matriz' | 'cursiva'
+export type EstiloCifras = 'delgada' | 'cursiva' | 'contorno' | 'apilada' | 'tambor' | 'segmentos' | 'matriz' | 'matrizFina'
+export const ESTILOS_CIFRAS: readonly EstiloCifras[] = ['delgada', 'cursiva', 'contorno', 'apilada', 'tambor', 'segmentos', 'matriz', 'matrizFina']
+/** Cómo pasa una cifra de un valor a otro: cada estilo a su manera (la rueda, el tambor, los puntos), contando, fundiéndose o de golpe. */
+export type CambioCifras = 'rueda' | 'cuenta' | 'fundido' | 'sin'
+export const CAMBIOS_CIFRAS: readonly CambioCifras[] = ['rueda', 'cuenta', 'fundido', 'sin']
 /** Cómo se dibujan los estados y las comparaciones (ui/estado.tsx): ninguno lleva ficha ni punto. */
 export type EstiloEstados = 'tipo' | 'grabado' | 'luz' | 'canto' | 'instrumento'
 export const ESTILOS_ESTADOS: readonly EstiloEstados[] = ['tipo', 'grabado', 'luz', 'canto', 'instrumento']
@@ -99,6 +103,13 @@ export type Personal = {
   fondoReacciona: boolean
   animaciones: Record<Animacion, boolean>
   cifras: EstiloCifras
+  /** 150–450: el peso de las cifras grandes (Geist es variable). */
+  cifraPeso: number
+  /** 0.3–0.7 em: el tamaño de los centavos respecto al número. */
+  cifraDecimales: number
+  /** 0.3–0.7 em: el del signo de pesos y la unidad (%, min). */
+  cifraMoneda: number
+  cifraCambio: CambioCifras
   estados: EstiloEstados
   avisos: EstiloAvisos
 }
@@ -149,6 +160,10 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   fondoReacciona: true,
   animaciones: Object.freeze({ ...TODAS_ANIMACIONES }),
   cifras: 'delgada',
+  cifraPeso: 250,
+  cifraDecimales: 0.42,
+  cifraMoneda: 0.42,
+  cifraCambio: 'rueda',
   estados: 'tipo',
   avisos: 'barra',
 } as Personal)
@@ -164,10 +179,12 @@ export const RANGOS = {
   fondoMovimiento: { min: 0, max: 1, paso: 0.05 },
   fondoIntensidad: { min: 0, max: 1, paso: 0.05 },
   fondoSaturacion: { min: 0.4, max: 1.6, paso: 0.05 },
+  cifraPeso: { min: 150, max: 450, paso: 10 },
+  cifraDecimales: { min: 0.3, max: 0.7, paso: 0.02 },
+  cifraMoneda: { min: 0.3, max: 0.7, paso: 0.02 },
 } as const satisfies Record<string, Rango>
 
 const ALCANCES: readonly Alcance[] = ['no', 'destacadas', 'todas']
-const CIFRAS: readonly EstiloCifras[] = ['delgada', 'matriz', 'cursiva']
 const PALETAS_VALIDAS: readonly string[] = ['lima', 'electrico', 'cielo', 'brasa', 'uva', 'humo']
 
 /** Acota y redondea al paso (sin ruido de decimales). `undefined` si no es un número. */
@@ -191,6 +208,9 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'fondoSaturacion':
     case 'rellenoFuerza':
     case 'fondoMovimiento':
+    case 'cifraPeso':
+    case 'cifraDecimales':
+    case 'cifraMoneda':
       return numero(v, RANGOS[k])
     case 'desenfoque':
     case 'brillo':
@@ -213,7 +233,9 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'fondoEstilo':
       return uno(v, ESTILOS_FONDO)
     case 'cifras':
-      return uno(v, CIFRAS)
+      return uno(v, ESTILOS_CIFRAS)
+    case 'cifraCambio':
+      return uno(v, CAMBIOS_CIFRAS)
     case 'estados':
       return uno(v, ESTILOS_ESTADOS)
     case 'avisos':
@@ -517,7 +539,7 @@ function aplicar() {
     if (v === null) d.removeAttribute(k)
     else if (d.getAttribute(k) !== v) d.setAttribute(k, v)
   }
-  const css = `:root{--a-transparencia:${e.transparencia};--a-desenfoque:${e.desenfoqueRadio}px;--a-borde-fuerza:${e.bordeFuerza};--a-borde-grosor:${e.bordeGrosor}px;--a-relleno-fuerza:${e.rellenoFuerza};--a-fondo-intensidad:${e.fondoIntensidad};--a-fondo-saturacion:${e.fondoSaturacion}}`
+  const css = `:root{--a-transparencia:${e.transparencia};--a-desenfoque:${e.desenfoqueRadio}px;--a-borde-fuerza:${e.bordeFuerza};--a-borde-grosor:${e.bordeGrosor}px;--a-relleno-fuerza:${e.rellenoFuerza};--a-fondo-intensidad:${e.fondoIntensidad};--a-fondo-saturacion:${e.fondoSaturacion};--a-cifra-peso:${e.cifraPeso};--a-cifra-dec:${e.cifraDecimales};--a-cifra-mon:${e.cifraMoneda}}`
   let st = document.getElementById('a-personal')
   if (!st) {
     st = document.createElement('style')
