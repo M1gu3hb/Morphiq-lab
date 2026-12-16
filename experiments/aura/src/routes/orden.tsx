@@ -7,7 +7,7 @@ import { estadoVisual } from '~/data/salon'
 import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
-import { cx, Ico, vars } from '~/ui/base'
+import { cx, Ico, useMedia, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
 import { Boton, BotonEnlace, BotonLiquido } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
@@ -16,7 +16,8 @@ import { useConstruye } from '~/ui/construir'
 import { useConLaGota, useEstirar } from '~/ui/estirar'
 import { calentarGota, soltarGota, type Destino } from '~/ui/gota'
 import { Hoja } from '~/ui/hoja'
-import { SelectorMesa } from '~/ui/mesa'
+import { ElegirMesa } from '~/ui/elegir-mesa'
+import { Desplegable, DesplegableBoton, DesplegableCaja, DesplegableNota, DesplegableTitulo } from '~/ui/menus'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // Tomar orden: la carta a la izquierda, la comanda a la derecha. Un toque agrega; el contador crece en
@@ -108,7 +109,26 @@ function destinoDe(lineas: readonly Linea[], platillo: string): Destino | null {
   return { modo: 'borde', x: c.left, y: Math.min(v.bottom - 22, Math.max(v.top + 22, r.top + Math.min(r.height / 2, 28))), cuerpo, alLlegar: muestra }
 }
 
-function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Platillo; i: number; cantidad: number; alAgregar: (origen: Element | null) => void; alCambiar: (n: number, origen: Element | null) => void; alPersonalizar: () => void }) {
+function Ficha({
+  p,
+  i,
+  cantidad,
+  ancho,
+  alAgregar,
+  alCambiar,
+  alPersonalizar,
+  alAgregarCon,
+}: {
+  p: Platillo
+  i: number
+  cantidad: number
+  /** Pantalla ancha: «Personalizar» se despliega desde su botón; si no, abre la hoja. */
+  ancho: boolean
+  alAgregar: (origen: Element | null) => void
+  alCambiar: (n: number, origen: Element | null) => void
+  alPersonalizar: () => void
+  alAgregarCon: AlAgregarOpciones
+}) {
   const ficha = useRef<HTMLElement>(null)
   const construye = useConstruye()
   // De dónde sale la gota: la seña «+» o la tecla «+» del contador.
@@ -139,11 +159,15 @@ function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Pl
           <p className="text-[1.25rem] leading-none font-light tracking-[-0.02em] tabular-nums">{mxn0(p.precio)}</p>
           {/* Encima del toque de la ficha, pero sin tapar: sólo los controles de verdad reciben el dedo; tocar la seña «+» (o el hueco entre botones) es tocar la ficha. */}
           <div className="pointer-events-none relative z-10 flex items-center gap-1.5">
-            {p.grupos && !p.agotado && (
-              <button type="button" className="a-redondo pointer-events-auto" aria-label={`Personalizar ${p.nombre}`} onClick={alPersonalizar}>
-                <Ico icon={SlidersHorizontalIcon} size={17} />
-              </button>
-            )}
+            {p.grupos &&
+              !p.agotado &&
+              (ancho ? (
+                <PersonalizarAqui p={p} alAgregar={alAgregarCon} />
+              ) : (
+                <button type="button" className="a-redondo pointer-events-auto" aria-label={`Personalizar ${p.nombre}`} onClick={alPersonalizar}>
+                  <Ico icon={SlidersHorizontalIcon} size={17} />
+                </button>
+              ))}
             {cantidad > 0 ? (
               <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={cambiar} quita className="pointer-events-auto" />
             ) : (
@@ -163,7 +187,7 @@ function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Pl
 
 // ─── Personalizar ───────────────────────────────────────────────────────────
 
-function Personalizar({ p, alCerrar, alAgregar }: { p: Platillo | null; alCerrar: () => void; alAgregar: (p: Platillo, opciones: Opciones, cantidad: number, nota?: string) => void }) {
+function Personalizar({ p, alCerrar, alAgregar }: { p: Platillo | null; alCerrar: () => void; alAgregar: AlAgregarOpciones }) {
   // La hoja conserva el último platillo mientras se cierra.
   const ultimo = useRef<Platillo | null>(null)
   if (p) ultimo.current = p
@@ -171,80 +195,137 @@ function Personalizar({ p, alCerrar, alAgregar }: { p: Platillo | null; alCerrar
   return visto ? <Opcionero key={`${visto.id}-${p ? 'a' : 'c'}`} p={visto} abierta={p !== null} alCerrar={alCerrar} alAgregar={alAgregar} /> : null
 }
 
-function Opcionero({ p, abierta, alCerrar, alAgregar }: { p: Platillo; abierta: boolean; alCerrar: () => void; alAgregar: (p: Platillo, opciones: Opciones, cantidad: number, nota?: string) => void }) {
+type AlAgregarOpciones = (p: Platillo, opciones: Opciones, cantidad: number, nota?: string) => void
+
+/** Lo que se elige al personalizar: opciones por grupo, cantidad y nota para cocina. */
+function useEleccion(p: Platillo) {
   const [opciones, setOpciones] = useState<Opciones>(() => opcionesDe(p))
   const [cantidad, setCantidad] = useState(1)
   const [nota, setNota] = useState('')
-  const idNota = useId()
   const alternar = (g: GrupoId, id: string) =>
     setOpciones((o) => {
       const tiene = o[g] ?? []
       if (GRUPOS[g].modo === 'una') return { ...o, [g]: [id] }
       return { ...o, [g]: tiene.includes(id) ? tiene.filter((x) => x !== id) : [...tiene, id] }
     })
-  const importe = precioDe(p, opciones) * cantidad
+  return { opciones, alternar, cantidad, setCantidad, nota, setNota, importe: precioDe(p, opciones) * cantidad }
+}
+type Eleccion = ReturnType<typeof useEleccion>
+
+/** Los grupos de opciones y la nota para cocina: lo mismo en la hoja (teléfono) que en el desplegable (pantalla ancha). */
+function Grupos({ p, e, compacto }: { p: Platillo; e: Eleccion; compacto?: boolean }) {
+  const idNota = useId()
   return (
-    <Hoja
-      abierta={abierta}
-      alCerrar={alCerrar}
-      titulo={p.nombre}
-      nota={p.nota}
-      pie={
-        <>
-          <Contador talla="grande" etiqueta="Cantidad" valor={cantidad} min={1} max={20} alCambiar={setCantidad} className="mr-auto" />
-          <Boton
-            icono={ArrowRight01Icon}
-            onClick={() => {
-              alAgregar(p, opciones, cantidad, nota.trim() || undefined)
-              alCerrar()
-            }}
-          >
-            Agregar <span className="tabular-nums">{mxn0(importe)}</span>
-          </Boton>
-        </>
-      }
-    >
-      <div className="grid gap-6">
-        {p.grupos?.map((g) => {
-          const grupo = GRUPOS[g]
-          return (
-            <fieldset key={g}>
-              <legend className="flex w-full items-baseline justify-between gap-3">
-                <span className="text-[0.9375rem] font-medium">{grupo.nombre}</span>
-                <span className="a-etiqueta">{grupo.modo === 'una' ? 'Elige uno' : 'Los que quieras'}</span>
-              </legend>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {grupo.opciones.map((o) => {
-                  const puesta = opciones[g]?.includes(o.id) ?? false
-                  return (
-                    <button key={o.id} type="button" aria-pressed={puesta} onClick={() => alternar(g, o.id)} className={cx('a-pestana', !puesta && 'a-hundido')}>
-                      {o.nombre}
-                      {o.precio && <span className={cx('font-normal tabular-nums', puesta ? 'opacity-80' : 'text-suave')}>+{mxn0(o.precio)}</span>}
-                    </button>
-                  )
-                })}
-              </div>
-            </fieldset>
-          )
-        })}
-        <div>
-          <label htmlFor={idNota} className="text-[0.9375rem] font-medium">
-            Nota para cocina
-          </label>
-          <input
-            id={idNota}
-            type="text"
-            name="nota"
-            value={nota}
-            maxLength={60}
-            autoComplete="off"
-            onChange={(e) => setNota(e.target.value)}
-            placeholder="Por ejemplo: alergia a la nuez…"
-            className="a-hundido mt-3 block h-12 w-full rounded-control px-4 text-[0.9375rem] outline-offset-2 placeholder:text-suave"
-          />
-        </div>
+    <div className={cx('grid', compacto ? 'gap-5' : 'gap-6')}>
+      {p.grupos?.map((g) => {
+        const grupo = GRUPOS[g]
+        return (
+          <fieldset key={g}>
+            <legend className="flex w-full items-baseline justify-between gap-3">
+              <span className="text-[0.9375rem] font-medium">{grupo.nombre}</span>
+              <span className="a-etiqueta">{grupo.modo === 'una' ? 'Elige uno' : 'Los que quieras'}</span>
+            </legend>
+            <div className={cx('flex flex-wrap gap-2', compacto ? 'mt-2.5' : 'mt-3')}>
+              {grupo.opciones.map((o) => {
+                const puesta = e.opciones[g]?.includes(o.id) ?? false
+                return (
+                  <button key={o.id} type="button" aria-pressed={puesta} onClick={() => e.alternar(g, o.id)} className={cx('a-pestana', !puesta && 'a-hundido')}>
+                    {o.nombre}
+                    {o.precio && <span className={cx('font-normal tabular-nums', puesta ? 'opacity-80' : 'text-suave')}>+{mxn0(o.precio)}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+        )
+      })}
+      <div>
+        <label htmlFor={idNota} className="text-[0.9375rem] font-medium">
+          Nota para cocina
+        </label>
+        <input
+          id={idNota}
+          type="text"
+          name="nota"
+          value={e.nota}
+          maxLength={60}
+          autoComplete="off"
+          onChange={(ev) => e.setNota(ev.target.value)}
+          placeholder="Por ejemplo: alergia a la nuez…"
+          className={cx('a-hundido block w-full rounded-control px-4 text-[0.9375rem] outline-offset-2 placeholder:text-suave', compacto ? 'mt-2.5 h-11' : 'mt-3 h-12')}
+        />
       </div>
+    </div>
+  )
+}
+
+/** Cantidad y «Agregar · $»: el pie de la hoja y del desplegable. */
+function PieEleccion({ p, e, alAgregar, alCerrar }: { p: Platillo; e: Eleccion; alAgregar: AlAgregarOpciones; alCerrar: () => void }) {
+  return (
+    <>
+      <Contador talla="grande" etiqueta="Cantidad" valor={e.cantidad} min={1} max={20} alCambiar={e.setCantidad} className="mr-auto" />
+      <Boton
+        icono={ArrowRight01Icon}
+        onClick={() => {
+          alAgregar(p, e.opciones, e.cantidad, e.nota.trim() || undefined)
+          alCerrar()
+        }}
+      >
+        Agregar <span className="tabular-nums">{mxn0(e.importe)}</span>
+      </Boton>
+    </>
+  )
+}
+
+function Opcionero({ p, abierta, alCerrar, alAgregar }: { p: Platillo; abierta: boolean; alCerrar: () => void; alAgregar: AlAgregarOpciones }) {
+  const e = useEleccion(p)
+  return (
+    <Hoja abierta={abierta} alCerrar={alCerrar} titulo={p.nombre} nota={p.nota} pie={<PieEleccion p={p} e={e} alAgregar={alAgregar} alCerrar={alCerrar} />}>
+      <Grupos p={p} e={e} />
     </Hoja>
+  )
+}
+
+/**
+ * En pantalla ancha, «Personalizar» se despliega desde su propio botón en la ficha (el `GlassPopover` del kit:
+ * el botón se vuelve la tarjeta y al cerrar vuelve a ser el botón). Cada vez que se abre, empieza de cero.
+ */
+function PersonalizarAqui({ p, alAgregar }: { p: Platillo; alAgregar: AlAgregarOpciones }) {
+  const [abierto, setAbierto] = useState(false)
+  const [vez, setVez] = useState(0)
+  return (
+    <Desplegable
+      open={abierto}
+      onOpenChange={(a) => {
+        if (a) setVez((v) => v + 1)
+        setAbierto(a)
+      }}
+    >
+      <DesplegableBoton redondo talla="chico" className="pointer-events-auto" aria-label={`Personalizar ${p.nombre}`}>
+        <Ico icon={SlidersHorizontalIcon} size={17} />
+      </DesplegableBoton>
+      <DesplegableCaja sobre="edge" align="end" className="a-personalizar" style={vars({ '--a-ancho': '23rem' })}>
+        <CajaEleccion key={vez} p={p} alAgregar={alAgregar} alCerrar={() => setAbierto(false)} />
+      </DesplegableCaja>
+    </Desplegable>
+  )
+}
+
+function CajaEleccion({ p, alAgregar, alCerrar }: { p: Platillo; alAgregar: AlAgregarOpciones; alCerrar: () => void }) {
+  const e = useEleccion(p)
+  return (
+    <>
+      <div className="px-1">
+        <DesplegableTitulo>{p.nombre}</DesplegableTitulo>
+        <DesplegableNota className="mt-1">{p.nota}</DesplegableNota>
+      </div>
+      <div className="a-desplegable-cuerpo px-1">
+        <Grupos p={p} e={e} compacto />
+      </div>
+      <div className="flex items-center gap-3 border-t border-raya px-1 pt-4">
+        <PieEleccion p={p} e={e} alAgregar={alAgregar} alCerrar={alCerrar} />
+      </div>
+    </>
   )
 }
 
@@ -374,7 +455,7 @@ export default function Orden() {
   const previo = s.previo[mesa.n] ?? 0
   const [categoria, setCategoria] = useState<Categoria>('entradas')
   const [personaliza, setPersonaliza] = useState<Platillo | null>(null)
-  const [cambiaMesa, setCambiaMesa] = useState(false)
+  const ancho = useMedia('(min-width: 1024px)')
   const idPanel = useId()
   const rejilla = useRef<HTMLDivElement>(null)
   useEspacioComanda(rejilla)
@@ -400,6 +481,8 @@ export default function Orden() {
   // La comanda tal como quedó tras el último pintado: la gota busca ahí la línea que la recibe.
   const vigentes = useRef(lineas)
   vigentes.current = lineas
+  // Desde la hoja o el desplegable: la gota sale de la ficha cuando lo que se abrió ya se cerró.
+  const agregarPersonalizado: AlAgregarOpciones = (p, opciones, cantidad, nota) => agregarConGota(p, opciones, origenDe(document.querySelector(`[data-ficha="${p.id}"]`)), cantidad, nota, 320)
   const agregarConGota = (p: Platillo, opciones: Opciones, origen: Element | null, cantidad = 1, nota?: string, espera = 0) =>
     soltarGota({
       origen,
@@ -435,12 +518,9 @@ export default function Orden() {
             <BotonEnlace a="mesas" icono={ArrowRight01Icon}>
               Ir al mapa de mesas
             </BotonEnlace>
-            <Boton tono="secundario" onClick={() => setCambiaMesa(true)}>
-              Elegir otra mesa
-            </Boton>
+            <CambiarMesa>Elegir otra mesa</CambiarMesa>
           </div>
         </Tarjeta>
-        <CambiarMesa abierta={cambiaMesa} alCerrar={() => setCambiaMesa(false)} />
       </>
     )
 
@@ -451,9 +531,7 @@ export default function Orden() {
           <p className="a-etiqueta">Tomar orden</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mesa {mesa.n}</h1>
-            <Boton tono="secundario" talla="chico" antes={Table01Icon} onClick={() => setCambiaMesa(true)}>
-              Cambiar mesa
-            </Boton>
+            <CambiarMesa talla="chico">Cambiar mesa</CambiarMesa>
           </div>
           {/* El contexto de la mesa en una sola línea de texto, no en fichas que parecen filtros. */}
           <p className="mt-2.5 text-[0.9375rem] text-suave">
@@ -471,7 +549,7 @@ export default function Orden() {
           </Suelta>
           <ul key={categoria} id={idPanel} role="tabpanel" onPointerEnter={(e) => calentarGota(e.currentTarget)} aria-label={CATEGORIAS.find((c) => c.id === categoria)!.nombre} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {CARTA.filter((p) => p.categoria === categoria).map((p, j) => (
-              <Ficha key={p.id} p={p} i={1 + Math.floor(j / 3)} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alPersonalizar={() => setPersonaliza(p)} />
+              <Ficha key={p.id} p={p} i={1 + Math.floor(j / 3)} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alPersonalizar={() => setPersonaliza(p)} ancho={ancho} alAgregarCon={agregarPersonalizado} />
             ))}
           </ul>
         </div>
@@ -596,25 +674,17 @@ export default function Orden() {
         </BotonLiquido>
       </div>
 
-      <Personalizar p={personaliza} alCerrar={() => setPersonaliza(null)} alAgregar={(p, opciones, cantidad, nota) => agregarConGota(p, opciones, origenDe(document.querySelector(`[data-ficha="${p.id}"]`)), cantidad, nota, 320)} />
-      <CambiarMesa abierta={cambiaMesa} alCerrar={() => setCambiaMesa(false)} />
+      <Personalizar p={personaliza} alCerrar={() => setPersonaliza(null)} alAgregar={agregarPersonalizado} />
     </>
   )
 }
 
-function CambiarMesa({ abierta, alCerrar }: { abierta: boolean; alCerrar: () => void }) {
+/** El botón se despliega en la retícula de mesas: se le puede tomar orden a las que tienen gente sentada. */
+function CambiarMesa({ talla, children }: { talla?: 'chico'; children: ReactNode }) {
   const s = useSesion()
   return (
-    <Hoja abierta={abierta} alCerrar={alCerrar} titulo="Cambiar de mesa" nota="Se le puede tomar orden a las mesas con gente sentada.">
-      <SelectorMesa
-        mesas={s.mesas}
-        valor={s.mesa}
-        puede={(m) => enServicio(m.estado)}
-        alElegir={(n) => {
-          elegirMesa(n)
-          alCerrar()
-        }}
-      />
-    </Hoja>
+    <ElegirMesa talla={talla} titulo="Cambiar de mesa" nota="Se le puede tomar orden a las mesas con gente sentada." mesas={s.mesas} valor={s.mesa} puede={(m) => enServicio(m.estado)} alElegir={elegirMesa}>
+      {children}
+    </ElegirMesa>
   )
 }

@@ -1,4 +1,4 @@
-import { ArrowRight01Icon, Calendar03Icon, Cancel01Icon, Invoice01Icon, Link01Icon, Notification03Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon, Calendar03Icon, Cancel01Icon, Invoice01Icon, Link01Icon, MoreHorizontalIcon, Notification03Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { piezasDe } from '~/data/menu'
@@ -14,6 +14,7 @@ import { Contador } from '~/ui/entradas'
 import { Estado, type TonoEstado } from '~/ui/estado'
 import { AnilloMesas } from '~/ui/graficas'
 import { Hoja } from '~/ui/hoja'
+import { Menu, MenuBoton, MenuGrupo, MenuLista, MenuOpcion, MenuRotulo, MenuSub, MenuSubBoton, MenuSubLista } from '~/ui/menus'
 import { FiguraMesa, MesaObjeto } from '~/ui/mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
@@ -284,91 +285,104 @@ function Servicio({ mesa, s }: { mesa: Mesa; s: Sesion }) {
   )
 }
 
-/** Poner la mesa fuera de servicio: el motivo y el botón. */
+/** Poner la mesa fuera de servicio: el menú sale del botón con los motivos; elegir uno la saca de servicio. */
 const MOTIVOS = ['Mesa coja', 'Silla rota', 'Se derramó algo', 'Reservada para evento'] as const
 function FueraDeServicio({ mesa, alTerminar }: { mesa: Mesa; alTerminar?: () => void }) {
-  const [motivo, setMotivo] = useState<string>(MOTIVOS[0])
   return (
-    <div className="mt-8 border-t border-raya pt-6">
-      <p className="text-[0.9375rem] font-medium">Fuera de servicio</p>
-      <div role="group" aria-label="Motivo" className="mt-3 flex flex-wrap gap-2">
-        {MOTIVOS.map((m) => (
-          <button key={m} type="button" aria-pressed={m === motivo} onClick={() => setMotivo(m)} className={cx('a-pestana', m !== motivo && 'a-hundido')}>
-            {m}
-          </button>
-        ))}
-      </div>
-      <Boton
-        tono="fantasma"
-        className="mt-4"
-        onClick={() => {
-          ponerFuera(mesa.n, motivo)
-          alTerminar?.()
-          avisar({ titulo: `Mesa ${mesa.n} fuera de servicio`, detalle: motivo, icono: Table01Icon })
-        }}
-      >
-        Poner fuera de servicio
-      </Boton>
+    <div className="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-raya pt-5">
+      <p className="text-[0.875rem] text-suave">¿No se puede usar?</p>
+      <Menu>
+        <MenuBoton talla="chico" flecha>
+          Fuera de servicio
+        </MenuBoton>
+        <MenuLista align="end">
+          <MenuGrupo>
+            <MenuRotulo>¿Por qué?</MenuRotulo>
+            {MOTIVOS.map((m) => (
+              <MenuOpcion
+                key={m}
+                onSelect={() => {
+                  ponerFuera(mesa.n, m)
+                  alTerminar?.()
+                  avisar({ titulo: `Mesa ${mesa.n} fuera de servicio`, detalle: m, icono: Table01Icon })
+                }}
+              >
+                {m}
+              </MenuOpcion>
+            ))}
+          </MenuGrupo>
+        </MenuLista>
+      </Menu>
     </div>
   )
 }
 
-/** Con gente en la mesa: pedir al mesero y unirla a otra. */
-function Extras({ mesa, s }: { mesa: Mesa; s: Sesion }) {
-  const [uniendo, setUniendo] = useState(false)
+/**
+ * Con gente en la mesa, lo que no es el paso siguiente: llamar al mesero, unirla a otra mesa libre de su
+ * zona (submenú) o separarla. Un menú que crece desde «⋯» al final de las acciones.
+ */
+function MasAcciones({ mesa, s }: { mesa: Mesa; s: Sesion }) {
   const libres = s.mesas.filter((m) => m.zona === mesa.zona && m.estado === 'libre')
   const llama = mesa.estado !== 'llamando'
   const une = mesa.estado !== 'unida'
-  if (!llama && !une) return null
+  const separa = mesa.estado === 'unida' && mesa.unidaCon !== undefined
+  if (!llama && !une && !separa) return null
   return (
-    <div className="mt-3">
-      <div className="flex flex-wrap gap-2">
+    <Menu>
+      <MenuBoton redondo talla="chico" className="-mt-1 shrink-0" aria-label={`Más acciones de la mesa ${mesa.n}`}>
+        <Ico icon={MoreHorizontalIcon} size={20} />
+      </MenuBoton>
+      <MenuLista align="end">
         {llama && (
-          <Boton
-            tono="fantasma"
-            talla="chico"
-            antes={Notification03Icon}
-            onClick={() => {
+          <MenuOpcion
+            icono={Notification03Icon}
+            onSelect={() => {
               llamar(mesa.n)
               avisar({ titulo: `La mesa ${mesa.n} llama al mesero`, tono: 'alerta', icono: Notification03Icon })
             }}
           >
             Llamar al mesero
-          </Boton>
+          </MenuOpcion>
         )}
         {une && (
-          <Boton tono="fantasma" talla="chico" antes={Link01Icon} aria-expanded={uniendo} onClick={() => setUniendo((u) => !u)}>
-            Unir con otra mesa
-          </Boton>
+          <MenuSub>
+            <MenuSubBoton icono={Link01Icon}>Unir con otra mesa</MenuSubBoton>
+            <MenuSubLista>
+              <MenuGrupo>
+                <MenuRotulo>Libres en {ZONAS[mesa.zona].nombre.toLowerCase()}</MenuRotulo>
+                {libres.length ? (
+                  libres.map((m) => (
+                    <MenuOpcion
+                      key={m.n}
+                      onSelect={() => {
+                        unirMesas(mesa.n, m.n)
+                        avisar({ titulo: `Mesas ${mesa.n} y ${m.n} unidas`, detalle: 'Comparten la cuenta de la mesa ' + mesa.n, icono: Link01Icon })
+                      }}
+                    >
+                      Mesa {m.n}
+                      <span className="ml-auto pl-6 text-[0.8125rem] font-normal text-suave tabular-nums">{m.sillas === 1 ? '1 lugar' : `${m.sillas} lugares`}</span>
+                    </MenuOpcion>
+                  ))
+                ) : (
+                  <MenuOpcion disabled>No hay mesas libres</MenuOpcion>
+                )}
+              </MenuGrupo>
+            </MenuSubLista>
+          </MenuSub>
         )}
-      </div>
-      {uniendo && (
-        <div className="mt-3">
-          {libres.length ? (
-            <>
-              <p className="a-etiqueta">Mesas libres en {ZONAS[mesa.zona].nombre.toLowerCase()}</p>
-              <div role="group" aria-label="Unir con" className="mt-2 flex flex-wrap gap-2">
-                {libres.map((m) => (
-                  <button
-                    key={m.n}
-                    type="button"
-                    className="a-pestana a-hundido"
-                    onClick={() => {
-                      unirMesas(mesa.n, m.n)
-                      avisar({ titulo: `Mesas ${mesa.n} y ${m.n} unidas`, detalle: 'Comparten la cuenta de la mesa ' + mesa.n, icono: Link01Icon })
-                    }}
-                  >
-                    Mesa {m.n}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="a-etiqueta">No hay mesas libres en esta zona.</p>
-          )}
-        </div>
-      )}
-    </div>
+        {separa && (
+          <MenuOpcion
+            icono={Link01Icon}
+            onSelect={() => {
+              separarMesas(mesa.n)
+              avisar({ titulo: `Mesas ${mesa.n} y ${mesa.unidaCon} separadas`, icono: Link01Icon })
+            }}
+          >
+            Separar de la mesa {mesa.unidaCon}
+          </MenuOpcion>
+        )}
+      </MenuLista>
+    </Menu>
   )
 }
 
@@ -388,14 +402,17 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
     navegar('cobrar', e.currentTarget)
   }
 
-  /** La cabecera de toda mesa: su estado y qué significa. */
-  const cabeza = (texto?: ReactNode) => (
-    <>
-      <Estado tono={p.tono} vivo={p.vivo} talla="grande" icono={mesa.estado === 'reservada' ? Calendar03Icon : mesa.estado === 'unida' ? Link01Icon : undefined}>
-        {texto ?? ESTADOS[mesa.estado].nombre}
-      </Estado>
-      <p className="mt-3 max-w-[40ch] text-[0.875rem] text-suave">{ESTADOS[mesa.estado].significa}</p>
-    </>
+  /** La cabecera de toda mesa: su estado y qué significa; `mas`, el menú de lo que no es el paso siguiente, a su derecha. */
+  const cabeza = (texto?: ReactNode, mas?: ReactNode) => (
+    <div className="flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <Estado tono={p.tono} vivo={p.vivo} talla="grande" icono={mesa.estado === 'reservada' ? Calendar03Icon : mesa.estado === 'unida' ? Link01Icon : undefined}>
+          {texto ?? ESTADOS[mesa.estado].nombre}
+        </Estado>
+        <p className="mt-3 max-w-[40ch] text-[0.875rem] text-suave">{ESTADOS[mesa.estado].significa}</p>
+      </div>
+      {mas}
+    </div>
   )
 
   if (mesa.estado === 'libre')
@@ -535,7 +552,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
   const ordenEsPrimario = v === 'sentada' || !(v === 'esperando' || v === 'comiendo' || v === 'cuenta' || v === 'cobrar')
   return (
     <div>
-      {cabeza(mesa.estado === 'llamando' ? `Llaman al mesero ${hace(mesa.llamada?.hace)}` : cuentaPedida ? `${ESTADOS[v].nombre}${mesa.cuentaHace ? ` hace ${mesa.cuentaHace} min` : ''}` : undefined)}
+      {cabeza(mesa.estado === 'llamando' ? `Llaman al mesero ${hace(mesa.llamada?.hace)}` : cuentaPedida ? `${ESTADOS[v].nombre}${mesa.cuentaHace ? ` hace ${mesa.cuentaHace} min` : ''}` : undefined, <MasAcciones mesa={mesa} s={s} />)}
 
       {mesa.estado === 'llamando' && (
         <p className="mt-4 rounded-control bg-hundido px-4 py-3 text-[0.875rem]">
@@ -635,20 +652,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
             Cobrar
           </Boton>
         )}
-        {mesa.estado === 'unida' && (
-          <Boton
-            tono="fantasma"
-            antes={Link01Icon}
-            onClick={() => {
-              separarMesas(mesa.n)
-              avisar({ titulo: `Mesas ${mesa.n} y ${mesa.unidaCon} separadas`, icono: Link01Icon })
-            }}
-          >
-            Separar mesas
-          </Boton>
-        )}
       </div>
-      <Extras mesa={mesa} s={s} />
     </div>
   )
 }

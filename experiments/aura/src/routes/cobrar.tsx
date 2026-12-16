@@ -20,8 +20,8 @@ import { EscenaEfectivo } from '~/ui/cobro/efectivo'
 import { useGuion, type Paso } from '~/ui/cobro/guion'
 import { EscenaTarjeta } from '~/ui/cobro/tarjeta'
 import { EscenaTransferencia } from '~/ui/cobro/transferencia'
-import { Hoja } from '~/ui/hoja'
-import { SelectorMesa } from '~/ui/mesa'
+import { Selector, type OpcionSelector } from '~/ui/menus'
+import { ElegirMesa } from '~/ui/elegir-mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 // Cobrar: el total enorme directo sobre el gradiente, la propina en un deslizador de horno, la cuenta
@@ -53,6 +53,12 @@ const FORMAS = [
   { value: 'tarjeta', label: 'Tarjeta', icon: <Ico icon={CreditCardIcon} size={16} /> },
   { value: 'transferencia', label: 'SPEI', icon: <Ico icon={BankIcon} size={16} />, 'aria-label': 'Transferencia SPEI' },
 ] as const
+/** Las mismas formas en la lista que estira su cuello desde el botón (panel: «Forma de pago»). */
+const FORMAS_LISTA: readonly OpcionSelector<Metodo>[] = [
+  { value: 'efectivo', label: 'Efectivo', icono: Cash01Icon },
+  { value: 'tarjeta', label: 'Tarjeta', icono: CreditCardIcon },
+  { value: 'transferencia', label: 'Transferencia SPEI', icono: BankIcon },
+]
 
 type Recibo = { mesa: number; total: number; propina: number; metodo: Metodo; cambio: number; partes: number; folio: string; /** Centro de la palomita de la escena, para que el recibo la reciba volando. */ desde?: { x: number; y: number } }
 
@@ -224,8 +230,6 @@ export default function Cobrar() {
   const s = useSesion()
   const mesa = s.mesas.find((m) => m.n === s.mesa)!
   const [recibo, setRecibo] = useState<Recibo | null>(null)
-  const [cambiaMesa, setCambiaMesa] = useState(false)
-
   // El fondo celebra: se funde a la paleta lima mientras dura el recibo.
   useEffect(() => {
     if (!recibo) return
@@ -239,8 +243,7 @@ export default function Cobrar() {
   if (enServicio(mesa.estado) && consumo > 0)
     return (
       <>
-        <Cuenta key={mesa.n} alTerminar={setRecibo} alCambiarMesa={() => setCambiaMesa(true)} />
-        <CambiarMesa abierta={cambiaMesa} alCerrar={() => setCambiaMesa(false)} />
+        <Cuenta key={mesa.n} alTerminar={setRecibo} />
       </>
     )
 
@@ -269,17 +272,14 @@ export default function Cobrar() {
             ))}
           </ul>
         )}
-        <Boton tono="fantasma" antes={Table01Icon} className="mt-4" onClick={() => setCambiaMesa(true)}>
-          Elegir otra mesa
-        </Boton>
+        <CambiarMesa className="mt-4">Elegir otra mesa</CambiarMesa>
       </Tarjeta>
-      <CambiarMesa abierta={cambiaMesa} alCerrar={() => setCambiaMesa(false)} />
     </>
   )
 }
 
 /** La cuenta de la mesa que se atiende: propina, partes, forma de pago y el desglose. */
-function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void; alCambiarMesa: () => void }) {
+function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   const s = useSesion()
   const calma = usePrefs().movimiento === 'calma'
   const mesa = s.mesas.find((m) => m.n === s.mesa)!
@@ -287,6 +287,7 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
   const [partes, setPartes] = useState(1)
   const [pagadas, setPagadas] = useState(0)
   const [metodo, setMetodo] = useState<Metodo>('efectivo')
+  const { formaPago } = usePrefs()
   const [escrito, setEscrito] = useState('')
   const [procesando, setProcesando] = useState(false)
   const espera = useRef(0)
@@ -385,9 +386,9 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
           <p className="a-etiqueta">Cobrar</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mesa {mesa.n}</h1>
-            <Boton tono="secundario" talla="chico" antes={Table01Icon} disabled={empezada || ocupado} onClick={alCambiarMesa}>
+            <CambiarMesa talla="chico" disabled={empezada || ocupado}>
               Cambiar mesa
-            </Boton>
+            </CambiarMesa>
           </div>
           {/* El contexto en una línea de texto; lo que pide atención, como estado en su tono. */}
           <p className="mt-2.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[0.9375rem] text-suave">
@@ -458,7 +459,11 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
             )}
           </div>
           <div inert={ocupado} className="mt-4">
-            <Segmentado etiqueta="Forma de pago" opciones={FORMAS} valor={metodo} alCambiar={setMetodo} talla="md" />
+            {formaPago === 'lista' ? (
+              <Selector etiqueta="Forma de pago" opciones={FORMAS_LISTA} valor={metodo} alCambiar={setMetodo} className="w-full" />
+            ) : (
+              <Segmentado etiqueta="Forma de pago" opciones={FORMAS} valor={metodo} alCambiar={setMetodo} talla="md" />
+            )}
           </div>
           <div className="relative mt-5 flex min-h-[16.5rem] flex-1 flex-col">
             <div inert={fase !== 'reposo'} data-oculto={fase !== 'reposo' ? '' : undefined} className="a-cobro-contenido -mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
@@ -519,19 +524,22 @@ function Cuenta({ alTerminar, alCambiarMesa }: { alTerminar: (r: Recibo) => void
   )
 }
 
-function CambiarMesa({ abierta, alCerrar }: { abierta: boolean; alCerrar: () => void }) {
+/** El botón se despliega en la retícula de mesas: se puede cobrar cualquiera con consumo. */
+function CambiarMesa({ talla, disabled, className, children }: { talla?: 'chico'; disabled?: boolean; className?: string; children: ReactNode }) {
   const s = useSesion()
   return (
-    <Hoja abierta={abierta} alCerrar={alCerrar} titulo="Cobrar otra mesa" nota="Se puede cobrar cualquier mesa con consumo.">
-      <SelectorMesa
-        mesas={s.mesas}
-        valor={s.mesa}
-        puede={(m) => enServicio(m.estado) && consumoDe(s, m.n) > 0}
-        alElegir={(n) => {
-          elegirMesa(n)
-          alCerrar()
-        }}
-      />
-    </Hoja>
+    <ElegirMesa
+      talla={talla}
+      disabled={disabled}
+      className={className}
+      titulo="Cobrar otra mesa"
+      nota="Se puede cobrar cualquier mesa con consumo."
+      mesas={s.mesas}
+      valor={s.mesa}
+      puede={(m) => enServicio(m.estado) && consumoDe(s, m.n) > 0}
+      alElegir={elegirMesa}
+    >
+      {children}
+    </ElegirMesa>
   )
 }
