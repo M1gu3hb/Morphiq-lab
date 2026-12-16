@@ -27,6 +27,7 @@ import {
   usePrefs,
   type Alcance,
   type Cabecera,
+  type LeyendaMesas,
   type DireccionRelleno,
   type EstiloAvisos,
   type EstiloCifras,
@@ -118,6 +119,10 @@ const FILTROS: { value: FiltroCocina; label: string }[] = [
 const CABECERAS: { value: Cabecera; label: string }[] = [
   { value: 'menu', label: 'Ajustes rápidos' },
   { value: 'botones', label: 'Panel directo' },
+]
+const LEYENDAS: { value: LeyendaMesas; label: string }[] = [
+  { value: 'menu', label: 'Menú' },
+  { value: 'plegable', label: 'Pliegue' },
 ]
 const FONDOS: { value: ModoFondo; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -544,6 +549,9 @@ function Menus() {
       </Campo>
       <Campo nombre="Estación en Cocina" nota={p.filtroCocina === 'botones' ? 'Las estaciones quedan a la vista con lo que les falta; el orden y lo que salió van en el menú de la vista.' : 'Todo en un solo menú: estación, orden y lo que salió. La cabecera de Cocina queda más limpia.'}>
         <Segmentado etiqueta="Estación en Cocina" opciones={FILTROS} valor={p.filtroCocina} alCambiar={(v) => setPersonal('filtroCocina', v)} talla="md" />
+      </Campo>
+      <Campo nombre="Estados en Mesas" nota={p.leyendaMesas === 'menu' ? 'La leyenda sale como tarjeta del botón «Estados», junto a la zona; el botón dice lo que se resalta.' : 'La leyenda queda plegada al pie del plano: se abre tocando o deslizando su asa hacia abajo.'}>
+        <Segmentado etiqueta="Estados en Mesas" opciones={LEYENDAS} valor={p.leyendaMesas} alCambiar={(v) => setPersonal('leyendaMesas', v)} talla="md" />
       </Campo>
       <Campo nombre="Engrane de la cabecera" nota={p.cabecera === 'menu' ? 'Abre los ajustes rápidos (movimiento, pantalla completa) y desde ahí este panel.' : 'Abre este panel directo; la pantalla completa vuelve a su botón.'}>
         <Segmentado etiqueta="Engrane de la cabecera" opciones={CABECERAS} valor={p.cabecera} alCambiar={(v) => setPersonal('cabecera', v)} talla="md" />

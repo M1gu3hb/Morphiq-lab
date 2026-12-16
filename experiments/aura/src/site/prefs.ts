@@ -40,6 +40,10 @@ export const FILTROS_COCINA: readonly FiltroCocina[] = ['botones', 'menu']
 /** El engrane de la cabecera: «menu» abre los ajustes rápidos (menú líquido) y lleva la pantalla completa; «botones», el panel directo, con la pantalla completa aparte. */
 export type Cabecera = 'menu' | 'botones'
 export const CABECERAS: readonly Cabecera[] = ['menu', 'botones']
+
+/** La leyenda de estados en Mesas: menú líquido que sale de su botón, o pliegue al pie del plano que se desliza. */
+export type LeyendaMesas = 'menu' | 'plegable'
+export const LEYENDAS_MESAS: readonly LeyendaMesas[] = ['menu', 'plegable']
 export const ANIMACIONES = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'] as const
 export type Animacion = (typeof ANIMACIONES)[number]
 
@@ -81,6 +85,7 @@ export type Personal = {
   formaPago: FormaPago
   filtroCocina: FiltroCocina
   cabecera: Cabecera
+  leyendaMesas: LeyendaMesas
   /** Gradiente por categoría de la carta. */
   colorCategoria: boolean
   /** 0–1: cuánto se nota el fondo. */
@@ -135,6 +140,7 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   formaPago: 'lista',
   filtroCocina: 'botones',
   cabecera: 'menu',
+  leyendaMesas: 'menu',
   colorCategoria: true,
   fondoIntensidad: 1,
   fondoSaturacion: 1,
@@ -220,6 +226,8 @@ function validar(k: keyof Personal, v: unknown): unknown {
       return uno(v, FILTROS_COCINA)
     case 'cabecera':
       return uno(v, CABECERAS)
+    case 'leyendaMesas':
+      return uno(v, LEYENDAS_MESAS)
     case 'animaciones': {
       if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined
       const o = v as Record<string, unknown>

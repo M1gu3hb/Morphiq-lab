@@ -1,26 +1,30 @@
-import { ArrowRight01Icon, Calendar03Icon, Cancel01Icon, Invoice01Icon, Link01Icon, MoreHorizontalIcon, Notification03Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowDown01Icon, ArrowRight01Icon, Calendar03Icon, Cancel01Icon, Invoice01Icon, Link01Icon, MoreHorizontalIcon, Notification03Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
 import { piezasDe } from '~/data/menu'
 import { AHORA, enServicio, esperaCobro, type EstadoMesa, MESEROS, mxn, mxn0, SALON } from '~/data/restaurante'
 import { ESTADOS, estadoVisual, horaDeLlegada, mesaDeMuestra, META_ESPERA, MOMENTOS, ORDEN_ESTADOS, PLANO, ZONAS, type Mesa, type Zona } from '~/data/salon'
+import { seMueve, usePrefs } from '~/site/prefs'
 import { navegar } from '~/site/router'
 import { abrirMesa, atender, consumoDe, elegirMesa, liberarMesa, limpiarMesa, lineasDe, llamar, llevarCuenta, pedirCuenta, ponerFuera, quitarFuera, restaurarReserva, separarMesas, servirMesa, unirMesas, useSesion, type Sesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
-import { cx, Ico, useMedia } from '~/ui/base'
+import { cx, Ico, useMedia, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
 import { Boton, BotonLiquido, Segmentado } from '~/ui/controles'
 import { Contador } from '~/ui/entradas'
 import { Estado, type TonoEstado } from '~/ui/estado'
 import { AnilloMesas } from '~/ui/graficas'
 import { Hoja } from '~/ui/hoja'
-import { Menu, MenuBoton, MenuGrupo, MenuLista, MenuOpcion, MenuRotulo, MenuSub, MenuSubBoton, MenuSubLista } from '~/ui/menus'
+import { Desplegable, DesplegableBoton, DesplegableCaja, DesplegableNota, DesplegableTitulo, Menu, MenuBoton, MenuGrupo, MenuLista, MenuOpcion, MenuRotulo, MenuSub, MenuSubBoton, MenuSubLista } from '~/ui/menus'
 import { FiguraMesa, MesaObjeto } from '~/ui/mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
+import { RESORTES, resorteCss } from '~/tokens'
 
-// Mapa de mesas: el salón visto desde arriba. Cada mesa es un objeto que dice su estado por la forma
-// (hueca, punteada, que se llena, sólida, rayada, tachada, con doble anillo) y, al tocarla, abre lo que
-// se puede hacer con ella. La leyenda es la misma figura de cada estado, con su cuenta, y resalta sus mesas.
+// Mapa de mesas: el salón visto desde arriba. Cada mesa es un objeto que dice su estado por la forma y el
+// material (hueca, con costura, con su arco de espera, maciza, con el canto encendido, esmerilada, hundida, con
+// la onda de la llamada) y, al tocarla, abre lo que se puede hacer con ella. La leyenda es la misma figura de cada
+// estado, con su cuenta, y resalta sus mesas; no está siempre abierta: sale como menú líquido de su botón o se
+// despliega deslizando su asa (lo elige el panel, «Estados en Mesas»).
 
 type Filtro = 'todo' | Zona
 const FILTROS: readonly { value: Filtro; label: string }[] = [{ value: 'todo', label: 'Todo' }, ...(Object.keys(ZONAS) as Zona[]).map((z) => ({ value: z, label: ZONAS[z].nombre }))]
@@ -158,31 +162,183 @@ function Plano({ mesas, filtro, resalta, elegida, alElegir }: { mesas: readonly 
   )
 }
 
-function Leyenda({ mesas, resalta, alResaltar }: { mesas: readonly Mesa[]; resalta: EstadoMesa | null; alResaltar: (e: EstadoMesa | null) => void }) {
-  const cuenta = (e: EstadoMesa) => mesas.filter((m) => m.estado === e).length
+type PropsLeyenda = { mesas: readonly Mesa[]; resalta: EstadoMesa | null; alResaltar: (e: EstadoMesa | null) => void }
+
+const cuantas = (mesas: readonly Mesa[], e: EstadoMesa) => mesas.filter((m) => m.estado === e).length
+
+/** Los once estados por momento del servicio, cada uno con su figura y su cuenta. Tocar uno resalta sus mesas. */
+function ListaEstados({ mesas, resalta, alResaltar, angosta }: PropsLeyenda & { angosta?: boolean }) {
   return (
-    <section aria-label="Leyenda de estados" className="mt-6 border-t border-raya pt-5">
-      <p className="a-etiqueta">Toca un estado para resaltar sus mesas</p>
-      <div className="mt-3 grid gap-x-6 gap-y-2">
-        {MOMENTOS.map((mo) => (
-          <div key={mo.id} className="grid items-center gap-x-4 sm:grid-cols-[5.75rem_1fr]">
-            <p className="a-etiqueta pt-1.5 sm:pt-0">{mo.nombre}</p>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.75rem,1fr))] gap-x-1">
-              {ORDEN_ESTADOS.filter((e) => ESTADOS[e].momento === mo.id).map((e) => {
-                const n = cuenta(e)
-                return (
-                  <li key={e}>
-                    <button type="button" aria-pressed={resalta === e} data-vacio={n === 0 ? '' : undefined} className="a-leyenda-item w-full" onClick={() => alResaltar(resalta === e ? null : e)}>
-                      <FiguraMesa mesa={mesaDeMuestra(e)} />
-                      <span className="min-w-0 flex-1">{ESTADOS[e].nombre}</span>
-                      <span className="font-medium tabular-nums">{n}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+    <div className="grid gap-x-6 gap-y-2">
+      {MOMENTOS.map((mo) => (
+        <div key={mo.id} className={cx('grid items-center gap-x-4', !angosta && 'sm:grid-cols-[5.75rem_1fr]')}>
+          <p className={cx('a-etiqueta', angosta ? 'px-1.5 pt-2' : 'pt-1.5 sm:pt-0')}>{mo.nombre}</p>
+          <ul className={cx('grid gap-x-1', angosta ? 'grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(9.75rem,1fr))]')}>
+            {ORDEN_ESTADOS.filter((e) => ESTADOS[e].momento === mo.id).map((e) => {
+              const n = cuantas(mesas, e)
+              return (
+                <li key={e}>
+                  <button type="button" aria-pressed={resalta === e} data-vacio={n === 0 ? '' : undefined} className="a-leyenda-item w-full" onClick={() => alResaltar(resalta === e ? null : e)}>
+                    <FiguraMesa mesa={mesaDeMuestra(e)} />
+                    <span className="min-w-0 flex-1">{ESTADOS[e].nombre}</span>
+                    <span className="font-medium tabular-nums">{n}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Lo que se está resaltando, dicho en corto: «Por cobrar · 2». */
+const resumen = (mesas: readonly Mesa[], e: EstadoMesa) => `${ESTADOS[e].nombre} · ${cuantas(mesas, e)}`
+
+/**
+ * La leyenda como menú líquido (3.4): el botón «Estados», junto a la zona, se vuelve la tarjeta con los once
+ * estados. Al elegir uno la tarjeta vuelve a su botón, que ya dice lo que se resalta; la equis lo quita.
+ */
+function LeyendaMenu({ mesas, resalta, alResaltar }: PropsLeyenda) {
+  const [abierta, setAbierta] = useState(false)
+  return (
+    <div className="flex items-center gap-1.5">
+      <Desplegable open={abierta} onOpenChange={setAbierta} desde="top">
+        <DesplegableBoton flecha aria-label={resalta ? `Estados de las mesas: se resaltan ${ESTADOS[resalta].plural}, ${cuantas(mesas, resalta)}` : 'Estados de las mesas'}>
+          {resalta ? resumen(mesas, resalta) : 'Estados'}
+        </DesplegableBoton>
+        <DesplegableCaja sobre="edge" align="end" style={vars({ '--a-ancho': '29rem' })}>
+          <div className="px-1">
+            <DesplegableTitulo>Estados de las mesas</DesplegableTitulo>
+            <DesplegableNota className="mt-1">Toca uno para resaltar sus mesas en el plano.</DesplegableNota>
           </div>
-        ))}
+          <div className="a-desplegable-cuerpo mt-3">
+            <ListaEstados
+              angosta
+              mesas={mesas}
+              resalta={resalta}
+              alResaltar={(e) => {
+                alResaltar(e)
+                setAbierta(false)
+              }}
+            />
+          </div>
+        </DesplegableCaja>
+      </Desplegable>
+      {resalta && (
+        <button type="button" className="a-redondo a-leyenda-quitar" aria-label="Dejar de resaltar" onClick={() => alResaltar(null)}>
+          <Ico icon={Cancel01Icon} size={16} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Velocidad (px/ms) a partir de la cual un tirón corto basta para abrir o cerrar, aunque no llegue a la mitad. */
+const TIRON = 0.11
+
+/**
+ * La leyenda plegada al pie del plano: un asa que se toca o se desliza. Hacia abajo se abre (el asa baja con el
+ * dedo y deja ver los estados), hacia arriba se cierra; un tirón rápido basta. Al soltar, la altura llega con el
+ * resorte firme de tokens.ts desde donde quedó. En «calma», sólo se funde.
+ */
+function LeyendaPlegable({ mesas, resalta, alResaltar }: PropsLeyenda) {
+  const [abierta, setAbierta] = useState(false)
+  const caja = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const gesto = useRef<{ y: number; h0: number; total: number; mueve: boolean; huella: { y: number; t: number }[] } | null>(null)
+  const sinClic = useRef(false)
+  const anim = useRef<Animation | null>(null)
+
+  const llevar = (abrir: boolean) => {
+    const el = caja.current
+    if (!el) return
+    setAbierta(abrir)
+    const desde = el.getBoundingClientRect().height
+    const hasta = abrir ? el.scrollHeight : 0
+    anim.current?.cancel()
+    el.style.height = abrir ? 'auto' : '0px'
+    if (!seMueve() || Math.abs(hasta - desde) < 1) return
+    const { curva, ms } = resorteCss(RESORTES.firme)
+    anim.current = el.animate([{ height: `${desde}px` }, { height: `${hasta}px` }], { duration: ms, easing: curva })
+    anim.current.onfinish = () => (anim.current = null)
+  }
+
+  const bajar = (e: PointerEvent<HTMLButtonElement>) => {
+    const el = caja.current
+    if (!el || (e.pointerType === 'mouse' && e.button !== 0) || gesto.current) return
+    const h0 = el.getBoundingClientRect().height
+    anim.current?.cancel()
+    el.style.height = `${h0}px`
+    gesto.current = { y: e.clientY, h0, total: el.scrollHeight, mueve: false, huella: [{ y: e.clientY, t: e.timeStamp }] }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const mover = (e: PointerEvent<HTMLButtonElement>) => {
+    const g = gesto.current
+    const el = caja.current
+    if (!g || !el) return
+    const dy = e.clientY - g.y
+    if (!g.mueve && Math.abs(dy) < 5) return
+    g.mueve = true
+    // Los últimos ~100 ms del dedo: de ahí sale la velocidad al soltar (una sola muestra es muy ruidosa).
+    g.huella.push({ y: e.clientY, t: e.timeStamp })
+    while (g.huella.length > 2 && e.timeStamp - g.huella[0].t > 100) g.huella.shift()
+    // Dentro del recorrido sigue al dedo; pasado el tope, cada vez cede menos (sin pared dura).
+    const crudo = g.h0 + dy
+    const h = crudo < 0 ? -Math.sqrt(-crudo) * 2 : crudo > g.total ? g.total + Math.sqrt(crudo - g.total) * 3 : crudo
+    el.style.height = `${Math.max(0, h)}px`
+  }
+  const soltar = (e: PointerEvent<HTMLButtonElement>) => {
+    const g = gesto.current
+    const el = caja.current
+    gesto.current = null
+    if (!g || !el) return
+    if (!g.mueve) {
+      el.style.height = abierta ? 'auto' : '0px'
+      return
+    }
+    sinClic.current = true
+    const h = el.getBoundingClientRect().height
+    const [primera, ultima] = [g.huella[0], g.huella[g.huella.length - 1]]
+    // Si el dedo se quedó quieto antes de soltar, no hay tirón: decide la mitad.
+    const v = e.timeStamp - ultima.t > 120 ? 0 : (ultima.y - primera.y) / Math.max(16, ultima.t - primera.t)
+    const abrir = Math.abs(v) > TIRON ? v > 0 : h > g.total / 2
+    llevar(abrir)
+  }
+
+  return (
+    <section aria-label="Leyenda de estados" className="a-pliegue mt-5 border-t border-raya" data-abierta={abierta ? '' : undefined}>
+      <div id={id} ref={caja} className="a-pliegue-cuerpo" style={{ height: 0 }} inert={!abierta}>
+        <div className="pt-5 pb-3">
+          <ListaEstados mesas={mesas} resalta={resalta} alResaltar={alResaltar} />
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className="a-pliegue-asa"
+          aria-expanded={abierta}
+          aria-controls={id}
+          onClick={() => {
+            if (sinClic.current) sinClic.current = false
+            else llevar(!abierta)
+          }}
+          onPointerDown={bajar}
+          onPointerMove={mover}
+          onPointerUp={soltar}
+          onPointerCancel={soltar}
+        >
+          <span aria-hidden className="a-pliegue-agarre" />
+          <span className="a-etiqueta">{abierta ? 'Ocultar los estados' : 'Estados de las mesas'}</span>
+          {resalta && <span className="text-[0.8125rem] font-medium">{resumen(mesas, resalta)}</span>}
+          <Ico icon={ArrowDown01Icon} size={16} className="a-pliegue-flecha ml-auto" />
+        </button>
+        {resalta && (
+          <button type="button" className="a-redondo a-leyenda-quitar" aria-label="Dejar de resaltar" onClick={() => alResaltar(null)}>
+            <Ico icon={Cancel01Icon} size={16} />
+          </button>
+        )}
       </div>
     </section>
   )
@@ -759,6 +915,7 @@ export default function Mesas() {
   const [filtro, setFiltro] = useState<Filtro>('todo')
   const [elegida, setElegida] = useState<number | null>(null)
   const [resalta, setResalta] = useState<EstadoMesa | null>(null)
+  const { leyendaMesas: leyenda } = usePrefs()
   // En pantallas anchas el detalle vive junto al plano; en las demás sale en una hoja.
   const ancha = useMedia('(min-width: 1280px)')
   const mesa = elegida === null ? null : (s.mesas.find((m) => m.n === elegida) ?? null)
@@ -779,13 +936,16 @@ export default function Mesas() {
           </p>
           <h1 className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mapa de mesas</h1>
         </div>
-        <Segmentado etiqueta="Zona" opciones={FILTROS} valor={filtro} alCambiar={setFiltro} talla="md" />
+        <div className="flex flex-wrap items-center gap-2">
+          {leyenda === 'menu' && <LeyendaMenu mesas={s.mesas} resalta={resalta} alResaltar={setResalta} />}
+          <Segmentado etiqueta="Zona" opciones={FILTROS} valor={filtro} alCambiar={setFiltro} talla="md" />
+        </div>
       </Suelta>
 
       <div className="grid items-start gap-4 xl:grid-cols-12">
         <Tarjeta i={0} hueco="xl:col-span-8" className="p-5 sm:p-7">
           <Plano mesas={s.mesas} filtro={filtro} resalta={resalta} elegida={elegida} alElegir={alElegir} />
-          <Leyenda mesas={s.mesas} resalta={resalta} alResaltar={setResalta} />
+          {leyenda === 'plegable' && <LeyendaPlegable mesas={s.mesas} resalta={resalta} alResaltar={setResalta} />}
         </Tarjeta>
 
         <div className="grid gap-4 md:max-xl:grid-cols-2 xl:col-span-4">
