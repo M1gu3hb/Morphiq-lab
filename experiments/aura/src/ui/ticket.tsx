@@ -1,0 +1,90 @@
+import { mxn } from '~/data/restaurante'
+import { totalesTicket, TICKET } from '~/data/muestras'
+
+import { Cifra } from './cifra'
+
+// El ticket tal como sale de la impresora: lo usan el recibo de la galería y la impresión de Cobrar, así lo
+// que se ve en pantalla es el mismo papel que se imprime (encabezado, líneas, sumas, total, pago y folio).
+
+export type LineaTicket = Readonly<{ cant: number; nombre: string; total: number }>
+
+export type DatosTicket = Readonly<{
+  folio: string
+  mesa: number
+  mesero: string
+  fecha: string
+  lineas: readonly LineaTicket[]
+  subtotal: number
+  iva: number
+  propina: number
+  /** 0–1. */
+  propinaPct: number
+  total: number
+  metodo: string
+  /** Lo que se le regresó al cliente, si pagó en efectivo. */
+  cambio?: number
+}>
+
+/** El ticket de muestra de la galería. */
+export function ticketDeMuestra(): DatosTicket {
+  const t = TICKET
+  const x = totalesTicket(t)
+  return { folio: t.folio, mesa: t.mesa, mesero: t.mesero, fecha: t.fecha, lineas: t.lineas, subtotal: x.subtotal, iva: x.iva, propina: x.propina, propinaPct: t.propina, total: x.total, metodo: t.metodo }
+}
+
+/** Cuántos renglones ocupa: con esto se calcula lo que tarda en imprimirse. */
+export const renglonesDe = (t: DatosTicket) => t.lineas.length + (t.cambio ? 10 : 9)
+
+/** El contenido del papel (sin el papel): va dentro de un `.s-recibo`. */
+export function PapelTicket({ t }: { t: DatosTicket }) {
+  return (
+    <>
+      <header className="text-center">
+        <p className="text-[0.9375rem] font-medium tracking-[0.01em]">Morphiq POS · Roma Norte</p>
+        <p className="s-recibo-tenue mt-0.5">
+          Mesa {t.mesa} · {t.mesero} · {t.fecha}
+        </p>
+      </header>
+      <ul className="mt-5 space-y-2">
+        {t.lineas.map((l, i) => (
+          <li key={i} className="s-linea">
+            <span className="tabular-nums">{l.cant}×</span>
+            <span className="s-linea-nombre">{l.nombre}</span>
+            <span aria-hidden className="s-puntos-fila" />
+            <span className="tabular-nums">{mxn(l.total)}</span>
+          </li>
+        ))}
+      </ul>
+      <div aria-hidden className="s-corte" />
+      <dl className="s-sumas">
+        <div>
+          <dt>Subtotal</dt>
+          <dd>{mxn(t.subtotal)}</dd>
+        </div>
+        <div>
+          <dt>IVA 16 %</dt>
+          <dd>{mxn(t.iva)}</dd>
+        </div>
+        <div>
+          <dt>Propina {Math.round(t.propinaPct * 100)} %</dt>
+          <dd>{mxn(t.propina)}</dd>
+        </div>
+      </dl>
+      <div className="s-total">
+        <span className="text-[0.8125rem] font-medium tracking-[0.04em] uppercase">Total</span>
+        <Cifra valor={t.total} decimales={2} prefijo="$" cambio="sin" lectura={mxn(t.total)} className="text-[2.25rem]" />
+      </div>
+      {t.cambio ? (
+        <dl className="s-sumas mt-2">
+          <div>
+            <dt>Cambio</dt>
+            <dd>{mxn(t.cambio)}</dd>
+          </div>
+        </dl>
+      ) : null}
+      <p className="s-recibo-tenue mt-3 text-center">
+        {t.metodo} · Folio <span className="tabular-nums">{t.folio}</span>
+      </p>
+    </>
+  )
+}

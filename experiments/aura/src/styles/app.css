@@ -1380,3 +1380,4 @@ html:has(.a-dialogo[open]) {
 /* Ronda 3 */
 @import './partes/estados.css';
 @import './partes/menus.css';
+@import './partes/impresion.css';
