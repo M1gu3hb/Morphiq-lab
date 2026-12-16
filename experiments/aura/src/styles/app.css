@@ -73,7 +73,10 @@
   }
   body {
     min-height: 100dvh;
-    background: var(--a-papel);
+    /* La malla del fondo en CSS, fija a la ventana (la publica fondo.tsx). Queda debajo de .a-fondo y no se ve;
+       está para la foto de la página que toma el vidrio del kit (ver .a-fondo). */
+    background: var(--a-malla, var(--a-papel));
+    background-attachment: fixed;
     color: var(--a-tinta);
     font-family: var(--font-sans);
     font-weight: 400;
@@ -108,6 +111,10 @@
 }
 
 /* ── Fondo: la malla de gradiente, fija detrás de todo ───────────────────── */
+/* El fondo vivo. Va fuera de las fotos de la página del kit (`data-glass-skip`): el kit pinta lo fijo AL FINAL,
+   encima de todo, así que el vidrio refractaba la malla pura en lugar de las tarjetas (en oscuro, un naranja
+   encendido al abrir cada menú). En la foto queda en su lugar la malla CSS fija de <body>, debajo de todo.
+   Medido: el fondo fijo de la raíz no repinta al desplazar (Chrome lo compone aparte). */
 .a-fondo {
   position: fixed;
   inset: 0;

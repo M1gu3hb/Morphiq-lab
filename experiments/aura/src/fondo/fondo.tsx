@@ -152,6 +152,11 @@ export function Fondo() {
   useLayoutEffect(() => {
     document.documentElement.setAttribute('data-paleta', id)
   }, [id])
+  // La misma malla, en CSS, como fondo fijo de <body> (ver .a-fondo en app.css): nadie la ve, la tapa el fondo
+  // de verdad, pero es lo que el vidrio del kit refracta en su foto de la página, debajo de las tarjetas.
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty('--a-malla', mallaCss(ajustados))
+  }, [ajustados])
   useLayoutEffect(() => {
     // `auto`: llegó aquí por lenta, se queda quieta. `elegido`: lo pidió el visitante, deriva despacio.
     if (modo === 'css') document.documentElement.setAttribute('data-ligero', auto ? 'auto' : 'elegido')
@@ -202,6 +207,8 @@ export function Fondo() {
     <div
       aria-hidden
       className="a-fondo"
+      // Fuera de las fotos de la página del kit: lo fijo se pinta al final, encima de las tarjetas (ver app.css).
+      data-glass-skip=""
       // Los colores de los bordes: lo que asoma por arriba y por abajo si el navegador rebota (los de las esquinas de la malla).
       style={
         {

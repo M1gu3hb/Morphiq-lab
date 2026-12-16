@@ -60,6 +60,8 @@ function fondoEnLaFoto() {
   const fondo = document.querySelector<HTMLElement>('.a-fondo')
   if (!fondo) return () => {}
   const e = fondo.style
+  // Para el giro sí entra el fondo de verdad (el lienzo), no la malla CSS de <body>.
+  fondo.removeAttribute('data-glass-skip')
   e.position = 'absolute'
   e.top = `${scrollY}px`
   e.height = `${innerHeight}px`
@@ -68,6 +70,7 @@ function fondoEnLaFoto() {
     obs.disconnect()
     window.clearTimeout(tope)
     for (const p of ['position', 'top', 'height', 'bottom']) e.removeProperty(p)
+    fondo.setAttribute('data-glass-skip', '')
   }
   // Termina cuando el giro termina: `data-sweep` aparece al cambiar de página y se va al acabar.
   let visto = false

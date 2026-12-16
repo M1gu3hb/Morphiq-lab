@@ -120,7 +120,9 @@ export function BarraFlotante() {
   const lente = useAnimacion('indicador') && barra !== 'cristal'
   const { modo } = useFondoMedida()
   return (
-    <nav aria-label="Pantallas de Aura" className="a-barra-flotante">
+    // Fuera de la foto de página del kit (`data-glass-skip`): la foto pinta lo fijo al final, encima de todo, así que
+    // el vidrio de un menú dentro de una hoja abierta mostraba los íconos de esta barra, que en pantalla quedan debajo.
+    <nav aria-label="Pantallas de Aura" className="a-barra-flotante" data-glass-skip="">
       <Capsula
         paradas={PARADAS}
         actual={rumbo}
