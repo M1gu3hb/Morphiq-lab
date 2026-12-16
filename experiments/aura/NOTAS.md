@@ -873,3 +873,27 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
 - **Decisiones.** Estados en cinco caminos con *Tipográfico* por defecto; avisos en dos (el `GlassToaster`
   del kit y uno que sale de la barra); gota con vidrio real del kit en capa propia; el kit se copia entero
   a 3.4.26 (mismo UI SDK, no hay que subir versiones).
+
+### Bloque 2: el kit, de 3.2.11 a 3.4.26
+
+- **Copia.** `experiments/liquid/src/components/liquid-glass/` se reemplazó entera por la del original en el
+  commit `eb79ea7` (3.4.26), byte por byte; antes se comprobó que la copia vieja era idéntica a `476bd84`
+  (3.2.11). Sólo cambia la cabecera de `LICENSE`, que dice de qué commit viene. Archivos nuevos:
+  `glass-carousel.tsx` y `glass-counter.tsx` (y `GlassCounter` en `index.ts`).
+- **UI SDK.** El original sigue en `@ui-sdk/core` y `@ui-sdk/react` `0.1.0-beta.13`, igual que nosotros: no se
+  sube nada.
+- **Lo que cambia por dentro** (del registro del kit): el Menu abre como en iOS 26 (se lanza como píldora, se
+  pasa y vuelve: resortes `reach`, `size`, `reachAcross`, `sizeAcross` en `MENU`, que reemplazan a `lead` y
+  `follow`); `GlassCounter` (dígitos en tambor); `GlassCarousel`; el vidrio relee la página menos al mover el
+  puntero; la foto de la página cuesta menos y cada contexto WebGL pide menos memoria; la onda de Sweep se
+  reúne antes de salir y tiene aspecto para páginas claras; la sombra del botón ya no brinca al jalar;
+  bordes de un solo lado; Checkbox sin píxeles sueltos.
+- **Lo que hubo que ajustar fuera del kit** (en `/liquid`, que es nuestro): el laboratorio de Menú usaba las
+  perillas `lead` y `follow`; ahora trae las del original (los ocho resortes de la forma y el aumento del
+  contenido). El laboratorio de Sweep da más aire arriba al deslizador, como el original. El conductor de la
+  ola (`site/wave/wave.ts`) toma el aspecto claro (`appearance`, `lightStyle`, `lightSinglePalette`). El enlace
+  «carpeta liquid-glass» de las páginas de documentación apunta al commit nuevo.
+- **Comprobado.** `typecheck`, `build` y `npm test` en verde. Las 46 páginas de `/liquid` (documentación,
+  originales y laboratorios) y Morfi (`/pet`) cargan sin errores de consola en Chromium; el menú se abrió
+  cuadro por cuadro en el laboratorio; Aura se ve igual que antes (comparadas Día y Cobrar).
+- **Pendiente.** `/liquid` no tiene todavía páginas de documentación para Carousel y Counter.
