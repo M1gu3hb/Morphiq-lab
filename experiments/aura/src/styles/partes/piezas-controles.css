@@ -254,6 +254,11 @@
   z-index: 100;
 }
 
+/* En calma ningún botón se levanta, se hunde ni se encoge (la cabecera lo promete): sólo cambian luz y color. */
+[data-movimiento='calma'] :is(.a-boton, .a-boton-icono, .a-redondo, .a-contador-tecla, .a-tecla) {
+  transform: none !important;
+}
+
 /* ── Botón redondo ───────────────────────────────────────────────────────── */
 /* El de las tarjetas (flecha, más, cerrar): 40 px a la vista, 48 al tacto. */
 .a-redondo {

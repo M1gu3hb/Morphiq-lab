@@ -179,6 +179,8 @@
 .a-fondo-pulso {
   position: absolute;
   inset: 0;
+  /* Crece desde donde cae la luz, no desde el centro de la capa (si no, el destello se corre). */
+  transform-origin: var(--a-pulso-x, 50%) var(--a-pulso-y, 55%);
   opacity: 0;
   pointer-events: none;
   background: radial-gradient(
@@ -287,6 +289,10 @@
 }
 
 /* ── Entradas: desde el desenfoque, con resorte, escalonadas (--i es el orden) ── */
+/* El desenfoque de entrada cuenta como «desenfoque real»: el modo Auto lo apaga desde el ahorro 2. */
+html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
+  --a-mov-blur: 0px;
+}
 @keyframes a-entra {
   from {
     opacity: 0;
@@ -486,6 +492,16 @@
 }
 [data-movimiento='calma'] .a-muestra {
   animation: none;
+}
+/* Las muestras de paleta (galería y ajustes): la elegida lleva contorno de tinta; el foco de teclado
+   lo cambia al anillo, para que se note dónde está aunque caiga sobre la elegida. */
+.a-muestra-paleta:focus-visible {
+  outline: 2px solid var(--a-anillo);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-muestra-paleta:not([aria-pressed='true'], [aria-checked='true']):hover {
+    outline: 1.5px solid color-mix(in srgb, var(--a-tinta) 28%, transparent);
+  }
 }
 
 /* El segmentado del kit, sobre cristal: su carril es un pozo lechoso en vez del gris plano. */
@@ -936,6 +952,9 @@ html:has(.a-dialogo[open]) {
   .a-aviso-cierra:hover {
     background: var(--a-cristal-hundido);
   }
+  .a-aviso-accion:hover {
+    background: var(--a-cristal-fuerte);
+  }
 }
 
 /* ── La mesa como objeto: vive en partes/mesas.css (estados, leyenda, transiciones y ficha). ── */
@@ -949,9 +968,48 @@ html:has(.a-dialogo[open]) {
   overflow-x: auto;
   scrollbar-width: none;
   scroll-snap-type: x proximity;
+  /* El ajuste respeta el aire de 6 px: en reposo la tira queda en 0 y la primera pestaña alineada con la columna. */
+  scroll-padding-inline: 6px;
 }
 .a-pestanas::-webkit-scrollbar {
   display: none;
+}
+/* Si no caben (la carta en el teléfono), el borde por donde siguen se desvanece: se ve que hay más sin flecha
+   ni barra. Va con el desplazamiento (scroll-driven); si caben, la línea de tiempo no está activa y no hay velo. */
+@property --a-borde-izq {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --a-borde-der {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.a-pestanas {
+  mask-image: linear-gradient(to right, transparent, #000 var(--a-borde-izq), #000 calc(100% - var(--a-borde-der)), transparent);
+}
+@supports (animation-timeline: scroll()) {
+  .a-pestanas {
+    animation: a-pestanas-bordes linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes a-pestanas-bordes {
+  0% {
+    --a-borde-izq: 0px;
+    --a-borde-der: 2.5rem;
+  }
+  10% {
+    --a-borde-izq: 2.5rem;
+  }
+  90% {
+    --a-borde-der: 2.5rem;
+  }
+  100% {
+    --a-borde-izq: 2.5rem;
+    --a-borde-der: 0px;
+  }
 }
 .a-pestana {
   display: inline-flex;
@@ -981,7 +1039,7 @@ html:has(.a-dialogo[open]) {
 .a-pestana:active {
   transform: scale(0.96);
 }
-.a-pestana:is([aria-selected='true'], [aria-pressed='true']) {
+.a-pestana:is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true']) {
   color: var(--a-papel);
   background: var(--a-tinta);
   box-shadow:
@@ -989,7 +1047,7 @@ html:has(.a-dialogo[open]) {
     0 6px 14px -6px rgb(var(--a-sombra) / 0.5);
 }
 @media (hover: hover) and (pointer: fine) {
-  .a-pestana:not([aria-selected='true'], [aria-pressed='true']):hover {
+  .a-pestana:not([aria-selected='true'], [aria-pressed='true'], [aria-checked='true']):hover {
     color: var(--a-tinta);
     background: var(--a-cristal-hundido);
   }
@@ -999,10 +1057,21 @@ html:has(.a-dialogo[open]) {
 .a-platillo {
   transition:
     transform 160ms var(--ease-out),
-    background-color 240ms var(--ease-out);
+    background-color 240ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
 }
 .a-platillo:has(.a-platillo-toque:active) {
   transform: scale(0.98);
+}
+/* Con ratón, al pasar se afirma el canto del platillo (luz en el borde, no relleno): es el blanco principal de Tomar orden. */
+@media (hover: hover) and (pointer: fine) {
+  .a-platillo:has(.a-platillo-toque:not(:disabled):hover) {
+    box-shadow:
+      var(--a-sombra-tarjeta),
+      inset 0 0 0 1px color-mix(in srgb, var(--a-tinta) 16%, var(--a-filo)),
+      var(--a-m-brillo-linea, inset 0 1.5px 0 0 var(--a-brillo)),
+      var(--a-m-borde-sombra, 0 0 #0000);
+  }
 }
 /* El botón estirado cubre la ficha entera: el anillo de foco también. */
 .a-platillo-toque:focus-visible {
@@ -1071,6 +1140,11 @@ html:has(.a-dialogo[open]) {
 }
 [data-heroe] .a-carrito {
   opacity: 0;
+}
+/* En calma el carrito sólo se funde: ni sube ni se encoge. */
+[data-movimiento='calma'] :is(.a-carrito, .a-carrito[data-oculto]) {
+  transform: none;
+  transition-property: opacity, visibility;
 }
 /* Con la comanda a la vista (dos columnas) el carrito sobra. */
 @media (min-width: 1024px) {
@@ -1248,6 +1322,10 @@ html:has(.a-dialogo[open]) {
 .a-pieza[aria-pressed='true'] {
   opacity: 0.5;
 }
+/* Tachada pero enfocable (se puede destachar): con el foco vuelve entera y el anillo se ve completo. */
+.a-pieza[aria-pressed='true']:focus-visible {
+  opacity: 1;
+}
 .a-pieza[aria-pressed='true'] .a-pieza-marca {
   background: var(--a-bien);
   box-shadow: none;
@@ -1348,6 +1426,10 @@ html:has(.a-dialogo[open]) {
 }
 [data-movimiento='calma'] .press:active {
   scale: 1;
+}
+/* Lo mismo para los que se encogen con su propia regla: en calma, el toque se nota por el color, no por escala. */
+[data-movimiento='calma'] :is(.a-platillo:has(.a-platillo-toque:active), .a-pestana:active, .a-leyenda-item:not(:disabled):active, .a-aviso-accion:active) {
+  transform: none;
 }
 
 /* Sin `linear()` (navegadores viejos) los resortes caen a una curva con un poco de rebote. */

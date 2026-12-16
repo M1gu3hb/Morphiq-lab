@@ -47,10 +47,18 @@
 /* Sin vidrio, el botón responde al dedo como los demás; con vidrio, la presión la hace el propio vidrio
    (se hincha y sigue al dedo), y un transform aquí movería también su lienzo. */
 .a-menu-boton:not([data-glass-ready]) {
-  transition: scale 160ms var(--ease-out);
+  transition:
+    scale 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
 }
 .a-menu-boton:not([data-glass-ready]):not(:disabled):active {
   scale: 0.97;
+}
+/* Sin vidrio (calma, ahorro o sin WebGL2) el puntero también se nota: el cristal se vuelve sólido. */
+@media (hover: hover) and (pointer: fine) {
+  .a-menu-boton:not([data-glass-ready]):not(:disabled):hover {
+    background: var(--a-solido);
+  }
 }
 .a-menu-boton-texto {
   display: inline-flex;
@@ -158,8 +166,9 @@
 }
 .a-desplegable-cuerpo {
   min-height: 0;
-  margin-inline: -0.25rem;
-  padding-inline: 0.25rem;
+  /* El aire alrededor deja entero el anillo de foco (y el de la elegida) de la primera y la última fila. */
+  margin: -0.25rem;
+  padding: 0.25rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   /* Si se desplaza, el pie se desvanece mientras queda algo abajo (y no corta un campo a la mitad). Sin
