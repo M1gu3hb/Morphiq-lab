@@ -91,14 +91,16 @@ export default function Inicio() {
     <>
       <section className="pt-8 pb-10 sm:pt-14 sm:pb-14 lg:pt-20">
         <Suelta i={0}>
-          <p className="a-etiqueta">Morphiq Lab · experimento 004</p>
+          <p className="a-etiqueta">
+            <span translate="no">Morphiq Lab</span> · experimento 004
+          </p>
         </Suelta>
         <Suelta i={1}>
           <h1 className="mt-6 max-w-[14ch] text-[clamp(3rem,9.4vw,6rem)] leading-[0.96] font-extralight tracking-[-0.04em]">La caja, hecha de luz.</h1>
         </Suelta>
         <Suelta i={2}>
           <p className="mt-6 max-w-[52ch] text-[1.0625rem] leading-relaxed text-pretty text-suave sm:text-[1.125rem]">
-            Aura es el laboratorio visual del punto de venta: gradientes de malla que respiran, cristal lechoso y vidrio líquido. Pantallas completas de {NEGOCIO.nombre} con datos de ejemplo, para decidir
+            Aura es el laboratorio visual del punto de venta: gradientes de malla que respiran, cristal lechoso y vidrio líquido. Pantallas completas de <span translate="no">{NEGOCIO.nombre}</span> con datos de ejemplo, para decidir
             estilo y movimiento antes de llevarlos al producto.
           </p>
         </Suelta>
@@ -185,7 +187,7 @@ export default function Inicio() {
             <Cifra valor={debeHaber} decimales={2} prefijo="$" lectura={mxn(debeHaber)} className="mt-1 text-[clamp(2.25rem,5vw,3.25rem)]" />
             <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.8125rem] text-suave">
               <Estado tono="alerta">Faltan {mxn(debeHaber - contado)}</Estado>
-              <span>conteo por billete · dos perillas</span>
+              <span>conteo por billete · 2 perillas</span>
             </p>
           </div>
         </Pantalla>

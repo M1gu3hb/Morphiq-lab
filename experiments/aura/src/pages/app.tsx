@@ -44,8 +44,8 @@ class Limite extends Component<{ children: ReactNode; en: string }, { error: Err
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center gap-4 text-center">
-        <p className="text-[1.5rem] font-light tracking-[-0.02em]">Esta pantalla no se pudo mostrar</p>
+      <div role="alert" className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center gap-4 text-center">
+        <h1 className="text-[1.5rem] font-light tracking-[-0.02em]">Esta pantalla no se pudo mostrar</h1>
         <p className="a-etiqueta">Recarga la página para intentarlo de nuevo.</p>
         <button type="button" className="a-boton" data-tono="primario" onClick={() => location.reload()}>
           Recargar
@@ -64,7 +64,13 @@ function App() {
       <Fondo />
       <Marco>
         <Limite en={k}>
-          <Suspense fallback={<div className="min-h-[70vh]" aria-busy="true" />}>
+          <Suspense
+            fallback={
+              <div role="status" className="min-h-[70vh]">
+                <span className="sr-only">Cargando la pantalla…</span>
+              </div>
+            }
+          >
             <Pantalla />
           </Suspense>
         </Limite>

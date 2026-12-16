@@ -8,7 +8,7 @@ import { seMueve, usePrefs } from '~/site/prefs'
 import { navegar } from '~/site/router'
 import { abrirMesa, atender, consumoDe, elegirMesa, liberarMesa, limpiarMesa, lineasDe, llamar, llevarCuenta, pedirCuenta, ponerFuera, quitarFuera, restaurarReserva, separarMesas, servirMesa, unirMesas, useSesion, type Sesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
-import { cx, Ico, useMedia, vars } from '~/ui/base'
+import { cx, Ico, teclasRadio, useMedia, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
 import { Boton, BotonLiquido, Segmentado } from '~/ui/controles'
 import { Contador } from '~/ui/entradas'
@@ -580,9 +580,10 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
           <Contador talla="grande" etiqueta="Comensales" valor={comensales} min={1} max={mesa.sillas} alCambiar={setComensales} />
         </div>
         <p className="mt-6 text-[0.9375rem] font-medium">Quién atiende</p>
-        <div role="group" aria-label="Quién atiende" className="mt-3 flex flex-wrap gap-2">
+        {/* Sólo uno atiende: un grupo de radios (una parada de Tab, flechas para cambiar). */}
+        <div role="radiogroup" aria-label="Quién atiende" className="mt-3 flex flex-wrap gap-2">
           {MESEROS.map((m, i) => (
-            <button key={m.nombre} type="button" aria-pressed={i === mesero} onClick={() => setMesero(i)} className={cx('a-pestana', i !== mesero && 'a-hundido')}>
+            <button key={m.nombre} type="button" role="radio" aria-checked={i === mesero} tabIndex={i === mesero ? 0 : -1} onKeyDown={teclasRadio} onClick={() => setMesero(i)} className={cx('a-pestana', i !== mesero && 'a-hundido')}>
               {m.corto}
             </button>
           ))}
@@ -829,7 +830,7 @@ function Resumen({ s, alElegir }: { s: Sesion; alElegir: (m: Mesa) => void }) {
   return (
     <>
       <Tarjeta i={2} className="p-6 sm:p-7">
-        <p className="a-etiqueta">Salón ahora</p>
+        <h2 className="a-etiqueta">Salón ahora</h2>
         <div className="mt-4 flex items-center gap-6">
           <AnilloMesas className="w-[7.5rem] shrink-0" mesas={s.mesas} etiqueta={`${sentadas.length} de ${s.mesas.length} mesas ocupadas`}>
             <p className="a-cifra text-[1.875rem]">{sentadas.length}</p>
@@ -850,7 +851,7 @@ function Resumen({ s, alElegir }: { s: Sesion; alElegir: (m: Mesa) => void }) {
           <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
             {llaman.map((m) => (
               <li key={m.n}>
-                <button type="button" onClick={() => alElegir(m)} className="press -mx-1 cursor-pointer rounded-control px-1 py-1.5 outline-offset-2">
+                <button type="button" onClick={() => alElegir(m)} className="a-fila-toca press -mx-1 cursor-pointer rounded-control px-1 py-1.5 outline-offset-2">
                   <Estado tono="alerta" vivo icono={Notification03Icon}>
                     Mesa {m.n} llama al mesero
                   </Estado>
@@ -861,11 +862,12 @@ function Resumen({ s, alElegir }: { s: Sesion; alElegir: (m: Mesa) => void }) {
         )}
       </Tarjeta>
       <Tarjeta i={3} className="p-6 sm:p-7">
-        <p className="a-etiqueta">Llevan más tiempo</p>
-        <ul className="mt-3 divide-y divide-raya">
+        <h2 className="a-etiqueta">Llevan más tiempo</h2>
+        {largas.length === 0 && <p className="mt-3 text-[0.9375rem] text-suave">No hay mesas con gente ahora.</p>}
+        <ul className="mt-3 divide-y divide-raya empty:hidden">
           {largas.map((m) => (
             <li key={m.n}>
-              <button type="button" onClick={() => alElegir(m)} className="press flex w-full cursor-pointer items-center gap-3 rounded-control py-3 text-left outline-offset-2">
+              <button type="button" onClick={() => alElegir(m)} className="a-fila-toca press -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-control px-2 py-3 text-left outline-offset-2">
                 <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-hundido text-[0.9375rem] font-medium tabular-nums">
                   {m.n}
                 </span>
@@ -889,11 +891,11 @@ function Resumen({ s, alElegir }: { s: Sesion; alElegir: (m: Mesa) => void }) {
         </ul>
         {reservas.length > 0 && (
           <>
-            <p className="a-etiqueta mt-5">Reservas de esta noche</p>
+            <h3 className="a-etiqueta mt-5">Reservas de esta noche</h3>
             <ul className="mt-3 grid gap-2">
               {reservas.map((m) => (
                 <li key={m.n}>
-                  <button type="button" onClick={() => alElegir(m)} className="press flex w-full cursor-pointer items-baseline gap-3 rounded-control py-1.5 text-left text-[0.875rem] outline-offset-2">
+                  <button type="button" onClick={() => alElegir(m)} className="a-fila-toca press -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-baseline gap-3 rounded-control px-2 py-1.5 text-left text-[0.875rem] outline-offset-2">
                     <span className="font-medium tabular-nums">{m.reserva!.hora}</span>
                     <span className="min-w-0 flex-1 truncate">{m.reserva!.nombre}</span>
                     <span className="text-suave tabular-nums">

@@ -41,7 +41,7 @@ function Venta({ dia }: { dia: Dia }) {
   const mejor = dia.horas.filter((h) => !h.pronostico).reduce((a, b) => (b.venta > a.venta ? b : a))
   return (
     <Tarjeta i={1} hueco="lg:col-span-7 lg:row-span-2" className="flex flex-col p-6 sm:p-8" despega="venta" nombre="la venta del día">
-      <p className="a-etiqueta">{hoy ? 'Venta de hoy' : 'Venta de ayer'}</p>
+      <h2 className="a-etiqueta">{hoy ? 'Venta de hoy' : 'Venta de ayer'}</h2>
       <Cifra valor={dia.venta} decimales={2} prefijo="$" lectura={mxn(dia.venta)} className="mt-2 text-[clamp(3.25rem,8.4vw,6.75rem)]" />
       {/* Debajo de la cifra, sin fichas: la comparación como frase y la cifra de apoyo con su rótulo. */}
       <div className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-2">
@@ -96,7 +96,7 @@ function Fichas({ dia }: { dia: Dia }) {
   return (
     <div className="grid grid-cols-2 gap-4 lg:col-span-5 lg:row-span-2">
       <FichaLiquida i={2} className="flex flex-col p-5">
-        <p className="a-etiqueta">Ticket promedio</p>
+        <h2 className="a-etiqueta">Ticket promedio</h2>
         <Cifra valor={ticket} decimales={2} prefijo="$" lectura={mxn(ticket)} className="mt-1.5 text-[clamp(2.25rem,4.4vw,3rem)]" />
         <div className="mt-2.5">
           <Comparacion cambio={ticket / dia.ticketPromedioAntes - 1} />
@@ -110,7 +110,7 @@ function Fichas({ dia }: { dia: Dia }) {
       </FichaLiquida>
 
       <FichaLiquida i={2} solida className="flex flex-col p-5">
-        <p className="a-etiqueta">Tickets</p>
+        <h2 className="a-etiqueta">Tickets</h2>
         <MatrizCuenta valor={dia.tickets} alto={68} lectura={`${dia.tickets} tickets`} className="mt-4" />
         <p className="mt-auto pt-5 text-[0.8125rem] text-suave">
           <span className="font-medium text-tinta tabular-nums">{miles(dia.comensales)}</span> comensales
@@ -120,7 +120,7 @@ function Fichas({ dia }: { dia: Dia }) {
       </FichaLiquida>
 
       <FichaLiquida i={3} className="flex flex-col p-5">
-        <p className="a-etiqueta">Mesas ahora</p>
+        <h2 className="a-etiqueta">Mesas ahora</h2>
         <AnilloMesas
           mesas={MESAS}
           className="mx-auto mt-3 w-[min(100%,9.5rem)]"
@@ -136,7 +136,7 @@ function Fichas({ dia }: { dia: Dia }) {
       </FichaLiquida>
 
       <FichaLiquida i={3} className="flex flex-col p-5">
-        <p className="a-etiqueta">Comanda a mesa</p>
+        <h2 className="a-etiqueta">Comanda a mesa</h2>
         <div className="mt-4 flex min-w-0 items-end gap-1.5">
           <Matriz texto={`${COCINA.minutos}:${String(COCINA.segundos).padStart(2, '0')}`} alto={52} lectura={`${COCINA.minutos} minutos ${COCINA.segundos} segundos`} />
           <span className="a-etiqueta pb-0.5">min</span>
@@ -162,7 +162,7 @@ function Platillos({ dia }: { dia: Dia }) {
   const cantidades = PLATILLOS.map((p) => Math.round(p.vendidos * factor))
   return (
     <Tarjeta i={4} hueco="lg:col-span-5" className="p-6 sm:p-7" despega="platillos" nombre="lo más pedido">
-      <p className="a-etiqueta">Lo más pedido {dia.id === 'hoy' ? 'hoy' : 'ayer'}</p>
+      <h2 className="a-etiqueta">Lo más pedido {dia.id === 'hoy' ? 'hoy' : 'ayer'}</h2>
       <BarrasH
         className="mt-4"
         max={max}
@@ -187,7 +187,7 @@ function Propinas({ dia }: { dia: Dia }) {
   const max = MESEROS[0].propina * (DIAS.ayer.propinas / DIAS.hoy.propinas)
   return (
     <Tarjeta i={4} hueco="lg:col-span-4" className="p-6 sm:p-7" despega="propinas" nombre="las propinas">
-      <p className="a-etiqueta">Propinas</p>
+      <h2 className="a-etiqueta">Propinas</h2>
       <Cifra valor={dia.propinas} decimales={2} prefijo="$" lectura={mxn(dia.propinas)} className="mt-1.5 text-[2.5rem]" />
       <p className="a-etiqueta mt-1 tabular-nums">{((dia.propinas / dia.venta) * 100).toFixed(1)} % de la venta</p>
       <GrupoGrafica as="ul" className="mt-5 space-y-3">
@@ -216,7 +216,7 @@ function Semana() {
   const total = SEMANA.reduce((s, d) => s + d.venta, 0)
   return (
     <Tarjeta i={4} hueco="lg:col-span-3" className="flex flex-col p-6 sm:p-7">
-      <p className="a-etiqueta">Últimos 7 días</p>
+      <h2 className="a-etiqueta">Últimos 7 días</h2>
       <p className="mt-1.5 text-[1.5rem] font-light tracking-[-0.03em] tabular-nums">{mxn0(total)}</p>
       <Area
         className="mt-4"
@@ -237,7 +237,7 @@ function Semana() {
           <dd className="font-medium tabular-nums">{mxn0(total / SEMANA.length)}</dd>
         </div>
       </dl>
-      <p className="a-etiqueta mt-auto pt-6">Cómo se pagó la semana</p>
+      <h3 className="a-etiqueta mt-auto pt-6">Cómo se pagó la semana</h3>
       <Reparto className="mt-3" partes={PAGOS.map((p) => ({ nombre: p.metodo, parte: p.parte }))} etiqueta={`Formas de pago de la semana: ${PAGOS.map((p) => `${p.metodo.toLowerCase()} ${Math.round(p.parte * 100)} por ciento`).join(', ')}`} />
     </Tarjeta>
   )
@@ -276,7 +276,7 @@ function Meta({ dia }: { dia: Dia }) {
   const hoy = dia.id === 'hoy'
   return (
     <Tarjeta i={3} hueco="lg:col-span-4" className="flex flex-col p-6 sm:p-7">
-      <p className="a-etiqueta">Meta del día</p>
+      <h2 className="a-etiqueta">Meta del día</h2>
       <div className="my-auto pt-5">
         <Medidor
           valor={avance}
@@ -308,7 +308,7 @@ function ContraAyer() {
     <Tarjeta i={3} hueco="lg:col-span-8" className="flex flex-col p-6 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div>
-          <p className="a-etiqueta">Hoy contra ayer, lo acumulado</p>
+          <h2 className="a-etiqueta">Hoy contra ayer, lo acumulado</h2>
           <p className="mt-1 text-[0.8125rem] text-suave tabular-nums">
             A las {AHORA.texto} llevas <span className="font-medium text-tinta">{mxn0(hoy.venta)}</span>; ayer a esta hora, {mxn0(hoy.referencia.venta)}
           </p>
@@ -363,7 +363,7 @@ function Turno({ dia }: { dia: Dia }) {
   ]
   return (
     <Tarjeta i={5} hueco="lg:col-span-5" className="flex flex-col p-6 sm:p-7">
-      <p className="a-etiqueta">Metas del turno</p>
+      <h2 className="a-etiqueta">Metas del turno</h2>
       <div className="my-auto pt-6">
         <Anillos
           metas={metas}
@@ -380,8 +380,8 @@ function MapaSalon() {
   const pico = OCUPACION.flatMap((f, r) => f.map((v, c) => ({ v, r, c }))).reduce((a, b) => (b.v > a.v ? b : a))
   return (
     <Tarjeta i={5} hueco="lg:col-span-7" className="flex flex-col p-6 sm:p-7">
-      <p className="a-etiqueta">Cuándo se llena el salón</p>
-      <p className="mt-1 text-[0.8125rem] text-suave">Mesas ocupadas, promedio de las últimas ocho semanas</p>
+      <h2 className="a-etiqueta">Cuándo se llena el salón</h2>
+      <p className="mt-1 text-[0.8125rem] text-suave">Mesas ocupadas, promedio de las últimas 8 semanas</p>
       <MapaCalor
         className="mt-auto pt-5"
         filas={SEMANA_LARGA.map((nombre, j) => ({
@@ -392,7 +392,7 @@ function MapaSalon() {
         valores={OCUPACION}
         ahora={{ fila: hoyIdx, col: HORAS_SALON.indexOf(AHORA.hora) }}
         unidad="de las mesas ocupadas"
-        etiqueta={`Ocupación del salón por día de la semana y hora, de las 9 a las 22 horas, promedio de las últimas ocho semanas. El pico es el ${SEMANA_LARGA[pico.r]} a las ${HORAS_SALON[pico.c]} horas, con ${pico.v} por ciento de las mesas ocupadas`}
+        etiqueta={`Ocupación del salón por día de la semana y hora, de las 9 a las 22 horas, promedio de las últimas 8 semanas. El pico es el ${SEMANA_LARGA[pico.r]} a las ${HORAS_SALON[pico.c]} horas, con ${pico.v} por ciento de las mesas ocupadas`}
       />
     </Tarjeta>
   )
@@ -408,7 +408,7 @@ export default function Dashboard() {
           <p className="a-etiqueta first-letter:uppercase">
             {fechaLarga()} · {NEGOCIO.sucursal}
           </p>
-          <h1 className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">El día en {NEGOCIO.nombre}</h1>
+          <h1 className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">El día en <span translate="no">{NEGOCIO.nombre}</span></h1>
         </div>
         <div className="flex items-center gap-3">
           <Estado tono="bien" talla="grande">

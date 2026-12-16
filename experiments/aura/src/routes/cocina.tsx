@@ -284,10 +284,11 @@ export default function Cocina() {
           </Menu>
         </div>
         <div className="flex items-center gap-3">
-          <span id="cocina-entran" className="text-[0.875rem] text-suave">
+          {/* Una etiqueta de verdad: tocar el texto también cambia el interruptor. */}
+          <label id="cocina-entran" htmlFor="cocina-entran-i" className="cursor-pointer text-[0.875rem] text-suave">
             Entran comandas de ejemplo
-          </span>
-          <Interruptor activo={entran} alCambiar={setEntran} rotulo="cocina-entran" />
+          </label>
+          <Interruptor id="cocina-entran-i" activo={entran} alCambiar={setEntran} rotulo="cocina-entran" />
         </div>
       </Suelta>
 

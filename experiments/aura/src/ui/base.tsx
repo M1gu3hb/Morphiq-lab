@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from '@hugeicons/react'
-import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type CSSProperties } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent } from 'react'
 
 import { prefs, usePrefs } from '~/site/prefs'
 import { MOVIMIENTOS, TIEMPOS } from '~/tokens'
@@ -10,6 +10,22 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 /** Variables CSS en `style` sin pelear con los tipos. */
 export const vars = (v: Record<`--${string}`, string | number | undefined>) => v as CSSProperties
+
+/**
+ * Las flechas de un grupo de radios hechos con botones (`role="radio"` dentro de `role="radiogroup"`): mueven el
+ * foco a la opción vecina y la eligen, Inicio y Fin van a los extremos. El grupo es una sola parada de Tab:
+ * `tabIndex` 0 en la elegida (o en la primera si no hay) y -1 en las demás.
+ */
+export function teclasRadio(e: KeyboardEvent<HTMLElement>) {
+  const salto = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'Home' ? 'inicio' : e.key === 'End' ? 'fin' : 0
+  if (!salto) return
+  const todos = [...(e.currentTarget.closest('[role=radiogroup]')?.querySelectorAll<HTMLElement>('[role=radio]:not(:disabled)') ?? [])]
+  const i = todos.indexOf(e.currentTarget)
+  const j = salto === 'inicio' ? 0 : salto === 'fin' ? todos.length - 1 : (i + salto + todos.length) % todos.length
+  e.preventDefault()
+  todos[j]?.focus()
+  todos[j]?.click()
+}
 
 export type IconoDe = ComponentProps<typeof HugeiconsIcon>['icon']
 

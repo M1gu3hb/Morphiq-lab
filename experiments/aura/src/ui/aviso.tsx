@@ -50,6 +50,10 @@ const poner = (l: readonly Aviso[]) => {
   oyentes.forEach((o) => o())
 }
 
+// Lo último que se dijo, para la región viva fija de <Avisos /> (la isla nace dentro de un popover que aún
+// está oculto: una región que nace ya llena no siempre se anuncia, una que ya estaba y recibe texto sí).
+let dicho: { id: number; texto: string; mal: boolean } | null = null
+
 // Adónde van: a la lista propia (la barra) o a la cola del GlassToaster. Lo pone <Avisos /> al montarse.
 let destino: EstiloAvisos | null = null
 const cola = createToaster<ReactNode>({ duration: DURA })
@@ -79,6 +83,7 @@ export function avisar(a: Omit<Aviso, 'id' | 'sale'>) {
   const vivos = lista.filter((x) => !x.sale)
   // Si ya hay muchos, el más viejo se va.
   if (vivos.length >= MAXIMO) cerrarAviso(vivos[0].id)
+  dicho = { id, texto: a.detalle ? `${a.titulo}. ${a.detalle}` : a.titulo, mal: a.tono === 'mal' }
   poner([...lista, { ...a, id }])
   return id
 }
@@ -154,7 +159,6 @@ function Uno({ aviso, lugar, pausado, calma, alMedir }: { aviso: Aviso; lugar: L
     <div
       ref={ref}
       id={`aviso-${aviso.id}`}
-      role={tono === 'mal' ? 'alert' : 'status'}
       className="a-aviso"
       data-k={lugar.k}
       data-sale={aviso.sale ? '' : undefined}
@@ -355,8 +359,18 @@ export function Avisos() {
 
   if (modo === 'llegar') return <Llegar suelo={suelo} calma={calma} />
   return (
-    <div ref={ref} className="a-avisos" role="region" aria-label="Avisos">
-      <DesdeLaBarra avisos={avisos} suelo={suelo} calma={calma} />
-    </div>
+    <>
+      {/* Las dos regiones vivas están desde el principio; cada aviso entra como un nodo nuevo (key), así que se
+          anuncia aunque repita el texto del anterior. «Mal» interrumpe; lo demás espera su turno. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {dicho && !dicho.mal && <span key={dicho.id}>{dicho.texto}</span>}
+      </p>
+      <p className="sr-only" role="alert">
+        {dicho?.mal && <span key={dicho.id}>{dicho.texto}</span>}
+      </p>
+      <div ref={ref} className="a-avisos" role="region" aria-label="Avisos">
+        <DesdeLaBarra avisos={avisos} suelo={suelo} calma={calma} />
+      </div>
+    </>
   )
 }

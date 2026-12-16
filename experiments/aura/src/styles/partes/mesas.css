@@ -23,6 +23,10 @@
 .a-mesa[data-apagada] {
   opacity: 0.28;
 }
+/* Apagada pero enfocable: con el foco encima vuelve entera, para que el anillo se vea al recorrer el plano con Tab. */
+.a-mesa[data-apagada]:focus-visible {
+  opacity: 1;
+}
 .a-mesa:disabled {
   cursor: not-allowed;
   opacity: 0.4;
@@ -437,9 +441,14 @@
 [data-movimiento='calma'] .a-mesa[data-llamando] .a-mesa-llama::after {
   animation: none;
 }
-[data-movimiento='calma'] .a-mesa-marca {
+[data-movimiento='calma'] :is(.a-mesa-marca, .a-leyenda-quitar) {
   animation-name: a-marca-fundir;
   animation-duration: 160ms;
+}
+/* La mesa no crece al elegirla ni se encoge al tocarla: lo dice el anillo. */
+[data-movimiento='calma'] .a-mesa-tabla {
+  transform: none !important;
+  transition-property: box-shadow, outline-color, background-color, color;
 }
 [data-movimiento='calma'] :is(.a-mesa-capas > *, .a-mesa-llama, .a-mesa-ficha, .a-mesa-silla, .a-mesa-trazo rect) {
   transition-property: opacity, background-color, box-shadow, color, stroke;
@@ -465,9 +474,14 @@
   .a-mesa[data-llamando] .a-mesa-llama::after {
     animation: none !important;
   }
-  .a-mesa-marca {
+  .a-mesa-marca,
+  .a-leyenda-quitar {
     animation-name: a-marca-fundir;
     animation-duration: 160ms;
+  }
+  .a-mesa-tabla {
+    transform: none !important;
+    transition-property: box-shadow, outline-color, background-color, color;
   }
   :is(.a-mesa-capas > *, .a-mesa-llama, .a-mesa-ficha, .a-mesa-silla, .a-mesa-trazo rect) {
     transition-property: opacity, background-color, box-shadow, color, stroke;
@@ -717,6 +731,24 @@
 @media (prefers-reduced-motion: reduce) {
   .a-mesa-ficha[data-llamando]::after {
     animation: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-mesa-ficha:not(:disabled, [aria-pressed='true']):hover {
+    transform: translateY(-1px);
+    background: var(--a-solido);
+  }
+}
+[data-movimiento='calma'] .a-mesa-ficha:hover {
+  transform: none;
+}
+/* Las filas que abren una mesa desde el resumen: con ratón se hunden un poco, igual que las de la leyenda. */
+.a-fila-toca {
+  transition: background-color 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-fila-toca:hover {
+    background: var(--a-cristal-hundido);
   }
 }
 .a-mesa-ficha[aria-pressed='true'] {

@@ -61,9 +61,9 @@ const NOMBRE_DICHO: Record<Mesa['estado'], string> = {
 export const dicho = (m: Mesa) => {
   const v = estadoVisual(m)
   const lugar = `Mesa ${m.n}, ${ZONAS[m.zona].nombre.toLowerCase()}`
-  const gente = `${plural(m.comensales, 'persona', 'personas')}, ${m.minutos} minutos, ${mxn0(m.consumo)}`
+  const gente = `${plural(m.comensales, 'persona', 'personas')}, ${plural(m.minutos, 'minuto', 'minutos')}, ${mxn0(m.consumo)}`
   let resto: string
-  if (v === 'libre') resto = `${m.sillas} ${m.sillas === 1 ? 'lugar' : 'lugares'}`
+  if (v === 'libre') resto = `${plural(m.sillas, 'lugar', 'lugares')}`
   else if (v === 'reservada') resto = m.reserva ? `a las ${m.reserva.hora} para ${m.reserva.personas}` : ''
   else if (v === 'fuera') resto = m.motivo ?? ''
   else if (v === 'limpiar') resto = m.pagoHace ? `se cobró hace ${plural(m.pagoHace, 'minuto', 'minutos')}` : 'se acaba de cobrar'

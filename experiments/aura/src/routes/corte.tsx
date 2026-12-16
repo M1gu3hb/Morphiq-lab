@@ -2,7 +2,7 @@ import { ArrowRight01Icon, SquareLock02Icon, PrinterIcon, Tick02Icon, Undo02Icon
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { CONTEO_INICIAL, DENOMINACIONES, METODOS, MOVIMIENTOS_CAJA, nombreDe, TURNO, VENTA_POR_METODO, type Denominacion, type Metodo } from '~/data/caja'
-import { AHORA, DIAS, mxn } from '~/data/restaurante'
+import { AHORA, DIAS, mxn, NEGOCIO } from '~/data/restaurante'
 import { asomar } from '~/site/router'
 import { useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
@@ -79,7 +79,9 @@ function PapelCorte({ cierre }: { cierre: Cierre }) {
   return (
     <>
       <header className="text-center">
-        <p className="text-[0.9375rem] font-medium tracking-[0.01em]">Morphiq POS · Roma Norte</p>
+        <p className="text-[0.9375rem] font-medium tracking-[0.01em]">
+          <span translate="no">{NEGOCIO.nombre}</span> · {NEGOCIO.sucursal}
+        </p>
         <p className="s-recibo-tenue mt-0.5">
           Corte de caja · {TURNO.caja} · {TURNO.cajera}
         </p>
@@ -231,7 +233,7 @@ export default function Corte() {
       <div className="grid grid-cols-1 items-start gap-4 pt-4 lg:grid-cols-12">
         <Suelta i={0} className="min-w-0 lg:col-span-7 lg:pt-4">
           <p className="a-etiqueta">Corte de caja</p>
-          <h1 tabIndex={-1} className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em] outline-none">
+          <h1 tabIndex={-1} className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em] rounded-control outline-offset-4">
             {TURNO.caja}
           </h1>
           <p className="mt-2.5 text-[0.9375rem] text-suave">

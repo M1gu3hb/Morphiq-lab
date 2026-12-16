@@ -19,8 +19,12 @@ const HeroeCtx = createContext<Heroe>({ activo: null, alternar: () => {} })
 export function Heroes({ children }: { children: ReactNode }) {
   const [activo, setActivo] = useState<string | null>(null)
   const hueco = useRef<HTMLElement | null>(null)
+  // Lo que se apaga detrás también deja de recibir foco y toques: el Tab se queda en la tarjeta que flota.
+  const apagados = useRef<HTMLElement[]>([])
 
   const cerrar = useCallback(() => {
+    apagados.current.forEach((x) => (x.inert = false))
+    apagados.current = []
     hueco.current?.removeAttribute('data-flota')
     hueco.current = null
     document.documentElement.removeAttribute('data-heroe')
@@ -41,6 +45,8 @@ export function Heroes({ children }: { children: ReactNode }) {
       el.style.setProperty('--hs', s.toFixed(3))
       el.setAttribute('data-flota', '')
       document.documentElement.setAttribute('data-heroe', '')
+      apagados.current = [...document.querySelectorAll<HTMLElement>('.a-hueco, .a-suelta, .a-barra-flotante')].filter((x) => x !== el && !x.contains(el) && !el.contains(x) && !x.inert)
+      apagados.current.forEach((x) => (x.inert = true))
       hueco.current = el
       setActivo(id)
     },

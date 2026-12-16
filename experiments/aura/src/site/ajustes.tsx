@@ -1,6 +1,6 @@
 import { mallaCss } from '~/fondo/malla'
 import { PALETA_IDS, PALETAS, type PaletaId, type Tema } from '~/tokens'
-import { cx } from '~/ui/base'
+import { cx, teclasRadio } from '~/ui/base'
 import { Boton } from '~/ui/controles'
 
 import { abrirPanel } from './panel/estado'
@@ -22,17 +22,8 @@ export function Muestra({ id, tema, elegida, alElegir, grande }: { id: PaletaId 
       onClick={alElegir}
       // Un grupo de radios es una sola parada de Tab (la elegida); entre ellas se va con las flechas.
       tabIndex={elegida ? 0 : -1}
-      onKeyDown={(e) => {
-        const salto = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'Home' ? 'inicio' : e.key === 'End' ? 'fin' : 0
-        if (!salto) return
-        const todos = [...(e.currentTarget.closest('[role=radiogroup]')?.querySelectorAll<HTMLButtonElement>('[role=radio]') ?? [])]
-        const i = todos.indexOf(e.currentTarget)
-        const j = salto === 'inicio' ? 0 : salto === 'fin' ? todos.length - 1 : (i + salto + todos.length) % todos.length
-        e.preventDefault()
-        todos[j]?.focus()
-        todos[j]?.click()
-      }}
-      className={cx('press relative shrink-0 cursor-pointer rounded-full outline-offset-4', grande ? 'size-12' : 'size-9', elegida && 'outline-2 outline-tinta')}
+      onKeyDown={teclasRadio}
+      className={cx('a-muestra-paleta press relative shrink-0 cursor-pointer rounded-full outline-offset-4', grande ? 'size-12' : 'size-9', elegida && 'outline-2 outline-tinta')}
       style={{ boxShadow: 'inset 0 0 0 1px var(--a-raya), var(--a-sombra-control)' }}
     >
       <span
