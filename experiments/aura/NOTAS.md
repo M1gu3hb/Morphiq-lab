@@ -949,3 +949,104 @@ auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
   rebote de ancho pasaba de la orilla: se limita a 5 px de cada lado.
 - **Para elegir.** «Estilo de estados» (Tipográfico, Grabado, Luz en el vidrio, Canto, Instrumento) y «Estilo
   de avisos» (Desde la barra, Llegar).
+
+### Bloque 4: gota de la comanda (3.3) y menús líquidos (3.4)
+
+**3.3 · La gota.**
+
+- **Comanda de vidrio** (`ui/tarjeta.tsx`, panel → *Tarjetas y vidrio* → «Comanda de vidrio líquido»). En Tomar
+  orden la comanda es un `GlassLayer` del kit. Va con `slack` (la gota la hunde al llegar) y sin `lightGlass`:
+  sobre papel claro el tinte claro del kit la lavaba. La onda vive en un cupo fijo (`.a-onda-cupo`), así una
+  ráfaga de toques redibuja la comanda 5 a 8 veces en lugar de 14.
+- **La gota** (`ui/gota.tsx`). Es vidrio del kit del tamaño del control que se tocó. Viaja en arco de 300 a
+  560 ms, según la distancia, y se funde en el borde de la comanda. En el teléfono se hunde en la píldora «Ver
+  comanda». Va en una capa fija propia, fuera de toda foto de la página, y su vidrio no mira el fondo
+  (`except=".a-fondo"`): si lo mirara, llevaría consigo el color del fondo y no el de la tarjeta de la que salió.
+  Hay un tope de 4 gotas en el aire; las demás agregan sin vuelo.
+- **La línea nueva** aparece cuando la gota toca el borde (`alLlegar`, con `useConLaGota` en `ui/estirar.ts`). La
+  lista espera a que termine su estiramiento (`getAnimations()` del primer hijo) antes de desplazarse a la
+  línea.
+- **El «+» que a veces no respondía** (hallazgo del bloque 1) quedó arreglado: el contenedor de los botones de
+  la ficha es `pointer-events-none` y cada botón es `pointer-events-auto`.
+- **Ráfagas** (SwiftShader, que es más lento que una GPU de verdad):
+
+  | Ancho | Toques | Movimiento | p50 | p95 | Peor |
+  | --- | --- | --- | --- | --- | --- |
+  | 1440 | 12, cada 70 ms | normal | 87 ms | 348 ms | 433 ms |
+  | 390 | 8, cada 120 ms | normal | 43 ms | 67 ms | 405 ms |
+  | 1440 | 6, cada 120 ms | calma | 71 ms | 102 ms | — |
+
+- **Ahorro.** Auto apaga la comanda de vidrio (y con ella la gota) desde el nivel 1.
+
+**3.4 · Menús líquidos** (`ui/menus.tsx`, `styles/partes/menus.css`).
+
+- **Cómo se armaron.** Con las piezas que exporta el kit (`useGlassPopup`, `GlassPopupAnchor`,
+  `GlassPopupSurface`, `GlassPopupContext` y el contenido y las filas de `glass-menu`, `glass-popover` y
+  `glass-select`). El kit no se editó. Sus disparadores traen clases fijas, así que Aura tiene los suyos con su
+  tipografía, su tinta y sus tallas: 48 px, o 40 px en talla chica. Tres familias:
+  - **`Menu`**: el vidrio del botón se lanza hacia donde va el menú, se pasa y vuelve, como en iOS 26.
+    `apertura="estirar"` es la del `GlassDropdownMenu`: la lista sale por un cuello que se adelgaza y se
+    rompe.
+  - **`Desplegable`**: el botón mismo se vuelve la tarjeta, ahí donde está.
+  - **`Selector`**: una lista para elegir un valor, con el cuello gotoso y el ícono de cada opción.
+- **Dónde quedaron.**
+  - **Mesas.** «⋯» junto al estado de la mesa ocupada: llamar al mesero, «Unir con otra mesa» (un submenú con
+    las mesas libres de la zona) y separar. «Fuera de servicio» con su «¿Por qué?» también funciona dentro de
+    la hoja del teléfono, que es un `<dialog>` modal.
+  - **Tomar orden.** «Cambiar mesa» es un desplegable con el selector de mesas; antes era una hoja. A partir
+    de 1024 px, «Personalizar» se despliega desde el botón de la ficha. En el teléfono sigue siendo hoja,
+    porque la tarjeta no cabe junto al dedo.
+  - **Cobrar.** «Cobrar otra mesa» es un desplegable. La forma de pago es un `Selector`, o los botones de
+    antes si así se elige.
+  - **Cocina.** Un menú de vista con el orden (más viejas primero, más nuevas primero o por mesa) y «Mostrar
+    las que salieron». Si se elige así, también lleva la estación.
+  - **Cabecera.** El engrane abre los ajustes rápidos: movimiento, pantalla completa y «Personalización…». El
+    tema se queda en su botón, porque es lo que más se toca y su giro sale de ahí.
+  - **Mesas (3.6).** El menú de los estados de mesa llega en el bloque 6, con la leyenda nueva.
+- **Sin vidrio.** El vidrio se quita si «Menús de vidrio líquido» está apagado, si Auto lo apaga (nivel 2), en
+  «calma» o sin WebGL2. Entonces el mismo menú aparece desde su botón en un cristal sencillo: 90 % del sólido,
+  desenfoque de 20 px, escala de 0.96 a 1 en 200 ms, salida en 120 ms y sin escala en «calma». En ese modo la
+  tarjeta cae 8 px debajo del botón y no encima.
+- **Tempo.** «Rápido» es la opción `quick` del kit: abre en unos 250 ms y cierra en 200. Va por defecto porque
+  estos menús se abren decenas de veces por turno. «El del kit» tarda unos 0.6 s.
+- **Velo.** El vidrio del kit está afinado sobre una página de texto: tiñe 60 % y deja pasar un 11 % de la
+  página nítida. Sobre las tarjetas de Aura, llenas de nombres y cifras, esas letras se leían entre las filas.
+  Cuando el vidrio aterriza (260 ms con el tempo rápido) entra un tinte más del sólido del tema, al 46 %. Al
+  cerrar se va en 70 ms, antes que el vidrio. Tiene su interruptor en el panel.
+- **Detalles.**
+  - La opción elegida lleva la misma palomita en menús, casillas y selector; ya no lleva el punto del kit.
+  - Los rótulos de grupo van al 100 % de opacidad (el kit los deja al 55 % y no llegaban a 4.5:1).
+  - Si una tarjeta no cabe ni arriba ni abajo (Personalizar en una tableta de 768 px de alto), se queda en la
+    ventana y su parte de en medio se desplaza, con un desvanecido abajo mientras quede algo por ver.
+- **El fondo y las fotos del kit.** Este arreglo vale para todo el vidrio de Aura.
+  - **El problema.** El kit pinta lo `position: fixed` al final de su foto de la página, encima de todo. El
+    fondo de Aura es fijo, así que el vidrio refractaba la malla pura y no las tarjetas. En oscuro, cada menú
+    se encendía de naranja unos 300 ms al abrir.
+  - **El arreglo.** `.a-fondo` queda fuera de las fotos (`data-glass-skip`). En su lugar, `<body>` lleva la
+    misma malla en CSS, fija a la ventana (`--a-malla`, que publica `fondo.tsx`). Nadie la ve, porque el fondo
+    de verdad la tapa, pero en la foto queda debajo de todo.
+  - **El costo.** Medido: 20 pasos de desplazamiento dan 4 pintadas sin la malla y 6 con ella. Chrome compone
+    aparte el fondo fijo de la raíz.
+  - **El giro de tema** sí vuelve a meter el fondo de verdad mientras dura (`fondoEnLaFoto`).
+  - **La barra flotante** va también fuera de las fotos: se veían sus íconos dentro del vidrio de los menús.
+- **Comprobado.** `typecheck`, `build` y `npm test` en verde. Cada menú se abrió cuadro por cuadro:
+  - Orden y Mesas a 1440 claro.
+  - Cobrar a 1440 claro y oscuro, y a 1024 claro.
+  - Cocina a 1440 claro, a 390 oscuro y a 1024 en cristal sencillo.
+  - «Fuera de servicio» en la hoja del teléfono, a 390 claro y oscuro.
+  - «Cambiar mesa» a 390 oscuro.
+  - Personalizar a 1024 y 1440, claro y oscuro.
+  - Los ajustes rápidos a 1440 claro y en «calma» oscuro.
+
+  Con el teclado: Tab llega al engrane, Enter abre, las flechas recorren las opciones, Esc cierra y el foco
+  vuelve al engrane; al cerrar el panel, también. En Cocina el orden se cambia sin ratón. No hubo errores de
+  consola. El 404 de `/fonts/geist.woff2` en local ya estaba antes: la fuente no está en el repo.
+- **Para elegir** (panel → *Menús*, sección nueva):
+  - «Menús de vidrio líquido» (sí o no).
+  - «Velo bajo el texto» (sí o no).
+  - «Tempo» (Rápido o El del kit).
+  - «Forma de pago» (Lista líquida o Botones a la vista).
+  - «Estación en Cocina» (Botones a la vista o Dentro del menú).
+  - «Engrane de la cabecera» (Ajustes rápidos o Panel directo).
+
+  Y en *Tarjetas y vidrio*: «Comanda de vidrio líquido».
