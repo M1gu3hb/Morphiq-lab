@@ -553,7 +553,7 @@ function AvisosDeMuestra({ i }: { i: number }) {
 
 // ─── Materiales de tarjeta ──────────────────────────────────────────────────
 
-type Forzar = { borde?: string; relleno?: string; brillo?: string; desenfoque?: string; transparencia?: number }
+type Forzar = { borde?: string; relleno?: string; dir?: string; brillo?: string; desenfoque?: string; vidrioso?: string; transparencia?: number; luz?: boolean }
 
 /** Una muestra de material. Fuerza su técnica con atributos propios, así que se ve igual sin importar lo que diga el panel. */
 function MuestraMaterial({ nombre, nota, forzar, i }: { nombre: string; nota: string; forzar: Forzar; i: number }) {
@@ -563,9 +563,13 @@ function MuestraMaterial({ nombre, nota, forzar, i }: { nombre: string; nota: st
         className="a-cristal a-entra flex min-h-[10.5rem] w-full flex-col p-5"
         data-talla="ficha"
         data-borde={forzar.borde ?? 'no'}
+        data-borde-luz={forzar.luz ? 'si' : undefined}
         data-relleno={forzar.relleno ?? 'no'}
+        data-relleno-dir={forzar.dir}
         data-brillo={forzar.brillo ?? 'si'}
         data-desenfoque={forzar.desenfoque ?? 'no'}
+        data-vidrioso={forzar.vidrioso}
+        data-esmerilado={forzar.vidrioso === 'si' && (forzar.transparencia ?? 0) >= 0.5 ? '' : undefined}
         style={{ ...(forzar.transparencia === undefined ? null : { '--a-transparencia': forzar.transparencia }), '--i': i } as CSSProperties}
       >
         <p className="a-etiqueta">{nombre}</p>
@@ -577,35 +581,55 @@ function MuestraMaterial({ nombre, nota, forzar, i }: { nombre: string; nota: st
   )
 }
 
+const MUESTRAS_BORDE: { borde: string; nombre: string; nota: string }[] = [
+  { borde: 'esquina', nombre: 'Esquina', nota: 'Se enciende arriba a la derecha y corre por el filo' },
+  { borde: 'mascara', nombre: 'Anillo', nota: 'Los tonos rodean la tarjeta, simétricos' },
+  { borde: 'lados', nombre: 'Lados', nota: 'Cada lado se desvanece hacia su centro' },
+  { borde: 'esquinas', nombre: 'Esquinas', nota: 'Escuadras en dos tonos cruzados' },
+  { borde: 'opuestas', nombre: 'Opuestas', nota: 'Dos esquinas encontradas se encienden' },
+  { borde: 'fundido', nombre: 'Fundido', nota: 'El filo se continúa en el cristal' },
+  { borde: 'metal', nombre: 'Metal líquido', nota: 'Canto cromado; sus reflejos giran' },
+  { borde: 'biselFino', nombre: 'Bisel fino', nota: 'Canto pulido de 1 px, luz y sombra' },
+  { borde: 'bisel', nombre: 'Bisel', nota: 'Borde en relieve con grosor' },
+]
+
 function Materiales({ i }: { i: number }) {
   const grupo = 'grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-4'
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <p className="a-etiqueta mb-3">Bordes de gradiente (las tres técnicas, baratas: sin filtros)</p>
-        <div className={grupo}>
-          <MuestraMaterial i={i} nombre="Cristal base" nota="Sin borde" forzar={{}} />
-          <MuestraMaterial i={i + 1} nombre="Máscara" nota="Anillo de gradiente con máscara" forzar={{ borde: 'mascara' }} />
-          <MuestraMaterial i={i + 2} nombre="Esquina" nota="Brilla en el borde y una esquina" forzar={{ borde: 'esquina' }} />
-          <MuestraMaterial i={i + 3} nombre="Bisel" nota="Borde en relieve con grosor" forzar={{ borde: 'bisel' }} />
+        <p className="a-etiqueta mb-3">Bordes de gradiente: nueve técnicas, sin filtros. La luz que viaja recorre las destacadas; toca una para ver su canto.</p>
+        <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+          {MUESTRAS_BORDE.map((m, k) => (
+            <MuestraMaterial key={m.borde} i={i + (k % 3)} nombre={m.nombre} nota={m.nota} forzar={{ borde: m.borde, luz: true }} />
+          ))}
         </div>
       </div>
       <div>
-        <p className="a-etiqueta mb-3">Relleno, brillo y vidrio</p>
+        <p className="a-etiqueta mb-3">Relleno de gradiente: se difumina hacia el cristal, con vidrio encima</p>
         <div className={grupo}>
-          <MuestraMaterial i={i + 4} nombre="Relleno" nota="Gradiente de la paleta" forzar={{ relleno: 'si' }} />
-          <MuestraMaterial i={i + 5} nombre="Brillo: sí" nota="Destello que se apaga hacia las puntas" forzar={{ brillo: 'si' }} />
-          <MuestraMaterial i={i + 6} nombre="Brillo: no" nota="Sin luz en el borde" forzar={{ brillo: 'no' }} />
-          <MuestraMaterial i={i + 7} nombre="Desenfoque" nota="Vidrio con blur real (más caro)" forzar={{ desenfoque: 'si' }} />
+          <MuestraMaterial i={i + 0} nombre="Esquina a esquina" nota="De arriba a la izquierda hacia el cristal" forzar={{ relleno: 'si', dir: 'diagonal' }} />
+          <MuestraMaterial i={i + 1} nombre="Arriba hacia abajo" nota="El color baja y se vuelve vidrio" forzar={{ relleno: 'si', dir: 'vertical' }} />
+          <MuestraMaterial i={i + 2} nombre="Lado a lado" nota="De izquierda a derecha" forzar={{ relleno: 'si', dir: 'horizontal' }} />
+          <MuestraMaterial i={i + 3} nombre="Sólo esquinas" nota="Dos tonos en esquinas encontradas" forzar={{ relleno: 'si', dir: 'esquinas' }} />
         </div>
       </div>
       <div>
-        <p className="a-etiqueta mb-3">Transparencia: la tinta se refuerza para seguir legible</p>
+        <p className="a-etiqueta mb-3">Transparencia y efecto vidrioso: la tinta se refuerza para seguir legible</p>
         <div className={grupo}>
-          <MuestraMaterial i={i + 8} nombre="Transparencia 0.4" nota="Por defecto" forzar={{ transparencia: 0.4 }} />
-          <MuestraMaterial i={i + 9} nombre="Transparencia 0.65" nota="Más vidrio" forzar={{ transparencia: 0.65 }} />
-          <MuestraMaterial i={i + 10} nombre="Transparencia 0.85" nota="El máximo" forzar={{ transparencia: 0.85 }} />
-          <MuestraMaterial i={i + 11} nombre="Todo junto" nota="Esquina, destello y 0.65" forzar={{ borde: 'esquina', transparencia: 0.65 }} />
+          <MuestraMaterial i={i + 0} nombre="Transparencia 0.4" nota="Por defecto" forzar={{ transparencia: 0.4 }} />
+          <MuestraMaterial i={i + 1} nombre="0.7, sin vidrioso" nota="Un recuadro con poca opacidad" forzar={{ transparencia: 0.7, vidrioso: 'no' }} />
+          <MuestraMaterial i={i + 2} nombre="0.7, vidrioso" nota="Canto que refracta y brillo fino" forzar={{ transparencia: 0.7, vidrioso: 'si' }} />
+          <MuestraMaterial i={i + 3} nombre="Todo junto" nota="Metal, relleno en esquinas y 0.65" forzar={{ borde: 'metal', relleno: 'si', dir: 'esquinas', transparencia: 0.65, vidrioso: 'si', luz: true }} />
+        </div>
+      </div>
+      <div>
+        <p className="a-etiqueta mb-3">Brillo y desenfoque</p>
+        <div className={grupo}>
+          <MuestraMaterial i={i + 0} nombre="Brillo: sí" nota="Un lente de luz que se adelgaza a los lados" forzar={{ brillo: 'si' }} />
+          <MuestraMaterial i={i + 1} nombre="Brillo: no" nota="Sin luz en el borde" forzar={{ brillo: 'no' }} />
+          <MuestraMaterial i={i + 2} nombre="Desenfoque" nota="Vidrio con blur real (más caro)" forzar={{ desenfoque: 'si' }} />
+          <MuestraMaterial i={i + 3} nombre="Transparencia 0.85" nota="El máximo" forzar={{ transparencia: 0.85 }} />
         </div>
       </div>
     </div>

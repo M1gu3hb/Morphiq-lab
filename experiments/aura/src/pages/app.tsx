@@ -8,6 +8,7 @@ import { prefs } from '~/site/prefs'
 import { cargar, useRuta } from '~/site/router'
 import { RUTAS } from '~/site/routes'
 import { TIEMPOS, tokensCss } from '~/tokens'
+import { instalarCanto } from '~/ui/canto'
 
 // Aura · Morphiq Lab, EXP·004. Una sola página para /aura y /aura/<sección>.
 
@@ -76,4 +77,5 @@ const k = location.pathname.replace(/^\/aura\/?/, '').replace(/\/+$/, '')
 if (k in RUTAS && k) document.title = `${RUTAS[k as keyof typeof RUTAS].titulo} · Aura`
 
 // Sin StrictMode, como Liquid: el motor del vidrio vive fuera de React y no se monta dos veces.
+instalarCanto()
 createRoot(document.getElementById('app')!).render(<App />)
