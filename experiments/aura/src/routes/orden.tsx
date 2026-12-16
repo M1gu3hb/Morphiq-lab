@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Keyb
 import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
 import { enServicio, esperaCobro, MESEROS, mxn, mxn0 } from '~/data/restaurante'
 import { estadoVisual } from '~/data/salon'
-import { seMueve, usePrefs } from '~/site/prefs'
+import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, vars } from '~/ui/base'
@@ -13,8 +13,8 @@ import { Boton, BotonEnlace, BotonLiquido } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
 import { Contador } from '~/ui/entradas'
 import { useConstruye } from '~/ui/construir'
-import { useEstirar } from '~/ui/estirar'
-import { soltarGota, type Destino } from '~/ui/gota'
+import { useConLaGota, useEstirar } from '~/ui/estirar'
+import { calentarGota, soltarGota, type Destino } from '~/ui/gota'
 import { Hoja } from '~/ui/hoja'
 import { SelectorMesa } from '~/ui/mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
@@ -65,35 +65,47 @@ function origenDe(ficha: Element | null | undefined) {
 }
 
 /**
- * Adónde llega la gota. En pantalla ancha: la línea de la comanda que la recibe (o, si aún no existe, la entrada de
- * la lista), sin salirse de lo que se ve de ella. En el teléfono: la píldora «Ver comanda».
+ * Adónde llega la gota. En pantalla ancha: el borde izquierdo de la comanda, a la altura de la línea que la recibe (o
+ * de la entrada de la lista si aún no existe), sin salirse de lo que se ve de ella. En el teléfono: la píldora «Ver
+ * comanda» (aunque todavía esté entrando: la gota la sigue); con el pie de la comanda a la vista, el borde de arriba.
  */
 function destinoDe(lineas: readonly Linea[], platillo: string): Destino | null {
-  if (!window.matchMedia('(min-width: 1024px)').matches) {
-    const pildora = document.querySelector<HTMLElement>('.a-carrito > *')
-    if (!pildora) return null
-    const r = pildora.getBoundingClientRect()
-    const globo = pildora.querySelector('.a-brinca')?.getBoundingClientRect()
-    return { x: globo ? globo.left + globo.width / 2 : r.left + 36, y: r.top + r.height / 2, absorbe: [{ el: pildora, escala: 1.07 }] }
-  }
   const lista = document.querySelector<HTMLElement>('[data-lista-comanda]')
-  if (!lista) return null
+  const cuerpo = lista?.closest<HTMLElement>('.a-cristal') ?? null
+  if (!lista || !cuerpo) return null
+  const c = cuerpo.getBoundingClientRect()
+  if (!window.matchMedia('(min-width: 1024px)').matches) {
+    const carrito = document.querySelector<HTMLElement>('.a-carrito')
+    const pildora = carrito?.firstElementChild as HTMLElement | null | undefined
+    if (carrito && pildora && !carrito.hasAttribute('data-pie-visto')) {
+      const r = pildora.getBoundingClientRect()
+      const globo = pildora.querySelector('.a-brinca')?.getBoundingClientRect()
+      return { modo: 'centro', x: globo ? globo.left + globo.width / 2 : r.left + 36, y: r.top + r.height / 2, cuerpo: pildora, absorbe: [{ el: pildora, escala: 1.06 }] }
+    }
+    if (c.top < 64 || c.top > window.innerHeight - 80) return null
+    return { modo: 'borde', lado: 'arriba', x: c.left + Math.min(c.width * 0.3, 120), y: c.top, cuerpo }
+  }
   const v = lista.getBoundingClientRect()
   const nueva = [...lineas].reverse().find((l) => l.platillo === platillo && !l.enviada)
   const linea = nueva ? document.querySelector<HTMLElement>(`[data-linea="${nueva.id}"]`) : null
-  const panel = lista.closest<HTMLElement>('.a-cristal')
-  const absorbe = panel ? [{ el: panel, escala: 1.008, origen: '0% 50%' }] : []
-  if (!linea) return { x: v.left + 34, y: v.top + 44, absorbe }
+  if (!linea) return { modo: 'borde', x: c.left, y: v.top + 40, cuerpo }
   const r = linea.getBoundingClientRect()
-  // Si la línea queda fuera de lo que se ve de la lista, al llegar la gota la lista se desliza hasta ella.
+  // Si la línea queda fuera de lo que se ve de la lista, al llegar la gota (o sin gota, al aparecer) la lista se
+  // desliza hasta ella. Si el contenedor todavía crece con su resorte (ui/estirar.ts), espera a que termine: antes
+  // la lista no tiene a dónde deslizarse y se quedaba corta.
   const muestra = () => {
-    const a = linea.getBoundingClientRect()
-    const d = a.bottom + 12 - lista.getBoundingClientRect().bottom
-    const u = a.top - 12 - lista.getBoundingClientRect().top
-    if (d > 0 || u < 0) lista.scrollBy({ top: d > 0 ? d : u, behavior: seMueve() ? 'smooth' : 'auto' })
+    const desliza = () => {
+      if (!linea.isConnected) return
+      const a = linea.getBoundingClientRect()
+      const d = a.bottom + 12 - lista.getBoundingClientRect().bottom
+      const u = a.top - 12 - lista.getBoundingClientRect().top
+      if (d > 0 || u < 0) lista.scrollBy({ top: d > 0 ? d : u, behavior: seMueve() ? 'smooth' : 'auto' })
+    }
+    const crece = lista.firstElementChild?.getAnimations() ?? []
+    if (crece.length) Promise.all(crece.map((a) => a.finished)).then(desliza, desliza)
+    else desliza()
   }
-  return {
-    alLlegar: muestra, x: r.left + 34, y: Math.min(v.bottom - 20, Math.max(v.top + 20, r.top + Math.min(r.height / 2, 28))), absorbe: [...absorbe, { el: linea, escala: 1.025, origen: '0% 50%' }] }
+  return { modo: 'borde', x: c.left, y: Math.min(v.bottom - 22, Math.max(v.top + 22, r.top + Math.min(r.height / 2, 28))), cuerpo, alLlegar: muestra }
 }
 
 function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Platillo; i: number; cantidad: number; alAgregar: (origen: Element | null) => void; alCambiar: (n: number, origen: Element | null) => void; alPersonalizar: () => void }) {
@@ -125,14 +137,15 @@ function Ficha({ p, i, cantidad, alAgregar, alCambiar, alPersonalizar }: { p: Pl
         <p className="a-etiqueta mt-1 text-pretty">{p.nota}</p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-4">
           <p className="text-[1.25rem] leading-none font-light tracking-[-0.02em] tabular-nums">{mxn0(p.precio)}</p>
-          <div className="relative z-10 flex items-center gap-1.5">
+          {/* Encima del toque de la ficha, pero sin tapar: sólo los controles de verdad reciben el dedo; tocar la seña «+» (o el hueco entre botones) es tocar la ficha. */}
+          <div className="pointer-events-none relative z-10 flex items-center gap-1.5">
             {p.grupos && !p.agotado && (
-              <button type="button" className="a-redondo" aria-label={`Personalizar ${p.nombre}`} onClick={alPersonalizar}>
+              <button type="button" className="a-redondo pointer-events-auto" aria-label={`Personalizar ${p.nombre}`} onClick={alPersonalizar}>
                 <Ico icon={SlidersHorizontalIcon} size={17} />
               </button>
             )}
             {cantidad > 0 ? (
-              <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={cambiar} quita />
+              <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={cambiar} quita className="pointer-events-auto" />
             ) : (
               !p.agotado && (
                 // Sólo es la seña: el toque es toda la ficha.
@@ -349,11 +362,15 @@ function useEspacioComanda(rejilla: RefObject<HTMLElement | null>) {
 export default function Orden() {
   const s = useSesion()
   const { colorCategoria } = usePrefs()
+  const { comandaLiquida } = useEfectivo()
   const mesa = s.mesas.find((m) => m.n === s.mesa)!
   const lineas = lineasDe(s, mesa.n)
   const nuevas = lineas.filter((l) => !l.enviada)
   const enCocina = lineas.filter((l) => l.enviada)
   const total = consumoDe(s, mesa.n)
+  // Las cifras de la comanda cambian cuando la gota cae, con la línea que trae (sin gota, al momento).
+  const ahora = { piezas: piezasDe(lineas), porEnviar: piezasDe(nuevas), total, totalNuevas: totalDe(nuevas) }
+  const cifras = useConLaGota(ahora, `${mesa.n}|${ahora.piezas}|${ahora.porEnviar}|${total}|${ahora.totalNuevas}`)
   const previo = s.previo[mesa.n] ?? 0
   const [categoria, setCategoria] = useState<Categoria>('entradas')
   const [personaliza, setPersonaliza] = useState<Platillo | null>(null)
@@ -452,30 +469,30 @@ export default function Orden() {
           <Suelta i={0}>
             <Pestanas valor={categoria} alCambiar={setCategoria} cuenta={porCategoria} idPanel={idPanel} />
           </Suelta>
-          <ul key={categoria} id={idPanel} role="tabpanel" aria-label={CATEGORIAS.find((c) => c.id === categoria)!.nombre} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul key={categoria} id={idPanel} role="tabpanel" onPointerEnter={(e) => calentarGota(e.currentTarget)} aria-label={CATEGORIAS.find((c) => c.id === categoria)!.nombre} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {CARTA.filter((p) => p.categoria === categoria).map((p, j) => (
               <Ficha key={p.id} p={p} i={1 + Math.floor(j / 3)} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alPersonalizar={() => setPersonaliza(p)} />
             ))}
           </ul>
         </div>
 
-        <Tarjeta i={1} hueco="a-comanda-hueco lg:col-span-5 xl:col-span-4" className="a-comanda flex flex-col p-5 sm:p-6">
+        <Tarjeta i={1} hueco="a-comanda-hueco lg:col-span-5 xl:col-span-4" className="a-comanda flex flex-col p-5 sm:p-6" vidrio={comandaLiquida}>
           <div className="flex items-center justify-between gap-3">
             <h2 id="comanda" tabIndex={-1} className="scroll-mt-9 rounded-control text-[1.375rem] font-light tracking-[-0.025em] outline-offset-4 sm:scroll-mt-10">
               Comanda
             </h2>
             {lineas.length > 0 && (
               <p className="text-[0.9375rem] text-suave">
-                <span key={piezasDe(lineas)} className="a-brinca inline-block font-medium text-tinta tabular-nums">
-                  {piezasDe(lineas)}
+                <span key={cifras.piezas} className="a-brinca inline-block font-medium text-tinta tabular-nums">
+                  {cifras.piezas}
                 </span>{' '}
-                {piezasDe(lineas) === 1 ? 'pieza' : 'piezas'}
+                {cifras.piezas === 1 ? 'pieza' : 'piezas'}
               </p>
             )}
           </div>
 
           <p className="sr-only" role="status">
-            {nuevas.length > 0 ? `${piezas(piezasDe(nuevas))} por enviar. Total de la mesa ${mxn(total)}.` : ''}
+            {cifras.porEnviar > 0 ? `${piezas(cifras.porEnviar)} por enviar. Total de la mesa ${mxn(cifras.total)}.` : ''}
           </p>
 
           <div data-lista-comanda className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
@@ -525,23 +542,23 @@ export default function Orden() {
           <dl className="a-comanda-pie mt-4 grid gap-1.5 border-t border-raya pt-4 text-[0.8125rem]">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-suave">Subtotal</dt>
-              <dd className="tabular-nums">{mxn(sinIva(total))}</dd>
+              <dd className="tabular-nums">{mxn(sinIva(cifras.total))}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-suave">IVA {IVA * 100} %</dt>
-              <dd className="tabular-nums">{mxn(total - sinIva(total))}</dd>
+              <dd className="tabular-nums">{mxn(cifras.total - sinIva(cifras.total))}</dd>
             </div>
             <div className="mt-1 flex items-end justify-between gap-3">
               <dt className="pb-1 text-[0.9375rem] font-medium">Total</dt>
               <dd>
-                <Cifra key={mesa.n} valor={total} decimales={2} prefijo="$" lectura={mxn(total)} className="a-comanda-total text-[2.5rem]" />
+                <Cifra key={mesa.n} valor={cifras.total} decimales={2} prefijo="$" lectura={mxn(cifras.total)} className="a-comanda-total text-[2.5rem]" />
               </dd>
             </div>
           </dl>
 
           <div className="a-comanda-acciones mt-5 grid gap-2.5">
             <BotonLiquido icono={ChefHatIcon} disabled={nuevas.length === 0} onClick={enviar} className="w-full">
-              Enviar a cocina{nuevas.length > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(totalDe(nuevas))}</span>}
+              Enviar a cocina{cifras.porEnviar > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(cifras.totalNuevas)}</span>}
             </BotonLiquido>
             {esperaCobro(estadoVisual(mesa)) ? (
               <BotonEnlace a="cobrar" tono="acento" antes={Invoice01Icon}>
@@ -565,14 +582,15 @@ export default function Orden() {
       </div>
 
       {/* En pantallas angostas la comanda queda abajo: un carrito de vidrio avisa que hay algo por enviar y lleva a ella. */}
-      <div className="a-carrito" data-oculto={nuevas.length === 0 || pieVisto ? '' : undefined}>
+      <div className="a-carrito" data-oculto={nuevas.length === 0 || pieVisto ? '' : undefined} data-pie-visto={pieVisto ? '' : undefined}>
         <BotonLiquido tabIndex={nuevas.length === 0 || pieVisto ? -1 : undefined} onClick={() => document.getElementById('comanda')?.scrollIntoView({ behavior: seMueve() ? 'smooth' : 'auto', block: 'start' })}>
           <span className="flex items-center gap-2.5">
-            <span key={piezasDe(nuevas)} className="a-brinca grid h-6 min-w-6 place-items-center rounded-full bg-tinta px-1.5 text-[0.75rem] font-semibold text-papel tabular-nums">
-              {piezasDe(nuevas)}
+            {/* La primera vez la píldora llega con su cuenta (antes no había nada que contar). */}
+            <span key={cifras.porEnviar || ahora.porEnviar} className="a-brinca grid h-6 min-w-6 place-items-center rounded-full bg-tinta px-1.5 text-[0.75rem] font-semibold text-papel tabular-nums">
+              {cifras.porEnviar || ahora.porEnviar}
             </span>
             <span>
-              Ver comanda <span className="font-normal tabular-nums opacity-80">· {mxn0(totalDe(nuevas))}</span>
+              Ver comanda <span className="font-normal tabular-nums opacity-80">· {mxn0(cifras.totalNuevas || ahora.totalNuevas)}</span>
             </span>
           </span>
         </BotonLiquido>

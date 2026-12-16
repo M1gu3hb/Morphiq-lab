@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
 import { animacionActiva, useAnimacion } from '~/site/prefs'
 import { RESORTES, resorteCss } from '~/tokens'
@@ -39,6 +39,32 @@ export function retrasarEntradas(ms: number) {
   demora = { ms, hasta: performance.now() + 150 }
 }
 const retrasoAhora = () => (performance.now() < demora.hasta ? demora.ms : 0)
+
+/**
+ * Un valor que, si cambia por un «agregar» con gota, se muestra cuando la gota cae (con las líneas que entran): las
+ * piezas y los totales de la comanda. Sin gota cambia al momento. `clave` dice cuándo cambió (un texto con lo que
+ * se muestra). Varios cambios seguidos se muestran cada uno a su tiempo, y uno sin gota pasa por encima de los que
+ * esperaban.
+ */
+export function useConLaGota<T>(valor: T, clave: string): T {
+  const [visto, setVisto] = useState({ valor, clave })
+  const cuenta = useRef({ clave, serie: 0, mostrada: 0 })
+  useLayoutEffect(() => {
+    const c = cuenta.current
+    if (clave === c.clave) return
+    c.clave = clave
+    const n = ++c.serie
+    const muestra = () => {
+      if (n <= c.mostrada) return
+      c.mostrada = n
+      setVisto({ valor, clave })
+    }
+    const ms = retrasoAhora()
+    if (ms > 0) window.setTimeout(muestra, ms)
+    else muestra()
+  })
+  return visto.clave === clave ? valor : visto.valor
+}
 
 // ─── Medidas ────────────────────────────────────────────────────────────────
 
