@@ -1,11 +1,12 @@
-import { ArrowDown01Icon, ArrowRight01Icon, Calendar03Icon, Cancel01Icon, Invoice01Icon, Link01Icon, MoreHorizontalIcon, Notification03Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { ArrowDown01Icon, ArrowRight01Icon, Calendar03Icon, Cancel01Icon, Invoice01Icon, Link01Icon, MoreHorizontalIcon, Notification03Icon, QrCodeIcon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
 import { piezasDe } from '~/data/menu'
 import { AHORA, enServicio, esperaCobro, type EstadoMesa, MESEROS, mxn, mxn0, SALON } from '~/data/restaurante'
 import { ESTADOS, estadoVisual, horaDeLlegada, mesaDeMuestra, META_ESPERA, MOMENTOS, ORDEN_ESTADOS, PLANO, ZONAS, type Mesa, type Zona } from '~/data/salon'
+import { capacidades, hayCamara } from '~/site/capacidades'
 import { seMueve, usePrefs } from '~/site/prefs'
-import { tomarMesaPedida, useMesaPedida } from '~/site/qr'
+import { mesaDelCodigo, tomarMesaPedida, useMesaPedida } from '~/site/qr'
 import { hrefDe, navegar } from '~/site/router'
 import { abrirMesa, atender, consumoDe, elegirMesa, liberarMesa, limpiarMesa, lineasDe, llamar, llevarCuenta, pedirCuenta, ponerFuera, quitarFuera, restaurarReserva, separarMesas, servirMesa, unirMesas, useSesion, type Sesion } from '~/site/sesion'
 import { momento } from '~/momentos'
@@ -17,6 +18,7 @@ import { Contador } from '~/ui/entradas'
 import { Estado, type TonoEstado } from '~/ui/estado'
 import { AnilloMesas } from '~/ui/graficas'
 import { Hoja } from '~/ui/hoja'
+import { LectorQr } from '~/ui/lector-qr'
 import { Desplegable, DesplegableBoton, DesplegableCaja, DesplegableNota, DesplegableTitulo, Menu, MenuBoton, MenuGrupo, MenuLista, MenuOpcion, MenuRotulo, MenuSub, MenuSubBoton, MenuSubLista } from '~/ui/menus'
 import { FiguraMesa, MesaObjeto } from '~/ui/mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
@@ -950,6 +952,22 @@ export default function Mesas() {
     setFiltro('todo')
     setElegida(n)
   }, [pedida])
+  // El lector de QR de las mesas, donde hay cámara (site/capacidades.ts).
+  const [conLector, setConLector] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    if (capacidades().qr !== null) void hayCamara().then((v) => vivo && setConLector(v))
+    return () => void (vivo = false)
+  }, [])
+  const [leyendo, setLeyendo] = useState(false)
+  const leido = (texto: string) => {
+    const n = mesaDelCodigo(texto)
+    if (n === null || !s.mesas.some((m) => m.n === n)) return 'Ese código no es de una mesa de aquí. Prueba con otro.'
+    setLeyendo(false)
+    setFiltro('todo')
+    setElegida(n)
+    momento('opcion')
+  }
 
   return (
     <>
@@ -962,6 +980,11 @@ export default function Mesas() {
           <h1 className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mapa de mesas</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {conLector && (
+            <Boton tono="secundario" antes={QrCodeIcon} onClick={() => setLeyendo(true)} aria-haspopup="dialog">
+              Escanear
+            </Boton>
+          )}
           {leyenda === 'menu' && <LeyendaMenu mesas={s.mesas} resalta={resalta} alResaltar={setResalta} />}
           <Segmentado etiqueta="Zona" opciones={FILTROS} valor={filtro} alCambiar={setFiltro} talla="md" />
         </div>
@@ -1000,6 +1023,7 @@ export default function Mesas() {
           {enHoja && <Detalle key={`${enHoja.n}-${claveDe(enHoja)}`} mesa={enHoja} s={s} alTerminar={() => setElegida(null)} irA={setElegida} />}
         </Hoja>
       )}
+      {conLector && <LectorQr abierto={leyendo} alCerrar={() => setLeyendo(false)} alLeer={leido} titulo="Escanear una mesa" nota="Apunta al QR de la mesa: se abre aquí mismo." />}
     </>
   )
 }

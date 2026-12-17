@@ -1685,3 +1685,5 @@ html:has(.a-dialogo[open]) {
 @import './partes/estados.css';
 @import './partes/menus.css';
 @import './partes/impresion.css';
+/* PWA */
+@import './partes/aparato.css';
