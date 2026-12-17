@@ -1559,3 +1559,88 @@ comanda transparente, «Enviar a cocina» y la barra cambiando a la vista. *Arre
 
 **Portada.** `assets/cover.webp` se volvió a sacar (1200×900, Día, claro): ya dice Morphiq POS. Con el logo de
 texto mientras falte `site/brand/logo/`; al subirlo, sacarla otra vez.
+
+### Bloque 3 · Tomar orden, Cobrar y Corte
+
+**1 · La comanda sale de su píldora** (Orden, teléfono y tablet; `ComandaPildora` en `routes/orden.tsx`). La
+píldora «Ver comanda» ya no desplaza la página: es el botón de un `Desplegable` con apertura `morph`, la misma
+familia que la forma de pago, y se vuelve la comanda entera (líneas, cantidades, quitar, totales y «Enviar a
+cocina»). Al enviar se cierra a los 520 ms y vuelve a ser píldora, que dice «✓ Comanda · total». En pantallas
+anchas la comanda sigue junto a la carta (la misma pieza `Comanda`, con su tarjeta).
+
+- *Lectura elegida: las gotas se funden en la cuenta de la píldora, no en la píldora.* El ancla de un menú del kit
+  no es un botón de vidrio (no se funde por cohesión), así que la cuenta (el número de piezas por enviar) es su
+  propio botón de vidrio (`GlassLayer` con `swell`, `trigger` a la píldora y `pulse` con cada pieza): la gota
+  vuela a su centro, se encoge adentro y la cuenta se hincha. Con la píldora cerrada sigue funcionando igual.
+- La píldora aparece en cuanto sale la primera gota (`llega`): escondida, la gota volaba a 100vh.
+- Al abrir con piezas por enviar, la lista baja sola hasta ellas. El total no vuelve a contar desde cero en cada
+  apertura (`Cifra` con `ya`).
+- El velo de los menús que son cuentas (la comanda, la cuenta de Cobrar) es más denso (`.a-velo-denso`, 80 % del
+  sólido): detrás se leían el total enorme y otras tarjetas.
+- Las anclas de menú retoman su foto de la página al terminar de entrar la pantalla (`remirar` en
+  `ui/vidrio-listo.ts`: su vidrio sólo vuelve a mirar con un cambio de tamaño, así que se le da 1 px por dos
+  cuadros). Antes la píldora se veía lechosa hasta la primera gota.
+
+**2 · Cobrar cabe en una pantalla.** Se quedan el total enorme, la mesa, la forma de pago (lista líquida o
+segmentado), el teclado y las tres animaciones de cobro. Debajo del total va una sola tarjeta de tres renglones:
+
+- *Propina:* Sin propina · 10 · 15 · 20 % en el segmentado y «Otra» para un porcentaje o un monto propio
+  (`OtraCifra`, pieza nueva): el botón se vuelve una tarjeta con Porcentaje/Monto, la cifra tecleada, lo que
+  equivale («= $120.50» o «= 1.8 %») y «Usar esta propina». Ya elegida, «Otra» lleva la cifra con filo de tinta. El
+  monto siempre a la vista, arriba a la derecha; en monto, también su porcentaje. El ticket usa el porcentaje
+  equivalente.
+- *Dividir:* el contador, con lo que toca por persona.
+- *La cuenta:* «N platillos · consumo» y, si hay, «piezas sin enviar». *Lectura elegida: resumen en menú
+  líquido, por secciones de la carta* (no por ronda: la comanda no guarda rondas). «Ver la cuenta» se vuelve la
+  cuenta con su propia zona que se desplaza (velos de borde), los grupos con el filo de su sección y el desglose
+  (subtotal, IVA, propina, total).
+- Los billetes rápidos quedan en una fila que se desliza de lado. En pantallas bajas (≤ 920 px de alto) el total
+  y los renglones se aprietan; en ≤ 820 el marco y el teclado también.
+- Medido con 25 platillos agregados: la página mide exactamente la ventana a 1440 × 900 y a 1024 × 768 (nada
+  queda bajo la barra); a 390 y 360 se ve ordenada y no se desplaza de lado. En el teléfono las cifras rápidas
+  van en el segmentado mediano y «Otra» a todo el ancho.
+
+**3 · El marco hacía desplazar todas las pantallas.** El margen de arriba del encabezado se escapaba por el
+cuerpo (`a-app` sin contexto de bloque): toda pantalla medía 38 px más que la ventana. `display: flow-root` en
+`.a-app`. En pantallas bajas el encabezado sube y abajo se reservan 6 rem para la barra (antes 9). Y en el
+teléfono el vidrio del engrane se asomaba 1 px a la derecha y toda la página se movía de lado: `overflow-x: clip`
+en `.a-app` (no crea zona de desplazamiento). Medido en Inicio, Mesas, Orden, Cobrar y Corte a 360: 360 exactos.
+
+**4 · Corte.**
+
+- *«¿Cuánto contaste?»* empieza compacto: la cifra, su estado (sin contar, cuadra al centavo, faltan, sobran) y
+  el teclado. «Contar billete por billete» lo abre hacia abajo sin saltos (la fila pasa de `0fr` a `1fr`, lo de
+  adentro con un fundido) y lo tecleado se queda. *Lectura elegida: manda el último que se usó* — teclear hace
+  mandar lo tecleado; cambiar una pieza, el conteo por billete. Lo dice arriba de la cifra («Lo que tecleaste» o
+  «Billete por billete») y abajo nombra al otro («Billete por billete da $X», «Tecleaste $X: ya no cuenta»);
+  abierto, el conteo dice si es el que cuenta. Sin contar, «Cerrar turno» espera («Cuenta el cajón para poder
+  cerrar»). Billetes y monedas van en dos columnas sólo si la tarjeta las aguanta (consulta de contenedor).
+- *Fondo de caja para mañana:* $1,000 · $2,000 · $3,000 en el segmentado y «Otro» con la misma `OtraCifra`
+  (monto, con «al banco $X» como equivalente). La perilla se queda en Piezas.
+- *Propina para cocina:* `Repartir`, pieza nueva: la propina del turno es una barra partida donde está la perilla,
+  cocina a la izquierda con el color de la brasa y piso a la derecha, cada parte con su porcentaje y su monto, y la
+  raya de «hasta 50 %». Debajo es un rango de verdad (flechas, Inicio, Fin, lector de pantalla).
+- *«Cerrar turno», de la familia del cobro continuo* (`ui/cobro/corte.tsx`). La barra de confirmación se queda y
+  se desvanece con la tarjeta; entra el disco de cristal con el candado rodeado de un aro de tramos, uno por cada
+  cosa que de verdad se hace al cerrar (cuadrar o anotar la diferencia, guardar el corte, imprimirlo, enviar el
+  resumen): cada tramo se traza mientras la leyenda lo dice. Luego el aro se recoge en el disco, el candado da
+  paso a la palomita, la luz se abre desde el disco (`avivarFondo`), el fondo pasa de uva a cielo, el resto del
+  Corte se desvanece y la palomita vuela a su lugar en el resultado. Ahí, si se pidió imprimir, sale el corte
+  impreso en cuanto se asienta. Con la animación apagada o en calma: directo al resultado, que también imprime.
+  El aviso flotante de «Corte impreso y enviado» se quitó: lo dicen los pasos, el papel y la línea bajo la cifra.
+
+**Dónde más se aplicó el patrón.**
+
+- *Lo compactado en píldora se abre como menú líquido desde ella:* la comanda (teléfono y tablet); «Personalizar»
+  en el teléfono (antes abría una hoja genérica; ahora el `Desplegable` de su botón, como en tablet y escritorio);
+  la cuenta de Cobrar; «Otra» propina y «Otro» fondo. El mapa de mesas de «Cambiar mesa» se quedó en hoja: es una
+  retícula grande, no algo compactado en el botón.
+- *Cada dato con su control:* propina y fondo (cifras rápidas + propia), partes (contador), reparto (barra),
+  conteo (teclado y piezas).
+- *Todo «terminado» transforma:* el cobro y el cierre del turno comparten escena, disco, palomita, fases y vuelo.
+- *Las anclas de menú retoman su foto:* todas las del POS (`remirar`).
+
+**Piezas nuevas.** «Otra cifra» y «Repartir» (Componentes → Controles, con su estado elegido o presionado).
+
+**Opciones del panel.** «Cobro continuo» ahora es «Cobro y cierre continuos» (Movimiento): el mismo interruptor
+enciende las dos secuencias.

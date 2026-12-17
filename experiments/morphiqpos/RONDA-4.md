@@ -10,7 +10,7 @@ Cada bloque cierra con `npm run build`, `npm run typecheck`, `npm test`, revisi�
 | --- | --- | --- |
 | 1 | Nombre y marca: carpeta, ruta, redirección, migración de preferencias, logo, favicon y ticket | hecho |
 | 2 | Barras nativas, vidrio teñido y vidrio tardío | hecho |
-| 3 | Tomar orden (comanda en menú líquido), Cobrar y Corte | pendiente |
+| 3 | Tomar orden (comanda en menú líquido), Cobrar y Corte | hecho |
 | 4 | Sonido de Sound Lab | pendiente |
 | 5 | Fondo que reacciona | pendiente |
 | 6 | Pase final y recorrido de un turno | pendiente |
@@ -33,8 +33,7 @@ de archivo de un solo mapa (`src/ui/logo.tsx`), con respaldo tipográfico mientr
 carpeta, el logo aparece solo; si los nombres son otros, se cambia ese mapa y nada más. Después, correr
 `node scripts/iconos-marca.mjs` para los PNG del favicon.
 
-Pendiente para el bloque 3: los resúmenes de Cobrar y Corte en `routes.ts` (hablan del deslizador y las
-perillas).
+Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
 
 ## Bloque 2
 
@@ -48,3 +47,16 @@ perillas).
 - [x] 20 platillos + 30 toques al mismo: sin barra y sin cambio de color de «Enviar a cocina» a 1440, 1024 y 390,
   claro y oscuro.
 - [x] `assets/cover.webp` otra vez (dice Morphiq POS).
+
+## Bloque 3
+
+- [x] Orden: la comanda sale de la píldora como menú líquido (teléfono y tablet); las gotas se funden en la
+  cuenta de la píldora aunque esté cerrada; Personalizar también se abre desde su botón en el teléfono.
+- [x] Cobrar: propina compacta (rápidas + «Otra» en porcentaje o monto), dividir y la cuenta en una tarjeta; la
+  cuenta en menú líquido por secciones. Con 25 platillos cabe sin desplazar a 1440 × 900 y 1024 × 768.
+- [x] Marco: ya no desplaza pantallas que caben (margen del encabezado) ni se mueve 1 px de lado en el teléfono.
+- [x] Corte: «¿Cuánto contaste?» compacto con teclado que se abre billete por billete (manda el último usado);
+  fondo con cifras rápidas + «Otro»; propina de cocina con `Repartir`; «Cerrar turno» con la escena del cobro y el
+  corte impreso al final.
+- [x] Piezas: «Otra cifra» y «Repartir».
+- [x] build, typecheck, test; navegador a 1440 / 1024 / 390 (y 360), claro y oscuro, normal y calma.
