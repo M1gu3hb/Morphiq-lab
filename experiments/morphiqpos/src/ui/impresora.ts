@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
+import { puente, type Ajustes, type CodigoDeError, type DocumentoCrudo, type DocumentoHtml, type Trabajo } from '~/site/puente'
+
+import { aBase64, BYTES_DE_CORTE, ESC_T, hojaDePrueba, type Corte, type Hoja, type OpcionesEscpos, type PaginaDeCodigos } from './escpos'
+
 // La impresora de tickets, como un estado con ida y vuelta. La vista (ui/impresion.tsx) sólo dibuja lo que
 // la impresora confirma; nunca da un ticket por impreso porque la animación terminó.
 //
@@ -12,20 +16,29 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 // · `fallo`: se detuvo y dice por qué (`sinConexion`, `tapaAbierta`, `sinPapel`). Si ya había papel afuera,
 //   la vista lo regresa a la ranura; «Reintentar» manda el mismo trabajo otra vez.
 //
-// Aquí la impresora es simulada y el panel elige qué contesta. En el POS se conecta la real pasando otra
-// `Impresora` a `useImpresora`: recibe el trabajo y llama `empezo`, `termino` o `fallo` cuando el aparato lo
-// confirme (por ejemplo, con el estado ASB de ESC/POS o la respuesta del servicio de impresión).
+// En el navegador la impresora es simulada y el panel elige qué contesta. Dentro de la app de Windows o de Android
+// (`window.MorphiqApp`, site/puente.ts) imprime la de verdad: el trabajo lleva su papel en ESC/POS (ui/escpos.ts) y
+// la app contesta cuando terminó. Otra `Impresora` se conecta pasándola a `useImpresora`: recibe el trabajo y llama
+// `empezo`, `termino` o `fallo` cuando el aparato lo confirme.
 // Un aviso que llega fuera de orden se ignora, y uno que llega sin `empezo` (impresoras que sólo avisan al
 // final) también vale: la vista saca el papel y luego corta.
 
-/** Por qué se detuvo, en el orden en que la impresora lo descubre: no contesta, tiene la tapa abierta o se acabó el rollo a medio ticket. */
-export type FalloImpresora = 'sinConexion' | 'tapaAbierta' | 'sinPapel'
+/**
+ * Por qué se detuvo, en el orden en que la impresora lo descubre: no contesta, tiene la tapa abierta o se acabó el
+ * rollo a medio ticket. `sinImpresora` sólo lo dice la app: no tiene una impresora elegida, o no la deja usar.
+ */
+export type FalloImpresora = 'sinConexion' | 'tapaAbierta' | 'sinPapel' | 'sinImpresora'
+/** Los que se pueden simular desde el panel. */
 export const FALLOS_IMPRESORA: readonly FalloImpresora[] = ['sinConexion', 'tapaAbierta', 'sinPapel']
 
 export type FaseImpresora = 'lista' | 'enviando' | 'imprimiendo' | 'impreso' | 'fallo'
 
-/** Un ticket que se manda a imprimir. `ms` es lo que tarda el papel en salir: lo calcula quien lo dibuja (`msDeImpresion`). */
-export type TrabajoImpresion = Readonly<{ id: string; ms: number }>
+/**
+ * Un ticket que se manda a imprimir. `ms` es lo que tarda el papel en salir: lo calcula quien lo dibuja (`msDeImpresion`).
+ * `papel` es el mismo papel en ESC/POS para la impresora de verdad, y `copia`, el que la app guarda para reimprimir
+ * sin internet (ya marcado como copia). Se arman sólo si hay a quién mandarlos.
+ */
+export type TrabajoImpresion = Readonly<{ id: string; ms: number; papel?: (o: OpcionesEscpos) => Hoja; copia?: { titulo: string; papel: (o: OpcionesEscpos) => Hoja } }>
 
 export type EstadoImpresora = Readonly<{
   fase: FaseImpresora
@@ -110,6 +123,8 @@ const leerPapel = (): Papel => {
   }
 }
 const papelActual = () => (papel ??= leerPapel())
+/** El ancho del rollo elegido en el panel (fuera de React). */
+export const papelElegido = papelActual
 export function setPapel(v: Papel) {
   papel = v
   try {
@@ -153,12 +168,96 @@ export const impresoraSimulada: Impresora = {
   },
 }
 
+// ─── La impresora de la app ─────────────────────────────────────────────────
+
+type Perfil = NonNullable<Ajustes['perfil']>
+const numero = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? Math.round(v) : undefined)
+
+/** Cómo se arma el papel para la impresora del perfil de la app (o, sin perfil, con el ancho del panel). */
+export function opcionesDe(perfil: Perfil | null | undefined): OpcionesEscpos {
+  const p = perfil ?? {}
+  const papelMm = numero((p as Record<string, unknown>).papelMm, 40, 120)
+  const puntos = numero((p as Record<string, unknown>).puntos, 200, 1000)
+  const columnas =
+    numero((p as Record<string, unknown>).columnas, 16, 64) ??
+    (puntos ? Math.floor(puntos / 12) : undefined) ??
+    (papelMm ? (papelMm < 70 ? 32 : 48) : papelActual() === '58' ? 32 : 48)
+  const corte = (p as Record<string, unknown>).corte
+  const pagina = (p as Record<string, unknown>).paginaDeCodigos
+  return {
+    columnas,
+    avance: numero((p as Record<string, unknown>).lineasAntesDelCorte, 0, 20) ?? 2,
+    corte: corte === 'ninguno' || corte === false ? 'ninguno' : typeof corte === 'string' && corte in BYTES_DE_CORTE ? (corte as Corte) : undefined,
+    pagina: typeof pagina === 'string' && pagina in ESC_T ? (pagina as PaginaDeCodigos) : undefined,
+  }
+}
+
+/**
+ * Cómo va un papel a la impresora del perfil: HTML a las de driver de Windows (sólo aceptan eso), bytes ESC/POS a las
+ * demás, en los bloques y con las pausas que el perfil sabe que aguanta. Lo usan los tickets y la prueba del panel.
+ */
+export function documentoPara(hoja: Hoja, perfil: Perfil | null | undefined): DocumentoCrudo | DocumentoHtml {
+  const p = (perfil ?? {}) as Record<string, unknown>
+  if (perfil?.destino.conexion === 'driver') {
+    const papelMm = numero(p.papelMm, 40, 120) ?? (papelActual() === '58' ? 58 : 80)
+    return { tipo: 'html', html: hoja.html(papelMm), anchoMm: papelMm }
+  }
+  return { tipo: 'crudo', base64: aBase64(hoja.bytes()), bloqueBytes: numero(p.bloqueBytes, 16, 65536), pausaMs: numero(p.pausaMs, 0, 5000) }
+}
+
+/** Lo que la app contesta, en los fallos que sabe enseñar la escena de impresión. */
+const FALLO_DE: Record<CodigoDeError, FalloImpresora> = {
+  SIN_PAPEL: 'sinPapel',
+  TAPA_ABIERTA: 'tapaAbierta',
+  DESCONECTADA: 'sinConexion',
+  TIEMPO: 'sinConexion',
+  CANCELADO: 'sinConexion',
+  DESCONOCIDO: 'sinConexion',
+  SIN_PERFIL: 'sinImpresora',
+  NO_SOPORTADO: 'sinImpresora',
+  SIN_PERMISO: 'sinImpresora',
+  ORIGEN: 'sinImpresora',
+}
+
+/**
+ * La impresora de la app de Windows o de Android. Manda el papel como bytes ESC/POS (o como HTML a las de driver de
+ * Windows, que sólo aceptan eso) con el id del trabajo: la app recuerda los últimos 50 y no imprime dos veces el mismo,
+ * pero un trabajo que falló sí se puede reintentar con su id. No avisa al empezar: sólo al terminar (la escena saca el
+ * papel y luego corta).
+ */
+export const impresoraDeLaApp: Impresora = {
+  nombre: 'Impresora de la app',
+  imprimir(t, a) {
+    const p = puente()
+    let vivo = true
+    if (!p) {
+      window.setTimeout(() => vivo && a.fallo('sinImpresora'), 0)
+      return () => void (vivo = false)
+    }
+    void (async () => {
+      const perfil = (await p.ajustes().catch(() => null))?.perfil ?? null
+      const o = opcionesDe(perfil)
+      const documento = documentoPara((t.papel ?? hojaDePrueba)(o), perfil)
+      // La copia que la app guarda para reimprimir sin internet sólo puede ser bytes (el contrato no guarda HTML).
+      const copia = t.copia && documento.tipo === 'crudo' ? documentoPara(t.copia.papel(o), perfil) : null
+      const trabajo: Trabajo = { id: t.id, documento, recordar: t.copia && copia?.tipo === 'crudo' ? { titulo: t.copia.titulo, documento: copia } : undefined }
+      const r = await p.imprimir(trabajo)
+      if (!vivo) return
+      if (r.ok) a.termino()
+      else a.fallo(FALLO_DE[r.codigo ?? 'DESCONOCIDO'] ?? 'sinConexion')
+    })().catch(() => vivo && a.fallo('sinConexion'))
+    return () => void (vivo = false)
+  },
+}
+
 // ─── El estado ──────────────────────────────────────────────────────────────
 
 const LISTA: EstadoImpresora = { fase: 'lista', fallo: null, trabajo: null, intento: 0, vistaLista: true }
 let serie = 0
+// Los id no se repiten entre recargas: la app recuerda los últimos 50 y un id repetido no se imprime.
+const SESION = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 /** Un trabajo nuevo: cada uno lleva su id para que los avisos de uno viejo no muevan al nuevo. */
-export const trabajoNuevo = (ms: number): TrabajoImpresion => ({ id: `t${++serie}`, ms })
+export const trabajoNuevo = (ms: number, papeles?: Pick<TrabajoImpresion, 'papel' | 'copia'>): TrabajoImpresion => ({ id: `mp-${SESION}-${++serie}`, ms, ...papeles })
 
 export type ControlImpresora = EstadoImpresora & {
   /** Hay un trabajo en camino o la vista todavía lo está enseñando: no se manda otro. */
@@ -171,7 +270,10 @@ export type ControlImpresora = EstadoImpresora & {
   vistaTermino(): void
 }
 
-export function useImpresora(impresora: Impresora = impresoraSimulada): ControlImpresora {
+/** La impresora de este aparato: la de la app si corre dentro de ella; si no, la simulada. */
+export const impresoraDeAqui = (): Impresora => (puente() ? impresoraDeLaApp : impresoraSimulada)
+
+export function useImpresora(impresora?: Impresora): ControlImpresora {
   const [estado, setEstado] = useState<EstadoImpresora>(LISTA)
   const cancelar = useRef<(() => void) | null>(null)
   const parar = () => {
@@ -188,7 +290,7 @@ export function useImpresora(impresora: Impresora = impresoraSimulada): ControlI
       const si = (de: readonly FaseImpresora[], a: (e: EstadoImpresora) => EstadoImpresora) =>
         setEstado((e) => (vivo && e.trabajo?.id === trabajo.id && e.intento === intento && de.includes(e.fase) ? a(e) : e))
       setEstado({ fase: 'enviando', fallo: null, trabajo, intento, vistaLista: false })
-      const fin = impresora.imprimir(
+      const fin = (impresora ?? impresoraDeAqui()).imprimir(
         trabajo,
         {
           empezo: () => si(['enviando'], (e) => ({ ...e, fase: 'imprimiendo' })),

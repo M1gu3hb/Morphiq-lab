@@ -23,6 +23,7 @@ import { useGuion, type Paso } from '~/ui/cobro/guion'
 import { EscenaTarjeta } from '~/ui/cobro/tarjeta'
 import { EscenaTransferencia } from '~/ui/cobro/transferencia'
 import { Impresion } from '~/ui/impresion'
+import { papelesDeTicket } from '~/ui/escpos'
 import { msDeImpresion, trabajoNuevo, useImpresora } from '~/ui/impresora'
 import { Desplegable, DesplegableBoton, DesplegableCaja, DesplegableNota, DesplegableTitulo, Selector, type OpcionSelector } from '~/ui/menus'
 import { PapelTicket, renglonesDe, type DatosTicket } from '~/ui/ticket'
@@ -377,7 +378,7 @@ function Exito({ recibo }: { recibo: Recibo }) {
             antes={PrinterIcon}
             disabled={imprimiendo}
             aria-busy={imprimiendo || undefined}
-            onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(recibo.ticket))))}
+            onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(recibo.ticket)), papelesDeTicket(recibo.ticket)))}
           >
             {impresora.fase === 'impreso' && impresora.vistaLista ? 'Reimprimir ticket' : 'Imprimir ticket'}
           </Boton>

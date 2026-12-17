@@ -7,7 +7,7 @@ import { avisar } from './aviso'
 import { Boton } from './controles'
 import { cx } from './base'
 import { Impresion } from './impresion'
-import { msDeImpresion, trabajoNuevo, useImpresora, usePapel } from './impresora'
+import { impresoraSimulada, msDeImpresion, trabajoNuevo, useImpresora, usePapel } from './impresora'
 import { PapelTicket, renglonesDe, ticketDeMuestra } from './ticket'
 
 // El recibo: el último ticket que salió, sobre la ranura de la impresora. Borde perforado arriba y abajo y una
@@ -19,7 +19,8 @@ const MUESTRA = ticketDeMuestra()
 
 export function Recibo({ cargando, deshabilitado, className }: { cargando?: boolean; deshabilitado?: boolean; className?: string }) {
   const t = MUESTRA
-  const impresora = useImpresora()
+  // El recibo de Componentes es una muestra: nunca sale en la impresora de la app.
+  const impresora = useImpresora(impresoraSimulada)
   const [enviando, setEnviando] = useState(false)
   const ocupada = impresora.ocupada
 

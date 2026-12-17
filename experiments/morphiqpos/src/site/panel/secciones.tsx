@@ -11,7 +11,7 @@ import { Boton, Segmentado } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
 import { FilaInterruptor } from '~/ui/entradas'
 import { Impresion } from '~/ui/impresion'
-import { msDeImpresion, setPapel, setSimulacion, trabajoNuevo, useImpresora, usePapel, useSimulacion, type Papel, type Simulacion } from '~/ui/impresora'
+import { impresoraSimulada, msDeImpresion, setPapel, setSimulacion, trabajoNuevo, useImpresora, usePapel, useSimulacion, type Papel, type Simulacion } from '~/ui/impresora'
 import { PapelTicket, renglonesDe, ticketDeMuestra } from '~/ui/ticket'
 
 import { Muestra } from '../ajustes'
@@ -609,7 +609,9 @@ const PAPELES_PANEL: { value: Papel; label: string }[] = [
 function Impresora() {
   const sim = useSimulacion()
   const papel = usePapel()
-  const impresora = useImpresora()
+  // De ejemplo siempre, también dentro de la app de la caja: la de verdad se prueba en «Este aparato» (una prueba aquí
+  // no debe salir en el rollo ni quedar como el último ticket de la app).
+  const impresora = useImpresora(impresoraSimulada)
   const ocupada = impresora.ocupada
   return (
     <Seccion id="impresora" titulo="Impresora" nota="El ticket sale de su ranura en Cobrar y en el recibo de Componentes. Aquí no hay impresora de verdad: eliges qué contesta.">

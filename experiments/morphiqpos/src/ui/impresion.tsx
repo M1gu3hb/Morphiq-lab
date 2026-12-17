@@ -34,6 +34,7 @@ const FALLOS: Record<FalloImpresora, { titulo: string; detalle: string; icono: t
   sinConexion: { titulo: 'La impresora no contesta', detalle: 'Revisa que esté prendida y conectada.', icono: WifiDisconnected01Icon },
   tapaAbierta: { titulo: 'La tapa está abierta', detalle: 'Ciérrala hasta que haga clic.', icono: PrinterOffIcon },
   sinPapel: { titulo: 'Se acabó el papel', detalle: 'Pon un rollo nuevo.', icono: AlertCircleIcon },
+  sinImpresora: { titulo: 'La app no tiene impresora', detalle: 'Elígela en los ajustes de la app y vuelve a intentar.', icono: PrinterOffIcon },
 }
 
 const ty = (y: number) => `translateY(${y}px)`

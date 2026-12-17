@@ -5,9 +5,11 @@ import { CONTEO_INICIAL, DENOMINACIONES, METODOS, MOVIMIENTOS_CAJA, nombreDe, TU
 import { AHORA, DIAS, mxn, mxn0 } from '~/data/restaurante'
 import { momento } from '~/momentos'
 import { useAnimacion } from '~/site/prefs'
+import { mensajeDe, puente } from '~/site/puente'
 import { asomar } from '~/site/router'
 import { useSesion } from '~/site/sesion'
 import { RESORTES, resorteCss } from '~/tokens'
+import { avisar } from '~/ui/aviso'
 import { BarraAccion } from '~/ui/barra-accion'
 import { cx, Ico, useMedia } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
@@ -16,6 +18,7 @@ import { useGuion, type Paso } from '~/ui/cobro/guion'
 import { Boton, BotonEnlace, Segmentado } from '~/ui/controles'
 import { Estado, type TonoEstado } from '~/ui/estado'
 import { Impresion } from '~/ui/impresion'
+import { hojaDeCorte, type DatosCorte } from '~/ui/escpos'
 import { msDeImpresion, trabajoNuevo, useImpresora } from '~/ui/impresora'
 import { Contador, FilaInterruptor, Teclado, teclear } from '~/ui/entradas'
 import { Reparto } from '~/ui/graficas'
@@ -95,6 +98,10 @@ type Cierre = {
   desde?: { x: number; y: number }
 }
 
+/** Lo del corte que va en el papel, para la impresora de verdad (ui/escpos.ts). */
+const datosDelCorte = (c: Cierre): DatosCorte => ({ caja: TURNO.caja, cajera: TURNO.cajera, desde: TURNO.abrio, hasta: AHORA.texto, tickets: TURNO.tickets, contado: c.contado, diferencia: c.diferencia, deposito: c.deposito, fondo: c.fondo, venta: c.venta, folio: TURNO.folio })
+const trabajoDelCorte = (c: Cierre) => trabajoNuevo(msDeImpresion(9), { papel: (o) => hojaDeCorte(datosDelCorte(c), o) })
+
 /** El corte en papel: lo que sale de la impresora de la barra al imprimirlo (ui/impresion.tsx). */
 function PapelCorte({ cierre }: { cierre: Cierre }) {
   return (
@@ -156,12 +163,35 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
   const imprimir = impresora.imprimir
   useEffect(() => {
     if (!cierre.imprimir) return
-    const t = window.setTimeout(() => imprimir(trabajoNuevo(msDeImpresion(9))), viene ? 520 : 200)
+    const t = window.setTimeout(() => imprimir(trabajoDelCorte(cierre)), viene ? 520 : 200)
     return () => window.clearTimeout(t)
     // Una sola vez por cierre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const hechos = [cierre.enviar && 'Resumen enviado al dueño', cierre.cajon && 'el cajón quedó abierto para el retiro'].filter(Boolean).join(' · ')
+  // Dentro de la app de la caja, «Dejar el cajón abierto» lo abre de verdad (el pulso del perfil de la app). La app
+  // contesta los fallos (sin perfil, desconectada, una de driver) con `ok: false`: entonces el resumen no dice que quedó
+  // abierto y un aviso dice por qué.
+  const [cajonFallo, setCajonFallo] = useState(false)
+  useEffect(() => {
+    const p = puente()
+    if (!cierre.cajon || !p) return
+    let vivo = true
+    const fallo = (detalle: string) => {
+      if (!vivo) return
+      setCajonFallo(true)
+      avisar({ titulo: 'El cajón no se abrió', detalle, tono: 'alerta', icono: SquareLock02Icon })
+    }
+    p.abrirCajon().then(
+      (r) => r.ok || fallo(r.mensaje ?? 'Revisa la impresora en los ajustes de la app.'),
+      (e) => fallo(mensajeDe(e)),
+    )
+    return () => {
+      vivo = false
+    }
+    // Una sola vez por cierre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const hechos = [cierre.enviar && 'Resumen enviado al dueño', cierre.cajon && (cajonFallo ? 'el cajón no se abrió' : 'el cajón quedó abierto para el retiro')].filter(Boolean).join(' · ')
   const palomita = (
     <span ref={marca} className="a-palomita mx-auto" data-viene={viene ? '' : undefined} aria-hidden>
       <svg viewBox="0 0 64 64" fill="none">
@@ -212,7 +242,7 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
             antes={PrinterIcon}
             disabled={impresora.ocupada}
             aria-busy={impresora.ocupada || undefined}
-            onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(9)))}
+            onClick={() => impresora.imprimir(trabajoDelCorte(cierre))}
           >
             {impresora.fase === 'lista' ? 'Imprimir el corte' : 'Imprimir otra vez'}
           </Boton>
