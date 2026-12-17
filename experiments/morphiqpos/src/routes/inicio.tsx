@@ -34,6 +34,8 @@ const PIEZAS = [
   'Deslizador',
   'Perilla',
   'Teclado de cobro',
+  'Otra cifra',
+  'Repartir',
   'Hoja y modal',
   'Avisos',
   'Mesa y selector',

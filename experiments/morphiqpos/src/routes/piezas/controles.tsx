@@ -11,7 +11,9 @@ import { Dial } from '~/ui/dial'
 import { Contador, Deslizador, FilaInterruptor, Interruptor, Teclado, teclear } from '~/ui/entradas'
 import { Comparacion, Estado as EstadoTono, type TonoEstado } from '~/ui/estado'
 import { horaTexto, LineaTiempo } from '~/ui/linea-tiempo'
+import { OtraCifra } from '~/ui/otra-cifra'
 import { Perilla } from '~/ui/perilla'
+import { Repartir } from '~/ui/repartir'
 import { Progreso } from '~/ui/progreso'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 import type { EstiloEstados } from '~/site/prefs'
@@ -443,6 +445,65 @@ function Teclados({ i }: { i: number }) {
   )
 }
 
+// ─── Cifras rápidas con «Otra», y repartir ──────────────────────────────────
+
+const RAPIDAS = [0, 10, 15, 20].map((p) => ({ value: String(p), label: p === 0 ? 'Sin propina' : `${p} %` }))
+const CONSUMO = 1840
+
+function Cifras({ i }: { i: number }) {
+  const [p, setP] = useState<{ modo: string; valor: number }>({ modo: 'pct', valor: 15 })
+  const rapida = p.modo === 'pct' && RAPIDAS.some((o) => Number(o.value) === p.valor) ? String(p.valor) : 'otra'
+  const monto = p.modo === 'pct' ? Math.round(CONSUMO * p.valor) / 100 : p.valor
+  const texto = p.modo === 'pct' ? `${p.valor} %` : mxn0(p.valor)
+  return (
+    <Tarjeta i={i} className="p-6 sm:p-8">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="a-etiqueta">Propina de una cuenta de {mxn(CONSUMO)}</p>
+        <p className="font-medium tabular-nums">{mxn(monto)}</p>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Segmentado etiqueta="Propina rápida" opciones={RAPIDAS} valor={rapida} alCambiar={(v) => setP({ modo: 'pct', valor: Number(v) })} />
+        <OtraCifra
+          titulo="Otra propina"
+          nota={`Consumo ${mxn(CONSUMO)}`}
+          modos={[
+            { id: 'pct', nombre: 'Porcentaje', unidad: 'porcentaje', tope: 100, pasado: 'Hasta 100 %', equivale: (v) => mxn((CONSUMO * v) / 100), teclado: 'Porcentaje de propina' },
+            { id: 'monto', nombre: 'Monto', unidad: 'pesos', tope: CONSUMO, pasado: 'Más que el consumo', equivale: (v) => `${Math.round((v / CONSUMO) * 1000) / 10} %`, teclado: 'Monto de propina' },
+          ]}
+          actual={p}
+          propia={rapida === 'otra'}
+          etiqueta={rapida === 'otra' ? texto : 'Otra'}
+          nombre={rapida === 'otra' ? `Propina propia: ${texto}. Cambiarla` : 'Otra propina'}
+          accion="Usar esta propina"
+          alUsar={(modo, valor) => setP({ modo, valor })}
+        />
+      </div>
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <Estado nombre="Con una cifra propia">
+          <span className="a-menu-boton a-otra-cifra pointer-events-none" data-talla="chico" data-propia="">
+            $250
+          </span>
+        </Estado>
+      </div>
+    </Tarjeta>
+  )
+}
+
+function Repartos({ i }: { i: number }) {
+  const [cocina, setCocina] = useState(30)
+  return (
+    <Tarjeta i={i} className="grid gap-x-12 gap-y-8 p-6 sm:p-8 md:grid-cols-2">
+      <div>
+        <p className="a-etiqueta">Propina del turno: {mxn(5212.5)}</p>
+        <Repartir className="mt-3" valor={cocina} alCambiar={setCocina} total={5212.5} izquierda="Cocina" derecha="Piso" etiqueta="Parte de la propina para cocina" />
+      </div>
+      <Estado nombre="Presionada">
+        <Repartir className="w-full" valor={45} alCambiar={() => {}} total={5212.5} izquierda="Cocina" derecha="Piso" etiqueta="Repartir presionado" forzar="presionado" />
+      </Estado>
+    </Tarjeta>
+  )
+}
+
 // ─── Botones: la matriz de estados ──────────────────────────────────────────
 
 const TONOS = [
@@ -702,6 +763,14 @@ export function PiezasControles({ i }: { i: number }) {
 
       <Seccion i={i + 30} titulo="Teclado de cobro" nota="Teclas grandes con canto, que se hunden dos pixeles. Con el foco dentro también escucha los números del teclado físico.">
         <Teclados i={i + 31} />
+      </Seccion>
+
+      <Seccion i={i + 32} titulo="Otra cifra" nota="Las de siempre en el segmentado y «Otra» para una propia: el botón se vuelve una tarjeta (menú líquido) con el modo, la cifra que se teclea, lo que equivale y «Usar». Ya elegida, el botón lleva la cifra con el filo de tinta. La usan la propina de Cobrar y el fondo de caja del Corte.">
+        <Cifras i={i + 33} />
+      </Seccion>
+
+      <Seccion i={i + 34} titulo="Repartir" nota="Un monto entero en una barra, partido donde está la perilla: a la izquierda con el color de su sección, a la derecha el cristal hundido, cada parte con su porcentaje y su monto. Una raya marca hasta dónde se puede. Es un rango de verdad: flechas, Inicio y Fin. La usa la propina para cocina del Corte.">
+        <Repartos i={i + 35} />
       </Seccion>
     </>
   )
