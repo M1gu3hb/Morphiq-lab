@@ -48,6 +48,7 @@ import { usePaletaPantalla } from '../router'
 import { ANIMACIONES_PANEL } from './animaciones'
 import { medirCambio } from './costo'
 import { Campo, CampoDeslizador, Costo, Seccion, Tejas, type NivelCosto } from './piezas'
+import { Aparato } from './aparato'
 import { RespuestaDelFondo } from './fondo'
 import { Sonido } from './sonido'
 
@@ -767,6 +768,7 @@ export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[]
   { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
   { id: 'estados', nombre: 'Estados y avisos', Vista: EstadosYAvisos },
   { id: 'impresora', nombre: 'Impresora', Vista: Impresora },
+  { id: 'aparato', nombre: 'Este aparato', Vista: Aparato },
   { id: 'menus', nombre: 'Menús', Vista: Menus },
   { id: 'rendimiento', nombre: 'Rendimiento', Vista: Rendimiento },
 ]
