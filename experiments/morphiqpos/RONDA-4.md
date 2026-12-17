@@ -12,7 +12,7 @@ Cada bloque cierra con `npm run build`, `npm run typecheck`, `npm test`, revisi�
 | 2 | Barras nativas, vidrio teñido y vidrio tardío | hecho |
 | 3 | Tomar orden (comanda en menú líquido), Cobrar y Corte | hecho |
 | 4 | Sonido de Sound Lab | hecho |
-| 5 | Fondo que reacciona | pendiente |
+| 5 | Fondo que reacciona | hecho |
 | 6 | Pase final y recorrido de un turno | pendiente |
 | 7 | `PLAN-APP.md` | pendiente |
 
@@ -71,3 +71,13 @@ Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
 - [x] Panel «Sonido»: perfil, volumen, teclado, momentos con oír y cambiar, «Oír un turno».
 - [x] Momentos conectados en todas las pantallas; lo que calla, anotado en NOTAS.
 - [x] Revisado en el navegador: nada antes del primer toque, uno por toque, Apagado en silencio, calma.
+
+## Bloque 5
+
+- [x] Director `src/fondo/reaccion.ts` conectado a `momento()`: susurro, respuesta, momento y estado lento.
+- [x] Malla con dos pulsos, color/alcance/duración por pulso y paleta que llega desde un punto; CSS igual.
+- [x] Reglas: origen, una a la vez con respiros, quietud al teclear cifras, hueco en el centro, sube rápido y se
+  va despacio, el vidrio no cambia de color, calma sin pulsos.
+- [x] Panel: «Color» y «Fondo» (responde, cuánto, susurros, lo que dura minutos, probar).
+- [x] Piezas: «Fondo que responde».
+- [x] Revisado: WebGL y CSS, claro y oscuro, 1440/1024/390, normal y calma.

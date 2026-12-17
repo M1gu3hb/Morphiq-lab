@@ -1744,3 +1744,115 @@ restablecer la configuración.
 antes de tocar nada no suena; después, cada toque da un solo sonido (tabla de arriba, en Cocina, Orden, Cobrar,
 Mesas, Corte, el panel y el tema); los menús suenan al abrir y el cierre calla tras elegir; Apagado calla todo
 salvo «Oír»; en calma suenan el cobro y el cierre sin escena. A 1440, 1024 y 390, claro y oscuro.
+
+### Bloque 5 · El fondo que responde
+
+**Investigación** (consultada el 17 dic 2026; las notas de diseño de Apple, Stripe y Arc no son públicas, así que
+se tomó lo que se ve y lo que reportan quienes lo estudiaron):
+
+- *Apple, la luz de Siri* (iOS 18): nace del botón lateral, el que se tocó, y se vuelve el borde de la pantalla;
+  responde a la voz y deja seguir usando el teléfono ([9to5Mac](https://9to5mac.com/2024/11/03/new-apple-intelligence-siri-looks-different-works-the-same/),
+  [hilo de Apple](https://discussions.apple.com/thread/255820845)). → **La luz sale del origen** y nunca estorba.
+- *Stripe, la malla de su portada*: un shader chico con los colores como uniformes y un tiempo que avanza; la queja
+  conocida es la batería ([Bram.us](https://www.bram.us/2021/10/13/how-to-create-the-stripe-website-gradient-effect),
+  [Codrops](https://tympanus.net/codrops/?p=65195)). → Todo cabe en la malla que ya existía: mismo lienzo a 1/6 de
+  resolución y 30 cuadros; las reacciones son uniformes, no pasadas nuevas.
+- *Arc*: el color del tema tiñe el marco; el gradiente saturado se guarda para un solo punto focal; los paneles
+  son vidrio sobre el gradiente ([open-design: Arc](https://open-design.ai/systems/arc/)). → **El color del significado se
+  guarda para los momentos** (un cobro, el cierre); lo que dura minutos entibia un rincón, no todo el fondo.
+- *Stripe, Linear, Apple, Vercel* (skill `animation-systems`): contención, un solo momento fuerte, lo demás de
+  apoyo. → Cuatro niveles y casi todo en los dos de abajo.
+- *@rondesignlab* (INVESTIGACION-R3 §1): sus fondos derivan muy lento, como luz que cambia. → Los estados lentos
+  entran en segundos y se van más despacio.
+- Skills: `atmosphere-background` (el brillo se junta hacia un rincón, deriva lenta, sin parpadeo) → el estado lento
+  vive en la mancha de abajo a la derecha; `beam-glow-states` (un solo efecto dominante por vista; lo de cargar más
+  lento que lo de elegir; el significado nunca sólo en el efecto) → una reacción a la vez, y todo lo que el fondo
+  dice también lo dicen el texto, el aviso o el sonido; `gooey-blob-system` (dos formas que se juntan se leen como
+  un solo sistema, no como dos círculos) → dos pulsos que coinciden se suman en el mismo campo de luz, con tope;
+  `emil-design-eng` → sube rápido (ease-out), se va despacio, nada en lo que se hace cien veces al día.
+
+**Cómo está hecho.** `fondo/reaccion.ts` es el director; `momento()` (la misma lista del sonido) lo llama en el
+mismo instante en que suena. `avivarFondo` y `asomar` siguen siendo la base: el director decide y `avivarFondo`
+pinta. La malla (`fondo/malla.ts`) ganó tres cosas: **dos pulsos** (el nuevo sube y el anterior se sigue apagando a
+su ritmo: nada se corta), **color, alcance y duración** por pulso, y **una paleta que puede llegar desde un punto**
+(el shader mezcla por píxel los colores de antes y los nuevos, con un borde ancho que avanza rápido y frena). La
+versión CSS hace lo mismo con dos resplandores que se turnan y una máscara radial de borde difuso.
+
+**Los niveles.**
+
+| Nivel | Qué se ve | Dura |
+| --- | --- | --- |
+| Susurro | Una luz chiquita (anillo fino, alcance 0.42 del alto) desde donde pasó | 1.3 s |
+| Respuesta | La luz se abre y viaja por la pantalla | 1.9 s |
+| Momento | La paleta del significado llega desde el origen con su luz, se queda 1.5 s y vuelve en 2.6 s | ~5 s |
+| Estado lento | La mancha de abajo a la derecha (y un poco la del centro) toma el color del estado, mezclado en OKLab | lo que dure: entra en 3.2 s, se va en 5 s |
+
+**Qué hace cada momento.**
+
+- *Susurro*: otra pantalla (con su paleta llegando desde el botón que se tocó), agregar un platillo (desde donde la
+  gota toca la comanda), quitar, unir y separar mesas, servida, cuenta llevada, atendida, limpia, fuera de servicio y
+  de vuelta, alguien entra al turno, tachar una pieza, ticket impreso (desde la ranura), ticket enviado, cada paso
+  del cierre, deshacer.
+- *Respuesta*: mandar a cocina (desde el botón), abrir mesa, entra una comanda (arriba a la derecha, donde aparece
+  su aviso), sale una comanda (luz de éxito, lima), una mesa llama y todo aviso de alerta (luz cálida, humo), algo
+  salió mal (luz de brasa, sin rojo plano).
+- *Momento*: el cobro (lima, desde la palomita) y el turno cerrado (cielo, desde el disco).
+- *Estado lento*: una comanda que pasó la meta de cocina (brasa) y, si no hay ésa, una mesa que llama (humo). Uno
+  a la vez; se mira cada 10 s.
+- *Nada*: tocar un botón, abrir y cerrar, opciones y pestañas, interruptores, teclas, cantidades, el reparto, el
+  tema (ya cambia todo el fondo). Pasan decenas de veces por minuto.
+
+**Las reglas** (en `soltar` de `reaccion.ts`):
+
+1. *De dónde sale:* del elemento que lo causó, del punto que se dio, o de donde cayó el dedo hace menos de 1.5 s. Un
+   susurro sin origen calla; lo demás, sin origen, sale del centro un poco abajo.
+2. *Una a la vez:* lo que pasa en el mismo toque se junta y sale lo más grande, en la tarea siguiente (como el
+   sonido). Tras una respuesta, los susurros callan 650 ms; tras un momento, 1.6 s. Dos del mismo nivel no van a
+   menos de 260 ms (susurros) o 450 ms (respuestas).
+3. *Nada mientras se escribe una cifra:* 2.2 s tras cada tecla del teclado de cifras, y mientras un campo numérico
+   tenga el foco. Un momento sí sale: es el final de esa cifra. Además, `aquietar(ms)` queda para quien lo necesite.
+4. *Nada detrás de texto chico:* el centro del pulso no se enciende (un hueco de ~8 % del alto); la luz es un anillo
+   que se aleja. Agregar sale del canto de la comanda, no de su lista; la comanda que entra, del rincón de su aviso.
+5. *Color con material:* la luz es la misma malla más viva (más croma) y teñida del tono a un 40 %; en claro además
+   se aclara (el texto oscuro gana contraste), en oscuro se enciende con tope. Nunca un destello plano.
+6. *Sube rápido, se va despacio:* el pulso llega a su máximo en el 18 % de su vida y su frente frena; el color de un
+   momento llega en 1.3 s y se va en 2.6 s; lo lento, 3.2 s y 5 s.
+7. *El vidrio no cambia de color:* `data-paleta` (acento, bordes, rellenos del cristal) es el de la pantalla.
+   `asomar()` ahora sólo cambia el **fondo**; el vidrio lo refracta, nada más.
+8. *Calma y reducir movimiento:* sin pulsos ni nada que crezca desde un punto. El color de un momento y los estados
+   lentos sí, fundidos despacio (lo que el encargo dejó abierto: «quizá un cambio de paleta muy lento»).
+
+**Lecturas elegidas.**
+
+- *«Asomar» ya no tiñe el vidrio.* Antes, la paleta del método en Cobrar y la del cierre en Corte cambiaban también
+  el acento y los bordes de las tarjetas. Con «el vidrio refracta pero no cambia de color», ahora sólo cambia el
+  fondo. Lo mismo al pasar por las pantallas del inicio.
+- *Otra pantalla es un susurro*, pero su paleta llega desde el botón que se tocó (si el fondo responde y no hay
+  calma). Atrás del navegador no tiene origen: se funde en todo el lienzo.
+- *El estado lento es un rincón*, no un velo: teñir las cinco manchas de naranja agrisaba las paletas frías.
+- *Lo que dura minutos ya está al abrir:* la demo arranca con la mesa 14 llamando y la comanda de la mesa 12
+  atrasada. El fondo empieza tibio y se enfría al atenderlas: es la historia que cuenta.
+- *Pruebas del panel:* sin las reglas de espaciado (para verlas), pero con la intensidad y la calma.
+
+**Dónde más se aplicó el patrón** (una sola fuente para «pasó algo»):
+
+- Se quitaron las cuatro llamadas sueltas a `avivarFondo` (Orden, Cocina, Cobrar, Corte) y la luz del centro al
+  cambiar de pantalla en `fondo.tsx`: todo pasa por `momento()`.
+- `<html data-ultima-luz>` dice qué respondió por última vez («cobro·momento», «cobro·color» en calma), como
+  `data-ultimo-sonido`: así se revisó en el navegador que cada toque da una sola luz y en el mismo paso que su
+  sonido.
+
+**Opciones del panel.** «Color y fondo» se partió: **«Color»** (color por categoría) y **«Fondo»** (intensidad,
+saturación, estilo y movimiento de la malla, y debajo, lo nuevo): *El fondo responde* (sí/no), *Cuánto responde*
+(Sutil · Normal · Expresiva; Normal de fábrica), *Susurros* (sí/no), *Lo que dura minutos* (sí/no, con lo que pasa
+ahora) y *Probar*: Susurro, Respuesta y Momento salen de su botón; Estado lento se queda 12 s o hasta volver a
+tocarlo. **Piezas nuevas:** «Fondo que responde» en Componentes, junto a «Fondos»: los cuatro niveles, qué los causa
+y un botón para lanzar cada uno sobre el fondo de verdad.
+
+**Revisado en el navegador** (turno completo en WebGL a 1440 claro, en CSS a 1024 claro y en calma a 390 oscuro;
+cada nivel cuadro a cuadro en WebGL claro y oscuro y en CSS; el panel a 1440 claro y 390 oscuro): un turno completo da
+una luz por toque y ninguna en lo de a cada rato; el vidrio conserva la paleta de su pantalla durante el cobro; en
+calma no hay pulsos y el cobro sólo funde su color. En claro la luz de una respuesta subía apenas 8 niveles de brillo
+sobre las paletas pastel: se le sumó el aclarado. En CSS el color de un momento crecía con un filo de círculo: ahora
+es una máscara de borde difuso. Que diez minutos no cansen se decidió por diseño (nada en los controles, respiros
+entre reacciones, susurros bajo el vidrio); verlo diez minutos seguidos queda para el recorrido del bloque 6.
