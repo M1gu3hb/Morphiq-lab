@@ -201,6 +201,11 @@
 .a-menu-superficie[data-velo][data-open]::after {
   opacity: 1;
 }
+/* Las cuentas (la comanda, la cuenta de Cobrar) son columnas de letra chica y cifras: detrás no debe leerse
+   nada, ni el total enorme ni otra tarjeta. Su velo es más denso; el vidrio sigue en los bordes (ronda 4). */
+.a-menu-superficie.a-velo-denso[data-velo]::after {
+  background: color-mix(in srgb, var(--a-solido) 80%, transparent);
+}
 .a-menu-superficie[data-velo][data-ending-style]::after {
   opacity: 0;
   transition: opacity 70ms linear;

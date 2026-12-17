@@ -107,6 +107,8 @@ export type CifraProps = {
   estilo?: EstiloCifras
   /** Fuerza la manera de cambiar (las muestras del panel). */
   cambio?: CambioCifras
+  /** Ya estaba a la vista: empieza en su valor, sin contar desde cero (el total de un menú que se abre muchas veces). */
+  ya?: boolean
 }
 
 /** «Cuenta»: la cifra pasa por los valores de en medio, en 0.9 s, con un ease-out fuerte (llega rápido y se asienta). */
@@ -147,11 +149,12 @@ function Parte({ estilo, valor, formato, texto, anima, peso, chica }: { estilo: 
   return anima ? <Rueda valor={valor} formato={formato} anima /> : <Plano texto={texto} />
 }
 
-export function Cifra({ valor, decimales = 0, prefijo, sufijo, lectura, chico = 0.42, className, estilo, cambio }: CifraProps) {
+export function Cifra({ valor, decimales = 0, prefijo, sufijo, lectura, chico = 0.42, className, estilo, cambio, ya }: CifraProps) {
   const p = usePrefs()
   const cifras = estilo ?? p.cifras
   const modo: CambioCifras = p.movimiento === 'calma' ? 'sin' : (cambio ?? p.cifraCambio)
-  const v = useCuenta(useConteo(valor), modo === 'cuenta')
+  const contada = useConteo(valor)
+  const v = useCuenta(ya ? valor : contada, modo === 'cuenta')
   // En centavos enteros: 12.996 es 13.00 (no 12.99) y se lee «13.00» (no «12.100»).
   const enCentavos = Math.round(v * 100)
   const entero = decimales ? Math.floor(enCentavos / 100) : Math.round(v)

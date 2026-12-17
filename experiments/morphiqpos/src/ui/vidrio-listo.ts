@@ -50,6 +50,20 @@ export function sostenerVidrios(raiz: Element | null) {
   finVigia = window.setTimeout(() => vigia?.disconnect(), VENTANA_MS)
 }
 
+/**
+ * Que el vidrio vuelva a fotografiar la página. Un `GlassLayer` lo hace con `glass-measure`. El botón de un menú
+ * líquido (`data-glass-anchor`, glass-popup del kit) no lo escucha: sólo vuelve a mirar cuando cambia de tamaño, así
+ * que se le cambia 1 px durante dos cuadros (no se alcanza a ver). Sin esto se quedaba con la foto de la pantalla
+ * entrando: la píldora de la comanda se veía lechosa y se aclaraba de golpe con la primera gota.
+ */
+function remirar(host: HTMLElement) {
+  if (!host.isConnected) return
+  if (!host.hasAttribute('data-glass-anchor')) return void host.dispatchEvent(new Event('glass-measure'))
+  const antes = host.style.minWidth
+  host.style.minWidth = `${host.getBoundingClientRect().width / (parseFloat(getComputedStyle(host).scale) || 1) + 1}px`
+  requestAnimationFrame(() => requestAnimationFrame(() => (host.style.minWidth = antes)))
+}
+
 function sostener(hosts: HTMLElement[]) {
   const calma = prefs().movimiento === 'calma'
   for (const host of hosts) {
@@ -69,7 +83,7 @@ function sostener(hosts: HTMLElement[]) {
       // La tarjeta que entra sigue con su entrada; lo demás se funde.
       if (!entra) host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calma ? 160 : 220, easing: CURVAS.salida })
       // Su primera foto de la página se tomó con la pantalla entrando: ya armada, el vidrio toma una nueva.
-      window.setTimeout(() => host.isConnected && host.dispatchEvent(new Event('glass-measure')), TIEMPOS.vidrio)
+      window.setTimeout(() => remirar(host), TIEMPOS.vidrio)
     }
     const mira = new MutationObserver(() => {
       if ('glassReady' in host.dataset) suelta()

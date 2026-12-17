@@ -1294,6 +1294,39 @@ html:has(.a-dialogo[open]) {
     display: none;
   }
 }
+/* La píldora es el botón del menú de la comanda (orden.tsx, `ComandaPildora`): la cuenta va al inicio, en su
+   propio botón de vidrio, y el nombre después. */
+.a-carrito-pildora.a-menu-boton {
+  gap: 0.625rem;
+  padding-inline: 0.5rem 1.25rem;
+}
+/* La cuenta: una cuenta de vidrio oscuro (claro en el tema oscuro). Antes de que su vidrio dibuje, y sin WebGL2,
+   es la misma bolita en CSS; con vidrio, el kit le quita el fondo y la tiñe con `--glass-tint`. No recibe el dedo:
+   se hincha con la píldora (`trigger`). */
+.a-carrito-cuenta {
+  --glass-tint: var(--a-tinta);
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--a-tinta);
+  color: var(--a-papel);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* El menú de la comanda: la tarjeta en que se vuelve la píldora. Sus partes ya traen su aire. */
+.a-comanda-menu.a-desplegable {
+  padding: 1.25rem 1.25rem 1.125rem;
+}
+.a-comanda-menu > [data-glass-list] {
+  flex: 1 1 auto;
+  gap: 0;
+}
 
 /* ── Cobrar: la tarjeta del cliente y la palomita del éxito ──────────────── */
 @keyframes a-espera {

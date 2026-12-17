@@ -467,6 +467,13 @@
 .a-comanda {
   max-height: calc(100dvh - 1rem - var(--comanda-barra, 6.25rem));
 }
+/* El título, en la tarjeta y en el menú de la píldora (que lo vuelve el nombre del menú). */
+.a-comanda-titulo,
+.a-desplegable-titulo.a-comanda-titulo {
+  font-size: 1.375rem;
+  font-weight: 300;
+  letter-spacing: -0.025em;
+}
 @media (min-width: 1024px) {
   .a-comanda-hueco {
     position: sticky;
