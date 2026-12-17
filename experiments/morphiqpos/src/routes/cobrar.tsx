@@ -5,7 +5,6 @@ import { billetesPara, METODOS, type Metodo } from '~/data/caja'
 import { CATEGORIAS, importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva, type Linea } from '~/data/menu'
 import { AHORA, enServicio, esperaCobro, MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
 import { estadoVisual } from '~/data/salon'
-import { avivarFondo } from '~/fondo/fondo'
 import { mallaCss } from '~/fondo/malla'
 import { momento } from '~/momentos'
 import { animacionActiva, usePrefs } from '~/site/prefs'
@@ -495,10 +494,9 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   useEffect(() => {
     if (fase === 'reposo') return
     asomar(fase === 'pliega' || fase === 'listo' || fase === 'sale' ? PALETA_COBRO.exito : PALETA_COBRO[metodo])
-    // Al confirmarse el pago, el fondo se aviva desde la palomita (o desde el centro, si no hay escena).
-    if (fase === 'pliega') avivarFondo({ desde: discoRef.current, fuerza: 1 })
   }, [fase, metodo])
-  // El cobro suena en el mismo cuadro en que la escena se pliega en la palomita (antes de pintar).
+  // El cobro suena en el mismo cuadro en que la escena se pliega en la palomita (antes de pintar), y su paleta llega
+  // al fondo desde ahí (fondo/reaccion.ts).
   useLayoutEffect(() => {
     if (fase === 'pliega') momento('cobro', { desde: discoRef.current })
   }, [fase])

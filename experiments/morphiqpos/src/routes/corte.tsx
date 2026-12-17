@@ -3,7 +3,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 
 import { CONTEO_INICIAL, DENOMINACIONES, METODOS, MOVIMIENTOS_CAJA, nombreDe, TURNO, VENTA_POR_METODO, type Denominacion, type Metodo } from '~/data/caja'
 import { AHORA, DIAS, mxn, mxn0 } from '~/data/restaurante'
-import { avivarFondo } from '~/fondo/fondo'
 import { momento } from '~/momentos'
 import { useAnimacion } from '~/site/prefs'
 import { asomar } from '~/site/router'
@@ -383,13 +382,12 @@ export default function Corte() {
     return () => asomar(null)
   }, [cierre])
 
-  // El fondo acompaña el cierre: la paleta uva mientras se hacen los pasos y cielo en cuanto todo queda hecho, con
-  // la luz que se abre desde el disco. Si se sale de la pantalla a media secuencia, se devuelve.
+  // El fondo acompaña el cierre: la paleta uva mientras se hacen los pasos y cielo en cuanto todo queda hecho (el
+  // momento «turno cerrado» la trae desde el disco, con su luz). Si se sale de la pantalla a media secuencia, se devuelve.
   useEffect(() => {
     if (fase === 'reposo') return
     const acabo = fase === 'pliega' || fase === 'listo' || fase === 'sale'
     asomar(acabo ? 'cielo' : 'uva')
-    if (fase === 'pliega') avivarFondo({ desde: discoRef.current, fuerza: 1 })
   }, [fase])
   // El turno cerrado suena en el mismo cuadro en que el aro se pliega en la palomita.
   useLayoutEffect(() => {

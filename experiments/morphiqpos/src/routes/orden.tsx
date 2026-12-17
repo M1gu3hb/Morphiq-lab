@@ -5,7 +5,6 @@ import { GlassLayer } from '@/components/liquid-glass/glass-layer'
 
 import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
 import { enServicio, esperaCobro, MESEROS, mxn, mxn0 } from '~/data/restaurante'
-import { avivarFondo } from '~/fondo/fondo'
 import { momento } from '~/momentos'
 import { estadoVisual, type Mesa } from '~/data/salon'
 import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
@@ -685,7 +684,11 @@ export default function Orden() {
         agregar(mesa.n, p.id, opciones, cantidad, nota)
         setLlega(false)
       },
-      alTocar: () => momento('agregar', { desde: origen }),
+      // Suena y se enciende donde la gota toca la comanda (el canto del vidrio, no el texto de la lista).
+      alTocar: () => {
+        const d = destinoDe(vigentes.current, p.id)
+        momento('agregar', d ? { x: d.x / window.innerWidth, y: d.y / window.innerHeight } : { desde: origen })
+      },
     })
   }
   const enviar = (e: MouseEvent<HTMLElement>) => {
@@ -694,7 +697,6 @@ export default function Orden() {
     if (!n) return
     momento('enviar', { desde: boton })
     avisar({ titulo: 'Comanda enviada a cocina', detalle: `Mesa ${mesa.n} · ${piezas(n)}`, icono: ChefHatIcon })
-    avivarFondo({ desde: boton, fuerza: 0.7 })
   }
 
   if (!enServicio(mesa.estado))

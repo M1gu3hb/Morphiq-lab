@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { comandaDe, ESTACIONES, estacionDe, LLEGADAS, reloj, RITMO, urgenciaDe, type Comanda, type Estacion, type Urgencia } from '~/data/cocina'
 import { platillo } from '~/data/menu'
 import { COCINA, MESEROS } from '~/data/restaurante'
-import { avivarFondo } from '~/fondo/fondo'
 import { momento } from '~/momentos'
 import { usePrefs } from '~/site/prefs'
 import { alternarPieza, entraComanda, regresarComanda, sacarComanda, terminarPiezas, useSesion } from '~/site/sesion'
@@ -158,9 +157,8 @@ export default function Cocina() {
       llegadas++
       const c = comandaDe(l.mesa, l.mesero, 0, l.recetas)
       entraComanda(c)
+      // La comanda entra por arriba a la derecha (donde aparece el aviso): de ahí sale la luz (fondo/reaccion.ts).
       momento('comandaNueva', { x: 0.82, y: 0.12 })
-      // La comanda entra por arriba a la derecha (donde aparece el aviso): de ahí sale una luz suave.
-      avivarFondo({ x: 0.82, y: 0.12, fuerza: 0.55 })
       avisar({ titulo: `Entra comanda · Mesa ${l.mesa}`, detalle: `${piezasDe(c.piezas.reduce((n, p) => n + p.cantidad, 0))} · ${MESEROS[l.mesero].corto}`, icono: Notification01Icon })
     }, 13000)
     return () => window.clearInterval(id)
