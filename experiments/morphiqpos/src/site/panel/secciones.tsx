@@ -48,6 +48,7 @@ import { usePaletaPantalla } from '../router'
 import { ANIMACIONES_PANEL } from './animaciones'
 import { medirCambio } from './costo'
 import { Campo, CampoDeslizador, Costo, Seccion, Tejas, type NivelCosto } from './piezas'
+import { RespuestaDelFondo } from './fondo'
 import { Sonido } from './sonido'
 
 // Las secciones del panel de personalización, en el orden en que se explican al usuario.
@@ -379,11 +380,8 @@ function VistaCategorias({ activo }: { activo: boolean }) {
 
 function Color() {
   const p = usePrefs()
-  const pantalla = usePaletaPantalla()
-  const colores = PALETAS[p.paleta ?? pantalla][p.tema]
-  const estilo = ESTILOS_DE_FONDO.find((e) => e.value === p.fondoEstilo)!
   return (
-    <Seccion id="color" titulo="Color y fondo" nota="Qué tanto color lleva la pantalla y cómo se mueve el fondo.">
+    <Seccion id="color" titulo="Color" nota="El color de la carta: cada sección del menú con su gradiente.">
       <FilaInterruptor
         titulo="Color por categoría"
         nota="Cada sección del menú de «Tomar orden» tiene su gradiente, y la comanda agrupa las líneas por categoría."
@@ -391,6 +389,19 @@ function Color() {
         alCambiar={(v) => setPersonal('colorCategoria', v)}
       />
       <VistaCategorias activo={p.colorCategoria} />
+    </Seccion>
+  )
+}
+
+// ─── 3b · Fondo ─────────────────────────────────────────────────────────────
+
+function Fondo() {
+  const p = usePrefs()
+  const pantalla = usePaletaPantalla()
+  const colores = PALETAS[p.paleta ?? pantalla][p.tema]
+  const estilo = ESTILOS_DE_FONDO.find((e) => e.value === p.fondoEstilo)!
+  return (
+    <Seccion id="fondo" titulo="Fondo" nota="Cómo se ve y se mueve la malla de color de detrás, y cómo responde a lo que pasa en el turno.">
       <CampoDeslizador
         nombre="Intensidad del fondo"
         nota="De papel liso a la malla de color completa."
@@ -432,12 +443,7 @@ function Color() {
         mostrar={porciento}
         decir={enPorciento}
       />
-      <FilaInterruptor
-        titulo="El fondo responde"
-        nota="Poquito: una luz que se abre desde el cobro, la comanda que se envía o la que entra a cocina, y al cambiar de pantalla."
-        activo={p.fondoReacciona}
-        alCambiar={(v) => setPersonal('fondoReacciona', v)}
-      />
+      <RespuestaDelFondo />
     </Seccion>
   )
 }
@@ -752,7 +758,8 @@ function Rendimiento() {
 export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[] = [
   { id: 'apariencia', nombre: 'Apariencia', Vista: Apariencia },
   { id: 'tarjetas', nombre: 'Tarjetas y vidrio', Vista: Tarjetas },
-  { id: 'color', nombre: 'Color y fondo', Vista: Color },
+  { id: 'color', nombre: 'Color', Vista: Color },
+  { id: 'fondo', nombre: 'Fondo', Vista: Fondo },
   { id: 'movimiento', nombre: 'Movimiento', Vista: Movimiento_ },
   { id: 'sonido', nombre: 'Sonido', Vista: Sonido },
   { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
