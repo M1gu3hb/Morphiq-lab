@@ -46,7 +46,7 @@ export const RUTAS = {
   orden: {
     titulo: 'Tomar orden',
     corto: 'Orden',
-    resumen: 'La carta por categorías, personalizar un platillo y la comanda que crece hasta mandarla a cocina.',
+    resumen: 'La carta por categorías, personalizar un platillo y la comanda que crece hasta mandarla a cocina; en el teléfono sale de su píldora.',
     paleta: 'cielo',
     icono: NoteEditIcon,
     carga: () => import('~/routes/orden'),
@@ -54,7 +54,7 @@ export const RUTAS = {
   cobrar: {
     titulo: 'Cobrar',
     corto: 'Cobrar',
-    resumen: 'El total enorme sobre el gradiente, propina con deslizador de horno, la cuenta dividida, tres formas de pago y el momento de éxito.',
+    resumen: 'El total enorme sobre el gradiente, propina rápida o propia, la cuenta en su menú, tres formas de pago y el momento de éxito, todo en una pantalla.',
     paleta: 'brasa',
     icono: CreditCardIcon,
     carga: () => import('~/routes/cobrar'),
@@ -70,7 +70,7 @@ export const RUTAS = {
   corte: {
     titulo: 'Corte de caja',
     corto: 'Corte',
-    resumen: 'La venta del turno, lo que debe haber en el cajón contra lo contado billete por billete, y dos perillas para cerrar.',
+    resumen: 'La venta del turno, cuánto se contó contra lo que debe haber, el fondo de mañana, la propina de cocina y el cierre en una sola secuencia.',
     paleta: 'uva',
     icono: Invoice01Icon,
     carga: () => import('~/routes/corte'),

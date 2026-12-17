@@ -9,7 +9,7 @@ export type AnimacionPanel = { id: Animacion; nombre: string; nota: string; disp
 export const ANIMACIONES_PANEL: readonly AnimacionPanel[] = [
   { id: 'gota', nombre: 'Gota líquida', nota: 'Al agregar un platillo, una gota de vidrio sale de él y se funde en el borde de la comanda. Necesita la comanda de vidrio líquido.', disponible: true },
   { id: 'estirar', nombre: 'Listas elásticas', nota: 'Las listas se estiran en vez de saltar.', disponible: true },
-  { id: 'cobro', nombre: 'Cobro continuo', nota: 'Cobro continuo por método de pago.', disponible: true },
+  { id: 'cobro', nombre: 'Cobro y cierre continuos', nota: 'Cobrar una mesa y cerrar el turno son una sola secuencia: cada paso se transforma en el siguiente y acaba en una palomita que vuela al resultado.', disponible: true },
   { id: 'construccion', nombre: 'Pantalla por secciones', nota: 'La pantalla se arma por secciones, de lo que más importa a lo demás.', disponible: true },
   { id: 'graficas', nombre: 'Gráficas animadas', nota: 'Las gráficas entran animadas y cambian de datos sin saltar.', disponible: true },
   { id: 'morph', nombre: 'Controles que se transforman', nota: 'Los controles se transforman en barras de acción.', disponible: true },

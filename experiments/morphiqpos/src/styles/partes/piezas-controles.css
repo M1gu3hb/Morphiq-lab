@@ -975,6 +975,100 @@
   }
 }
 
+/* ── Repartir ────────────────────────────────────────────────────────────── */
+/* Una barra que es el monto entero, partida donde está la perilla (ui/repartir.tsx). La parte de la izquierda lleva
+   el color de su categoría (data-categoria); la derecha es el cristal hundido. El rango de verdad va encima, invisible,
+   sólo sobre lo que se puede mover (hasta el tope). */
+.a-repartir-barra {
+  position: relative;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--a-cristal-hundido);
+  box-shadow:
+    inset 0 1px 3px rgb(var(--a-sombra) / 0.14),
+    inset 0 0 0 1px var(--a-raya);
+}
+.a-repartir-barra input {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 2;
+  width: calc(var(--tope) * 100%);
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.a-repartir-barra input::-webkit-slider-thumb {
+  width: 1px;
+  height: 44px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.a-repartir-barra input::-moz-range-thumb {
+  width: 1px;
+  height: 44px;
+  border: 0;
+}
+.a-repartir-uno {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--a-cat-de), var(--a-cat-a));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-cat-punto) 55%, transparent);
+  clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0 round 999px);
+  transition: clip-path 160ms var(--ease-out);
+  pointer-events: none;
+}
+.a-repartir-tope {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: calc(var(--tope) * 100%);
+  width: 1.5px;
+  border-radius: 1px;
+  background: var(--a-tinta-suave);
+  opacity: 0.4;
+  translate: -50% 0;
+  pointer-events: none;
+}
+/* La perilla va en la división. (Un riel del ancho de la barra corrido con translate se salía de la página y la
+   hacía desplazar de lado: la perilla se mueve sola.) */
+.a-repartir-perilla {
+  position: absolute;
+  left: calc(var(--p) * 100%);
+  top: 50%;
+  width: 22px;
+  height: 54px;
+  border-radius: 999px;
+  translate: -50% -50%;
+  background: var(--a-cristal-fuerte);
+  box-shadow:
+    inset 0 0 0 1px var(--a-filo),
+    inset 0 1.5px 0 var(--a-brillo),
+    0 0 0 1px rgb(var(--a-sombra) / 0.06),
+    0 2px 4px rgb(var(--a-sombra) / 0.16),
+    0 8px 16px -6px rgb(var(--a-sombra) / 0.35);
+  transition:
+    left 160ms var(--ease-out),
+    scale 110ms var(--ease-out);
+  pointer-events: none;
+}
+.a-repartir-barra:has(input:active) .a-repartir-perilla,
+.a-repartir[data-forzar='presionado'] .a-repartir-perilla {
+  scale: 0.92;
+}
+.a-repartir-barra:has(input:focus-visible) .a-repartir-perilla {
+  outline: 2px solid var(--a-anillo);
+  outline-offset: 3px;
+}
+[data-movimiento='calma'] :is(.a-repartir-uno, .a-repartir-perilla) {
+  transition: none;
+}
+
 /* ── Otra cifra ──────────────────────────────────────────────────────────── */
 /* El botón «Otra» junto a las de siempre y su tarjeta (ui/otra-cifra.tsx). Con una cifra propia, el botón la
    lleva y queda marcado como el elegido, con la tinta del segmentado. */

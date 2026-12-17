@@ -165,7 +165,7 @@
 }
 
 /* ── Tarjeta ──────────────────────────────────────────────────────────────────────────────────────────── */
-.a-cobro-escena:is([data-metodo='tarjeta'], [data-metodo='transferencia']):is([data-fase='entra'], [data-fase='espera']) .a-cobro-disco {
+.a-cobro-escena:is([data-metodo='tarjeta'], [data-metodo='transferencia'], [data-metodo='corte']):is([data-fase='entra'], [data-fase='espera']) .a-cobro-disco {
   opacity: 1;
   transform: none;
 }
@@ -438,8 +438,120 @@
   color: var(--a-tinta);
   transition: opacity 200ms var(--ease-out);
 }
-.a-cobro-escena[data-metodo='transferencia']:is([data-fase='pliega'], [data-fase='listo'], [data-fase='sale']) .a-cobro-icono {
+.a-cobro-escena:is([data-metodo='transferencia'], [data-metodo='corte']):is([data-fase='pliega'], [data-fase='listo'], [data-fase='sale']) .a-cobro-icono {
   opacity: 0;
+}
+
+/* ── Cierre de turno ──────────────────────────────────────────────────────────────────────────────────── */
+/* El aro de tramos alrededor del disco (ui/cobro/corte.tsx): el carril tenue y el tramo que se traza mientras se
+   hace su paso. Al terminar se recoge en el disco, como el aro de la transferencia. */
+.a-corte-aro {
+  width: 160px;
+  height: 160px;
+  overflow: visible;
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 420ms var(--ease-out);
+}
+.a-cobro-escena[data-metodo='corte']:is([data-fase='entra'], [data-fase='espera']) .a-corte-aro {
+  opacity: 1;
+  transform: none;
+}
+.a-cobro-escena[data-metodo='corte']:is([data-fase='pliega'], [data-fase='listo'], [data-fase='sale']) .a-corte-aro {
+  opacity: 0;
+  transform: scale(0.62);
+}
+.a-corte-aro path {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.a-corte-carril {
+  stroke: var(--a-tinta-suave);
+  opacity: 0.22;
+}
+.a-corte-tramo {
+  stroke: var(--a-bien);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 480ms var(--ease-out);
+}
+[data-theme='dark'] .a-corte-carril {
+  stroke: var(--a-anillo);
+  opacity: 0.3;
+}
+.a-corte-aro :is([data-va], [data-hecho]) .a-corte-tramo {
+  stroke-dashoffset: 0;
+}
+/* Lo de la tarjeta «Al cerrar» se va cuando entra la escena (como el contenido del pago). */
+.a-corte-cierre-contenido {
+  transition: opacity 220ms var(--ease-out);
+}
+.a-corte-cierre-contenido[data-oculto] {
+  opacity: 0;
+}
+/* Al terminar, lo demás del Corte cede el lugar a la palomita (como en Cobrar). */
+.a-corte-bloque {
+  transition: opacity 240ms var(--ease-out);
+}
+.a-corte-raiz[data-sale] .a-corte-bloque {
+  opacity: 0;
+}
+
+/* ── El conteo del cajón ─────────────────────────────────────────────────────────────────────────────── */
+/* Compacto con el teclado; «Contar billete por billete» lo abre hacia abajo sin saltos (la fila de la rejilla va de
+   0fr a 1fr) y lo de adentro llega con un fundido. Lo tecleado y lo contado se quedan. */
+.a-conteo-abre {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 1.25rem;
+  padding: 0.875rem 0.25rem 0;
+  border-top: 1px solid var(--a-raya);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 0;
+}
+.a-conteo-abre:focus-visible {
+  border-radius: var(--a-r-control);
+}
+.a-conteo-flecha {
+  color: var(--a-tinta-suave);
+  transition: rotate 260ms var(--ease-out);
+}
+.a-conteo-abre[aria-expanded='true'] .a-conteo-flecha {
+  rotate: 180deg;
+}
+.a-conteo-piezas {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 380ms var(--ease-out);
+}
+.a-conteo-piezas[data-abierto] {
+  grid-template-rows: 1fr;
+}
+.a-conteo-piezas-dentro {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+.a-conteo-piezas[data-abierto] .a-conteo-piezas-dentro {
+  opacity: 1;
+  transition-delay: 90ms;
+}
+[data-movimiento='calma'] :is(.a-conteo-piezas, .a-conteo-piezas-dentro, .a-conteo-flecha) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.a-conteo-piezas, .a-conteo-flecha) {
+    transition: none;
+  }
 }
 
 /* ── De la escena al recibo: la palomita que viene volando no se vuelve a dibujar ────────────────────── */
