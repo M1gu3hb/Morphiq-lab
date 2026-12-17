@@ -516,3 +516,84 @@
   }
 }
 
+
+/* ── Lo que se ajusta antes de cobrar (ronda 4) ──────────────────────────────
+   Propina, partes y la cuenta en una sola tarjeta de tres renglones. «Otra» y «Ver la cuenta» son menús
+   líquidos: el botón se vuelve la tarjeta, como la forma de pago. */
+.a-otra-caja.a-desplegable,
+.a-cuenta-caja.a-desplegable {
+  gap: 0.875rem;
+}
+/* Con una propina propia, «Otra» lleva su cifra y queda marcada como la elegida (la tinta del segmentado). */
+.a-otra-propina[data-propia] {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.a-otra-propina[data-propia]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--a-tinta);
+  pointer-events: none;
+}
+/* El teclado de la propina: el mismo del cobro, más bajo, para que quepa en el menú. */
+.a-teclado-chico {
+  gap: 6px;
+}
+.a-teclado-chico .a-tecla {
+  height: 44px;
+  font-size: 1.25rem;
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  .a-teclado-chico .a-tecla {
+    height: 40px;
+  }
+}
+/* La cuenta: su propia zona que se desplaza, con las secciones de la carta. */
+.a-cuenta-caja .a-desplegable-cuerpo {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.a-cuenta-caja li:first-child > .a-grupo-cab {
+  padding-top: 0;
+}
+
+/* En pantallas bajas (1440 × 900, 1024 × 768) todo Cobrar cabe sin desplazar la página, aun con la cuenta
+   más larga: la cuenta vive en su menú y lo demás se aprieta. */
+@media (min-width: 1024px) and (max-height: 920px) {
+  .a-cobro-total {
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+  .a-cobro-total .a-cifra {
+    font-size: clamp(4rem, 7.2vw, 6.5rem);
+  }
+  .a-cobro-ajustes > * {
+    padding-block: 1rem;
+  }
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  .a-cobro-raiz {
+    padding-top: 0.5rem;
+  }
+  .a-cobro-cab {
+    padding-top: 0 !important;
+  }
+  .a-cobro-cab h1 {
+    font-size: 2.5rem;
+  }
+  .a-cobro-ajustes > * {
+    padding-block: 0.75rem;
+  }
+  /* La tarjeta de pago llega justo arriba de la barra: el encabezado bajo y 6 rem para la barra. */
+  .a-cobro-pago-caja {
+    max-height: calc(100dvh - 12.5rem) !important;
+    padding: 1.25rem !important;
+  }
+  .a-cobro-rapidos,
+  .a-cobro-teclado {
+    margin-top: 0.75rem;
+  }
+}

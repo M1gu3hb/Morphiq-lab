@@ -1,8 +1,8 @@
 import { ArrowRight01Icon, BankIcon, Cash01Icon, CreditCardIcon, Invoice01Icon, PrinterIcon, SmartphoneNfcIcon, Table01Icon, Tick02Icon, WhatsappIcon } from '@hugeicons/core-free-icons'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { billetesPara, METODOS, type Metodo } from '~/data/caja'
-import { importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva } from '~/data/menu'
+import { CATEGORIAS, importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva, type Linea } from '~/data/menu'
 import { AHORA, enServicio, esperaCobro, MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
 import { estadoVisual } from '~/data/salon'
 import { avivarFondo } from '~/fondo/fondo'
@@ -12,25 +12,27 @@ import { asomar } from '~/site/router'
 import { cobrarMesa, consumoDe, elegirMesa, lineasDe, registrarPago, useSesion } from '~/site/sesion'
 import { PALETAS, RESORTES, resorteCss, type PaletaId } from '~/tokens'
 import { avisar } from '~/ui/aviso'
-import { cx, Ico } from '~/ui/base'
+import { cx, Ico, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
 import { Boton, BotonEnlace, BotonLiquido, Segmentado } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
-import { Contador, Deslizador, Teclado, teclear } from '~/ui/entradas'
+import { Contador, Teclado, teclear } from '~/ui/entradas'
 import { EscenaEfectivo } from '~/ui/cobro/efectivo'
 import { useGuion, type Paso } from '~/ui/cobro/guion'
 import { EscenaTarjeta } from '~/ui/cobro/tarjeta'
 import { EscenaTransferencia } from '~/ui/cobro/transferencia'
 import { Impresion } from '~/ui/impresion'
 import { msDeImpresion, trabajoNuevo, useImpresora } from '~/ui/impresora'
-import { Selector, type OpcionSelector } from '~/ui/menus'
+import { Desplegable, DesplegableBoton, DesplegableCaja, DesplegableNota, DesplegableTitulo, Selector, type OpcionSelector } from '~/ui/menus'
 import { PapelTicket, renglonesDe, type DatosTicket } from '~/ui/ticket'
 import { ElegirMesa } from '~/ui/elegir-mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
-// Cobrar: el total enorme directo sobre el gradiente, la propina en un deslizador de horno, la cuenta
-// partida entre comensales y tres formas de pago. Al cobrar la última parte, el fondo se funde a otra
-// paleta y la mesa queda por limpiar.
+// Cobrar: el total enorme directo sobre el gradiente, y a su lado la forma de pago con su teclado. Debajo del total,
+// una sola tarjeta con lo que se ajusta antes de cobrar: la propina (las de siempre o una propia, en porcentaje o en
+// monto), en cuántas partes se divide y la cuenta, que se abre en un menú líquido. Así la pantalla cabe sin
+// desplazarse con cualquier cuenta (ronda 4). Al cobrar la última parte, el fondo se funde a otra paleta y la mesa
+// queda por limpiar.
 
 const centavos = (n: number) => Math.round(n * 100) / 100
 
@@ -49,8 +51,14 @@ function guionDe(metodo: Metodo, cambio: boolean, cifra: () => void, fin: () => 
   return cambio ? [[0, 'entra'], [300, cifra], [600, 'cambio'], ...cierre(1500)] : [[0, 'entra'], ...cierre(900)]
 }
 
-const PROPINAS = [0, 10, 15, 20, 25].map((valor) => ({ valor, texto: `${valor} %` }))
 const PROPINAS_RAPIDAS = [0, 10, 15, 20].map((p) => ({ value: String(p), label: p === 0 ? 'Sin propina' : `${p} %` }))
+
+/** La propina: un porcentaje del consumo o un monto fijo. */
+type Propina = { modo: 'pct' | 'monto'; valor: number }
+const montoDe = (p: Propina, consumo: number) => centavos(p.modo === 'pct' ? (consumo * p.valor) / 100 : p.valor)
+/** El porcentaje que es la propina del consumo, con un decimal si no es entero. */
+const pctDe = (p: Propina, consumo: number) => (p.modo === 'pct' ? p.valor : consumo > 0 ? Math.round((p.valor / consumo) * 1000) / 10 : 0)
+const pctTexto = (n: number) => `${n.toLocaleString('es-MX', { maximumFractionDigits: 1 })} %`
 
 const FORMAS = [
   { value: 'efectivo', label: 'Efectivo', icon: <Ico icon={Cash01Icon} size={16} /> },
@@ -114,17 +122,18 @@ function Efectivo({ aPagar, escrito, setEscrito }: { aPagar: number; escrito: st
           <span className={cx('block text-[1.25rem] font-medium tracking-[-0.02em] tabular-nums', alcanza ? 'text-bien' : 'text-alerta')}>{mxn(Math.abs(recibido - aPagar))}</span>
         </p>
       </div>
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        <button type="button" className="a-pestana a-hundido" data-talla="chica" onClick={() => setEscrito(() => String(centavos(aPagar)))}>
+      {/* Una sola fila: si no caben, se desliza de lado y su borde se desvanece por donde queda algo. */}
+      <div className="a-cobro-rapidos a-desliza-x -mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 py-0.5">
+        <button type="button" className="a-pestana a-hundido shrink-0" data-talla="chica" onClick={() => setEscrito(() => String(centavos(aPagar)))}>
           Exacto
         </button>
         {billetesPara(aPagar).map((b) => (
-          <button key={b} type="button" className="a-pestana a-hundido tabular-nums" data-talla="chica" onClick={() => setEscrito(() => String(b))}>
+          <button key={b} type="button" className="a-pestana a-hundido shrink-0 tabular-nums" data-talla="chica" onClick={() => setEscrito(() => String(b))}>
             {mxn0(b)}
           </button>
         ))}
       </div>
-      <Teclado className="mt-4" etiqueta="Efectivo recibido" alPulsar={(t) => setEscrito((e) => teclear(e, t))} />
+      <Teclado className="a-cobro-teclado mt-4" etiqueta="Efectivo recibido" alPulsar={(t) => setEscrito((e) => teclear(e, t))} />
     </div>
   )
 }
@@ -161,6 +170,198 @@ function ConTransferencia({ mesa, aPagar }: { mesa: number; aPagar: number }) {
         </Renglon>
       </dl>
       <p className="a-etiqueta mt-4 text-pretty">Confirma cuando el cliente te enseñe el comprobante y el depósito aparezca en la cuenta.</p>
+    </div>
+  )
+}
+
+// ─── Lo que se ajusta antes de cobrar ───────────────────────────────────────
+
+/**
+ * La propina, compacta: las de siempre en el segmentado (el mismo vidrio que la forma de pago) y «Otra» para un
+ * porcentaje o un monto propio, que se abre como menú líquido desde su botón. El monto siempre a la vista.
+ */
+function PropinaCompacta({ propina, consumo, alCambiar }: { propina: Propina; consumo: number; alCambiar: (p: Propina) => void }) {
+  const rapida = propina.modo === 'pct' && PROPINAS_RAPIDAS.some((o) => Number(o.value) === propina.valor) ? String(propina.valor) : 'otra'
+  const monto = montoDe(propina, consumo)
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="a-etiqueta">Propina</h2>
+        <p className="text-[0.9375rem] text-suave tabular-nums">
+          {propina.modo === 'monto' && <span>{pctTexto(pctDe(propina, consumo))} · </span>}
+          <span key={monto} className="a-brinca inline-block font-medium text-tinta">
+            {mxn(monto)}
+          </span>
+        </p>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {/* Con una propina propia, ninguna de las rápidas queda elegida. */}
+        <Segmentado etiqueta="Propina rápida" opciones={PROPINAS_RAPIDAS} valor={rapida} alCambiar={(v) => alCambiar({ modo: 'pct', valor: Number(v) })} />
+        <OtraPropina propina={propina} consumo={consumo} propia={rapida === 'otra'} alCambiar={alCambiar} />
+      </div>
+    </div>
+  )
+}
+
+const MODOS_PROPINA = [
+  { value: 'pct', label: 'Porcentaje' },
+  { value: 'monto', label: 'Monto' },
+] as const
+
+/** «Otra»: el botón se vuelve una tarjeta con el modo (porcentaje o monto), la cifra que se teclea y su equivalente. */
+function OtraPropina({ propina, consumo, propia, alCambiar }: { propina: Propina; consumo: number; propia: boolean; alCambiar: (p: Propina) => void }) {
+  const [abierta, setAbierta] = useState(false)
+  const [modo, setModo] = useState<Propina['modo']>(propina.modo)
+  const [escrito, setEscrito] = useState('')
+  const abrir = (a: boolean) => {
+    // Cada vez empieza con lo que hay: la propina propia en su modo, o en blanco.
+    if (a) {
+      setModo(propina.modo)
+      setEscrito(propia ? String(propina.valor) : '')
+    }
+    setAbierta(a)
+  }
+  const valor = Number(escrito || 0)
+  const tope = modo === 'pct' ? 100 : consumo
+  const valida = escrito !== '' && valor <= tope
+  const nueva: Propina = { modo, valor }
+  const equivale = modo === 'pct' ? mxn(montoDe(nueva, consumo)) : pctTexto(pctDe(nueva, consumo))
+  const etiqueta = propia ? (propina.modo === 'pct' ? pctTexto(propina.valor) : mxn0(propina.valor)) : 'Otra'
+  return (
+    <Desplegable open={abierta} onOpenChange={abrir}>
+      <DesplegableBoton talla="chico" flecha className="a-otra-propina max-sm:w-full" data-propia={propia ? '' : undefined} aria-label={propia ? `Propina propia: ${etiqueta}. Cambiarla` : 'Otra propina'}>
+        {etiqueta}
+      </DesplegableBoton>
+      <DesplegableCaja sobre="edge" align="end" className="a-otra-caja" style={vars({ '--a-ancho': '19rem' })}>
+        <div className="flex items-baseline justify-between gap-3 px-1">
+          <DesplegableTitulo>Otra propina</DesplegableTitulo>
+          <DesplegableNota>Consumo {mxn(consumo)}</DesplegableNota>
+        </div>
+        <Segmentado
+          etiqueta="Propina en"
+          opciones={MODOS_PROPINA}
+          valor={modo}
+          alCambiar={(m) => {
+            setModo(m)
+            setEscrito('')
+          }}
+          className="a-otra-modo self-start"
+        />
+        <div className="flex items-end justify-between gap-3 px-1" aria-live="polite">
+          <p className="a-cifra flex items-baseline text-[2.25rem]" role="img" aria-label={escrito ? (modo === 'pct' ? `${valor} por ciento` : mxn(valor)) : 'Sin escribir'}>
+            {modo === 'monto' && (
+              <span aria-hidden className="mr-[0.08em] self-start pt-[0.3em] text-[0.42em] font-normal text-suave">
+                $
+              </span>
+            )}
+            <span aria-hidden className={escrito ? undefined : 'text-tenue'}>
+              {escrito || '0'}
+            </span>
+            {modo === 'pct' && (
+              <span aria-hidden className="ml-[0.08em] text-[0.42em] font-normal text-suave">
+                %
+              </span>
+            )}
+          </p>
+          <p className={cx('pb-1.5 text-right text-[0.875rem] tabular-nums', valor > tope ? 'text-alerta' : 'text-suave')}>{valor > tope ? (modo === 'pct' ? 'Hasta 100 %' : 'Más que el consumo') : escrito ? `= ${equivale}` : ''}</p>
+        </div>
+        <Teclado etiqueta={modo === 'pct' ? 'Porcentaje de propina' : 'Monto de propina'} alPulsar={(t) => setEscrito((e) => teclear(e, t))} className="a-teclado-chico" />
+        <Boton
+          icono={Tick02Icon}
+          disabled={!valida}
+          onClick={() => {
+            alCambiar(nueva)
+            setAbierta(false)
+          }}
+        >
+          Usar esta propina
+        </Boton>
+      </DesplegableCaja>
+    </Desplegable>
+  )
+}
+
+/** Las líneas de la cuenta agrupadas como la carta (entradas, brasa, mar…), cada grupo con su filo de color. */
+function gruposDe(lineas: readonly Linea[]) {
+  return CATEGORIAS.map((c) => ({ ...c, lineas: lineas.filter((l) => platilloDe(l.platillo).categoria === c.id) })).filter((g) => g.lineas.length > 0)
+}
+
+/**
+ * La cuenta, compacta: cuántos platillos y cuánto, y un botón que se vuelve la cuenta entera (menú líquido) con las
+ * líneas por sección, en su propia zona que se desplaza, y el desglose.
+ */
+function CuentaResumen({ mesa, lineas, previo, consumo, propina, montoPropina, total, sinEnviar }: { mesa: number; lineas: readonly Linea[]; previo: number; consumo: number; propina: Propina; montoPropina: number; total: number; sinEnviar: number }) {
+  const grupos = useMemo(() => gruposDe(lineas), [lineas])
+  const platillos = piezasDe(lineas)
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">
+        <h2 className="a-etiqueta">La cuenta</h2>
+        <p className="mt-1 text-[0.9375rem]">
+          <span className="font-medium tabular-nums">{platillos}</span> {platillos === 1 ? 'platillo' : 'platillos'}
+          {previo > 0 && <span className="text-suave"> y rondas anteriores</span>}
+          <span className="text-suave"> · </span>
+          <span className="tabular-nums">{mxn(consumo)}</span>
+        </p>
+        {sinEnviar > 0 && (
+          <Estado tono="alerta" className="mt-1.5">
+            {sinEnviar === 1 ? '1 pieza' : `${sinEnviar} piezas`} sin enviar a cocina
+          </Estado>
+        )}
+      </div>
+      <Desplegable>
+        <DesplegableBoton talla="chico" icono={Invoice01Icon}>
+          Ver la cuenta
+        </DesplegableBoton>
+        <DesplegableCaja sobre="edge" align="end" className="a-cuenta-caja a-velo-denso" style={vars({ '--a-ancho': '25rem' })}>
+          <div className="flex items-baseline justify-between gap-3 px-1">
+            <DesplegableTitulo>La cuenta</DesplegableTitulo>
+            <DesplegableNota>
+              Mesa {mesa} · {platillos} {platillos === 1 ? 'platillo' : 'platillos'}
+            </DesplegableNota>
+          </div>
+          <div className="a-desplegable-cuerpo a-desliza px-1">
+            <ul>
+              {previo > 0 && (
+                <li className="flex items-baseline justify-between gap-3 pb-2 text-[0.875rem] text-suave">
+                  <span>Rondas anteriores</span>
+                  <span className="tabular-nums">{mxn(previo)}</span>
+                </li>
+              )}
+              {grupos.map((g) => (
+                <li key={g.id} data-categoria={g.id}>
+                  <p className="a-grupo-cab a-etiqueta">{g.nombre}</p>
+                  <ul className="divide-y divide-raya">
+                    {g.lineas.map((l) => {
+                      const detalle = resumenDe(l)
+                      return (
+                        <li key={l.id} className="flex items-baseline gap-3 py-2.5 text-[0.875rem]">
+                          <span className="w-7 shrink-0 text-suave tabular-nums">{l.cantidad} ×</span>
+                          <span className="min-w-0 flex-1">
+                            <span className={cx('block text-pretty', !l.enviada && 'font-medium')}>{platilloDe(l.platillo).nombre}</span>
+                            {detalle && <span className="a-etiqueta mt-0.5 block">{detalle}</span>}
+                          </span>
+                          <span className="tabular-nums">{mxn(importeDe(l))}</span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <dl className="grid gap-1.5 border-t border-raya px-1 pt-3.5">
+            <Renglon nombre="Subtotal">{mxn(sinIva(consumo))}</Renglon>
+            <Renglon nombre={`IVA ${IVA * 100} %`}>{mxn(consumo - sinIva(consumo))}</Renglon>
+            <Renglon nombre={`Propina ${pctTexto(pctDe(propina, consumo))}`}>{mxn(montoPropina)}</Renglon>
+            <div className="mt-1">
+              <Renglon nombre="Total" fuerte>
+                {mxn(total)}
+              </Renglon>
+            </div>
+          </dl>
+        </DesplegableCaja>
+      </Desplegable>
     </div>
   )
 }
@@ -309,7 +510,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   const s = useSesion()
   const calma = usePrefs().movimiento === 'calma'
   const mesa = s.mesas.find((m) => m.n === s.mesa)!
-  const [propina, setPropina] = useState(10)
+  const [propina, setPropina] = useState<Propina>({ modo: 'pct', valor: 10 })
   const [partes, setPartes] = useState(1)
   const [pagadas, setPagadas] = useState(0)
   const [metodo, setMetodo] = useState<Metodo>('efectivo')
@@ -333,7 +534,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   const lineas = lineasDe(s, mesa.n)
   const previo = s.previo[mesa.n] ?? 0
   const sinEnviar = piezasDe(lineas.filter((l) => !l.enviada))
-  const montoPropina = centavos((consumo * propina) / 100)
+  const montoPropina = montoDe(propina, consumo)
   const total = centavos(consumo + montoPropina)
   const porParte = centavos(total / partes)
   const ultima = pagadas === partes - 1
@@ -399,7 +600,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
       subtotal,
       iva: centavos(consumo - subtotal),
       propina: montoPropina,
-      propinaPct: propina / 100,
+      propinaPct: pctDe(propina, consumo) / 100,
       total,
       metodo: partes > 1 ? `${partes} partes · ${METODOS[metodo].nombre} la última` : METODOS[metodo].nombre,
       cambio: cambio > 0.004 ? cambio : undefined,
@@ -428,8 +629,8 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
         <p className="sr-only" role="status" aria-live="polite">
           {aviso}
         </p>
-        {/* Orden de llegada (ui/construir.ts): el total (0), la forma de pago (1), propina (2), dividir (3) y la cuenta (4). */}
-        <Suelta i={0} className="min-w-0 lg:col-span-7 lg:col-start-1 lg:pt-4">
+        {/* Orden de llegada (ui/construir.ts): el total (0), la forma de pago (1) y lo que se ajusta (2). */}
+        <Suelta i={0} className="a-cobro-cab min-w-0 lg:col-span-7 lg:col-start-1 lg:pt-4">
           <p className="a-etiqueta">Cobrar</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Mesa {mesa.n}</h1>
@@ -452,7 +653,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
         </Suelta>
 
         {/* El total: enorme y directo sobre el gradiente. */}
-        <Suelta i={0} className="min-w-0 pt-3 pb-2 lg:col-span-7 lg:col-start-1 lg:pt-6 lg:pb-5">
+        <Suelta i={0} className="a-cobro-total min-w-0 pt-3 pb-2 lg:col-span-7 lg:col-start-1 lg:pt-6 lg:pb-5">
           <p className="a-etiqueta">{empezada ? `Falta por cobrar · van ${pagadas} de ${partes} partes` : 'Total a cobrar'}</p>
           <Cifra key={mesa.n} valor={centavos(total - pagado)} decimales={2} prefijo="$" lectura={mxn(total - pagado)} className="-my-[0.07em] text-[clamp(4rem,9.6vw,8.5rem)]" />
           <p className="text-[0.9375rem] text-suave">
@@ -462,38 +663,34 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
           </p>
         </Suelta>
 
-        <div inert={empezada || ocupado} data-apagado={empezada || ocupado ? '' : undefined} className="a-cobro-lado grid min-w-0 gap-4 lg:col-span-7 lg:col-start-1">
-          <Tarjeta i={2} className="p-6 sm:p-7">
-            {/* En un teléfono el segmentado no cabe junto a la cifra: baja a su propia línea en vez de salirse de la tarjeta. */}
-            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        {/* Lo que se ajusta antes de cobrar, en una sola tarjeta de tres renglones (ronda 4: cabe sin desplazar). */}
+        <div inert={empezada || ocupado} data-apagado={empezada || ocupado ? '' : undefined} className="a-cobro-lado min-w-0 lg:col-span-7 lg:col-start-1">
+          <Tarjeta i={2} className="a-cobro-ajustes grid divide-y divide-raya px-6 sm:px-7">
+            <div className="py-5 sm:py-6">
+              <PropinaCompacta propina={propina} consumo={consumo} alCambiar={setPropina} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5">
               <div>
-                <h2 className="a-etiqueta">Propina</h2>
-                <Cifra valor={propina} sufijo="%" lectura={`${propina} por ciento`} className="mt-1 text-[3rem]" />
+                <h2 className="a-etiqueta">Dividir la cuenta</h2>
+                <p className="mt-1 text-[0.9375rem]">
+                  {partes === 1 ? (
+                    'Una sola cuenta'
+                  ) : (
+                    <>
+                      <span className="font-medium tabular-nums">{mxn(porParte)}</span> <span className="text-suave">por persona</span>
+                    </>
+                  )}
+                </p>
               </div>
-              {/* Las propinas de siempre, en el mismo vidrio que la forma de pago. Con otro valor del deslizador, ninguna queda elegida. */}
-              <Segmentado etiqueta="Propina rápida" opciones={PROPINAS_RAPIDAS} valor={String(propina)} alCambiar={(v) => setPropina(Number(v))} talla="sm" className="mb-1" />
+              <Contador etiqueta="Partes de la cuenta" valor={partes} min={1} max={Math.max(2, mesa.sillas)} alCambiar={setPartes} />
             </div>
-            <Deslizador className="mt-6" etiqueta="Propina" valor={propina} alCambiar={setPropina} min={0} max={25} texto={`${propina} por ciento, ${mxn(montoPropina)}`} marcas={PROPINAS} />
-          </Tarjeta>
-
-          <Tarjeta i={3} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 p-6 sm:p-7">
-            <div>
-              <h2 className="a-etiqueta">Dividir la cuenta</h2>
-              <p className="mt-1 text-[1.375rem] leading-tight font-light tracking-[-0.025em]">
-                {partes === 1 ? (
-                  'Una sola cuenta'
-                ) : (
-                  <>
-                    <span className="tabular-nums">{mxn(porParte)}</span> <span className="text-suave">por persona</span>
-                  </>
-                )}
-              </p>
+            <div className="py-5 sm:py-6">
+              <CuentaResumen mesa={mesa.n} lineas={lineas} previo={previo} consumo={consumo} propina={propina} montoPropina={montoPropina} total={total} sinEnviar={sinEnviar} />
             </div>
-            <Contador talla="grande" etiqueta="Partes de la cuenta" valor={partes} min={1} max={Math.max(2, mesa.sillas)} alCambiar={setPartes} />
           </Tarjeta>
         </div>
 
-        <Tarjeta i={1} hueco="a-cobro-pago lg:sticky lg:top-4 lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1" className="flex flex-col p-5 sm:p-6 lg:max-h-[calc(100dvh-11rem)]">
+        <Tarjeta i={1} hueco="a-cobro-pago lg:sticky lg:top-4 lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1" className="a-cobro-pago-caja flex flex-col p-5 sm:p-6 lg:max-h-[calc(100dvh-11rem)]">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Forma de pago</h2>
             {partes > 1 && (
@@ -528,45 +725,6 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
           </BotonLiquido>
         </Tarjeta>
 
-        <Tarjeta i={4} hueco="lg:col-span-7 lg:col-start-1" className="p-6 sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">La cuenta</h2>
-            {sinEnviar > 0 && (
-              <Estado tono="alerta">{sinEnviar === 1 ? '1 pieza' : `${sinEnviar} piezas`} sin enviar a cocina</Estado>
-            )}
-          </div>
-          <ul className="mt-3 divide-y divide-raya">
-            {previo > 0 && (
-              <li className="flex items-baseline justify-between gap-3 py-3 text-[0.875rem]">
-                <span>Rondas anteriores</span>
-                <span className="tabular-nums">{mxn(previo)}</span>
-              </li>
-            )}
-            {lineas.map((l) => {
-              const detalle = resumenDe(l)
-              return (
-                <li key={l.id} className="flex items-baseline gap-3 py-3 text-[0.875rem]">
-                  <span className="w-7 shrink-0 text-suave tabular-nums">{l.cantidad} ×</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-pretty">{platilloDe(l.platillo).nombre}</span>
-                    {detalle && <span className="a-etiqueta mt-0.5 block">{detalle}</span>}
-                  </span>
-                  <span className="tabular-nums">{mxn(importeDe(l))}</span>
-                </li>
-              )
-            })}
-          </ul>
-          <dl className="mt-2 grid gap-1.5 border-t border-raya pt-4">
-            <Renglon nombre="Subtotal">{mxn(sinIva(consumo))}</Renglon>
-            <Renglon nombre={`IVA ${IVA * 100} %`}>{mxn(consumo - sinIva(consumo))}</Renglon>
-            <Renglon nombre={`Propina ${propina} %`}>{mxn(montoPropina)}</Renglon>
-            <div className="mt-1.5">
-              <Renglon nombre="Total" fuerte>
-                {mxn(total)}
-              </Renglon>
-            </div>
-          </dl>
-        </Tarjeta>
       </div>
     </>
   )
