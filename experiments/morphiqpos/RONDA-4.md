@@ -13,7 +13,7 @@ Cada bloque cierra con `npm run build`, `npm run typecheck`, `npm test`, revisi�
 | 3 | Tomar orden (comanda en menú líquido), Cobrar y Corte | hecho |
 | 4 | Sonido de Sound Lab | hecho |
 | 5 | Fondo que reacciona | hecho |
-| 6 | Pase final y recorrido de un turno | pendiente |
+| 6 | Pase final y recorrido de un turno | hecho |
 | 7 | `PLAN-APP.md` | pendiente |
 
 ## Bloque 1
@@ -81,3 +81,12 @@ Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
 - [x] Panel: «Color» y «Fondo» (responde, cuánto, susurros, lo que dura minutos, probar).
 - [x] Piezas: «Fondo que responde».
 - [x] Revisado: WebGL y CSS, claro y oscuro, 1440/1024/390, normal y calma.
+
+## Bloque 6
+
+- [x] Turno completo con sonido y fondo en 1440 (claro, ratón), 1024 (claro, táctil) y 390 (oscuro, táctil): sin
+  errores ni desbordes, un sonido y una luz por paso.
+- [x] Fondo dos minutos en reposo (mapa y Cocina): siempre en movimiento, sin saltos.
+- [x] Auditoría anti-slop y pautas web: el signo y la unidad no se separan de la cifra (Corte y una veintena de lugares más).
+- [x] Nombres accesibles revisados en el navegador (ocho pantallas y el panel).
+- [ ] Ancho del `<img>` del logo: cuando llegue `site/brand/logo/`.

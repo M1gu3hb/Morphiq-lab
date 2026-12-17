@@ -1856,3 +1856,60 @@ calma no hay pulsos y el cobro sólo funde su color. En claro la luz de una resp
 sobre las paletas pastel: se le sumó el aclarado. En CSS el color de un momento crecía con un filo de círculo: ahora
 es una máscara de borde difuso. Que diez minutos no cansen se decidió por diseño (nada en los controles, respiros
 entre reacciones, susurros bajo el vidrio); verlo diez minutos seguidos queda para el recorrido del bloque 6.
+
+### Bloque 6 · Pase final y un turno completo
+
+**El recorrido.** Un turno entero, de punta a punta y sin atajos: mapa → mesa 4 → «Abrir mesa» → «Tomar orden» →
+dos platillos → «Enviar a cocina» → Cocina (tachar una pieza, «Sale») → Cobrar (efectivo exacto) → escena del
+cobro → «Imprimir ticket» → Corte (teclear lo contado) → «Cerrar turno» → confirmar → escena del cierre → corte
+impreso. Se corrió en escritorio (1440 claro, con ratón), tableta (1024 claro, táctil) y teléfono (390 oscuro,
+táctil, con la comanda en su hoja), con el fondo WebGL y el sonido de verdad; en cada paso se anotó qué receta sonó
+(`data-ultimo-sonido`) y qué respondió el fondo (`data-ultima-luz`). Los tres tamaños dan lo mismo:
+
+| Paso | Suena | El fondo |
+| --- | --- | --- |
+| Tocar la mesa | popover | — |
+| Abrir mesa | plush | respuesta |
+| Tomar orden, Cocina, Cobrar, Corte | glide | susurro (desde el botón) |
+| Cada platillo | pebble | susurro (desde la comanda) |
+| Enviar a cocina | dispatch | respuesta |
+| Tachar / Sale | mark / settle | susurro / respuesta lima |
+| Cobrar | felt, felt, halo | momento |
+| Imprimir ticket | felt, leaf | susurro |
+| Teclear lo contado | nib por tecla | — (quieto al teclear) |
+| Cerrar el turno | felt, mark, mark… seal, leaf | dos susurros y el momento del cierre |
+
+Sin errores en consola y sin desborde horizontal en ningún paso. El primer toque del teléfono respondió en las dos
+corridas a 390.
+
+**El fondo, largo rato.** Dos minutos quietos en el mapa (oscuro) y en Cocina (claro), una foto cada 6 s: entre
+foto y foto el fondo cambia de 0.8 a 1.3 niveles de 255 en el mapa y de 1.0 a 3.8 en Cocina (ahí también cambian
+los relojes y entran las comandas). Nunca se queda quieto y nunca salta. En Cocina las cuatro comandas de ejemplo
+dan cuatro respuestas, una cada 13 s, y después nada. Diez minutos seguidos no se vieron: con dos minutos a ritmo
+parejo y sin picos, lo demás se sostiene por las reglas del bloque 5 (respiros, nada en los controles).
+
+**Auditoría anti-slop** (sobre las 50 capturas del recorrido y el código):
+
+| Prioridad | Clase | Qué | Dónde | Qué se hizo |
+| --- | --- | --- | --- | --- |
+| P2 | Defecto | El «−» de un monto quedaba solo al final de la línea y «$3,000.00» bajaba a la siguiente | Corte → Efectivo en el cajón, a 390 | El signo va pegado (U+2060) y la celda del importe no se parte; el concepto sí |
+| P3 | Defecto | «16 %», «12 min», «14 h» con espacio normal: se pueden partir en una columna angosta | Cobrar, Orden, mapa, Día, gráficas, ticket, panel | Espacio duro (`\u00a0` o `&nbsp;`) en los formateadores y en el texto |
+
+Lo que pasó la prueba de quitarlo y se queda: «Piezas» en la barra (decisión del bloque 1), la palanca «Entran
+comandas de ejemplo» (Cocina no se toca y es lo que alimenta la demo en un video), y la barra de confirmación clara
+sobre el tema oscuro: es la píldora «Cerrar turno» transformada y conserva su material.
+
+**Pautas web** (las de Vercel, vigentes): sin `transition: all`, sin `outline: none` sin reemplazo, sin `div` con
+`onClick`, sin `autoFocus`, sin `user-scalable=no`; `color-scheme` y `theme-color` siguen al tema; dinero y fechas con
+`Intl`; `touch-action: manipulation`. En el navegador, ningún botón sin nombre en las ocho pantallas ni en el panel;
+lo único «sin etiqueta» son las entradas espejo del kit (`aria-hidden`, `tabindex="-1"`). El `<img>` del logo lleva
+alto pero no ancho: los SVG aún no existen y no se sabe su proporción. Al subirlos, se le pone `width`.
+
+**Dónde más se aplicó el patrón** (una cifra no se separa de su signo ni de su unidad): `conSigno` de Corte, el
+«+$» de las sugerencias, las celdas de importe de `Renglon` (Cobrar y Corte) y del resumen de la barra de
+confirmación, `pct` y `hora` (`data/restaurante.ts`), los porcentajes de Cobrar (propinas rápidas, IVA,
+`pctTexto`), Día, Repartir, la leyenda de las gráficas, el mapa de calor por hora, los hexágonos, el ticket, el
+panel (porcentajes y transparencia), los minutos de cada mesa (`ui/mesa.tsx`), «llevan N min» en Orden, «hace N
+min» en Cobrar y las propinas de Piezas → Controles.
+
+**Opciones del panel.** Ninguna nueva en este bloque.
