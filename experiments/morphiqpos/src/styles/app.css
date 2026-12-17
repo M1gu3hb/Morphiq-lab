@@ -1248,18 +1248,36 @@ html:has(.a-dialogo[open]) {
   opacity: 0;
   transform: translate3d(0, 14px, 0) scale(0.92);
   visibility: hidden;
+  /* Ya desvanecido, se estaciona fuera de la ventana. El motor del vidrio sólo sabe si algo está en pantalla, no si
+     se ve: oculto en su lugar, su vidrio seguía ahí, se fundía con la barra y con «Enviar a cocina» al pasar, y les
+     pasaba lo que refractaba (la ficha de color que tenía debajo). Al volver, regresa al momento, antes de aparecer. */
+  translate: 0 100vh;
   transition:
     opacity 180ms var(--ease-out),
     transform 180ms var(--ease-out),
-    visibility 0s 180ms;
+    visibility 0s 180ms,
+    translate 0s 180ms;
 }
 [data-heroe] .a-carrito {
   opacity: 0;
+  visibility: hidden;
+  translate: 0 100vh;
+  transition:
+    opacity 180ms var(--ease-out),
+    visibility 0s 180ms,
+    translate 0s 180ms;
 }
 /* En calma el carrito sólo se funde: ni sube ni se encoge. */
-[data-movimiento='calma'] :is(.a-carrito, .a-carrito[data-oculto]) {
+[data-movimiento='calma'] .a-carrito {
   transform: none;
-  transition-property: opacity, visibility;
+  transition: opacity 240ms var(--ease-out);
+}
+[data-movimiento='calma'] .a-carrito[data-oculto] {
+  transform: none;
+  transition:
+    opacity 180ms var(--ease-out),
+    visibility 0s 180ms,
+    translate 0s 180ms;
 }
 /* Con la comanda a la vista (dos columnas) el carrito sobra. */
 @media (min-width: 1024px) {

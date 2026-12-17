@@ -202,7 +202,9 @@ export function calentarGota(cerca: Element | null) {
   if (calentando || !puedeVolar() || !cerca || reserva.length >= 2) return
   calentando = true
   const r = cerca.getBoundingClientRect()
-  const sitio: Sitio = { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 200), holguraX: 0, holguraY: 0 }
+  // Contra el borde izquierdo de la ventana, con un píxel adentro: el motor la dibuja (la cuenta en pantalla) y
+  // queda lejos de todo otro vidrio. Invisible en medio de la carta se fundía con los botones de las fichas.
+  const sitio: Sitio = { x: 1 - 20, y: r.top + Math.min(r.height / 2, 200), holguraX: 0, holguraY: 0 }
   const una = () => {
     const rn = reserva.length < 2 ? tomar({ tam: 40, color: '#ffffff', tinte: 0.1 }, sitio, true) : null
     if (!rn?.host) return void (calentando = false)
