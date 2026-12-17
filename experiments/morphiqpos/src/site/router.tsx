@@ -55,7 +55,14 @@ export function usePaletaPantalla(): PaletaId {
   return useSyncExternalStore(suscribir, paletaVista, paletaVista)
 }
 
-/** Asoma la paleta de otra pantalla en el fondo (`null` la regresa). */
+const paletaRuta = () => paletaPantalla
+
+/** La paleta de la pantalla sin lo que se asoma: la del vidrio, el acento y los bordes (`data-paleta`). */
+export function usePaletaRuta(): PaletaId {
+  return useSyncExternalStore(suscribir, paletaRuta, paletaRuta)
+}
+
+/** Asoma la paleta de otra pantalla en el FONDO (`null` la regresa). El vidrio y el acento siguen con la de la pantalla. */
 export function asomar(p: PaletaId | null) {
   if (asomo === p) return
   asomo = p

@@ -12,8 +12,10 @@ import { FONDO } from '~/tokens'
 //     tarjetas «grainy» de Ron Design Lab; el grano CSS va más fuerte.
 //   · aurora: cortinas de color con el canto de abajo definido y rayos verticales que se apagan hacia arriba.
 //   · seda: la malla sobre una tela con pliegues anchos que atrapan la luz.
-// Todos comparten la revelación desde el papel, el fundido de paleta (las manchas se agitan mientras cambia)
-// y el pulso: una luz que se abre desde un punto cuando pasa algo (un cobro, una comanda, otra pantalla).
+// Todos comparten la revelación desde el papel, el cambio de paleta (en todo el lienzo a la vez, o creciendo
+// desde un punto: la paleta nueva llega desde donde pasó algo) y dos pulsos: la luz que se abre desde un punto
+// cuando pasa algo (fondo/reaccion.ts decide cuál, de qué color y qué tan lejos llega). Son dos para que uno nuevo
+// no corte al anterior: el de antes se sigue apagando a su ritmo mientras el nuevo sube.
 // Al cambiar de estilo, el nuevo se funde sobre el anterior (dos pasadas en el mismo lienzo, sólo durante el
 // fundido).
 //
@@ -36,6 +38,8 @@ precision mediump float;
 #endif
 varying vec2 v;
 uniform vec3 uC[5];
+uniform vec3 uD[5];
+uniform vec4 uFrente;
 uniform vec3 uPapel;
 uniform float uT;
 uniform float uAsp;
@@ -45,6 +49,13 @@ uniform float uMov;
 uniform float uOscuro;
 uniform float uAlfa;
 uniform vec4 uPulso;
+uniform vec4 uPulso2;
+uniform vec3 uPulsoC;
+uniform vec3 uPulsoC2;
+uniform vec3 uPulsoA;
+uniform vec3 uPulsoA2;
+// Los colores de la malla en este píxel: los de la paleta nueva donde ya llegó, los de antes donde no.
+vec3 C[5];
 
 // Ruido de valor con interpolación quíntica y un hash sin seno (estable en GPUs de media precisión).
 float hash(vec2 p) {
@@ -208,21 +219,39 @@ vec3 escena(vec2 p, float t) {
 }
 
 const PIE = `
-void main() {
-  vec2 p = vec2(v.x * uAsp, v.y);
-  // El pulso: una luz que se abre desde su punto y empuja un poco el líquido.
-  vec2 pp = vec2(uPulso.x * uAsp, uPulso.y);
+// La luz de un pulso en este punto: un anillo que viaja desde su origen (a.x: qué tan definido) y un brillo que
+// se queda cerca (a.y: cuánto; a.z: qué tan lejos llega). El centro mismo no se enciende: ahí está lo que se tocó,
+// con su texto.
+float luzDe(vec2 p, vec4 pu, vec3 a) {
+  vec2 pp = vec2(pu.x * uAsp, pu.y);
   float dp = distance(p, pp);
-  float frente = uPulso.w;
-  float df = (dp - frente) * 3.2;
-  float anillo = clamp(uPulso.z * (exp(-df * df) + 0.5 * exp(-dp * 3.0)), 0.0, 1.0);
-  p += (p - pp) * 0.08 * uPulso.z * exp(-dp * 2.0) * uMov;
+  float df = (dp - pu.w) * a.x;
+  float hueco = smoothstep(0.015, 0.09, dp);
+  return clamp(pu.z * (exp(-df * df) + a.y * exp(-dp * 3.0 / a.z)) * hueco, 0.0, 1.0);
+}
+vec2 empuje(vec2 p, vec4 pu) {
+  vec2 pp = vec2(pu.x * uAsp, pu.y);
+  return (p - pp) * 0.08 * pu.z * exp(-distance(p, pp) * 2.0) * uMov;
+}
+void main() {
+  vec2 p0 = vec2(v.x * uAsp, v.y);
+  // La paleta nueva crece desde su punto con un borde ancho y suave (o, sin punto, ya está en todo el lienzo).
+  float kf = 1.0;
+  if (uFrente.w > 0.5) kf = 1.0 - smoothstep(uFrente.z - 0.34, uFrente.z, distance(p0, vec2(uFrente.x * uAsp, uFrente.y)));
+  for (int i = 0; i < 5; i++) C[i] = mix(uD[i], uC[i], kf);
+  // Los pulsos: una luz que se abre desde su punto y empuja un poco el líquido.
+  float l1 = luzDe(p0, uPulso, uPulsoA);
+  float l2 = luzDe(p0, uPulso2, uPulsoA2);
+  vec2 p = p0 + empuje(p0, uPulso) + empuje(p0, uPulso2);
   vec3 col = escena(p, uT);
-  // Donde pasa la luz, el color se aviva y toma el tono del pulso; en oscuro, además, se enciende.
-  vec3 luzP = mix(uC[1], uC[3], 0.25);
+  // Donde pasa la luz, el color se aviva y toma el tono del pulso (no lo tapa: es la misma malla, más viva). En
+  // claro, además, se aclara (luz sobre papel: el texto oscuro de encima gana contraste); en oscuro se enciende,
+  // con tope, para que el texto claro de encima se siga leyendo.
   vec3 viva = max(mix(vec3(luma(col)), col, 1.7), 0.0);
-  col = mix(col, mix(viva, luzP, 0.4), anillo * 0.6);
-  col += uOscuro * luzP * anillo * 0.5;
+  col = mix(col, mix(viva, uPulsoC, 0.4), l1 * 0.6);
+  col = mix(col, mix(viva, uPulsoC2, 0.4), l2 * 0.6);
+  col = mix(col, vec3(1.0), (1.0 - uOscuro) * 0.42 * clamp(l1 + l2, 0.0, 1.0));
+  col += uOscuro * min(uPulsoC * l1 + uPulsoC2 * l2, vec3(0.16)) * 2.0;
   // La revelación: un domo desenfocado que sube desde abajo y descubre el gradiente sobre el papel.
   float x = v.x - 0.5;
   float borde = uRev * 2.05 - 0.5 - 0.9 * x * x;
@@ -231,7 +260,8 @@ void main() {
   gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), uAlfa);
 }`
 
-const fragmento = (estilo: EstiloFondo) => CABEZA + ESCENAS[estilo] + PIE
+/** Las escenas leen los colores de este píxel (`C`), no los de la paleta (`uC`): así la paleta nueva puede llegar desde un punto. */
+const fragmento = (estilo: EstiloFondo) => CABEZA + ESCENAS[estilo].replaceAll('uC[', 'C[') + PIE
 
 /** Un color «#rrggbb» en RGB lineal (se mezcla en lineal para que los cruces no se ensucien). */
 function lineal(hex: string): RGB {
@@ -272,6 +302,14 @@ function deOklab([L, a, b]: RGB): RGB {
 }
 const dentro = (c: RGB) => c.every((v) => v >= -0.002 && v <= 1.002)
 
+/** Un color entre `a` y `b` («#rrggbb»), mezclado en OKLab: el paso de un tono a otro no se agrisa por el camino. */
+export function mezclarColor(a: string, b: string, t: number) {
+  const A = aOklab(lineal(a))
+  const B = aOklab(lineal(b))
+  const k = acota(t)
+  return aHex(deOklab([A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k]))
+}
+
 /** Escala el croma de un color lineal. Si se sale del gamut baja el croma hasta que quepa (así el tono no se corre). */
 function saturar(c: RGB, k: number): RGB {
   if (Math.abs(k - 1) < 1e-3) return c
@@ -304,12 +342,19 @@ export function ajustarColores(colores: Colores, { intensidad, saturacion }: Aju
   }
 }
 
-/** Un pulso: dónde (0–1 de la ventana, y hacia abajo como en CSS) y qué tan fuerte (0–1). */
-export type Pulso = { x?: number; y?: number; fuerza?: number }
+/**
+ * Un pulso: dónde (0–1 de la ventana, y hacia abajo como en CSS), qué tan fuerte (0–1) y, si se da, de qué color
+ * («#rrggbb»; sin él, la luz de la paleta), qué tan lejos llega su anillo (en altos de ventana; 0.9 por defecto) y
+ * cuánto dura (ms). Sube en el primer 18 % de su vida y se apaga despacio.
+ */
+export type Pulso = { x?: number; y?: number; fuerza?: number; color?: string; alcance?: number; dura?: number }
 
 export type Malla = {
-  /** Lleva la malla a estos colores en `ms` (0: al momento). Mientras cambia, las manchas se agitan. */
-  pintar(colores: Colores, ms?: number): void
+  /**
+   * Lleva la malla a estos colores en `ms` (0: al momento). Mientras cambia, las manchas se agitan. Con `desde`
+   * (0–1 de la ventana), la paleta nueva crece desde ese punto en lugar de cambiar en todo el lienzo a la vez.
+   */
+  pintar(colores: Colores, ms?: number, desde?: { x: number; y: number }): void
   /** Cubre con el papel y deja subir el gradiente en `ms`. */
   revelar(ms: number): void
   /** Velocidad del tiempo (0: quieta). */
@@ -327,8 +372,11 @@ export type Malla = {
   destruir(): void
 }
 
-/** Lo que dura un pulso, en ms: la luz sube rápido y se va despacio. */
+/** Lo que dura un pulso, en ms, si no se dice otra cosa: la luz sube rápido y se va despacio. */
 const PULSO_MS = 1900
+
+type PulsoVivo = { x: number; y: number; t0: number; fuerza: number; dura: number; alcance: number; color: RGB | null }
+const QUIETO: PulsoVivo = { x: 0.5, y: 0.5, t0: 0, fuerza: 0, dura: PULSO_MS, alcance: 0.9, color: null }
 
 /**
  * Monta la malla en `canvas`. Devuelve `null` si no hay WebGL o el shader no compila (el fondo CSS toma su lugar).
@@ -364,7 +412,8 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
       gl.linkProgram(prog)
       if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
         const u: Programa['u'] = {}
-        for (const n of ['uC', 'uPapel', 'uT', 'uAsp', 'uRev', 'uAgita', 'uMov', 'uOscuro', 'uAlfa', 'uPulso']) u[n] = gl.getUniformLocation(prog, n)
+        for (const n of ['uC', 'uD', 'uFrente', 'uPapel', 'uT', 'uAsp', 'uRev', 'uAgita', 'uMov', 'uOscuro', 'uAlfa', 'uPulso', 'uPulso2', 'uPulsoC', 'uPulsoC2', 'uPulsoA', 'uPulsoA2'])
+          u[n] = gl.getUniformLocation(prog, n)
         r = { prog, u, lugar: gl.getAttribLocation(prog, 'p') }
       }
     }
@@ -384,16 +433,19 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
   let desde: RGB[] = []
   let hacia: RGB[] = []
   let ahora: RGB[] = []
-  let cambio = { t0: 0, ms: 0 }
+  let cambio: { t0: number; ms: number; radial?: { x: number; y: number } } = { t0: 0, ms: 0 }
   // Revelación.
   let rev = { t0: 0, ms: 0 }
   // Estilo: el de ahora y, mientras se funde, el anterior.
   let estilo = inicial
   let previo: EstiloFondo | null = null
   let fundido = { t0: 0, ms: 0 }
-  // Pulso.
-  let pul = { x: 0.5, y: 0.5, t0: 0, fuerza: 0 }
+  // Pulsos: el más nuevo y el anterior, que se sigue apagando.
+  let pul: [PulsoVivo, PulsoVivo] = [QUIETO, QUIETO]
+  /** Lo que pasó y se tiene que ver en el cuadro siguiente, sin esperar el turno de los 30 cuadros. */
+  let urgente = false
   const plano = new Float32Array(15)
+  const planoD = new Float32Array(15)
 
   const medir = () => {
     const ancho = Math.max(64, Math.min(384, Math.round(canvas.clientWidth / FONDO.escala)))
@@ -413,18 +465,24 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
     pedir()
   }
 
+  type Luz = { pulso: [number, number, number, number]; color: RGB; forma: [number, number, number] }
   /** Una pasada de un estilo con su opacidad (1: tapa; menos: se funde sobre lo que había). */
-  const pasada = (e: EstiloFondo, alfa: number, agita: number, r: number, pulso: [number, number, number, number]) => {
+  const pasada = (e: EstiloFondo, alfa: number, agita: number, r: number, luces: [Luz, Luz], frente: [number, number, number, number], antes: RGB[]) => {
     const pr = programa(e)
     if (!pr) return
     gl.useProgram(pr.prog)
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.enableVertexAttribArray(pr.lugar)
     gl.vertexAttribPointer(pr.lugar, 2, gl.FLOAT, false, 0, 0)
-    for (let i = 0; i < 5; i++) plano.set(ahora[i] ?? [1, 1, 1], i * 3)
+    for (let i = 0; i < 5; i++) {
+      plano.set(ahora[i] ?? [1, 1, 1], i * 3)
+      planoD.set(antes[i] ?? ahora[i] ?? [1, 1, 1], i * 3)
+    }
     const papel = ahora[5] ?? [1, 1, 1]
     const u = pr.u
     gl.uniform3fv(u.uC, plano)
+    gl.uniform3fv(u.uD, planoD)
+    gl.uniform4f(u.uFrente, frente[0], frente[1], frente[2], frente[3])
     gl.uniform3f(u.uPapel, papel[0], papel[1], papel[2])
     gl.uniform1f(u.uT, tiempo)
     gl.uniform1f(u.uAsp, canvas.width / Math.max(1, canvas.height))
@@ -433,7 +491,13 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
     gl.uniform1f(u.uMov, amp)
     gl.uniform1f(u.uOscuro, oscuro)
     gl.uniform1f(u.uAlfa, alfa)
-    gl.uniform4f(u.uPulso, pulso[0], pulso[1], pulso[2], pulso[3])
+    const [a, b] = luces
+    gl.uniform4f(u.uPulso, a.pulso[0], a.pulso[1], a.pulso[2], a.pulso[3])
+    gl.uniform4f(u.uPulso2, b.pulso[0], b.pulso[1], b.pulso[2], b.pulso[3])
+    gl.uniform3f(u.uPulsoC, a.color[0], a.color[1], a.color[2])
+    gl.uniform3f(u.uPulsoC2, b.color[0], b.color[1], b.color[2])
+    gl.uniform3f(u.uPulsoA, a.forma[0], a.forma[1], a.forma[2])
+    gl.uniform3f(u.uPulsoA2, b.forma[0], b.forma[1], b.forma[2])
     if (alfa < 1) {
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
@@ -441,38 +505,65 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
+  /** La luz de un pulso en el instante `t`: dónde, cuánto, de qué color y de qué forma. */
+  const luz = (p: PulsoVivo, t: number): Luz => {
+    const vida = p.fuerza ? Math.min(1, (t - p.t0) / p.dura) : 1
+    if (vida >= 1) p.fuerza = 0
+    const sube = Math.min(1, vida / 0.18)
+    const envolvente = p.fuerza * (vida < 0.18 ? suave(sube) : Math.pow(1 - (vida - 0.18) / 0.82, 2))
+    // El frente arranca rápido y frena (ease-out): la luz sale disparada de donde pasó algo y se asienta.
+    const frente = 0.03 + p.alcance * (1 - Math.pow(1 - vida, 2))
+    // Un pulso chico (un susurro) tiene el anillo más fino y el brillo más cerca.
+    const forma: Luz['forma'] = [p.alcance < 0.6 ? 6.5 : 3.2, 0.5, Math.min(1, Math.max(0.25, p.alcance))]
+    const color = p.color ?? (ahora.length ? mezcla(ahora[1], ahora[3], 0.25) : [1, 1, 1])
+    return { pulso: [p.x, p.y, envolvente, frente], color, forma }
+  }
+
   const dibujar = (t: number) => {
     const k = cambio.ms ? Math.min(1, (t - cambio.t0) / cambio.ms) : 1
     const r = rev.ms ? Math.min(1, (t - rev.t0) / rev.ms) : 1
     const f = fundido.ms ? Math.min(1, (t - fundido.t0) / fundido.ms) : 1
-    if (hacia.length) ahora = hacia.map((c, i) => mezcla(desde[i] ?? c, c, suave(k)))
-    if (k >= 1) cambio.ms = 0
+    // El cambio de paleta: en todo el lienzo (se mezclan los colores aquí) o creciendo desde un punto (el shader
+    // mezcla, por píxel, los de antes y los nuevos; el borde avanza rápido y frena).
+    let frente: [number, number, number, number] = [0, 0, 0, 0]
+    let antes = ahora
+    if (hacia.length) {
+      if (cambio.radial && k < 1) {
+        const { x, y } = cambio.radial
+        const asp = canvas.width / Math.max(1, canvas.height)
+        const lejos = Math.hypot(Math.max(x, 1 - x) * asp, Math.max(y, 1 - y)) + 0.36
+        frente = [x, y, 0.02 + lejos * (1 - Math.pow(1 - k, 3)), 1]
+        antes = desde
+        ahora = hacia
+      } else {
+        ahora = hacia.map((c, i) => mezcla(desde[i] ?? c, c, suave(k)))
+        antes = ahora
+      }
+    }
+    if (k >= 1) cambio = { t0: 0, ms: 0 }
     if (r >= 1) rev.ms = 0
     if (f >= 1) {
       fundido.ms = 0
       previo = null
     }
-    // El pulso: sube en 18 % de su vida y se apaga despacio; el frente de luz viaja hacia afuera.
-    const vida = pul.fuerza ? Math.min(1, (t - pul.t0) / PULSO_MS) : 1
-    if (vida >= 1) pul.fuerza = 0
-    const sube = Math.min(1, vida / 0.18)
-    const envolvente = pul.fuerza * (vida < 0.18 ? suave(sube) : Math.pow(1 - (vida - 0.18) / 0.82, 2))
-    const pulso: [number, number, number, number] = [pul.x, pul.y, envolvente, 0.05 + vida * 0.9]
+    // Los dos pulsos: suben en 18 % de su vida y se apagan despacio; el frente de luz viaja hacia afuera.
+    const luces: [Luz, Luz] = [luz(pul[0], t), luz(pul[1], t)]
     // Mientras cambia de paleta o se revela, la mancha se mueve más: es color en movimiento.
     const agita = Math.max(Math.sin(Math.PI * k), 1 - r)
     if (previo) {
-      pasada(previo, 1, agita, r, pulso)
-      pasada(estilo, suave(f), agita, r, pulso)
-    } else pasada(estilo, 1, agita, r, pulso)
-    return agita + envolvente * 0.6
+      pasada(previo, 1, agita, r, luces, frente, antes)
+      pasada(estilo, suave(f), agita, r, luces, frente, antes)
+    } else pasada(estilo, 1, agita, r, luces, frente, antes)
+    return agita + Math.max(luces[0].pulso[2], luces[1].pulso[2]) * 0.6
   }
 
-  const activo = () => ritmo > 0 || cambio.ms > 0 || rev.ms > 0 || fundido.ms > 0 || pul.fuerza > 0
+  const activo = () => ritmo > 0 || cambio.ms > 0 || rev.ms > 0 || fundido.ms > 0 || pul[0].fuerza > 0 || pul[1].fuerza > 0
 
   const paso = (t: number) => {
     cuadro = 0
     if (!vivo) return
-    if (t - pintado >= 1000 / FONDO.fps - 3) {
+    if (urgente || t - pintado >= 1000 / FONDO.fps - 3) {
+      urgente = false
       const dt = pintado ? Math.min(0.1, (t - pintado) / 1000) : 0
       pintado = t
       const agita = dibujar(t)
@@ -491,12 +582,15 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
   document.addEventListener('visibilitychange', visible)
 
   return {
-    pintar(colores, ms = 0) {
+    pintar(colores, ms = 0, origen) {
       const destino = [...colores.malla.slice(0, 5), colores.papel].map(lineal)
-      desde = ahora.length ? ahora : destino
+      // Si llega otro cambio a la mitad de uno que crecía desde un punto, se parte de lo que más se ve.
+      const enCurso = cambio.radial && cambio.ms ? (performance.now() - cambio.t0) / cambio.ms : 1
+      desde = !ahora.length ? destino : enCurso < 0.5 ? desde : ahora
       hacia = destino
-      cambio = ms > 0 && ahora.length ? { t0: performance.now(), ms } : { t0: 0, ms: 0 }
+      cambio = ms > 0 && ahora.length ? { t0: performance.now(), ms, radial: origen ? { x: acota(origen.x), y: 1 - acota(origen.y) } : undefined } : { t0: 0, ms: 0 }
       if (!cambio.ms) ahora = destino
+      urgente = true
       pedir()
     },
     revelar(ms) {
@@ -523,9 +617,11 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
       oscuro = si ? 1 : 0
       pedir()
     },
-    pulso({ x = 0.5, y = 0.55, fuerza = 1 }) {
-      // y llega hacia abajo (como en CSS); el shader la quiere hacia arriba.
-      pul = { x: Math.min(1, Math.max(0, x)), y: 1 - Math.min(1, Math.max(0, y)), t0: performance.now(), fuerza: Math.min(1, Math.max(0, fuerza)) }
+    pulso({ x = 0.5, y = 0.55, fuerza = 1, color, alcance = 0.9, dura = PULSO_MS }) {
+      // y llega hacia abajo (como en CSS); el shader la quiere hacia arriba. El pulso de antes no se corta: pasa al
+      // segundo lugar y se sigue apagando a su ritmo.
+      pul = [{ x: acota(x), y: 1 - acota(y), t0: performance.now(), fuerza: Math.min(1.5, Math.max(0, fuerza)), dura, alcance, color: color ? lineal(color) : null }, pul[0]]
+      urgente = true
       pedir()
     },
     medir,

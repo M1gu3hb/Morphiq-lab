@@ -162,8 +162,31 @@
   position: absolute;
   inset: -12%;
   animation:
-    a-aparece var(--a-t-fundir) ease both,
+    a-aparece var(--a-t-capa, var(--a-t-fundir)) ease both,
     a-deriva 52s ease-in-out infinite alternate;
+}
+/* La paleta de un momento (o de otra pantalla) llega desde donde pasó: la capa nueva crece desde ese punto con un
+   borde ancho y difuso (una máscara radial cuyo radio se anima), rápido al principio y suave al final. */
+@property --a-frente-r {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+.a-fondo-css[data-frente] {
+  --a-frente: radial-gradient(circle at var(--a-frente-x, 50%) var(--a-frente-y, 50%), #000 var(--a-frente-r), transparent calc(var(--a-frente-r) + 26%));
+  -webkit-mask-image: var(--a-frente);
+  mask-image: var(--a-frente);
+  animation:
+    a-frente var(--a-t-capa, var(--a-t-fundir)) cubic-bezier(0.23, 1, 0.32, 1) both,
+    a-deriva 52s ease-in-out infinite alternate;
+}
+@keyframes a-frente {
+  from {
+    --a-frente-r: -26%;
+  }
+  to {
+    --a-frente-r: 150%;
+  }
 }
 @keyframes a-deriva {
   to {
@@ -191,15 +214,18 @@
   transform-origin: var(--a-pulso-x, 50%) var(--a-pulso-y, 55%);
   opacity: 0;
   pointer-events: none;
+  /* El color: el del significado (--a-pulso-c) o la luz de la paleta. El centro va más tenue que el anillo de
+     alrededor: ahí está lo que se tocó, con su texto. --a-pulso-r: hasta dónde llega (un susurro, poco). */
   background: radial-gradient(
     circle at var(--a-pulso-x, 50%) var(--a-pulso-y, 55%),
-    color-mix(in srgb, var(--a-pulso-c, #fff) calc(var(--a-pulso-f, 1) * 75%), transparent) 0%,
-    color-mix(in srgb, var(--a-pulso-c, #fff) calc(var(--a-pulso-f, 1) * 30%), transparent) 22%,
-    transparent 46%
+    color-mix(in srgb, var(--a-pulso-c, var(--a-pulso-luz, #fff)) calc(var(--a-pulso-f, 1) * 30%), transparent) 0%,
+    color-mix(in srgb, var(--a-pulso-c, var(--a-pulso-luz, #fff)) calc(var(--a-pulso-f, 1) * 75%), transparent) calc(var(--a-pulso-r, 46%) * 0.22),
+    color-mix(in srgb, var(--a-pulso-c, var(--a-pulso-luz, #fff)) calc(var(--a-pulso-f, 1) * 30%), transparent) calc(var(--a-pulso-r, 46%) * 0.5),
+    transparent var(--a-pulso-r, 46%)
   );
 }
 .a-fondo-pulso[data-vivo] {
-  animation: a-fondo-pulso var(--a-t-pulso-fondo, 1600ms) cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: a-fondo-pulso var(--a-pulso-t, var(--a-t-pulso-fondo, 1600ms)) cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 @keyframes a-fondo-pulso {
   0% {
@@ -629,7 +655,7 @@ html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
 }
 [data-ligero='auto'] .a-fondo-css,
 [data-movimiento='calma'] .a-fondo-css {
-  animation: a-aparece var(--a-t-fundir) ease both;
+  animation: a-aparece var(--a-t-capa, var(--a-t-fundir)) ease both;
 }
 [data-movimiento='calma'] .a-muestra {
   animation: none;

@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 
 import { ahorro, setAhorro, prefs, useAhorro, useEfectivo, usePrefs, type Ahorro } from '~/site/prefs'
-import { usePaletaPantalla, useRuta } from '~/site/router'
-import { FONDO, MOVIMIENTOS, PALETAS, TIEMPOS } from '~/tokens'
+import { usePaletaPantalla, usePaletaRuta, useRuta } from '~/site/router'
+import { FONDO, MOVIMIENTOS, PALETAS, TIEMPOS, type Paleta } from '~/tokens'
 
-import { ajustarColores, crearMalla, mallaCss, type EstiloFondo, type Malla, type Pulso } from './malla'
+import { ajustarColores, crearMalla, mallaCss, mezclarColor, type Colores, type EstiloFondo, type Malla, type Pulso } from './malla'
+import { ESCALA, LENTO, origenReciente, TINTE, useEstadoLento, useTinte, type EstadoLento } from './reaccion'
 
 // El fondo del POS: la malla de gradiente de la pantalla, viva detrás de todo.
 // - WebGL (por defecto): un <canvas> de baja resolución que el vidrio del kit puede refractar.
@@ -24,15 +25,15 @@ import { ajustarColores, crearMalla, mallaCss, type EstiloFondo, type Malla, typ
 let primera = true
 
 // ─── El fondo responde a lo que pasa ────────────────────────────────────────
-// Un cobro, una comanda que entra o sale, otra pantalla: una luz se abre desde ese punto y empuja un poco el
-// líquido (WebGL), o un resplandor del mismo color crece y se apaga (CSS). Poquito y nunca en «calma».
+// Quién responde, cuándo y cuánto lo decide fondo/reaccion.ts (lo llama `momento()`). Aquí sólo se pinta: una luz
+// se abre desde un punto y empuja un poco el líquido (WebGL), o un resplandor crece y se apaga (CSS). Nunca en «calma».
 
 let mallaViva: Malla | null = null
-let pulsoCss: ((p: Required<Pulso>) => void) | null = null
+let pulsoCss: ((p: Pulso & { x: number; y: number; fuerza: number }) => void) | null = null
 
 /**
- * Avisa al fondo de que pasó algo. `x`, `y`: 0–1 de la ventana (por defecto, el centro un poco abajo);
- * `fuerza`: 0–1 (un cobro, 1; un cambio de pantalla, menos). Con un elemento, la luz sale de su centro.
+ * Enciende una luz en el fondo. `x`, `y`: 0–1 de la ventana (por defecto, el centro un poco abajo); `fuerza`: 0–1.5;
+ * `color`, `alcance` y `dura`: ver `Pulso`. Con un elemento, la luz sale de su centro.
  */
 export function avivarFondo(p: Pulso & { desde?: Element | null } = {}) {
   const { movimiento, fondoReacciona } = prefs()
@@ -43,10 +44,26 @@ export function avivarFondo(p: Pulso & { desde?: Element | null } = {}) {
     x = (r.left + r.width / 2) / window.innerWidth
     y = (r.top + r.height / 2) / window.innerHeight
   }
-  const pulso = { x: x ?? 0.5, y: y ?? 0.55, fuerza: (p.fuerza ?? 1) * (movimiento === 'viva' ? 1.2 : 1) }
+  const pulso = { ...p, desde: undefined, x: x ?? 0.5, y: y ?? 0.55, fuerza: p.fuerza ?? 1 }
   if (mallaViva) mallaViva.pulso(pulso)
   else pulsoCss?.(pulso)
 }
+
+/**
+ * La paleta con el estado lento encima: la mancha de abajo a la derecha toma el color del estado (y la del centro,
+ * un poco). Un rincón que se entibia, no todo el fondo teñido: la paleta de la pantalla se sigue leyendo.
+ */
+function conEstado(c: Paleta, e: EstadoLento | null, k: number, tema: 'light' | 'dark'): Colores {
+  if (!e || k <= 0) return c
+  const color = PALETAS[e.paleta][tema].malla[e.mancha]
+  const malla = [...c.malla]
+  malla[2] = mezclarColor(c.malla[2], color, k)
+  malla[4] = mezclarColor(c.malla[4], color, k * 0.3)
+  return { malla, papel: c.papel }
+}
+
+/** Cómo se llega a los colores nuevos: en cuánto tiempo y, si crecen desde un punto, desde cuál. */
+type Transicion = { clave: string; ms: number; desde?: { x: number; y: number } }
 
 /** Cuánto fluye el fondo: el deslizador (0–1) da la velocidad (0: quieto, y entonces la malla deja de pintar) y la
  * amplitud de los pliegues; el movimiento global (calma, normal, viva) los escala. Con 0.5 va como antes, pero fluye. */
@@ -149,20 +166,49 @@ function crearMedidor(): Medidor {
 }
 
 export function Fondo() {
-  const { tema, movimiento, paleta, fondo: pedido, fondoIntensidad, fondoSaturacion, fondoEstilo, fondoMovimiento } = usePrefs()
+  const { tema, movimiento, paleta, fondo: pedido, fondoIntensidad, fondoSaturacion, fondoEstilo, fondoMovimiento, fondoReacciona, fondoRespuesta } = usePrefs()
   // Lo que de verdad se pinta: con el ahorro del modo Auto aplicado.
   const { fondo: real } = useEfectivo()
   const nivel = useAhorro()
   const pantalla = usePaletaPantalla()
+  const deRuta = usePaletaRuta()
   const ruta = useRuta()
-  const id = paleta ?? pantalla
-  const colores = PALETAS[id][tema]
+  const tinte = useTinte()
+  const lento = useEstadoLento()
+  // El vidrio, el acento y los bordes van con la pantalla (o con la paleta fija); el fondo, además, con lo que se
+  // asoma, con la paleta de un momento y con el estado lento. El vidrio refracta el fondo, pero no cambia de color.
+  const material = paleta ?? deRuta
+  const id = tinte?.paleta ?? paleta ?? pantalla
+  const k = lento && !tinte ? ESCALA[fondoRespuesta].lento : 0
+  const colores = useMemo(() => conEstado(PALETAS[id][tema], lento, k, tema), [id, tema, lento, k])
   const ajustados = useMemo(() => ajustarColores(colores, { intensidad: fondoIntensidad, saturacion: fondoSaturacion }), [colores, fondoIntensidad, fondoSaturacion])
   const lienzo = useRef<HTMLCanvasElement>(null)
   const malla = useRef<Malla | null>(null)
   const medidor = useRef<Medidor | null>(null)
-  const clavePrevia = useRef(`${id}-${tema}`)
   const [sinGl, setSinGl] = useState(false)
+
+  // Cómo se llega a estos colores. Se decide al cambiar lo que los causa (no un deslizador, que va al momento):
+  //   · la paleta de un momento llega desde su origen, rápido; al irse, vuelve despacio a lo de antes;
+  //   · un estado lento entra en segundos y se va más despacio todavía;
+  //   · otra pantalla: su paleta llega desde el botón que se tocó (si el fondo responde), o en todo el lienzo;
+  //   · en «calma», nada crece desde un punto: lo de un momento y lo lento se funden despacio, lo demás al momento.
+  const claveColor = `${id}|${tema}|${lento && k ? lento.id : ''}|${tinte?.n ?? ''}`
+  const previo = useRef({ id, tema, lento: lento && k ? lento.id : '', tinte: tinte?.n ?? 0 })
+  const trans = useRef<Transicion>({ clave: claveColor, ms: 0 })
+  if (trans.current.clave !== claveColor) {
+    const a = previo.current
+    const calma = movimiento === 'calma'
+    const lentoAhora = lento && k ? lento.id : ''
+    let t: Transicion
+    if (tinte && tinte.n !== a.tinte) t = { clave: claveColor, ms: calma ? TINTE.llegaCalma : TINTE.llega, desde: calma ? undefined : (tinte.desde ?? undefined) }
+    else if (!tinte && a.tinte) t = { clave: claveColor, ms: TINTE.vuelve }
+    else if (a.id === id && a.tema === tema && lentoAhora !== a.lento) t = { clave: claveColor, ms: lentoAhora ? LENTO.llega : LENTO.vuelve }
+    else if (a.tema !== tema) t = { clave: claveColor, ms: calma ? 0 : TIEMPOS.fundir }
+    else t = { clave: claveColor, ms: calma ? 0 : TIEMPOS.fundir, desde: (fondoReacciona && !calma && origenReciente()) || undefined }
+    trans.current = t
+    previo.current = { id, tema, lento: lentoAhora, tinte: tinte?.n ?? 0 }
+  }
+  const pintada = useRef(claveColor)
   const auto = pedido === 'auto'
   const modo = real === 'css' || sinGl ? 'css' : 'webgl'
 
@@ -179,8 +225,8 @@ export function Fondo() {
   }, [ruta, tema])
 
   useLayoutEffect(() => {
-    document.documentElement.setAttribute('data-paleta', id)
-  }, [id])
+    document.documentElement.setAttribute('data-paleta', material)
+  }, [material])
   // La misma malla, en CSS, como fondo fijo de <body> (ver .a-fondo en app.css): nadie la ve, la tapa el fondo
   // de verdad, pero es lo que el vidrio del kit refracta en su foto de la página, debajo de las tarjetas.
   useLayoutEffect(() => {
@@ -225,13 +271,12 @@ export function Fondo() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modo])
 
-  // Paleta o tema nuevos: se funden. Un deslizador (intensidad, saturación): al momento, cuadro a cuadro, sin sacudir las manchas.
+  // Colores nuevos: como lo decidió `trans`. Un deslizador (intensidad, saturación): al momento, cuadro a cuadro, sin sacudir las manchas.
   useEffect(() => {
-    const clave = `${id}-${tema}`
-    const cambio = clave !== clavePrevia.current
-    clavePrevia.current = clave
-    malla.current?.pintar(ajustados, cambio && movimiento !== 'calma' ? TIEMPOS.fundir : 0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const t = trans.current
+    const cambio = t.clave !== pintada.current
+    pintada.current = t.clave
+    malla.current?.pintar(ajustados, cambio ? t.ms : 0, cambio ? t.desde : undefined)
   }, [ajustados])
   useEffect(() => {
     const f = flujo(MOVIMIENTOS[movimiento].respira, fondoMovimiento)
@@ -246,13 +291,6 @@ export function Fondo() {
     malla.current?.estilo(fondoEstilo, movimiento === 'calma' ? 0 : TIEMPOS.fundir)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fondoEstilo])
-  // Otra pantalla: una luz suave desde el centro.
-  const rutaPrevia = useRef(ruta)
-  useEffect(() => {
-    if (rutaPrevia.current === ruta) return
-    rutaPrevia.current = ruta
-    avivarFondo({ x: 0.5, y: 0.42, fuerza: 0.6 })
-  }, [ruta])
 
   return (
     <div
@@ -270,24 +308,39 @@ export function Fondo() {
     >
       <div className="a-fondo-borde" data-lado="arriba" data-glass-skip="" />
       <div className="a-fondo-borde" data-lado="abajo" data-glass-skip="" />
-      {modo === 'webgl' ? <canvas ref={lienzo} className="a-fondo-lienzo" /> : <FondoCss clave={`${id}-${tema}-${fondoEstilo}`} fondo={mallaCss(ajustados, fondoEstilo)} brillo={ajustados.malla[1]} />}
+      {modo === 'webgl' ? (
+        <canvas ref={lienzo} className="a-fondo-lienzo" />
+      ) : (
+        <FondoCss clave={`${claveColor}-${fondoEstilo}`} fondo={mallaCss(ajustados, fondoEstilo)} brillo={ajustados.malla[1]} transicion={trans.current} />
+      )}
       <div className="a-fondo-grano" data-glass-skip="" />
     </div>
   )
 }
 
-/** La versión ligera: la capa nueva se funde sobre la anterior y luego la anterior se quita. Los pulsos, como un resplandor que crece y se apaga. */
-function FondoCss({ clave, fondo, brillo }: { clave: string; fondo: string; brillo: string }) {
-  const [capas, setCapas] = useState([{ clave, fondo }])
-  const resplandor = useRef<HTMLDivElement>(null)
+type Capa = { clave: string; fondo: string; ms: number; desde?: { x: number; y: number } }
+
+/**
+ * La versión ligera: la capa nueva se funde sobre la anterior (o crece desde su punto, recortada en un círculo) y
+ * luego la anterior se quita. Los pulsos, como un resplandor que crece y se apaga; son dos que se turnan, para que
+ * uno nuevo no corte al anterior.
+ */
+function FondoCss({ clave, fondo, brillo, transicion }: { clave: string; fondo: string; brillo: string; transicion: Transicion }) {
+  const [capas, setCapas] = useState<Capa[]>([{ clave, fondo, ms: 0 }])
+  const resplandores = useRef<(HTMLDivElement | null)[]>([])
+  const turno = useRef(0)
   useEffect(() => {
-    pulsoCss = ({ x, y, fuerza }) => {
-      const r = resplandor.current
+    pulsoCss = ({ x, y, fuerza, color, alcance = 0.9, dura = FONDO.pulsoCss }) => {
+      const r = resplandores.current[turno.current++ % 2]
       if (!r) return
       r.style.setProperty('--a-pulso-x', `${(x * 100).toFixed(1)}%`)
       r.style.setProperty('--a-pulso-y', `${(y * 100).toFixed(1)}%`)
       r.style.setProperty('--a-pulso-f', String(Math.min(1, fuerza)))
-      // Se reinicia la animación aunque venga otro pulso a la mitad.
+      r.style.setProperty('--a-pulso-r', `${Math.round(Math.min(90, Math.max(14, alcance * 48)))}%`)
+      r.style.setProperty('--a-pulso-t', `${Math.round(dura)}ms`)
+      if (color) r.style.setProperty('--a-pulso-c', color)
+      else r.style.removeProperty('--a-pulso-c')
+      // Se reinicia la animación aunque este mismo resplandor siguiera a la mitad.
       r.removeAttribute('data-vivo')
       void r.offsetWidth
       r.setAttribute('data-vivo', '')
@@ -297,20 +350,44 @@ function FondoCss({ clave, fondo, brillo }: { clave: string; fondo: string; bril
     }
   }, [])
   useEffect(() => {
-    // Misma paleta y tema (un deslizador): se cambia el degradado en su sitio, sin fundido. Si no, capa nueva que se funde.
-    setCapas((c) => (c[c.length - 1].clave === clave ? (c[c.length - 1].fondo === fondo ? c : [...c.slice(0, -1), { clave, fondo }]) : [...c.slice(-1), { clave, fondo }]))
+    // Mismos colores de origen (un deslizador): se cambia el degradado en su sitio, sin fundido. Si no, capa nueva.
+    setCapas((c) => {
+      const ultima = c[c.length - 1]
+      if (ultima.clave === clave) return ultima.fondo === fondo ? c : [...c.slice(0, -1), { ...ultima, fondo }]
+      // Si sólo cambió el estilo, los colores son los mismos: se funde como siempre. Si no, como lo decidió `transicion`.
+      const t: Omit<Transicion, 'clave'> = ultima.clave.startsWith(`${transicion.clave}-`) ? { ms: TIEMPOS.fundir } : transicion
+      return [...c.slice(-1), { clave, fondo, ms: t.ms, desde: t.desde }]
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave, fondo])
+  // La capa es 12 % más grande por lado que la ventana (deriva): el punto se pasa a su caja.
+  const enCapa = (v: number) => `${(((12 + v * 100) / 124) * 100).toFixed(1)}%`
   return (
     <>
       {capas.map((c, i) => (
         <div
           key={c.clave}
           className="a-fondo-css"
-          style={{ background: c.fondo }}
+          data-frente={c.desde ? '' : undefined}
+          style={
+            {
+              background: c.fondo,
+              '--a-t-capa': `${c.ms}ms`,
+              ...(c.desde && { '--a-frente-x': enCapa(c.desde.x), '--a-frente-y': enCapa(c.desde.y) }),
+            } as CSSProperties
+          }
           onAnimationEnd={i === capas.length - 1 && capas.length > 1 ? () => setCapas((todas) => todas.slice(-1)) : undefined}
         />
       ))}
-      <div ref={resplandor} className="a-fondo-pulso" style={{ '--a-pulso-c': brillo } as CSSProperties} onAnimationEnd={(e) => e.currentTarget.removeAttribute('data-vivo')} />
+      {[0, 1].map((n) => (
+        <div
+          key={n}
+          ref={(el) => void (resplandores.current[n] = el)}
+          className="a-fondo-pulso"
+          style={{ '--a-pulso-luz': brillo } as CSSProperties}
+          onAnimationEnd={(e) => e.currentTarget.removeAttribute('data-vivo')}
+        />
+      ))}
     </>
   )
 }

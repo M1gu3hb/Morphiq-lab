@@ -55,6 +55,9 @@ export const LEYENDAS_MESAS: readonly LeyendaMesas[] = ['menu', 'plegable']
 export type PerfilSonido = 'apagado' | 'suave' | 'normal'
 export const PERFILES_SONIDO: readonly PerfilSonido[] = ['apagado', 'suave', 'normal']
 export type { Teclado }
+/** Cuánto responde el fondo: un poco, lo de diseño o más. */
+export type RespuestaFondo = 'sutil' | 'normal' | 'expresiva'
+export const RESPUESTAS_FONDO: readonly RespuestaFondo[] = ['sutil', 'normal', 'expresiva']
 
 export const ANIMACIONES = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'] as const
 export type Animacion = (typeof ANIMACIONES)[number]
@@ -107,8 +110,14 @@ export type Personal = {
   fondoEstilo: EstiloFondo
   /** 0–1: cuánto fluye el fondo (velocidad y amplitud juntas). En «calma» se queda quieto. */
   fondoMovimiento: number
-  /** El fondo responde un poco a lo que pasa: un cobro, una comanda, otra pantalla. */
+  /** El fondo responde a lo que pasa (fondo/reaccion.ts): una luz desde donde pasó, un color que llega y se va. */
   fondoReacciona: boolean
+  /** Cuánto: sutil, normal o expresiva. */
+  fondoRespuesta: RespuestaFondo
+  /** Los susurros: la luz chiquita de lo que pasa a cada rato (agregar, tachar, una mesa servida). */
+  fondoSusurros: boolean
+  /** Los estados que duran minutos (una mesa que llama, una comanda atrasada) inclinan el color del fondo. */
+  fondoLentos: boolean
   animaciones: Record<Animacion, boolean>
   cifras: EstiloCifras
   /** 150–450: el peso de las cifras grandes (Geist es variable). */
@@ -172,6 +181,9 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   fondoEstilo: 'fluida',
   fondoMovimiento: 0.5,
   fondoReacciona: true,
+  fondoRespuesta: 'normal',
+  fondoSusurros: true,
+  fondoLentos: true,
   animaciones: Object.freeze({ ...TODAS_ANIMACIONES }),
   cifras: 'delgada',
   cifraPeso: 250,
@@ -242,7 +254,11 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'bordeLuz':
     case 'vidrioso':
     case 'fondoReacciona':
+    case 'fondoSusurros':
+    case 'fondoLentos':
       return bool(v)
+    case 'fondoRespuesta':
+      return uno(v, RESPUESTAS_FONDO)
     case 'bordes':
     case 'relleno':
       return uno(v, ALCANCES)
