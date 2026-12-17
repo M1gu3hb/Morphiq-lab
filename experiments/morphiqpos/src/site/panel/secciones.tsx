@@ -48,8 +48,9 @@ import { usePaletaPantalla } from '../router'
 import { ANIMACIONES_PANEL } from './animaciones'
 import { medirCambio } from './costo'
 import { Campo, CampoDeslizador, Costo, Seccion, Tejas, type NivelCosto } from './piezas'
+import { Sonido } from './sonido'
 
-// Las ocho secciones del panel de personalización, en el orden en que se explican al usuario.
+// Las secciones del panel de personalización, en el orden en que se explican al usuario.
 
 const TEMAS: { value: Tema; label: string }[] = [
   { value: 'light', label: 'Claro' },
@@ -753,6 +754,7 @@ export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[]
   { id: 'tarjetas', nombre: 'Tarjetas y vidrio', Vista: Tarjetas },
   { id: 'color', nombre: 'Color y fondo', Vista: Color },
   { id: 'movimiento', nombre: 'Movimiento', Vista: Movimiento_ },
+  { id: 'sonido', nombre: 'Sonido', Vista: Sonido },
   { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
   { id: 'estados', nombre: 'Estados y avisos', Vista: EstadosYAvisos },
   { id: 'impresora', nombre: 'Impresora', Vista: Impresora },

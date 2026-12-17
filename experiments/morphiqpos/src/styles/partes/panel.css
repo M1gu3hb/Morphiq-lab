@@ -431,3 +431,147 @@
   background: var(--a-mal);
 }
 
+
+/* Sonido: los momentos, por grupo. Cada fila: «Oír» y su nombre, que se abre en las opciones (grid 0fr → 1fr). */
+.a-sonidos-grupo + .a-sonidos-grupo {
+  margin-top: 14px;
+}
+.a-sonidos-grupo-nombre {
+  margin-bottom: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--a-tinta-suave);
+}
+.a-sonidos {
+  display: grid;
+  gap: 2px;
+}
+.a-sonido {
+  border-radius: var(--a-r-chico);
+  transition: background-color 200ms var(--ease-out);
+}
+.a-sonido[data-abierta] {
+  background: var(--a-cristal-hundido);
+}
+.a-sonido-cab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+.a-sonido-oir {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 2px;
+  border-radius: 999px;
+  color: var(--a-tinta);
+  background: var(--a-cristal-hundido);
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+.a-sonido[data-abierta] .a-sonido-oir {
+  background: color-mix(in srgb, var(--a-tinta) 8%, transparent);
+}
+.a-sonido-oir:active {
+  transform: scale(0.94);
+}
+.a-sonido-nombre {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px 0 8px;
+  border-radius: var(--a-r-chico);
+  font-size: 0.875rem;
+  text-align: left;
+}
+.a-sonido-receta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--a-tinta-suave);
+}
+.a-sonido-flecha {
+  transition: transform 260ms var(--ease-out);
+}
+.a-sonido[data-abierta] .a-sonido-flecha {
+  transform: rotate(180deg);
+}
+.a-sonido-oir:focus-visible,
+.a-sonido-nombre:focus-visible {
+  outline: 2px solid var(--a-anillo);
+  outline-offset: 1px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-sonido-oir:hover {
+    background: color-mix(in srgb, var(--a-tinta) 10%, transparent);
+  }
+  button.a-sonido-nombre:hover .a-sonido-receta {
+    color: var(--a-tinta);
+  }
+}
+.a-sonido-opciones {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms var(--ease-out);
+}
+.a-sonido[data-abierta] .a-sonido-opciones {
+  grid-template-rows: 1fr;
+}
+.a-sonido-opciones-dentro {
+  min-height: 0;
+  overflow: hidden;
+}
+.a-sonido-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 6px;
+  padding: 2px 6px 8px;
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+.a-sonido[data-abierta] .a-sonido-lista {
+  opacity: 1;
+  transition-delay: 80ms;
+}
+.a-sonido-opcion {
+  display: block;
+  padding: 8px 10px 9px;
+  border-radius: calc(var(--a-r-chico) - 4px);
+  background: var(--a-cristal);
+  cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+.a-sonido-opcion[data-elegida] {
+  box-shadow: inset 0 0 0 2px var(--a-tinta);
+}
+.a-sonido-opcion:has(:focus-visible) {
+  outline: 2px solid var(--a-anillo);
+  outline-offset: 2px;
+}
+.a-sonido-opcion:active {
+  transform: scale(0.98);
+}
+[data-movimiento='calma'] :is(.a-sonido-opciones, .a-sonido-lista, .a-sonido-flecha, .a-sonido) {
+  transition: none;
+}
+[data-movimiento='calma'] :is(.a-sonido-oir, .a-sonido-opcion):active {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.a-sonido-opciones, .a-sonido-lista, .a-sonido-flecha) {
+    transition: none;
+  }
+}
