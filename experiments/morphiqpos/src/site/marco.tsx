@@ -3,7 +3,8 @@ import { useEffect, useId, type ReactNode } from 'react'
 
 import { NEGOCIO } from '~/data/restaurante'
 import { escucharToques } from '~/sonido/clic'
-import { escucharGestos } from '~/sonido/gestor'
+import { escucharGestos, ganancia } from '~/sonido/gestor'
+import { probarVibracion } from '~/sonido/tacto'
 import { Avisos } from '~/ui/aviso'
 import { Ico } from '~/ui/base'
 import { LogoMorphiq } from '~/ui/logo'
@@ -11,11 +12,13 @@ import { Menu, MenuBoton, MenuCasilla, MenuGrupo, MenuGrupoRadio, MenuLista, Men
 import { MOVIMIENTOS, type Movimiento } from '~/tokens'
 
 import { BarraFlotante } from './barra'
+import { capacidades } from './capacidades'
+import { usePantallaEncendida } from './despierta'
 import { MedidorCosto } from './panel/costo'
 import { abrirPanel, alternarPanel, cerrarPanel, usePanelAbierto } from './panel/estado'
 import { PanelPersonalizacion } from './panel/panel'
 import { BotonPantallaCompleta, usePantallaCompleta } from './pantalla-completa'
-import { movimientoForzado, setMovimiento, usePrefs } from './prefs'
+import { movimientoForzado, setMovimiento, setPersonal, usePrefs } from './prefs'
 import { instalar, useApp } from './pwa'
 import { Enlace } from './router'
 import { calentarTema, girarTema } from './tema'
@@ -27,15 +30,18 @@ const ORDEN_MOVIMIENTO: Movimiento[] = ['calma', 'normal', 'viva']
 
 /**
  * Ajustes rápidos (3.4): el engrane es un menú líquido que crece desde él, con lo que se cambia a media
- * jornada (movimiento y pantalla completa), «Instalar app» cuando se puede, y la entrada al panel.
+ * jornada (movimiento, pantalla completa y vibración), «Instalar app» cuando se puede, y la entrada al panel.
  * El tema se queda en su botón: es lo que más se toca y su giro sale de ahí.
  */
 function AjustesRapidos() {
-  const { movimiento } = usePrefs()
+  const { movimiento, vibracion, sonido } = usePrefs()
   const abierto = usePanelAbierto()
   const pantalla = usePantallaCompleta()
   const forzado = movimientoForzado()
   const app = useApp()
+  // Vibración: marcada si este aparato vibra ahora con lo elegido; al marcarla con el sonido apagado, vibra siempre.
+  const c = capacidades()
+  const vibra = vibracion === 'siempre' || (vibracion === 'conSonido' && sonido !== 'apagado' && ganancia() > 0)
   return (
     <Menu>
       <MenuBoton id="a-engrane" redondo talla="chico" icono={Settings01Icon} aria-label="Ajustes rápidos" />
@@ -50,10 +56,22 @@ function AjustesRapidos() {
             ))}
           </MenuGrupoRadio>
         </MenuGrupo>
-        {pantalla.disponible && <MenuRaya />}
+        {(pantalla.disponible || c.vibrar || c.tactoIos) && <MenuRaya />}
         {pantalla.disponible && (
           <MenuCasilla value="pantalla" checked={pantalla.activa} disabled={pantalla.porF11} closeOnSelect onCheckedChange={() => pantalla.alternar()}>
             {pantalla.porF11 ? 'Pantalla completa · sal con F11' : 'Pantalla completa'}
+          </MenuCasilla>
+        )}
+        {(c.vibrar || c.tactoIos) && (
+          <MenuCasilla
+            value="vibracion"
+            checked={vibra}
+            onCheckedChange={(v) => {
+              setPersonal('vibracion', v ? (ganancia() > 0 ? 'conSonido' : 'siempre') : 'apagada')
+              if (v) probarVibracion(2)
+            }}
+          >
+            Vibración
           </MenuCasilla>
         )}
         {app.puedeInstalar && (
@@ -138,6 +156,9 @@ export function Marco({ children }: { children: ReactNode }) {
     escucharGestos()
     escucharToques()
   }, [])
+  // «Pantalla encendida · Todo el turno» (panel → Este aparato): la pide el marco, en todas las pantallas.
+  const { pantallaEncendida } = usePrefs()
+  usePantallaEncendida(pantallaEncendida === 'turno')
   return (
     <div className="a-app">
       <a href="#contenido" className="a-boton a-salto" data-tono="primario" data-talla="chico">

@@ -5,6 +5,9 @@ import { comandaDe, ESTACIONES, estacionDe, LLEGADAS, reloj, RITMO, urgenciaDe, 
 import { platillo } from '~/data/menu'
 import { COCINA, MESEROS } from '~/data/restaurante'
 import { momento } from '~/momentos'
+import { avisaFuera } from '~/site/avisos-fuera'
+import { usePantallaEncendida } from '~/site/despierta'
+import { hrefDe } from '~/site/router'
 import { usePrefs } from '~/site/prefs'
 import { alternarPieza, entraComanda, regresarComanda, sacarComanda, terminarPiezas, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
@@ -143,7 +146,9 @@ export default function Cocina() {
   const [filtro, setFiltro] = useState<Filtro>('todo')
   const [orden, setOrden] = useState<Orden>('viejas')
   const [verSalidas, setVerSalidas] = useState(true)
-  const { filtroCocina } = usePrefs()
+  const { filtroCocina, pantallaEncendida } = usePrefs()
+  // La tableta de cocina no se apaga mientras esta pantalla está abierta (con «Todo el turno», la pide el marco).
+  usePantallaEncendida(pantallaEncendida === 'cocina')
   const [entran, setEntran] = useState(true)
   const lista = useRef<HTMLUListElement>(null)
   // Las que ya estaban al abrir entran escalonadas; las que llegan después, de inmediato.
@@ -153,13 +158,19 @@ export default function Cocina() {
     if (!entran) return
     const id = window.setInterval(() => {
       const l = LLEGADAS[llegadas]
-      if (!l || document.visibilityState !== 'visible') return
+      // Con la pantalla oculta no entran (nadie las ve), salvo que el aparato avise en segundo plano: ahí llegan y avisan.
+      if (!l || (document.visibilityState !== 'visible' && !avisaFuera())) return
       llegadas++
       const c = comandaDe(l.mesa, l.mesero, 0, l.recetas)
       entraComanda(c)
       // La comanda entra por arriba a la derecha (donde aparece el aviso): de ahí sale la luz (fondo/reaccion.ts).
       momento('comandaNueva', { x: 0.82, y: 0.12 })
-      avisar({ titulo: `Entra comanda · Mesa ${l.mesa}`, detalle: `${piezasDe(c.piezas.reduce((n, p) => n + p.cantidad, 0))} · ${MESEROS[l.mesero].corto}`, icono: Notification01Icon })
+      avisar({
+        titulo: `Entra comanda · Mesa ${l.mesa}`,
+        detalle: `${piezasDe(c.piezas.reduce((n, p) => n + p.cantidad, 0))} · ${MESEROS[l.mesero].corto}`,
+        icono: Notification01Icon,
+        fuera: { url: hrefDe('cocina'), etiqueta: `comanda-${c.id}` },
+      })
     }, 13000)
     return () => window.clearInterval(id)
   }, [entran])

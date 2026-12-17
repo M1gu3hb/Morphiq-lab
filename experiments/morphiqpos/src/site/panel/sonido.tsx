@@ -2,13 +2,15 @@ import { ArrowDown01Icon, PlayIcon, StopIcon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, useState } from 'react'
 
 import { GRUPOS_MOMENTO, MOMENTO_IDS, MOMENTOS, type MomentoId } from '~/momentos'
+import { capacidades } from '~/site/capacidades'
 import { BIBLIOTECA, type Receta } from '~/sonido/biblioteca'
 import { oir, oirMomento } from '~/sonido/gestor'
 import { cambiable, SONIDOS, sonidoDe, TECLADOS, type Teclado } from '~/sonido/mapa'
+import { probarVibracion } from '~/sonido/tacto'
 import { cx, Ico } from '~/ui/base'
 import { Boton, Segmentado } from '~/ui/controles'
 
-import { setPersonal, usePrefs, type PerfilSonido } from '../prefs'
+import { setPersonal, usePrefs, type PerfilSonido, type Vibracion } from '../prefs'
 import { Campo, CampoDeslizador, Seccion } from './piezas'
 
 // La sección «Sonido» del panel: cómo suena este aparato, el teclado de cifras y, momento por momento, qué
@@ -25,6 +27,16 @@ const NOTA_PERFIL: Record<PerfilSonido, string> = {
   normal: 'Como viene de Sound Lab: para la cocina o un local con ruido.',
 }
 const TECLADOS_PANEL = TECLADOS.map((t) => ({ value: t, label: BIBLIOTECA[t].nombre }))
+const VIBRACIONES_PANEL: { value: Vibracion; label: string }[] = [
+  { value: 'apagada', label: 'No' },
+  { value: 'conSonido', label: 'Con el sonido' },
+  { value: 'siempre', label: 'Siempre' },
+]
+const NOTA_VIBRACION: Record<Vibracion, string> = {
+  apagada: 'Este aparato no vibra.',
+  conSonido: 'Vibra con lo que suena, por peso: un roce en un control, un golpe en una acción, dos en un hito. Con el sonido apagado, calla.',
+  siempre: 'Vibra aunque el sonido esté apagado: para trabajar en silencio y sentirlo en la mano.',
+}
 
 /** Un turno en doce momentos, para oír si suena como una sola cosa. */
 const TURNO: readonly MomentoId[] = ['entraTurno', 'abrirMesa', 'agregar', 'agregar', 'enviar', 'comandaNueva', 'tachar', 'comandaLista', 'servida', 'cobro', 'ticket', 'turnoCerrado']
@@ -92,6 +104,7 @@ export function Sonido() {
           talla="md"
         />
       </Campo>
+      <Vibracion_ />
       <Campo
         nombre="Momentos"
         nota="El botón de cada uno lo hace sonar; su nombre abre los otros sonidos que le quedan."
@@ -113,6 +126,28 @@ export function Sonido() {
         ))}
       </Campo>
     </Seccion>
+  )
+}
+
+/** La vibración: la cuarta voz de los momentos (sonido/tacto.ts). Donde el aparato no vibra, se dice y no se elige. */
+function Vibracion_() {
+  const { vibracion } = usePrefs()
+  const c = capacidades()
+  const puede = c.vibrar || c.tactoIos
+  return (
+    <Campo nombre="Vibración" nota={puede ? `${NOTA_VIBRACION[vibracion]}${c.tactoIos ? ' En iPhone es un toque del motor háptico, no una vibración.' : ''}` : 'Este aparato no vibra desde una página (en iPhone, con iOS 18 o más, da un toque).'}>
+      <Segmentado
+        etiqueta="Vibración"
+        opciones={VIBRACIONES_PANEL}
+        valor={vibracion}
+        deshabilitado={!puede}
+        alCambiar={(v) => {
+          setPersonal('vibracion', v)
+          if (v !== 'apagada') probarVibracion(2)
+        }}
+        talla="md"
+      />
+    </Campo>
   )
 }
 

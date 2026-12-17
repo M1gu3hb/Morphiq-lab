@@ -5,7 +5,8 @@ import { piezasDe } from '~/data/menu'
 import { AHORA, enServicio, esperaCobro, type EstadoMesa, MESEROS, mxn, mxn0, SALON } from '~/data/restaurante'
 import { ESTADOS, estadoVisual, horaDeLlegada, mesaDeMuestra, META_ESPERA, MOMENTOS, ORDEN_ESTADOS, PLANO, ZONAS, type Mesa, type Zona } from '~/data/salon'
 import { seMueve, usePrefs } from '~/site/prefs'
-import { navegar } from '~/site/router'
+import { tomarMesaPedida, useMesaPedida } from '~/site/qr'
+import { hrefDe, navegar } from '~/site/router'
 import { abrirMesa, atender, consumoDe, elegirMesa, liberarMesa, limpiarMesa, lineasDe, llamar, llevarCuenta, pedirCuenta, ponerFuera, quitarFuera, restaurarReserva, separarMesas, servirMesa, unirMesas, useSesion, type Sesion } from '~/site/sesion'
 import { momento } from '~/momentos'
 import { avisar } from '~/ui/aviso'
@@ -497,7 +498,7 @@ function MasAcciones({ mesa, s }: { mesa: Mesa; s: Sesion }) {
             onSelect={() => {
               llamar(mesa.n)
               momento('llamada')
-              avisar({ titulo: `La mesa ${mesa.n} llama al mesero`, tono: 'alerta', icono: Notification03Icon })
+              avisar({ titulo: `La mesa ${mesa.n} llama al mesero`, tono: 'alerta', icono: Notification03Icon, fuera: { url: `${hrefDe('mesas')}?mesa=${mesa.n}`, etiqueta: `llama-${mesa.n}` } })
             }}
           >
             Llamar al mesero
@@ -939,6 +940,16 @@ export default function Mesas() {
   const enHoja = mesa ?? ultima.current
   const alElegir = (m: Mesa) => setElegida((n) => (n === m.n ? null : m.n))
   const libres = s.mesas.filter((m) => m.estado === 'libre').length
+
+  // Una mesa pedida desde fuera (el QR leído con la cámara del teléfono, un aviso tocado, el lector): se abre.
+  const pedida = useMesaPedida()
+  useEffect(() => {
+    if (pedida === null) return
+    const n = tomarMesaPedida()
+    if (n === null) return
+    setFiltro('todo')
+    setElegida(n)
+  }, [pedida])
 
   return (
     <>

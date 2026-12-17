@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { GlassToast, GlassToastAction, GlassToastDescription, GlassToaster, GlassToastTitle, createToaster } from '@/components/liquid-glass/glass-toast'
 
 import { momento } from '~/momentos'
+import { avisarFuera } from '~/site/avisos-fuera'
 import { usePrefs, type EstiloAvisos } from '~/site/prefs'
 
 import { cx, Ico, type IconoDe } from './base'
@@ -27,6 +28,11 @@ export type Aviso = {
   icono?: IconoDe
   /** Un botón dentro del aviso, para deshacer lo que se acaba de hacer. */
   accion?: { texto: string; alHacer: () => void }
+  /**
+   * Si el POS no está a la vista, también llega como aviso del sistema (site/avisos-fuera.ts, si el panel lo pide):
+   * `url` es adónde lleva al tocarlo; `etiqueta`, para que uno nuevo de lo mismo reemplace al anterior.
+   */
+  fuera?: { url: string; etiqueta?: string }
   /** Ya va de salida (vuelve a la barra o se funde antes de quitarse). */
   sale?: boolean
 }
@@ -74,6 +80,7 @@ function hacer(a: NonNullable<Aviso['accion']>) {
 
 export function avisar(a: Omit<Aviso, 'id' | 'sale'>) {
   const id = ++serie
+  if (a.fuera) avisarFuera({ titulo: a.titulo, detalle: a.detalle, url: a.fuera.url, etiqueta: a.fuera.etiqueta })
   // Un aviso de alerta o de error suena así, salvo que lo que lo causó ya diga algo más preciso (pesa más).
   if (a.tono === 'mal') momento('error')
   else if (a.tono === 'alerta') momento('atencion')

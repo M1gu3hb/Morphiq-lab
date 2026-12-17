@@ -58,6 +58,12 @@ export type { Teclado }
 /** Cuánto responde el fondo: un poco, lo de diseño o más. */
 export type RespuestaFondo = 'sutil' | 'normal' | 'expresiva'
 export const RESPUESTAS_FONDO: readonly RespuestaFondo[] = ['sutil', 'normal', 'expresiva']
+/** Cuándo vibra el aparato con lo que pasa (sonido/tacto.ts): nunca, sólo si el sonido está prendido, o siempre. */
+export type Vibracion = 'apagada' | 'conSonido' | 'siempre'
+export const VIBRACIONES: readonly Vibracion[] = ['apagada', 'conSonido', 'siempre']
+/** Cuándo se pide que la pantalla no se apague (site/despierta.ts): nunca, en Cocina o todo el turno. */
+export type PantallaEncendida = 'no' | 'cocina' | 'turno'
+export const PANTALLAS_ENCENDIDAS: readonly PantallaEncendida[] = ['no', 'cocina', 'turno']
 
 export const ANIMACIONES = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'] as const
 export type Animacion = (typeof ANIMACIONES)[number]
@@ -135,6 +141,10 @@ export type Personal = {
   teclado: Teclado
   /** Sólo lo que difiere de fábrica: momento → receta de sus opciones. */
   sonidos: Partial<Record<MomentoId, Receta>>
+  /** Este aparato (panel → «Este aparato»): vibrar, no dejar que la pantalla se apague y avisar con la app cerrada. */
+  vibracion: Vibracion
+  pantallaEncendida: PantallaEncendida
+  avisosFuera: boolean
 }
 
 export type Prefs = {
@@ -196,6 +206,9 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   volumen: 70,
   teclado: TECLADO_DE_FABRICA,
   sonidos: Object.freeze({}),
+  vibracion: 'conSonido',
+  pantallaEncendida: 'cocina',
+  avisosFuera: false,
 } as Personal)
 
 type Rango = { min: number; max: number; paso: number }
@@ -256,7 +269,12 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'fondoReacciona':
     case 'fondoSusurros':
     case 'fondoLentos':
+    case 'avisosFuera':
       return bool(v)
+    case 'vibracion':
+      return uno(v, VIBRACIONES)
+    case 'pantallaEncendida':
+      return uno(v, PANTALLAS_ENCENDIDAS)
     case 'fondoRespuesta':
       return uno(v, RESPUESTAS_FONDO)
     case 'bordes':

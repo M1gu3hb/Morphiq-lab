@@ -1,9 +1,11 @@
 import { reaccionar } from './fondo/reaccion'
 import { sonar } from './sonido/gestor'
+import { vibrar } from './sonido/tacto'
 
 // Los momentos de un turno: lo que pasa en Morphiq POS y merece una respuesta más allá del dibujo. Es una sola
-// lista para el sonido y para el fondo: quien hace algo llama a `momento(id)` y cada uno responde a su manera,
-// en el mismo cuadro. Qué suena en cada uno está en `sonido/mapa.ts`; qué hace el fondo, en `fondo/reaccion.ts`.
+// lista para el sonido, el fondo y el tacto: quien hace algo llama a `momento(id)` y cada uno responde a su manera,
+// en el mismo cuadro. Qué suena en cada uno está en `sonido/mapa.ts`; qué hace el fondo, en `fondo/reaccion.ts`;
+// cómo vibra, en `sonido/tacto.ts`.
 //
 // `peso` ordena lo que pasa a la vez (un toque, un sonido: gana el que pesa más):
 //   0 · de paso: el toque de un botón, abrir y cerrar. Esperan un instante y se callan si algo más dice lo mismo.
@@ -79,10 +81,13 @@ export const GRUPOS_MOMENTO: { id: GrupoMomento; nombre: string }[] = [
 /** De dónde sale lo que pasó: el elemento (su centro), o un punto de la ventana (0–1). */
 export type Origen = { desde?: Element | null; x?: number; y?: number }
 
-/** Pasó algo: suena y el fondo responde desde `origen` (fondo/reaccion.ts), en el mismo instante. Nunca lanza. */
+/** Pasó algo: suena, vibra y el fondo responde desde `origen` (fondo/reaccion.ts), en el mismo instante. Nunca lanza. */
 export function momento(id: MomentoId, origen?: Origen) {
   try {
     sonar(id)
+  } catch {}
+  try {
+    vibrar(id)
   } catch {}
   try {
     reaccionar(id, origen)
