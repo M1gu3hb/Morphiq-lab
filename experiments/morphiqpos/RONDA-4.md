@@ -14,7 +14,7 @@ Cada bloque cierra con `npm run build`, `npm run typecheck`, `npm test`, revisi�
 | 4 | Sonido de Sound Lab | hecho |
 | 5 | Fondo que reacciona | hecho |
 | 6 | Pase final y recorrido de un turno | hecho |
-| 7 | `PLAN-APP.md` | pendiente |
+| 7 | `PLAN-APP.md` | hecho |
 
 ## Bloque 1
 
@@ -90,3 +90,16 @@ Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
 - [x] Auditoría anti-slop y pautas web: el signo y la unidad no se separan de la cifra (Corte y una veintena de lugares más).
 - [x] Nombres accesibles revisados en el navegador (ocho pantallas y el panel).
 - [ ] Ancho del `<img>` del logo: cuando llegue `site/brand/logo/`.
+
+## Bloque 7
+
+- [x] `PLAN-APP.md`: qué hay hoy (POS web y `morphiq-pos-apps`), qué pide cada pantalla, qué se puede en
+  PWA-Android, PWA-iPhone, *wrapper* y nativo (con fuente y fecha), la comparación, el camino, las pruebas en
+  teléfonos reales con qué resultado lleva a qué, y cómo conviven la PWA, el `.exe` y el `.apk`.
+- [x] Sin instalar nada, sin manifiesto, sin service worker y sin cambiar el POS.
+
+## Para retomar
+
+- Falta de fuera: `site/brand/logo/`. Al llegar: los SVG aparecen solos (mapa en `src/ui/logo.tsx`), se corre
+  `node scripts/iconos-marca.mjs`, se regenera `cover.webp` y se le pone `width` al `<img>` del logo.
+- Siguiente paso propuesto: la PWA de `PLAN-APP.md` (paso 1 del camino), en una ronda aparte.

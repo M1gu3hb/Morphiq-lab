@@ -1913,3 +1913,21 @@ panel (porcentajes y transparencia), los minutos de cada mesa (`ui/mesa.tsx`), �
 min» en Cobrar y las propinas de Piezas → Controles.
 
 **Opciones del panel.** Ninguna nueva en este bloque.
+
+### Bloque 7 · Plan para el teléfono
+
+Está en [`PLAN-APP.md`](PLAN-APP.md). El camino que propone es la PWA primero, después pruebas en teléfonos reales,
+y sólo si ellas lo piden el *wrapper* de iOS o un prototipo nativo de Cobrar y Mesas. Para escribirlo se leyó
+`morphiq-pos-apps` en `37ec070`: el contrato del puente, el `LEEME` de Android y las versiones de Electron y
+Capacitor. Las versiones de los paquetes nativos se leyeron de npm sin instalarlos. No se tocó el POS.
+
+**Lecturas elegidas.**
+
+- *«QR»* es abrir o unir una mesa escaneando el código pegado en ella. Cobrar con un QR propio no necesita cámara.
+- *«NFC»* es leer etiquetas en las mesas. Cobrar con tarjeta por NFC no es una API web: queda anotado como sólo
+  nativo, con el procesador de pagos.
+- *«Compartir»* es el «Enviar por WhatsApp» del ticket y el PDF del corte.
+- *La impresora en el teléfono del mesero* no se plantea: imprime la caja, que ya tiene el `.exe` o el `.apk`. Por
+  eso la PWA alcanza para empezar.
+- *La háptica* se propone como la cuarta voz de `momento()`, junto al sonido y al fondo, por peso y con su opción en
+  el panel. Queda escrita, no hecha: el bloque pedía no cambiar el comportamiento del POS.
