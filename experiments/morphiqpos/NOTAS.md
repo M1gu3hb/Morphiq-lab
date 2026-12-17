@@ -1488,5 +1488,74 @@ la nueva, y la vieja se borra. Los títulos de pestaña son «Pantalla · Morphi
 **Opciones nuevas del panel.** Impresora → «Ancho del papel»: 80 mm o 58 mm.
 
 **Falta de fuera.** Subir `site/brand/logo/` con los nombres del mapa (o cambiar el mapa) y correr
-`node scripts/iconos-marca.mjs`. La portada (`assets/cover.webp`) se vuelve a sacar al cerrar el bloque 2, ya sin
-la barra nativa.
+`node scripts/iconos-marca.mjs`.
+
+### Bloque 2 · Barras nativas, vidrio teñido y vidrio tardío
+
+**1 · Sin barras nativas.** La comanda sacaba su barra en cada platillo agregado (y con ella el ancho saltaba).
+Ahora ninguna zona del POS dibuja barra: `scrollbar-width: none` y `::-webkit-scrollbar` para todo, en
+`@layer base`, y fuera el `scrollbar-gutter` de la página. Lo que se desplaza avisa que hay más con sus bordes:
+
+- `.a-desliza` (de arriba abajo) y `.a-desliza-x` (de lado). El borde por donde queda algo se desvanece con una
+  máscara; el de arriba crece en los primeros 3 rem desplazados y el de abajo se va en los últimos 3, así que el
+  renglón que sigue asoma a medias. De lado, el velo es de 2.5 rem.
+- *Lectura elegida: los velos se miden en JS* (`ui/desliza.ts`, un oyente de `scroll` en captura para toda la
+  página, más `ResizeObserver` y `MutationObserver` por zona, un cuadro como mucho). Primero fueron con
+  `animation-timeline: scroll()`, pero la entrada de las tarjetas (`a-c-adentro`, `partes/construccion.css`)
+  anima a los hijos directos del cristal y les pisaba la propiedad `animation`: la comanda se quedaba sin velo.
+  Medir también se lo da a Safari antes del 26, que no tiene líneas de tiempo de desplazamiento. Las variables
+  van registradas con `inherits: false`: medir no recalcula los renglones.
+
+**2 · El vidrio se teñía.** *Causa.* El motor del kit decide qué vidrio está «visible» sólo con un
+`IntersectionObserver`, que no ve la opacidad. La pastilla «Ver comanda» (teléfono y tablet) se escondía en su
+lugar con opacidad 0: su vidrio seguía dibujándose encima de la ficha del platillo, refractaba su color y, por
+cohesión (los botones líquidos se funden a menos de 2–6 px), se fundía con «Enviar a cocina» y con la barra al
+desplazarse. Así el color de la tarjeta pasaba al botón y se quedaba. Lo mismo, en menor medida, las dos gotas
+que se calientan al entrar, invisibles sobre la carta. *Arreglo:*
+
+- La pastilla escondida, después de su fundido, se estaciona fuera de la pantalla (`translate: 0 100vh` con la
+  `visibility`): su vidrio sale del viewport y el motor lo apaga. Igual en `[data-heroe]` (la cifra a pantalla
+  completa) y en calma.
+- Las gotas que se calientan esperan pegadas al borde izquierdo, a 1 px adentro, lejos de todo otro vidrio
+  (`calentarGota`, `ui/gota.tsx`).
+- Medido cuadro por cuadro (un vidrio invisible a menos de 6 px de uno visible) en Día, Mesas, Orden, Cobrar
+  (con el cobro completo), Cocina, Corte e Inicio, a 1440, 768 y 390, claro y oscuro: quedan sólo las gotas entre
+  sí en vuelo (un cuadro) y el roce buscado gota ↔ comanda. Con 20 platillos seguidos y 30 toques al mismo, el
+  color medio de «Enviar a cocina» no cambia a 1440, 1024 ni 390, en claro ni en oscuro, y es el del fondo que
+  tiene detrás, no el verde de las fichas.
+
+**3 · El vidrio llegaba tarde.** *Causa.* El vidrio del kit se montaba casi un segundo después de la pantalla
+(`useVidrioDespierto`), y mientras tanto se veía el cristal de CSS que lo esperaba, más plano y de otro tono: la
+comanda transparente, «Enviar a cocina» y la barra cambiando a la vista. *Arreglo:*
+
+- Fuera la espera: cada vidrio se monta con su pantalla (`BotonLiquido`, `VidrioTarjeta`, fichas líquidas,
+  barra).
+- `ui/vidrio-listo.ts` sostiene el anfitrión invisible (`data-vidrio-espera`) hasta que el kit pone
+  `data-glass-ready`, que llega después del primer cuadro dibujado; la tarjeta que entra espera con su entrada en
+  pausa y la sigue desde el principio; lo demás aparece con un fundido de 220 ms (160 en calma). Tope de 700 ms: si
+  el vidrio no dibuja, la pieza se muestra con su cristal de CSS, como antes. Sin WebGL2 no se espera nada.
+- Se llama en el primer `useLayoutEffect` de la app (el marco) y de cada pantalla, y durante 1.5 s vigila los
+  vidrios que se montan un render después (el engrane, que espera a saber si los menús son líquidos).
+- Ya armada la pantalla, cada vidrio retoma su foto de la página (`glass-measure` a los `TIEMPOS.vidrio`): la
+  primera se tomó con todo entrando.
+- No se sostienen los menús líquidos (`data-glass-popup`), las gotas ni la lente del segmentado: no están en
+  reposo.
+- Medido cuadro por cuadro (anfitrión visible sin `data-glass-ready`) al entrar a cada pantalla a 1440, 1024 y
+  390, claro y oscuro, normal y calma: cero cuadros.
+
+**Dónde más se aplicó el patrón.**
+
+- *Velos en vez de barra:* la comanda, el cuerpo de las hojas, los menús de selección, la lista del panel, el
+  desplegable de mesas (Orden, Mesas y «Cambiar mesa»), el contenido de Cobrar; de lado, las pestañas de la carta
+  (que ya tenían su velo con línea de tiempo y lo perdían igual), las secciones del panel (cortaban «Movimiento»
+  en seco) y los carriles del carrusel de Piezas. La raya del panel pasó de arriba de la lista a abajo de las
+  secciones, para que el velo no la borre.
+- *Ningún vidrio invisible en pantalla:* la pastilla, también con la cifra a pantalla completa y en calma; las
+  gotas de calentamiento.
+- *Ningún vidrio se pinta tarde:* todo `GlassLayer` del POS (tarjetas, botones líquidos, fichas, barra, engrane,
+  `MenuBoton`).
+
+**Opciones nuevas del panel.** Ninguna: son arreglos.
+
+**Portada.** `assets/cover.webp` se volvió a sacar (1200×900, Día, claro): ya dice Morphiq POS. Con el logo de
+texto mientras falte `site/brand/logo/`; al subirlo, sacarla otra vez.
