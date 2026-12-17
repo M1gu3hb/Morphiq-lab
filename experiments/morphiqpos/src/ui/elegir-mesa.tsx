@@ -46,7 +46,7 @@ export function ElegirMesa({
           <DesplegableNota className="mt-1">{nota}</DesplegableNota>
         </div>
         <SelectorMesa
-          className="a-elegir-mesa a-desplegable-cuerpo"
+          className="a-elegir-mesa a-desplegable-cuerpo a-desliza"
           mesas={mesas}
           valor={valor}
           puede={puede}

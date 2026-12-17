@@ -169,30 +169,7 @@
   /* El aire alrededor deja entero el anillo de foco (y el de la elegida) de la primera y la última fila. */
   margin: -0.25rem;
   padding: 0.25rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* Si se desplaza, el pie se desvanece mientras queda algo abajo (y no corta un campo a la mitad). Sin
-     desplazamiento la línea de tiempo no está activa y no hay desvanecido. */
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--a-desvanece)), transparent);
-}
-@property --a-desvanece {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-@supports (animation-timeline: scroll()) {
-  .a-desplegable-cuerpo {
-    animation: a-desvanece-pie linear both;
-    animation-timeline: scroll(self);
-  }
-}
-@keyframes a-desvanece-pie {
-  from {
-    --a-desvanece: 2rem;
-  }
-  to {
-    --a-desvanece: 0px;
-  }
+  /* Se desplaza con .a-desliza: sus bordes se desvanecen mientras queda algo arriba o abajo. */
 }
 .a-desplegable-titulo {
   font-size: 1rem;

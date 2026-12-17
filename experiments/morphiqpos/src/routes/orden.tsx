@@ -41,7 +41,7 @@ function Pestanas({ valor, alCambiar, cuenta, idPanel }: { valor: Categoria; alC
   return (
     // El marco recibe la entrada de la pantalla; la tira de adentro se queda con su desvanecido ligado al desplazamiento.
     <div>
-      <div role="tablist" aria-label="Categorías de la carta" className="a-pestanas" onKeyDown={tecla}>
+      <div role="tablist" aria-label="Categorías de la carta" className="a-pestanas a-desliza-x" onKeyDown={tecla}>
         {CATEGORIAS.map((c) => {
           const n = cuenta(c.id)
           const aqui = c.id === valor
@@ -327,7 +327,7 @@ function CajaEleccion({ p, alAgregar, alCerrar }: { p: Platillo; alAgregar: AlAg
         <DesplegableTitulo>{p.nombre}</DesplegableTitulo>
         <DesplegableNota className="mt-1">{p.nota}</DesplegableNota>
       </div>
-      <div className="a-desplegable-cuerpo px-1">
+      <div className="a-desplegable-cuerpo a-desliza px-1">
         <Grupos p={p} e={e} compacto />
       </div>
       <div className="flex items-center gap-3 border-t border-raya px-1 pt-4">
@@ -589,7 +589,7 @@ export default function Orden() {
             {cifras.porEnviar > 0 ? `${piezas(cifras.porEnviar)} por enviar. Total de la mesa ${mxn(cifras.total)}.` : ''}
           </p>
 
-          <div data-lista-comanda className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
+          <div data-lista-comanda className="a-desliza -mx-1 mt-3 min-h-0 flex-1 px-1">
             {/* Un solo contenedor que se estira: las secciones entran, salen y se deslizan en vez de saltar (ui/estirar.ts). */}
             <div ref={cuerpo} {...estiraCuerpo}>
               {vacia && (

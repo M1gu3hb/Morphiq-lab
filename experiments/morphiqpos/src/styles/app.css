@@ -66,10 +66,18 @@
   html {
     background: var(--a-papel);
     scroll-padding-bottom: 7rem;
-    scrollbar-gutter: stable;
     /* Sin rebote elástico al llegar al tope o al fondo: el rebote desplaza la página (y el fondo fijo con
        ella) y deja ver lo que hay detrás. Los bordes del fondo (.a-fondo-borde) son la red por si aun así rebota. */
     overscroll-behavior: none;
+  }
+  /* Ninguna barra de desplazamiento nativa en el POS: la página, las listas, las hojas, los menús y el panel se
+     desplazan igual (rueda, dedo, teclado), pero sin la barra del sistema, que aparecía y desaparecía al crecer la
+     comanda y comía ancho. Lo que se desplaza dentro de una tarjeta avisa que hay más con sus bordes (.a-desliza). */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
   }
   body {
     min-height: 100dvh;
@@ -1065,58 +1073,59 @@ html:has(.a-dialogo[open]) {
 
 /* ── La mesa como objeto: vive en partes/mesas.css (estados, leyenda, transiciones y ficha). ── */
 
+/* ── Zonas que se desplazan dentro de una tarjeta, hoja, menú o panel ────────
+   Sin barra: el borde por donde queda algo se desvanece, y el renglón que sigue asoma a medias. Los velos los mide
+   `ui/desliza.ts` con cada desplazamiento y cada cambio de contenido: arriba crece en los primeros 3 rem desplazados
+   y abajo se va en los últimos 3. No van con `animation-timeline` porque la entrada de las tarjetas anima a sus
+   hijos directos y les pisaba la animación (la comanda se quedaba sin velo), y así también los ve Safari antes
+   del 26. Las variables no se heredan: medir no recalcula los renglones. */
+@property --a-desliza-arriba {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --a-desliza-abajo {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.a-desliza {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--a-desliza-arriba), #000 calc(100% - var(--a-desliza-abajo)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--a-desliza-arriba), #000 calc(100% - var(--a-desliza-abajo)), transparent);
+}
+
+/* Lo mismo de lado, para las filas que se desplazan (pestañas de la carta, secciones del panel, carriles de Piezas). */
+@property --a-desliza-izq {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --a-desliza-der {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.a-desliza-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--a-desliza-izq), #000 calc(100% - var(--a-desliza-der)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--a-desliza-izq), #000 calc(100% - var(--a-desliza-der)), transparent);
+}
+
 /* ── Pestañas de categoría: una fila que se desliza ──────────────────────── */
 .a-pestanas {
   display: flex;
   gap: 4px;
   margin: -6px;
   padding: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
   scroll-snap-type: x proximity;
   /* El ajuste respeta el aire de 6 px: en reposo la tira queda en 0 y la primera pestaña alineada con la columna. */
   scroll-padding-inline: 6px;
 }
-.a-pestanas::-webkit-scrollbar {
-  display: none;
-}
-/* Si no caben (la carta en el teléfono), el borde por donde siguen se desvanece: se ve que hay más sin flecha
-   ni barra. Va con el desplazamiento (scroll-driven); si caben, la línea de tiempo no está activa y no hay velo. */
-@property --a-borde-izq {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-@property --a-borde-der {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-.a-pestanas {
-  mask-image: linear-gradient(to right, transparent, #000 var(--a-borde-izq), #000 calc(100% - var(--a-borde-der)), transparent);
-}
-@supports (animation-timeline: scroll()) {
-  .a-pestanas {
-    animation: a-pestanas-bordes linear both;
-    animation-timeline: scroll(self inline);
-  }
-}
-@keyframes a-pestanas-bordes {
-  0% {
-    --a-borde-izq: 0px;
-    --a-borde-der: 2.5rem;
-  }
-  10% {
-    --a-borde-izq: 2.5rem;
-  }
-  90% {
-    --a-borde-der: 2.5rem;
-  }
-  100% {
-    --a-borde-izq: 2.5rem;
-    --a-borde-der: 0px;
-  }
-}
+/* Si no caben (la carta en el teléfono), el borde por donde siguen se desvanece (.a-desliza-x): se ve que hay
+   más sin flecha ni barra. */
 .a-pestana {
   display: inline-flex;
   flex-shrink: 0;

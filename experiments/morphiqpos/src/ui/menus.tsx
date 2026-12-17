@@ -283,7 +283,7 @@ export function Selector<T extends string>({
       </SelectTrigger>
       <SelectContent data-glass-popup="" data-glass-skip="" {...marcas(modo)} sideOffset={10} className="a-menu-superficie group/glass rounded-3xl p-1.5 text-[15px] outline-none">
         {liquido && <GlassPopupSurface popup={popup} />}
-        <SelectList className="max-h-72 overflow-y-auto rounded-[18px] outline-none">
+        <SelectList className="a-desliza max-h-72 rounded-[18px] outline-none">
           {opciones.map((o, i) => (
             <SelectItem key={o.value} value={o.value} disabled={o.disabled} style={{ '--glass-i': i } as CSSProperties} className="a-menu-fila a-selector-fila">
               {o.icono && (

@@ -324,17 +324,11 @@ html .s-toca[data-forzar='presionado'] {
   display: flex;
   gap: 12px;
   /* Sólo scroll-snap: el navegador lo mueve fuera del hilo principal, sin backdrop-filter sobre lo que se desplaza. */
-  overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 4px;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
   padding: 6px 4px 22px;
   margin-bottom: -14px;
   border-radius: var(--a-r-tarjeta);
-}
-.s-carril::-webkit-scrollbar {
-  display: none;
 }
 .s-carril[data-cargando] {
   overflow: hidden;

@@ -98,14 +98,14 @@ function Cuerpo({ id, visible }: { id: string; visible: boolean }) {
           <Ico icon={Cancel01Icon} size={18} />
         </button>
       </header>
-      <nav aria-label="Secciones" className="a-panel-nav">
+      <nav aria-label="Secciones" className="a-panel-nav a-desliza-x">
         {SECCIONES.map((s) => (
           <button key={s.id} type="button" onClick={() => ir(s.id)}>
             {s.nombre}
           </button>
         ))}
       </nav>
-      <div ref={lista} className="a-panel-lista">
+      <div ref={lista} className="a-panel-lista a-desliza">
         {SECCIONES.map((s) => (
           <s.Vista key={s.id} />
         ))}

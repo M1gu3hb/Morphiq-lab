@@ -514,7 +514,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
             )}
           </div>
           <div className="relative mt-5 flex min-h-[16.5rem] flex-1 flex-col">
-            <div inert={fase !== 'reposo'} data-oculto={fase !== 'reposo' ? '' : undefined} className="a-cobro-contenido -mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
+            <div inert={fase !== 'reposo'} data-oculto={fase !== 'reposo' ? '' : undefined} className="a-cobro-contenido a-desliza -mx-1 min-h-0 flex-1 px-1 pb-1">
               {metodo === 'efectivo' && <Efectivo aPagar={aPagar} escrito={escrito} setEscrito={setEscrito} />}
               {metodo === 'tarjeta' && <ConTarjeta procesando={procesando} />}
               {metodo === 'transferencia' && <ConTransferencia mesa={mesa.n} aPagar={aPagar} />}

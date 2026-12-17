@@ -9,6 +9,7 @@ import { cargar, useRuta } from '~/site/router'
 import { esRuta, tituloDe } from '~/site/routes'
 import { TIEMPOS, tokensCss } from '~/tokens'
 import { instalarCanto } from '~/ui/canto'
+import { instalarDesliza } from '~/ui/desliza'
 
 // Morphiq POS. Una sola página para /morphiqpos y /morphiqpos/<sección>.
 
@@ -93,4 +94,5 @@ if (esRuta(k)) document.title = tituloDe(k)
 
 // Sin StrictMode, como Liquid: el motor del vidrio vive fuera de React y no se monta dos veces.
 instalarCanto()
+instalarDesliza()
 createRoot(document.getElementById('app')!).render(<App />)

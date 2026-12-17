@@ -60,7 +60,7 @@ export function Hoja({
             <Ico icon={Cancel01Icon} size={18} />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 sm:px-7">{children}</div>
+        <div className="a-desliza min-h-0 flex-1 px-6 pb-6 sm:px-7">{children}</div>
         {pie && <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-raya px-6 py-4 sm:px-7">{pie}</footer>}
       </div>
     </dialog>

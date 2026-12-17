@@ -509,9 +509,3 @@
   }
 }
 
-/* Las líneas de la comanda se desplazan dentro de la tarjeta: el borde de abajo se difumina para que se note que
-   hay más (el último renglón tiene su propio margen, así que el difuminado cae en el aire). */
-[data-lista-comanda] {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
-}

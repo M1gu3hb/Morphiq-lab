@@ -80,7 +80,7 @@ export function Carrusel({
           ))}
         </div>
       ) : (
-        <div ref={carril} role="group" className="s-carril" tabIndex={deshabilitado ? -1 : 0} aria-live="off" aria-label={`${etiqueta}, diapositivas. Flechas izquierda y derecha para moverte.`} onKeyDown={alTeclear}>
+        <div ref={carril} role="group" className="s-carril a-desliza-x" tabIndex={deshabilitado ? -1 : 0} aria-live="off" aria-label={`${etiqueta}, diapositivas. Flechas izquierda y derecha para moverte.`} onKeyDown={alTeclear}>
           {hojas.map((h, j) => (
             <div key={j} role="group" aria-roledescription="diapositiva" aria-label={`${j + 1} de ${n}`} className="s-diapo-caja">
               {h}

@@ -213,7 +213,7 @@ function LeyendaMenu({ mesas, resalta, alResaltar }: PropsLeyenda) {
             <DesplegableTitulo>Estados de las mesas</DesplegableTitulo>
             <DesplegableNota className="mt-1">Toca uno para resaltar sus mesas en el plano.</DesplegableNota>
           </div>
-          <div className="a-desplegable-cuerpo mt-3">
+          <div className="a-desplegable-cuerpo a-desliza mt-3">
             <ListaEstados
               angosta
               mesas={mesas}

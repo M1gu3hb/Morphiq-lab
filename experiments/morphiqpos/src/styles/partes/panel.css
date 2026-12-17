@@ -79,11 +79,8 @@
   flex: none;
   gap: 6px;
   padding: 2px 20px 10px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.a-panel-nav::-webkit-scrollbar {
-  display: none;
+  /* La raya va aquí y no arriba de la lista: la lista desvanece su borde de arriba al desplazarse (.a-desliza). */
+  border-bottom: 1px solid var(--a-raya);
 }
 .a-panel-nav button,
 .a-panel-nav button {
@@ -120,9 +117,6 @@
   flex: 1 1 auto;
   min-height: 0;
   padding: 0 20px 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-top: 1px solid var(--a-raya);
 }
 .a-panel-seccion {
   padding: 18px 0 8px;
