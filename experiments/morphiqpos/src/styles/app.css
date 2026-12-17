@@ -222,6 +222,9 @@
   /* Contiene el margen de arriba del encabezado: si se escapara por el cuerpo, la página mediría la pantalla
      más ese margen y toda pantalla se desplazaría 38 px aunque cupiera (ronda 4). */
   display: flow-root;
+  /* El lienzo del vidrio de un botón pegado al borde (el engrane) se asoma 1 px: sin esto, en el teléfono toda la
+     página se desplazaba de lado ese pixel. `clip` no crea zona de desplazamiento (lo pegajoso sigue pegado). */
+  overflow-x: clip;
   min-height: 100dvh;
 }
 /* En pantallas bajas el marco se aprieta: el encabezado sube y abajo se reserva sólo lo que ocupa la barra
