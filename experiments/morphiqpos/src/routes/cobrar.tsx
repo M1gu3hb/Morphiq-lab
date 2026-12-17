@@ -1,5 +1,5 @@
 import { ArrowRight01Icon, BankIcon, Cash01Icon, CreditCardIcon, Invoice01Icon, PrinterIcon, SmartphoneNfcIcon, Table01Icon, Tick02Icon, WhatsappIcon } from '@hugeicons/core-free-icons'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 
 import { billetesPara, METODOS, type Metodo } from '~/data/caja'
 import { CATEGORIAS, importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva, type Linea } from '~/data/menu'
@@ -23,6 +23,7 @@ import { useGuion, type Paso } from '~/ui/cobro/guion'
 import { EscenaTarjeta } from '~/ui/cobro/tarjeta'
 import { EscenaTransferencia } from '~/ui/cobro/transferencia'
 import { Impresion } from '~/ui/impresion'
+import { compartir, sePuedeCompartir, textoDeTicket, ticketParaCompartir } from '~/site/compartir'
 import { papelesDeTicket } from '~/ui/escpos'
 import { msDeImpresion, trabajoNuevo, useImpresora } from '~/ui/impresora'
 import { Desplegable, DesplegableBoton, DesplegableCaja, DesplegableNota, DesplegableTitulo, Selector, type OpcionSelector } from '~/ui/menus'
@@ -328,6 +329,28 @@ function Exito({ recibo }: { recibo: Recibo }) {
   }, [recibo.desde])
   // El foco aterriza en el encabezado del recibo (lo anuncia el lector de pantalla).
   useEffect(() => titulo.current?.focus({ preventScroll: true }), [])
+  // «Enviar por WhatsApp» abre la hoja de compartir del teléfono con el ticket (site/compartir.ts), que se prepara
+  // aquí, antes del toque. Donde no hay hoja de compartir (una computadora sin ella) sigue el envío de ejemplo.
+  const paraCompartir = useRef<ShareData | null>(null)
+  useEffect(() => {
+    if (!sePuedeCompartir()) return
+    let vivo = true
+    void ticketParaCompartir(recibo.ticket).then((d) => vivo && (paraCompartir.current = d))
+    return () => void (vivo = false)
+  }, [recibo.ticket])
+  const enviar = (e: MouseEvent<HTMLButtonElement>) => {
+    const desde = e.currentTarget
+    if (!sePuedeCompartir()) {
+      momento('enviado', { desde })
+      avisar({ titulo: 'Ticket enviado por WhatsApp', detalle: 'Al número que dejó el cliente', icono: WhatsappIcon })
+      return
+    }
+    void compartir(paraCompartir.current ?? { title: `Ticket ${recibo.folio}`, text: textoDeTicket(recibo.ticket) }).then((r) => {
+      if (r !== 'compartido') return
+      momento('enviado', { desde })
+      avisar({ titulo: 'Ticket compartido', detalle: `${recibo.folio} · Mesa ${recibo.mesa}`, icono: WhatsappIcon })
+    })
+  }
   const palomita = (
     <span ref={marca} className="a-palomita mx-auto" data-viene={viene ? '' : undefined} aria-hidden>
       <svg viewBox="0 0 64 64" fill="none">
@@ -382,10 +405,7 @@ function Exito({ recibo }: { recibo: Recibo }) {
           >
             {impresora.fase === 'impreso' && impresora.vistaLista ? 'Reimprimir ticket' : 'Imprimir ticket'}
           </Boton>
-          <Boton tono="fantasma" antes={WhatsappIcon} onClick={(e) => {
-              momento('enviado', { desde: e.currentTarget })
-              avisar({ titulo: 'Ticket enviado por WhatsApp', detalle: 'Al número que dejó el cliente', icono: WhatsappIcon })
-            }}>
+          <Boton tono="fantasma" antes={WhatsappIcon} onClick={enviar}>
             Enviar por WhatsApp
           </Boton>
         </div>
