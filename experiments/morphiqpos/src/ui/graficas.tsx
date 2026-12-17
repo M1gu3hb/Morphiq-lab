@@ -361,7 +361,7 @@ export function Reparto({ partes, etiqueta, className, cargando, vacia }: { part
         {partes.map((p, j) => (
           <li key={p.nombre} className="g-aparece flex items-center gap-1.5 text-[0.75rem] text-suave" style={vars({ '--j': j })}>
             <span aria-hidden className="size-2 rounded-full" style={{ background: TONOS_PARTE[j % 3] }} />
-            {p.nombre} <span className="font-medium text-tinta tabular-nums">{Math.round(p.parte * 100)} %</span>
+            {p.nombre} <span className="font-medium text-tinta tabular-nums">{Math.round(p.parte * 100)}&nbsp;%</span>
           </li>
         ))}
       </ul>

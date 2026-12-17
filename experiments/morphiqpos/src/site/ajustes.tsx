@@ -46,7 +46,7 @@ export function ResumenPersonalizacion({ className }: { className?: string }) {
   const datos = [
     p.tema === 'dark' ? 'Tema oscuro cálido' : 'Tema claro',
     p.paleta ? `Paleta ${PALETAS[p.paleta].nombre}` : 'Paleta de cada pantalla',
-    `Transparencia ${Math.round(p.transparencia * 100)} %`,
+    `Transparencia ${Math.round(p.transparencia * 100)}\u00a0%`,
     ALCANCE_TEXTO[p.bordes][0].toUpperCase() + ALCANCE_TEXTO[p.bordes].slice(1),
     p.colorCategoria ? 'Color por categoría' : 'Sin color por categoría',
     `Movimiento ${p.movimiento}`,

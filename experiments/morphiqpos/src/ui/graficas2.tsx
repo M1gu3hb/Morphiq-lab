@@ -245,7 +245,7 @@ export function LineaAyer({
   ayerAhora,
   ticksX,
   ticksY,
-  textoX = (x) => `${Math.floor(x)} h`,
+  textoX = (x) => `${Math.floor(x)}\u00a0h`,
   formato,
   formatoEje = formato,
   nombreHoy = 'Hoy',
@@ -616,7 +616,7 @@ export function MapaCalor({
               <th scope="col">Día</th>
               {columnas.map((h) => (
                 <th key={h} scope="col">
-                  {h} h
+                  {h}&nbsp;h
                 </th>
               ))}
             </tr>
@@ -626,7 +626,7 @@ export function MapaCalor({
               <tr key={f.nombre}>
                 <th scope="row">{f.nombre}</th>
                 {valores[j].map((v, k) => (
-                  <td key={k}>{v} %</td>
+                  <td key={k}>{v}&nbsp;%</td>
                 ))}
               </tr>
             ))}

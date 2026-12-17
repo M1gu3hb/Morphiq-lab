@@ -530,7 +530,7 @@ function Comanda({ mesa, cifras, enMenu, alEnviar }: { mesa: Mesa; cifras: Cifra
           <dd className="tabular-nums">{mxn(sinIva(cifras.total))}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-suave">IVA {IVA * 100} %</dt>
+          <dt className="text-suave">IVA {IVA * 100}&nbsp;%</dt>
           <dd className="tabular-nums">{mxn(cifras.total - sinIva(cifras.total))}</dd>
         </div>
         <div className="mt-1 flex items-end justify-between gap-3">
@@ -737,7 +737,7 @@ export default function Orden() {
               {/* El contexto de la mesa en una sola línea de texto, no en fichas que parecen filtros. */}
               <p className="mt-2.5 text-[0.9375rem] text-suave">
                 <span className="font-medium text-tinta tabular-nums">{mesa.comensales}</span> {mesa.comensales === 1 ? 'persona' : 'personas'} · atiende{' '}
-                <span className="font-medium text-tinta">{MESEROS[mesa.mesero].corto}</span> · llevan <span className="font-medium text-tinta tabular-nums">{mesa.minutos} min</span>
+                <span className="font-medium text-tinta">{MESEROS[mesa.mesero].corto}</span> · llevan <span className="font-medium text-tinta tabular-nums">{mesa.minutos}&nbsp;min</span>
               </p>
             </div>
           </Suelta>

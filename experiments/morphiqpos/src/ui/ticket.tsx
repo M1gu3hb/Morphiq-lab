@@ -83,7 +83,7 @@ export function PapelTicket({ t }: { t: DatosTicket }) {
           <dd>{mxn(t.iva)}</dd>
         </div>
         <div>
-          <dt>Propina {Math.round(t.propinaPct * 100)} %</dt>
+          <dt>Propina {Math.round(t.propinaPct * 100)}&nbsp;%</dt>
           <dd>{mxn(t.propina)}</dd>
         </div>
       </dl>

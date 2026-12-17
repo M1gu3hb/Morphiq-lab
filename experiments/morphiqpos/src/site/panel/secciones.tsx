@@ -154,7 +154,7 @@ const BARRAS: { value: VidrioBarra; label: string }[] = [
   { value: 'cristal', label: 'Cristal' },
 ]
 
-const porciento = (v: number) => `${Math.round(v * 100)} %`
+const porciento = (v: number) => `${Math.round(v * 100)}\u00a0%`
 const enPorciento = (v: number) => `${Math.round(v * 100)} por ciento`
 
 /** Un interruptor con su costo: mide los cuadros por segundo antes y después de cambiarlo. */
@@ -515,7 +515,7 @@ function Tipografia() {
         clave="cifraDecimales"
         valor={p.cifraDecimales}
         alCambiar={(v) => setPersonal('cifraDecimales', v)}
-        mostrar={(v) => `${Math.round(v * 100)} %`}
+        mostrar={(v) => `${Math.round(v * 100)}\u00a0%`}
         decir={(v) => `${Math.round(v * 100)} por ciento del número`}
         marcas={[{ valor: 0.42, texto: 'Normal' }]}
       />
@@ -525,7 +525,7 @@ function Tipografia() {
         clave="cifraMoneda"
         valor={p.cifraMoneda}
         alCambiar={(v) => setPersonal('cifraMoneda', v)}
-        mostrar={(v) => `${Math.round(v * 100)} %`}
+        mostrar={(v) => `${Math.round(v * 100)}\u00a0%`}
         decir={(v) => `${Math.round(v * 100)} por ciento del número`}
         marcas={[{ valor: 0.42, texto: 'Normal' }]}
       />

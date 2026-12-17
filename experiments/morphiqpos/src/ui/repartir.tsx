@@ -48,7 +48,7 @@ export function Repartir({
       <div className="flex items-end justify-between gap-4">
         <p>
           <span className="a-etiqueta block">
-            {izquierda} · <span className="tabular-nums">{valor} %</span>
+            {izquierda} · <span className="tabular-nums">{valor}&nbsp;%</span>
           </span>
           <span key={uno} className="a-brinca mt-0.5 inline-block text-[1.25rem] font-light tracking-[-0.02em] tabular-nums">
             {mxn(uno)}
@@ -56,7 +56,7 @@ export function Repartir({
         </p>
         <p className="text-right">
           <span className="a-etiqueta block">
-            {derecha} · <span className="tabular-nums">{100 - valor} %</span>
+            {derecha} · <span className="tabular-nums">{100 - valor}&nbsp;%</span>
           </span>
           <span key={otro} className="a-brinca mt-0.5 inline-block text-[1.25rem] font-light tracking-[-0.02em] tabular-nums">
             {mxn(otro)}
@@ -85,7 +85,7 @@ export function Repartir({
         <span aria-hidden className="a-repartir-tope" />
         <span aria-hidden className="a-repartir-perilla" />
       </div>
-      <p className="a-etiqueta mt-2 text-right">Hasta {max} % a {izquierda.toLowerCase()}</p>
+      <p className="a-etiqueta mt-2 text-right">Hasta {max}&nbsp;% a {izquierda.toLowerCase()}</p>
     </div>
   )
 }

@@ -104,7 +104,7 @@ export function Panal({
         ))}
         {columnas.map((h, c) => (
           <text key={h} x={cx0(0, c) + W / 4} y={vh - 4} textAnchor="middle" className="s-panal-eje">
-            {h} h
+            {h}&nbsp;h
           </text>
         ))}
         {valores.map((fila, f) =>
@@ -145,7 +145,7 @@ export function Panal({
         <p className="s-panal-lectura" aria-hidden>
           {lee ? (
             <>
-              <strong className="font-medium">{filas[lee[0]]}</strong> · {columnas[lee[1]]} h · <span className="tabular-nums">{valores[lee[0]][lee[1]]} {unidad}</span>
+              <strong className="font-medium">{filas[lee[0]]}</strong> · {columnas[lee[1]]}&nbsp;h · <span className="tabular-nums">{valores[lee[0]][lee[1]]}&nbsp;{unidad}</span>
             </>
           ) : (
             <span className="a-etiqueta">Toca o enfoca una celda para leerla.</span>

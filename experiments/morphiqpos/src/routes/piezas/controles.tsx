@@ -132,7 +132,7 @@ function Interruptores({ i }: { i: number }) {
   )
 }
 
-const PROPINAS = [0, 10, 15, 20, 25].map((valor) => ({ valor, texto: `${valor} %` }))
+const PROPINAS = [0, 10, 15, 20, 25].map((valor) => ({ valor, texto: `${valor}\u00a0%` }))
 const FUEGOS = ['Apagada', 'Brasa baja', 'Brasa media', 'Brasa alta', 'Llama viva'] as const
 
 function Deslizadores({ i }: { i: number }) {

@@ -166,9 +166,9 @@ export const mxn0 = (n: number) => pesosCerrados.format(n)
 /** «47,386» */
 export const miles = (n: number) => entero.format(n)
 /** «12.4 %» a partir de 0.124 */
-export const pct = (n: number) => porciento.format(n).replace(/\s?%/, ' %')
+export const pct = (n: number) => porciento.format(n).replace(/\s?%/, '\u00a0%')
 /** «14 h» */
-export const hora = (h: number) => `${h} h`
+export const hora = (h: number) => `${h}\u00a0h`
 
 /** La fecha de hoy como la diría el dueño: «sábado 13 de diciembre». */
 export function fechaLarga(d = new Date()) {

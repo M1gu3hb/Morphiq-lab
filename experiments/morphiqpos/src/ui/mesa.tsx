@@ -81,10 +81,10 @@ export const datoDe = (m: Mesa, corto = false) => {
   if (v === 'libre') return corto ? `${m.sillas} lug.` : undefined
   if (v === 'reservada') return m.reserva?.hora
   if (v === 'fuera') return corto ? 'fuera' : undefined
-  if (v === 'limpiar') return corto ? 'limpiar' : `${m.pagoHace ?? 0} min`
+  if (v === 'limpiar') return corto ? 'limpiar' : `${m.pagoHace ?? 0}\u00a0min`
   if (v === 'unida') return `con ${m.unidaCon}`
-  if (v === 'esperando') return `${m.espera ?? 0} min`
-  return `${m.minutos} min`
+  if (v === 'esperando') return `${m.espera ?? 0}\u00a0min`
+  return `${m.minutos}\u00a0min`
 }
 
 /**

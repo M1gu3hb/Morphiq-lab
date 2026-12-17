@@ -243,7 +243,7 @@ function Semana() {
   )
 }
 
-const pctTexto = (n: number) => `${Math.round(n * 100)} %`
+const pctTexto = (n: number) => `${Math.round(n * 100)}\u00a0%`
 /** Las horas del acumulado: «15 h» en el eje y «19:40» cuando el punto cae a media hora. */
 const horaAcum = (x: number) => (Number.isInteger(x) ? `${x} h` : `${Math.floor(x)}:${String(Math.round((x % 1) * 60)).padStart(2, '0')}`)
 
