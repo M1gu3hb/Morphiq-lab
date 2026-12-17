@@ -11,7 +11,7 @@ Cada bloque cierra con `npm run build`, `npm run typecheck`, `npm test`, revisi�
 | 1 | Nombre y marca: carpeta, ruta, redirección, migración de preferencias, logo, favicon y ticket | hecho |
 | 2 | Barras nativas, vidrio teñido y vidrio tardío | hecho |
 | 3 | Tomar orden (comanda en menú líquido), Cobrar y Corte | hecho |
-| 4 | Sonido de Sound Lab | pendiente |
+| 4 | Sonido de Sound Lab | hecho |
 | 5 | Fondo que reacciona | pendiente |
 | 6 | Pase final y recorrido de un turno | pendiente |
 | 7 | `PLAN-APP.md` | pendiente |
@@ -60,3 +60,14 @@ Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
   corte impreso al final.
 - [x] Piezas: «Otra cifra» y «Repartir».
 - [x] build, typecheck, test; navegador a 1440 / 1024 / 390 (y 360), claro y oscuro, normal y calma.
+
+## Bloque 4
+
+- [x] Motor y 63 sonidos de Sound Lab copiados tal cual del registro (`src/sonido/sound-lab/`); `LICENCIA-SOUND-LAB.md`
+  con el commit `6d8aba2` de `DavidHDev/react-bits` y el texto de la licencia.
+- [x] Lista de momentos compartida con el bloque 5 (`src/momentos.ts`, `momento(id, { desde })`).
+- [x] Mapa, gestor con las reglas de MorphiqPOS (primer toque, un toque un sonido, lo de paso cede, sin ráfagas,
+  sin encimarse) y un solo oyente de toques.
+- [x] Panel «Sonido»: perfil, volumen, teclado, momentos con oír y cambiar, «Oír un turno».
+- [x] Momentos conectados en todas las pantallas; lo que calla, anotado en NOTAS.
+- [x] Revisado en el navegador: nada antes del primer toque, uno por toque, Apagado en silencio, calma.

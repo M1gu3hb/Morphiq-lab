@@ -1644,3 +1644,103 @@ en `.a-app` (no crea zona de desplazamiento). Medido en Inicio, Mesas, Orden, Co
 
 **Opciones del panel.** «Cobro continuo» ahora es «Cobro y cierre continuos» (Movimiento): el mismo interruptor
 enciende las dos secuencias.
+
+### Bloque 4 · Sonido de Sound Lab
+
+**Sólo Sound Lab.** El motor (`react-bits-sound.ts`) y 63 sonidos se copiaron tal cual del registro de React Bits
+(`reactbits.dev/r/Sound<Nombre>-TS.json`) a `src/sonido/sound-lab/`, sin tocarlos. Versión, fecha, lista y el
+texto de la licencia (MIT + Commons Clause) en `LICENCIA-SOUND-LAB.md`. Ningún otro sonido existe en el POS: no hay
+`<audio>`, archivos de audio ni otro `AudioContext`. Se eligen y se afinan con las perillas del propio motor
+(`Tune`: volumen en dB, tono en semitonos, variación); nada se inventa.
+
+**La arquitectura es la de MorphiqPOS** (`apps/web/src/sonidos/`), en chico:
+
+- `src/momentos.ts`: **la lista de momentos del turno, compartida con el fondo** (bloque 5). Quien hace algo
+  llama a `momento(id, { desde })`; cada momento tiene su peso (0 de paso, 1 control, 2 acción, 3 hito).
+- `sonido/mapa.ts`: qué suena en cada momento, su afinado y las opciones que se pueden elegir en su lugar.
+- `sonido/gestor.ts`: `sonar(id)` y sus reglas; el perfil del aparato; `oir()` para el panel.
+- `sonido/clic.ts`: un solo oyente de toques en la pestaña decide lo genérico (como `evento-del-clic.ts`).
+- `sonido/biblioteca.ts`: los 63 con su nombre y lo que se oye; cada uno se carga cuando hace falta (los de
+  teclado traen muestras y pesan más; los demás, menos de 1 KB). Tras el primer toque se dejan sintetizados en
+  ratos libres.
+
+**Las reglas** (en `gestor.ts`, en este orden):
+
+1. *Nada antes del primer toque.* Lo que quiso sonar antes no se guarda: se pierde. (MorphiqPOS lo guarda para el
+   primer toque; el encargo pide que nada suene antes, y que una comanda vieja suene al tocar otra cosa confunde.)
+2. *Un toque, un sonido.* Lo que se pide en el mismo evento (el oyente de toques y lo que la pantalla hace al
+   responderle) se junta y sale en la siguiente tarea: suena sólo lo que pesa más. Así, quitar la última pieza con
+   «−» suena a quitar y no a cantidad y quitar.
+3. *Lo de paso cede.* Tocar un botón, abrir y cerrar esperan 32 ms y se callan si en ese rato, o en los 250 ms
+   anteriores (400 tras una acción), sonó otra cosa: abrir un menú suena a menú, elegir en él suena a elegir y el
+   cierre que sigue calla. Entre dos de paso gana lo que se abre.
+4. *Sin ráfagas:* un mismo sonido no se repite antes de 80 ms.
+5. *Sin encimarse:* durante el cuerpo de un hito (600 ms) lo de paso no entra.
+6. *Pestaña oculta:* nada. *Apagado:* nada (ni el toque que lo apaga). *Calma y reducir movimiento no apagan el
+   sonido*: el sonido no es movimiento; el perfil del aparato sí lo apaga.
+7. *En el mismo cuadro:* los momentos de una escena suenan donde cambia lo que se ve (el pliegue del cobro y del
+   cierre en `useLayoutEffect`, antes de pintar; la gota al tocar la comanda; el ticket al cortarse el papel).
+
+**Qué suena** (lo de fábrica; el panel deja elegir entre las opciones de cada uno):
+
+| Momento | Sonido | Afinado |
+| --- | --- | --- |
+| Tocar un botón | Felt | variación 0.12 |
+| Abrir / cerrar un menú, una hoja, el panel o una barra de confirmación | Popover / Fold | −1 / −4 dB |
+| Elegir una opción, pestaña, radio o fila de lista | Notch | variación 0.1 |
+| Ir a otra pantalla (barra, enlaces, atrás) | Glide | −1 dB |
+| Tecla / borrar del teclado de cifras | el teclado elegido: Nib, Keycap, Thock o Chiclet | borrar, 3 semitonos abajo |
+| Encender / apagar un interruptor | Clasp / Unclasp | |
+| Cambiar una cantidad | Bead | −2 dB, variación |
+| Mover el reparto con el dedo | Level | |
+| Pasar a claro / oscuro | Daylight / Nightfall | −2 dB |
+| Agregar un platillo (al tocar la gota la comanda) | Pebble | variación |
+| Quitar un platillo | Flick | |
+| Mandar a cocina | Dispatch | |
+| Abrir mesa · unir · separar · servida · llevar la cuenta · atendida · limpia | Plush · Snap · Release · Place · Leaf · Boop · Dew | |
+| Mesa fuera de servicio / otra vez en servicio | Hold / Roll | |
+| Alguien entra al turno | Arrive | −2 dB |
+| Entra una comanda · tachar una pieza · sale la comanda | Ping · Mark · Settle | |
+| Cobro hecho | Halo | |
+| Ticket impreso (al cortarse) / enviado por WhatsApp o correo | Leaf / Receipt | |
+| Cada paso del cierre / turno cerrado | Mark / Seal | −2 dB / — |
+| Una mesa llama al mesero | Callout | −2 dB |
+| Algo pide atención (todo aviso de alerta) / deshacer / algo salió mal | Nudge / Undo / Shrug | |
+
+**Lo que calla** (no hay un sonido que le quede, o sonaría de más): la espera de la terminal y de la
+transferencia (un turno lleno de pulsos de espera cansaba); el cambio en efectivo (el cobro ya lo dice un instante
+después); los avisos «bien» (lo que los causó ya sonó); los deslizadores del panel (85 pasos por arrastre); el
+teclado físico (ya hace su ruido; sólo suenan los toques); pasar el puntero, desplazar y la entrada de cada
+pantalla; las gráficas del Día.
+
+**Lecturas elegidas.**
+
+- *Agregar suena cuando la gota toca la comanda, no al tocar la ficha* (la ficha calla con `data-sonido="ninguno"`):
+  un toque, un sonido, y cae justo cuando el platillo entra. Sin gota (calma, apagada) suena al agregar.
+- *Cobrar suena dos veces, pero no a la vez:* el toque del botón y, cuando la escena se pliega, el cobro. En calma,
+  sólo el cobro (pesa más que el toque).
+- *Perfil de fábrica: Suave al 70*, como MorphiqPOS. Para grabar video conviene «Normal».
+- *Borrar sigue al teclado* con tres semitonos menos (Erase existe, pero es una tecla de laptop: con Nib sonaba a
+  otro teclado).
+
+**Dónde más se aplicó el patrón** («cada toque responde» con un solo oyente, no botón por botón):
+
+- Todos los interruptores, radios, pestañas, segmentados y filas de lista del POS y del panel.
+- Abrir y cerrar en las seis familias que abren algo: `Menu`, `Desplegable`, `Selector`, `Hoja`, el panel y
+  `BarraAccion`.
+- Todo aviso de alerta suena a atención y todo aviso de error a error, desde `avisar()`; todo «Deshacer» de un
+  aviso suena a deshacer.
+- La impresora suena igual en Cobrar, el recibo de Componentes, el corte impreso y la prueba del panel; su fallo
+  (sin papel, tapa abierta, sin conexión) suena a error.
+
+**Opciones del panel:** sección nueva **«Sonido»** (después de Movimiento): este aparato (Apagado · Suave ·
+Normal), volumen (se oye un toque al soltar), teclado de cifras (Nib · Keycap · Thock · Chiclet, se oye al
+elegir) y los momentos por grupo, cada uno con su botón para oírlo y, al tocar su nombre, las opciones que le
+quedan con lo que se oye (se oye al elegir; «de fábrica» marcado). «Oír un turno» toca doce momentos seguidos para
+juzgar si suena como una sola cosa. «Oír» suena aunque el aparato esté apagado. Todo entra en copiar, pegar y
+restablecer la configuración.
+
+**Revisado en el navegador** (cada sonido que de verdad arranca el motor, registrado): una comanda que entra
+antes de tocar nada no suena; después, cada toque da un solo sonido (tabla de arriba, en Cocina, Orden, Cobrar,
+Mesas, Corte, el panel y el tema); los menús suenan al abrir y el cierre calla tras elegir; Apagado calla todo
+salvo «Oír»; en calma suenan el cobro y el cierre sin escena. A 1440, 1024 y 390, claro y oscuro.
