@@ -52,14 +52,14 @@ function guionDe(metodo: Metodo, cambio: boolean, cifra: () => void, fin: () => 
   return cambio ? [[0, 'entra'], [300, cifra], [600, 'cambio'], ...cierre(1500)] : [[0, 'entra'], ...cierre(900)]
 }
 
-const PROPINAS_RAPIDAS = [0, 10, 15, 20].map((p) => ({ value: String(p), label: p === 0 ? 'Sin propina' : `${p} %` }))
+const PROPINAS_RAPIDAS = [0, 10, 15, 20].map((p) => ({ value: String(p), label: p === 0 ? 'Sin propina' : `${p}\u00a0%` }))
 
 /** La propina: un porcentaje del consumo o un monto fijo. */
 type Propina = { modo: 'pct' | 'monto'; valor: number }
 const montoDe = (p: Propina, consumo: number) => centavos(p.modo === 'pct' ? (consumo * p.valor) / 100 : p.valor)
 /** El porcentaje que es la propina del consumo, con un decimal si no es entero. */
 const pctDe = (p: Propina, consumo: number) => (p.modo === 'pct' ? p.valor : consumo > 0 ? Math.round((p.valor / consumo) * 1000) / 10 : 0)
-const pctTexto = (n: number) => `${n.toLocaleString('es-MX', { maximumFractionDigits: 1 })} %`
+const pctTexto = (n: number) => `${n.toLocaleString('es-MX', { maximumFractionDigits: 1 })}\u00a0%`
 
 const FORMAS = [
   { value: 'efectivo', label: 'Efectivo', icon: <Ico icon={Cash01Icon} size={16} /> },
@@ -92,7 +92,7 @@ function Renglon({ nombre, children, fuerte }: { nombre: ReactNode; children: Re
   return (
     <div className={cx('flex items-baseline justify-between gap-4', fuerte ? 'text-[0.9375rem] font-medium' : 'text-[0.8125rem]')}>
       <dt className={fuerte ? undefined : 'text-suave'}>{nombre}</dt>
-      <dd className="tabular-nums">{children}</dd>
+      <dd className="whitespace-nowrap tabular-nums">{children}</dd>
     </div>
   )
 }
@@ -292,7 +292,7 @@ function CuentaResumen({ mesa, lineas, previo, consumo, propina, montoPropina, t
           </div>
           <dl className="grid gap-1.5 border-t border-raya px-1 pt-3.5">
             <Renglon nombre="Subtotal">{mxn(sinIva(consumo))}</Renglon>
-            <Renglon nombre={`IVA ${IVA * 100} %`}>{mxn(consumo - sinIva(consumo))}</Renglon>
+            <Renglon nombre={`IVA ${IVA * 100}\u00a0%`}>{mxn(consumo - sinIva(consumo))}</Renglon>
             <Renglon nombre={`Propina ${pctTexto(pctDe(propina, consumo))}`}>{mxn(montoPropina)}</Renglon>
             <div className="mt-1">
               <Renglon nombre="Total" fuerte>
@@ -594,7 +594,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
             </span>
             {esperaCobro(estadoVisual(mesa)) && (
               <Estado tono="alerta" talla="grande">
-                Pidió la cuenta{mesa.cuentaHace ? ` hace ${mesa.cuentaHace} min` : ''}
+                Pidió la cuenta{mesa.cuentaHace ? ` hace ${mesa.cuentaHace}\u00a0min` : ''}
               </Estado>
             )}
           </p>

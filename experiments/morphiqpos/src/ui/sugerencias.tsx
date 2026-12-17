@@ -79,7 +79,7 @@ export function Sugerencias({
                     {o.nombre}
                   </span>
                   <span aria-hidden className={cx('s-ficha-precio', o.agotado && 'font-medium')}>
-                    {o.agotado ? 'Agotado' : `+${mxn0(o.precio)}`}
+                    {o.agotado ? 'Agotado' : `+\u2060${mxn0(o.precio)}`}
                   </span>
                 </button>
               </li>

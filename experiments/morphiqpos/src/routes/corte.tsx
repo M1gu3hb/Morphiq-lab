@@ -34,7 +34,8 @@ import { EncabezadoTicket } from '~/ui/ticket'
 const centavos = (n: number) => Math.round(n * 100) / 100
 /** El efectivo se redondea a cincuenta centavos, que es la moneda más chica que hay en el cajón. */
 const aMedios = (n: number) => Math.round(n * 2) / 2
-const conSigno = (n: number) => `${n < 0 ? '−' : '+'}${mxn(Math.abs(n))}`
+/** El signo va pegado a la cifra (U+2060 no deja que la línea se rompa entre «−» y «$»). */
+const conSigno = (n: number) => `${n < 0 ? '−' : '+'}\u2060${mxn(Math.abs(n))}`
 const ORDEN: readonly Metodo[] = ['tarjeta', 'efectivo', 'transferencia']
 
 /** Reparte un importe en billetes y monedas, de mayor a menor. */
@@ -53,7 +54,7 @@ function Renglon({ nombre, children, fuerte }: { nombre: ReactNode; children: Re
   return (
     <div className={cx('flex items-baseline justify-between gap-4', fuerte ? 'text-[0.9375rem] font-medium' : 'text-[0.875rem]')}>
       <dt className={fuerte ? undefined : 'text-suave'}>{nombre}</dt>
-      <dd className="text-right tabular-nums">{children}</dd>
+      <dd className="text-right whitespace-nowrap tabular-nums">{children}</dd>
     </div>
   )
 }
@@ -63,7 +64,7 @@ function ResumenFila({ nombre, children, fuerte }: { nombre: ReactNode; children
   return (
     <div className={cx('flex items-baseline justify-between gap-4', fuerte && 'font-medium')}>
       <dt className={fuerte ? undefined : 'opacity-75'}>{nombre}</dt>
-      <dd className="text-right tabular-nums">{children}</dd>
+      <dd className="text-right whitespace-nowrap tabular-nums">{children}</dd>
     </div>
   )
 }
