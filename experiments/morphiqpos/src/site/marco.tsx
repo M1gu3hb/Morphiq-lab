@@ -88,7 +88,7 @@ function Cabecera() {
   const menu = cabecera === 'menu'
   return (
     // El aire de arriba es el de siempre: antes lo daba, sin querer, el enlace para saltar al contenido.
-    <header className="a-columna relative z-[45] mt-[2.375rem] flex h-[4.5rem] items-center justify-between gap-4">
+    <header className="a-marco-cab a-columna relative z-[45] mt-[2.375rem] flex h-[4.5rem] items-center justify-between gap-4">
       <div className="flex min-w-0 items-center gap-4">
         {/* La marca lleva al inicio. Desde 640 px va la palabra; en el teléfono, el símbolo (más chico se pierden las letras). */}
         <Enlace a="" aria-label="Morphiq POS, inicio" className="flex items-center rounded-control outline-offset-4">
@@ -121,7 +121,7 @@ export function Marco({ children }: { children: ReactNode }) {
         Saltar al contenido
       </a>
       <Cabecera />
-      <main id="contenido" tabIndex={-1} className="a-columna pb-36">
+      <main id="contenido" tabIndex={-1} className="a-principal a-columna pb-36">
         {children}
       </main>
       <BarraFlotante />

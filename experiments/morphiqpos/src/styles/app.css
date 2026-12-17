@@ -219,7 +219,22 @@
 .a-app {
   position: relative;
   z-index: 1;
+  /* Contiene el margen de arriba del encabezado: si se escapara por el cuerpo, la página mediría la pantalla
+     más ese margen y toda pantalla se desplazaría 38 px aunque cupiera (ronda 4). */
+  display: flow-root;
   min-height: 100dvh;
+}
+/* En pantallas bajas el marco se aprieta: el encabezado sube y abajo se reserva sólo lo que ocupa la barra
+   flotante y un respiro. Así una pantalla que cabe (Cobrar, Corte) no se desplaza por el marco (ronda 4). */
+@media (min-width: 1024px) and (max-height: 920px) {
+  .a-principal {
+    padding-bottom: 6rem;
+  }
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  .a-marco-cab {
+    margin-top: 1rem;
+  }
 }
 .a-columna {
   width: 100%;
