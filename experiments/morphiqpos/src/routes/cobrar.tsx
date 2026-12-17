@@ -12,11 +12,12 @@ import { asomar } from '~/site/router'
 import { cobrarMesa, consumoDe, elegirMesa, lineasDe, registrarPago, useSesion } from '~/site/sesion'
 import { PALETAS, RESORTES, resorteCss, type PaletaId } from '~/tokens'
 import { avisar } from '~/ui/aviso'
-import { cx, Ico, vars } from '~/ui/base'
+import { cx, Ico, useMedia, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
 import { Boton, BotonEnlace, BotonLiquido, Segmentado } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
 import { Contador, Teclado, teclear } from '~/ui/entradas'
+import { OtraCifra } from '~/ui/otra-cifra'
 import { EscenaEfectivo } from '~/ui/cobro/efectivo'
 import { useGuion, type Paso } from '~/ui/cobro/guion'
 import { EscenaTarjeta } from '~/ui/cobro/tarjeta'
@@ -183,6 +184,9 @@ function ConTransferencia({ mesa, aPagar }: { mesa: number; aPagar: number }) {
 function PropinaCompacta({ propina, consumo, alCambiar }: { propina: Propina; consumo: number; alCambiar: (p: Propina) => void }) {
   const rapida = propina.modo === 'pct' && PROPINAS_RAPIDAS.some((o) => Number(o.value) === propina.valor) ? String(propina.valor) : 'otra'
   const monto = montoDe(propina, consumo)
+  const propia = rapida === 'otra'
+  // En el teléfono, el segmentado mediano: «Sin propina · 10 · 15 · 20 %» cabe hasta en 360 px.
+  const chico = useMedia('(max-width: 639.98px)')
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
@@ -196,88 +200,24 @@ function PropinaCompacta({ propina, consumo, alCambiar }: { propina: Propina; co
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {/* Con una propina propia, ninguna de las rápidas queda elegida. */}
-        <Segmentado etiqueta="Propina rápida" opciones={PROPINAS_RAPIDAS} valor={rapida} alCambiar={(v) => alCambiar({ modo: 'pct', valor: Number(v) })} />
-        <OtraPropina propina={propina} consumo={consumo} propia={rapida === 'otra'} alCambiar={alCambiar} />
+        <Segmentado etiqueta="Propina rápida" opciones={PROPINAS_RAPIDAS} valor={rapida} alCambiar={(v) => alCambiar({ modo: 'pct', valor: Number(v) })} talla={chico ? 'md' : 'lg'} />
+        <OtraCifra
+          titulo="Otra propina"
+          nota={`Consumo ${mxn(consumo)}`}
+          modos={[
+            { id: 'pct', nombre: 'Porcentaje', unidad: 'porcentaje', tope: 100, pasado: 'Hasta 100 %', equivale: (v) => mxn(montoDe({ modo: 'pct', valor: v }, consumo)), teclado: 'Porcentaje de propina' },
+            { id: 'monto', nombre: 'Monto', unidad: 'pesos', tope: consumo, pasado: 'Más que el consumo', equivale: (v) => pctTexto(pctDe({ modo: 'monto', valor: v }, consumo)), teclado: 'Monto de propina' },
+          ]}
+          actual={propina}
+          propia={propia}
+          etiqueta={propia ? (propina.modo === 'pct' ? pctTexto(propina.valor) : mxn0(propina.valor)) : 'Otra'}
+          nombre={propia ? `Propina propia: ${propina.modo === 'pct' ? pctTexto(propina.valor) : mxn0(propina.valor)}. Cambiarla` : 'Otra propina'}
+          accion="Usar esta propina"
+          alUsar={(modo, valor) => alCambiar({ modo: modo as Propina['modo'], valor })}
+          className="max-sm:w-full"
+        />
       </div>
     </div>
-  )
-}
-
-const MODOS_PROPINA = [
-  { value: 'pct', label: 'Porcentaje' },
-  { value: 'monto', label: 'Monto' },
-] as const
-
-/** «Otra»: el botón se vuelve una tarjeta con el modo (porcentaje o monto), la cifra que se teclea y su equivalente. */
-function OtraPropina({ propina, consumo, propia, alCambiar }: { propina: Propina; consumo: number; propia: boolean; alCambiar: (p: Propina) => void }) {
-  const [abierta, setAbierta] = useState(false)
-  const [modo, setModo] = useState<Propina['modo']>(propina.modo)
-  const [escrito, setEscrito] = useState('')
-  const abrir = (a: boolean) => {
-    // Cada vez empieza con lo que hay: la propina propia en su modo, o en blanco.
-    if (a) {
-      setModo(propina.modo)
-      setEscrito(propia ? String(propina.valor) : '')
-    }
-    setAbierta(a)
-  }
-  const valor = Number(escrito || 0)
-  const tope = modo === 'pct' ? 100 : consumo
-  const valida = escrito !== '' && valor <= tope
-  const nueva: Propina = { modo, valor }
-  const equivale = modo === 'pct' ? mxn(montoDe(nueva, consumo)) : pctTexto(pctDe(nueva, consumo))
-  const etiqueta = propia ? (propina.modo === 'pct' ? pctTexto(propina.valor) : mxn0(propina.valor)) : 'Otra'
-  return (
-    <Desplegable open={abierta} onOpenChange={abrir}>
-      <DesplegableBoton talla="chico" flecha className="a-otra-propina max-sm:w-full" data-propia={propia ? '' : undefined} aria-label={propia ? `Propina propia: ${etiqueta}. Cambiarla` : 'Otra propina'}>
-        {etiqueta}
-      </DesplegableBoton>
-      <DesplegableCaja sobre="edge" align="end" className="a-otra-caja" style={vars({ '--a-ancho': '19rem' })}>
-        <div className="flex items-baseline justify-between gap-3 px-1">
-          <DesplegableTitulo>Otra propina</DesplegableTitulo>
-          <DesplegableNota>Consumo {mxn(consumo)}</DesplegableNota>
-        </div>
-        <Segmentado
-          etiqueta="Propina en"
-          opciones={MODOS_PROPINA}
-          valor={modo}
-          alCambiar={(m) => {
-            setModo(m)
-            setEscrito('')
-          }}
-          className="a-otra-modo self-start"
-        />
-        <div className="flex items-end justify-between gap-3 px-1" aria-live="polite">
-          <p className="a-cifra flex items-baseline text-[2.25rem]" role="img" aria-label={escrito ? (modo === 'pct' ? `${valor} por ciento` : mxn(valor)) : 'Sin escribir'}>
-            {modo === 'monto' && (
-              <span aria-hidden className="mr-[0.08em] self-start pt-[0.3em] text-[0.42em] font-normal text-suave">
-                $
-              </span>
-            )}
-            <span aria-hidden className={escrito ? undefined : 'text-tenue'}>
-              {escrito || '0'}
-            </span>
-            {modo === 'pct' && (
-              <span aria-hidden className="ml-[0.08em] text-[0.42em] font-normal text-suave">
-                %
-              </span>
-            )}
-          </p>
-          <p className={cx('pb-1.5 text-right text-[0.875rem] tabular-nums', valor > tope ? 'text-alerta' : 'text-suave')}>{valor > tope ? (modo === 'pct' ? 'Hasta 100 %' : 'Más que el consumo') : escrito ? `= ${equivale}` : ''}</p>
-        </div>
-        <Teclado etiqueta={modo === 'pct' ? 'Porcentaje de propina' : 'Monto de propina'} alPulsar={(t) => setEscrito((e) => teclear(e, t))} className="a-teclado-chico" />
-        <Boton
-          icono={Tick02Icon}
-          disabled={!valida}
-          onClick={() => {
-            alCambiar(nueva)
-            setAbierta(false)
-          }}
-        >
-          Usar esta propina
-        </Boton>
-      </DesplegableCaja>
-    </Desplegable>
   )
 }
 
