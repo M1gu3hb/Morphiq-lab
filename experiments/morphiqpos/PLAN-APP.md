@@ -3,6 +3,10 @@
 17 de diciembre de 2026. Es un plan: para escribirlo no se instaló nada, no se agregó manifiesto ni service worker y
 el POS no cambió. Las fuentes se consultaron ese día y van al final, numeradas: [n].
 
+> **Dónde va.** El paso 1 (la PWA) ya está hecho y el paso 2 ya tiene su herramienta: Panel → «Este aparato». Lo
+> que se hizo y lo que se eligió distinto de este plan está en «El camino». «Lo que hay hoy» describe el POS de
+> antes de la PWA.
+
 ## En corto
 
 1. **Primero, PWA.** Es la misma web de hoy, instalable en Android y en iPhone, con su ícono y sin barra de
@@ -122,7 +126,25 @@ no se instaló nada):
 
 ## El camino
 
-### 1. PWA (en una ronda aparte)
+### 1. PWA · hecha
+
+Se hizo lo de abajo, con estas diferencias (el detalle, en `NOTAS.md`, sección 10, al final):
+
+- El alcance es `/morphiqpos`, sin diagonal final, para que la portada quede dentro. El manifiesto vive en
+  `/morphiqpos/assets/`, fuera del candado como los archivos de `/pet`.
+- Los íconos son provisionales hasta que llegue `site/brand/logo/`.
+- La háptica tiene tres modos: «No», «Con el sonido» (lo de fábrica) y «Siempre». En el iPhone usa el truco del
+  `switch`.
+- La pantalla encendida se elige: «No», «En Cocina» o «Todo el turno».
+- El QR lee con jsQR (JS puro, en su propio trozo) en vez de una librería WASM. Si tarda más de 1 s en el teléfono,
+  se cambia por `zxing-wasm`.
+- Los avisos *push* siguen esperando un *backend*, pero ya hay avisos locales: avisan mientras el POS siga abierto
+  en segundo plano (comandas en Cocina, «Llamar al mesero»).
+- Imprimir por el puente manda texto ESC/POS (o HTML a una impresora de Windows con controlador). Del perfil toma
+  las columnas, la página de códigos y el tipo de corte. Abre el cajón al cerrar el turno. Va sin logo hasta que
+  llegue `site/brand/logo/`.
+
+Lo planeado:
 
 1. **Manifiesto** (`/morphiqpos/manifest.webmanifest`):
    - `name` «Morphiq POS», `start_url` `/morphiqpos/mesas`, `scope` `/morphiqpos/` y `display` `standalone`.
@@ -149,6 +171,14 @@ no se instaló nada):
    ya lo permite); si no, la escena de hoy, o el diálogo del navegador en Windows.
 
 ### 2. Pruebas en teléfonos reales
+
+**Con qué.** En cada aparato, Panel → «Este aparato»:
+
+- arriba, instalar la app;
+- una fila por función, cada una con su «Probar»;
+- al final, «Copiar el informe», que da el texto para pegar junto a la tabla de abajo.
+
+La fluidez, la batería y la latencia se miden por fuera, como dice la tabla.
 
 Aparatos:
 

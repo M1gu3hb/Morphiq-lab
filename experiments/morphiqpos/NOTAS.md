@@ -1931,3 +1931,183 @@ Capacitor. Las versiones de los paquetes nativos se leyeron de npm sin instalarl
   eso la PWA alcanza para empezar.
 - *La háptica* se propone como la cuarta voz de `momento()`, junto al sonido y al fondo, por peso y con su opción en
   el panel. Queda escrita, no hecha: el bloque pedía no cambiar el comportamiento del POS.
+
+### Después de la ronda · La PWA y «Este aparato» (pasos 1 y 2 de `PLAN-APP.md`)
+
+Morphiq POS ya se instala: en Android con «Instalar app» (en Ajustes rápidos y en el panel) y en el iPhone con los
+tres pasos de Compartir → «Agregar a inicio» que enseña el panel. Abre en `/morphiqpos/mesas`, a pantalla completa,
+con atajos a Mesas, Cocina, Cobrar y Corte. Sin internet, lo que ya está abierto sigue funcionando y abrirla sin red
+muestra «Sin internet» con la cara del POS, que vuelve sola al regresar la red. Dentro del `.exe` o del `.apk` no
+se registra nada: ahí el modo sin red es de la app.
+
+**Piezas.**
+
+- `assets/manifest.webmanifest` y `assets/iconos/` (32, 180, 192, 512, uno *maskable* y la insignia de 96 de los
+  avisos de Android), que saca `scripts/iconos-marca.mjs`.
+- `src/standalone/sw.js`: el service worker, que el build arma como un archivo suelto con la versión del build
+  (`__BUILD__`: el commit en Vercel, la hora en local). `src/site/pwa.ts` lo registra, lo quita si aparece el
+  puente y lleva la instalación (`useApp()`).
+- `src/site/capacidades.ts`: qué sabe hacer el aparato, en un solo lugar.
+- `src/sonido/tacto.ts`: la háptica, la cuarta voz de `momento()`.
+- `src/site/despierta.ts`: la pantalla encendida (Wake Lock), con dueños: la suelta el último que la pidió.
+- `src/site/avisos-fuera.ts`: avisos del sistema cuando el POS no está a la vista.
+- `src/site/qr.ts` y `src/ui/lector-qr.tsx`: el QR de mesa y el lector.
+- `src/site/compartir.ts`: el ticket como imagen para la hoja de compartir.
+- `src/site/puente.ts` y `src/ui/escpos.ts`: imprimir por `window.MorphiqApp`.
+- `src/site/panel/aparato.tsx`: la sección «Este aparato» (el paso 2).
+
+**Lecturas elegidas.**
+
+- *El documento no se guarda.* La misma regla de `/pet`: cada pantalla pasa por el servidor para que el candado
+  siga decidiendo. Se guardan sólo JS, CSS, fuentes, manifiesto e íconos, y sólo si la respuesta es buena, de aquí y
+  no es HTML (así la pantalla del candado nunca toma el lugar de un archivo). Los trozos con hash y las fuentes van
+  primero del guardado y sobreviven a una publicación nueva (una pestaña abierta puede pedir un trozo de antes); lo
+  demás va primero a la red.
+- *Los archivos de la app viven en rutas de dos tramos* (`/morphiqpos/js/…`, `/morphiqpos/assets/…`), que el
+  candado no toca: el service worker, el manifiesto y los íconos se bajan sin código, como los de `/pet`. El
+  service worker trae `Service-Worker-Allowed: /morphiqpos` y alcanza toda la app.
+- *Alcance `/morphiqpos`, sin diagonal final*, para que la portada `/morphiqpos` quede dentro.
+- *La primera visita.* La página ya bajó todo antes de que el service worker la cuide: al estar listo, ella le pasa
+  la lista de lo que bajó y él lo guarda. Después se precalientan los trozos de todas las pantallas (salvo con
+  ahorro de datos), para que sin red se pueda ir a Cocina aunque nunca se haya abierto.
+- *Sin `black-translucent`.* La barra de estado del iPhone instalado va del color del tema. El *bug* 316008 de
+  WebKit (sin `black-translucent` al instalar, `100vh` sale mal) queda como riesgo de la prueba en el teléfono: el
+  POS usa `dvh` y el área segura, no `100vh`.
+- *El ícono es provisional* (el nombre sobre el color del tema), igual que el favicon: al llegar
+  `site/brand/logo/`, `node scripts/iconos-marca.mjs` los rehace todos, la insignia incluida.
+- *La cámara sólo se abre en `/morphiqpos`.* `vercel.json` parte la `Permissions-Policy`: `camera=(self)` en el
+  POS y `camera=()` en todo lo demás, con una sola regla por ruta (lo prueba `test-api.mjs`).
+- *La háptica, por peso y con tres modos* (Sonido → Vibración): «No», «Con el sonido» (vibra sólo si suena; es lo de
+  fábrica) y «Siempre». Control 8 ms, acción 16 ms, hito `[12, 60, 24]`; si dos golpes caen juntos gana el más
+  pesado y uno ligero no corta uno pesado. Sólo en aparatos táctiles. En el iPhone no hay `vibrate`: se usa el
+  truco del interruptor (`<input type="checkbox" switch>`), un toque del motor por pulso. Si el truco no basta, es
+  la prueba que decide el *wrapper* (paso 3).
+- *La pantalla encendida se elige*: «No», «En Cocina» (lo de fábrica) o «Todo el turno». Se vuelve a pedir al
+  regresar a la pestaña y al primer toque (Safari la suelta al bloquear).
+- *Los avisos de fuera son locales*, no *push*: sin servidor, avisan sólo mientras el POS siga abierto en otra
+  pestaña o en segundo plano. Se encienden en el panel («Avisar en segundo plano»), que pide el permiso en el mismo
+  toque. Avisan las comandas que entran a Cocina y el «Llamar al mesero» de una mesa; tocarlos abre esa pantalla (o
+  esa mesa). Con los avisos encendidos, la demo de Cocina sigue metiendo comandas aunque la pestaña no se vea; si
+  no, se detiene como antes.
+- *El QR de mesa.* Se leen `mesa:7`, «Mesa 7», «7» y una dirección del POS con `?mesa=7` (también las viejas de
+  `/aura`). La dirección abre la mesa al llegar y se limpia de la barra. El lector usa el del sistema donde lo hay
+  (Android) y jsQR donde no (iPhone, escritorio): se eligió jsQR (JS puro, Apache-2.0, 130 KB en su propio trozo,
+  que se baja al abrir el lector) en vez de una librería WASM; si en la prueba del teléfono tarda más de 1 s, se
+  cambia por `zxing-wasm`. «Escanear» sólo aparece si hay cámara y lector.
+- *Compartir el ticket.* «Enviar por WhatsApp» abre la hoja del sistema con el ticket como imagen (PNG del papel,
+  hecho antes del toque porque la hoja necesita el gesto en curso), o como texto donde no se comparten archivos. Sin
+  hoja (escritorio sin `share`), queda el aviso de ejemplo de antes.
+- *Imprimir por el puente* (contrato 1 de `morphiq-pos-apps`). Con `window.MorphiqApp`, el ticket de Cobrar y el
+  corte salen por la app, y con el ticket va su copia, que la app guarda para reimprimir sin internet. Se mandan
+  como texto ESC/POS. El logo no va: en mapa de bits, espera a `site/brand/logo/`. Del perfil de la impresora se
+  toman:
+  - las columnas;
+  - la página de códigos (CP850 si no trae);
+  - el tipo de corte (parcial con avance si no trae; sólo avance si no tiene cuchilla);
+  - las líneas antes del corte;
+  - los bloques y las pausas.
+
+  A una impresora de Windows con controlador va HTML, con el renglón alto estirado sólo hacia abajo, como lo hace
+  `GS ! 1`. Cada trabajo lleva un id único (`mp-<sesión>-<n>`): reintentar manda el mismo id (la app no imprime dos
+  veces lo mismo) y uno nuevo nunca choca con uno de antes de recargar. Si la app no tiene impresora elegida, el
+  aviso lo dice («La app no tiene impresora»). Sin puente, la escena de siempre.
+- *Las muestras no imprimen de verdad.* El panel → Impresora y el recibo de Componentes usan siempre la impresora
+  simulada, también dentro de la app. Una prueba ahí no debe salir en el rollo ni quedar como el último ticket que
+  la app reimprime. La impresora de verdad se prueba en «Este aparato», por el mismo camino que los tickets.
+- *El cajón se abre al cerrar el turno*, si el corte lleva efectivo y hay puente. Si la app contesta que no pudo
+  (sin perfil, desconectada, una de controlador), el resumen dice «el cajón no se abrió» y un aviso dice por qué. El
+  cobro con efectivo no lo abre todavía: no estaba pedido y abrir un cajón de verdad en una demo sorprende.
+- *El puente sólo existe en el dominio del cliente.* La app inyecta `MorphiqApp` en `pos-don-poncho.vercel.app`, no
+  en `morphiqlab.vercel.app`: aquí todo se probó con un puente simulado (mismo contrato, mismos fallos).
+
+**«Este aparato» (paso 2).** Una sección del panel, después de Impresora:
+
+- *La app*: si está instalada, el botón para instalarla o los pasos del iPhone.
+- *Pantalla encendida* y *Avisar en segundo plano*, las opciones de arriba.
+- *Qué sabe hacer*: una fila por función con lo que hay y su «Probar»: vibrar, compartir, cámara y QR (abre el
+  lector), avisos (con permiso), Bluetooth, USB, puerto serie, NFC, fijar orientación, impresora de la app y cajón
+  (sólo con puente). Cada prueba dice qué pasó en su fila.
+- *Informe*: «Copiar el informe» deja en el portapapeles el aparato, el navegador y cada capacidad, para pegarlo
+  en la tabla de pruebas del plan.
+
+**Dónde más se aplicó el patrón.**
+
+- *Abrir el panel en una sección* (`abrirPanel('aparato')`) destapó que `ajustes.tsx` pasaba el evento del clic como
+  sección: ahora `onClick={() => abrirPanel()}`.
+- *Cada impresión de verdad manda su papel*: Cobrar y el corte pasan `papelesDeTicket` o `trabajoDelCorte`, no sólo
+  la escena; así el puente imprime lo mismo que se ve.
+- *Ids que no se repiten entre recargas*: `trabajoNuevo` lleva la sesión además del contador.
+- *El área segura* (isla, barra de estado, indicador de inicio): instalada no hay barra del navegador que la cubra.
+  Se sumó al encabezado, a los lados de la columna, al pie de la entrada, al alto de las hojas en el teléfono y al
+  enlace «Saltar al contenido». La barra flotante y los avisos ya la tenían.
+
+**Revisión.** Cuatro agentes que sólo leen revisaron el cambio, cada uno por un lado: el service worker y los
+encabezados, la app, la impresión y la interfaz. Otro trató de refutar cada hallazgo leyendo el código, el contrato
+y las apps (`morphiq-pos-apps`). Del service worker no salió nada. Los otros 14 hallazgos se confirmaron y se
+arreglaron:
+
+- *La app.*
+  - La cámara que llegaba después de cerrar el lector se quedaba prendida: ahora se apaga al llegar.
+  - Un Esc dentro del lector del panel cerraba también el panel: el panel deja el Esc a la hoja abierta.
+  - «Instalar en el iPhone…» con el panel ya abierto no hacía nada: ahora salta a «Este aparato».
+  - El toque que apaga la vibración vibraba: el lote se revisa otra vez al soltarse, como en el sonido.
+- *La impresión.*
+  - El renglón alto en HTML era el doble de ancho y el monto se salía del rollo.
+  - La prueba de «Este aparato» mandaba bytes a una impresora de controlador (que sólo acepta HTML).
+  - El panel imprimía de verdad dentro de la app y dejaba el ticket de muestra como el último.
+  - Un cajón que no abría se daba por abierto.
+  - El tipo de corte del perfil no se leía.
+- *La interfaz.*
+  - En un teléfono en horizontal el visor del lector no cabía y tapaba el texto: ahora también se ajusta a lo alto.
+  - La hoja del lector se vaciaba al cerrarse: ahora el lector se queda armado mientras sale y la cámara se apaga al
+    instante.
+  - En oscuro el visor era una teja clara con las esquinas invisibles: ahora es oscuro en los dos temas, como el
+    papel térmico es blanco en los dos.
+  - La prueba de NFC no decía cuándo dejaba de leer.
+  - «Sin internet» encogía el botón con movimiento reducido.
+
+Dónde más se aplicó cada patrón:
+
+- *El renglón alto se estira sólo hacia abajo*: también en la imagen que se comparte (el monto del TOTAL se salía del
+  papel).
+- *Lo que el perfil dice se respeta*: además del corte, la página de códigos (CP437, CP850, CP858, Windows-1252),
+  las líneas antes del corte hasta 20 (antes se cortaba en 12) y los bloques y pausas en la prueba de «Este
+  aparato».
+- *Un recurso que llega tarde se suelta al llegar*: la pantalla encendida ya lo hacía (`despierta.ts`).
+- *El Esc de una hoja es de la hoja*: los otros Esc de ventana, el de la tarjeta despegada y el del aviso abierto,
+  no tienen hojas encima.
+- *Una hoja no se vacía a media salida*: las demás hojas del POS tienen contenido fijo o, como la de Mesas, ya
+  conservan lo último.
+
+**Opciones nuevas del panel.** Sonido → «Vibración» (No / Con el sonido / Siempre). Este aparato → «Pantalla
+encendida» (No / En Cocina / Todo el turno) y «Avisar en segundo plano». En Ajustes rápidos, «Vibración» (sólo en
+táctiles) e «Instalar app».
+
+**Pruebas.** En Chromium (no hay WebKit en este entorno):
+
+- Instalable, con el service worker activo. La primera visita guarda 40 archivos fijos y 4 vivos.
+- Sin red, Cocina abre desde Mesas. Al recargar sin red sale «Sin internet» y regresa sola a Cocina cuando vuelve la
+  red.
+- Con un puente simulado:
+  - En Cobrar, a 58 mm, un primer intento «sin papel» muestra «Se acabó el papel», y «Reintentar» imprime con el
+    mismo id. La copia guardada es la del cobro (MP-4181). Los bytes empiezan con `1B 40 1C 2E 1B 52 00 1B 74 02` y
+    terminan con `1B 64 03 1D 56 42 00`, a 32 columnas.
+  - Con un perfil de 80 mm en CP437 y corte «completo», la prueba de «Este aparato» y el corte empiezan con
+    `… 1B 74 00` y terminan con `1D 56 00`, en bloques de 512 con pausas de 20 ms, a 48 columnas.
+  - Con una impresora de controlador va HTML, y el texto llega a 288 px en un rollo de 302.
+  - Con el cajón desconectado, el corte dice «el cajón no se abrió» y avisa por qué.
+  - El panel → Impresora no manda nada a la app.
+  - No queda ningún service worker.
+- La imagen que se comparte desde Cobrar sale con el TOTAL alto y su monto dentro del papel.
+- Con una cámara falsa que muestra el QR de la mesa 8, el lector abre la mesa 8 y apaga la cámara.
+- El lector cabe con su texto a la vista a 844 × 390, 375 × 548, 390 × 844 y 1440 × 900. En oscuro, el visor es
+  oscuro con las esquinas visibles. Al cerrar, la hoja sale entera.
+- Elegir «No» en Vibración ya no vibra. «Siempre» da la prueba de 16 ms.
+- Con el panel abierto, «Instalar en el iPhone…» lleva a «Este aparato» con el foco en su título. Un Esc en el
+  lector cierra sólo el lector.
+- `?mesa=8` abre la mesa y se limpia de la barra.
+- Avisos: con la pestaña oculta, «Entra comanda · Mesa 15» llega con su insignia.
+- iPhone simulado (agente de usuario y `switch`): tocar «Salón» da un toque del interruptor, el foco no se mueve y
+  no deja nada en el documento.
+- El Wake Lock no se puede probar sin pantalla (Chromium lo niega): queda para el teléfono.
+- Las ocho pantallas a 1440, 1024 y 390, en claro y oscuro, normal y calma, sin desbordes ni errores.

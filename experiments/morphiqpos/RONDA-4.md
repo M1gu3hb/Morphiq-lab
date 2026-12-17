@@ -98,8 +98,35 @@ Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
   teléfonos reales con qué resultado lleva a qué, y cómo conviven la PWA, el `.exe` y el `.apk`.
 - [x] Sin instalar nada, sin manifiesto, sin service worker y sin cambiar el POS.
 
+## Después de la ronda · PWA y «Este aparato»
+
+Los pasos 1 y 2 de `PLAN-APP.md`. Detalle en `NOTAS.md` (sección 10, al final).
+
+- [x] Manifiesto, íconos provisionales e insignia de avisos (`scripts/iconos-marca.mjs`).
+- [x] Service worker con la versión del build: sin guardar el documento (el candado decide), sin red sigue andando
+  y «Sin internet» vuelve sola. No se registra dentro del `.exe` ni del `.apk`.
+- [x] Instalar: «Instalar app» en Ajustes rápidos y en el panel; los pasos del iPhone en el panel.
+- [x] `capacidades()` en un solo lugar.
+- [x] Háptica en `momento()` por peso, con «Vibración» en Sonido y en Ajustes rápidos (No / Con el sonido / Siempre);
+  el truco del `switch` en el iPhone.
+- [x] Pantalla encendida (No / En Cocina / Todo el turno).
+- [x] Avisos locales con el POS en segundo plano: comandas de Cocina y «Llamar al mesero».
+- [x] «Enviar por WhatsApp» con la hoja del sistema y el ticket como imagen.
+- [x] QR de mesa: «Escanear» en Mesas y `?mesa=` en la dirección.
+- [x] Imprimir por `window.MorphiqApp`:
+  - ESC/POS con la página y el corte del perfil, o HTML;
+  - reintento con el mismo id;
+  - cajón al cerrar el turno, y aviso si no abre.
+
+  Las muestras (panel, Componentes) siguen simuladas.
+- [x] Revisión con agentes que sólo leen: 14 hallazgos confirmados y arreglados (`NOTAS.md`).
+- [x] Panel → «Este aparato», con un «Probar» por función y «Copiar el informe».
+- [ ] Pruebas en teléfonos reales (paso 2 de `PLAN-APP.md`): las hace Miguel con «Este aparato» y la tabla del plan.
+- [ ] Paso 3 (*wrapper* de iOS, subir Capacitor, nativo): según lo que digan esas pruebas.
+
 ## Para retomar
 
 - Falta de fuera: `site/brand/logo/`. Al llegar: los SVG aparecen solos (mapa en `src/ui/logo.tsx`), se corre
   `node scripts/iconos-marca.mjs`, se regenera `cover.webp` y se le pone `width` al `<img>` del logo.
-- Siguiente paso propuesto: la PWA de `PLAN-APP.md` (paso 1 del camino), en una ronda aparte.
+- Siguiente: las pruebas en teléfonos reales con «Este aparato» (paso 2 de `PLAN-APP.md`) y, con sus resultados,
+  el paso 3.
