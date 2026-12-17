@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from 'react'
 import { GlassLayer, type GlassOptics } from '@/components/liquid-glass'
 import { useEfectivo } from '~/site/prefs'
 
-import { cx, Orden, useVidrioDespierto, vars } from './base'
+import { cx, Orden, vars } from './base'
 import { useConstruye } from './construir'
 
 // Ficha de vidrio líquido (ronda 2): una de las cuatro fichas pequeñas del dashboard hecha con el vidrio
@@ -15,8 +15,8 @@ import { useConstruye } from './construir'
 // y las mismas clases: con el interruptor apagado se ve idéntica a una `Tarjeta talla="ficha"`, y al
 // encender o apagar sólo se monta o se desmonta la capa de vidrio (nada de la retícula se mueve).
 //
-// El vidrio no se enciende solo: espera a que la pantalla ya se armó (`useVidrioDespierto`) y mientras
-// tanto la ficha es cristal lechoso de CSS, que es también su aspecto sin WebGL2.
+// El vidrio se monta con su pantalla y la ficha no se deja ver hasta que dibujó (ui/vidrio-listo.ts); sin WebGL2
+// es cristal lechoso de CSS.
 //
 // Medido en Chromium con WebGL por software (SwiftShader, un portátil cargado; mismas condiciones con y sin fichas,
 // tres rondas): sin fichas 60 cuadros/s con la máquina libre; con las tres de vidrio sin `live` ≈ 12-14 quieto y ≈ 2 al
@@ -63,7 +63,6 @@ export type FichaLiquidaProps = {
 
 export function FichaLiquida({ i = 0, hueco, className, solida = false, vivo = false, children }: FichaLiquidaProps) {
   const { fichasLiquidas } = useEfectivo()
-  const despierto = useVidrioDespierto()
   const vidrio = fichasLiquidas && !solida
   const optica = useMemo(() => OPTICA, [])
   // Igual que `Tarjeta`: el cristal llega y luego se revela lo de adentro. Todo termina antes de que el vidrio despierte (TIEMPOS.vidrio), así que su primera foto ya ve la ficha en su sitio.
@@ -80,7 +79,7 @@ export function FichaLiquida({ i = 0, hueco, className, solida = false, vivo = f
           data-brillo={fichasLiquidas ? 'no' : undefined}
           data-borde={fichasLiquidas ? 'no' : undefined}
         >
-          {vidrio && despierto && <GlassLayer material="clear" live={vivo} blur={3} tint={0.16} swell={false} pull={false} optics={optica} />}
+          {vidrio && <GlassLayer material="clear" live={vivo} blur={3} tint={0.16} swell={false} pull={false} optics={optica} />}
           {children}
         </section>
       </Orden.Provider>

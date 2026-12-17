@@ -1,4 +1,4 @@
-import { Component, Suspense, use, type ReactNode } from 'react'
+import { Component, Suspense, use, useLayoutEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { GlassStyles } from '@/components/liquid-glass'
@@ -10,6 +10,7 @@ import { esRuta, tituloDe } from '~/site/routes'
 import { TIEMPOS, tokensCss } from '~/tokens'
 import { instalarCanto } from '~/ui/canto'
 import { instalarDesliza } from '~/ui/desliza'
+import { sostenerVidrios } from '~/ui/vidrio-listo'
 
 // Morphiq POS. Una sola página para /morphiqpos y /morphiqpos/<sección>.
 
@@ -39,6 +40,9 @@ if (prefs().movimiento !== 'calma') {
 function Pantalla() {
   const k = useRuta()
   const Vista = use(cargar(k)).default
+  // Cada vidrio de la pantalla que entra se deja ver cuando ya dibujó (ui/vidrio-listo.ts). Antes de pintar: el
+  // primer cuadro ya los trae sostenidos.
+  useLayoutEffect(() => sostenerVidrios(document.querySelector('main')), [k])
   return <Vista key={k} />
 }
 
@@ -68,6 +72,8 @@ class Limite extends Component<{ children: ReactNode; en: string }, { error: Err
 
 function App() {
   const k = useRuta()
+  // El marco (encabezado, barra) se pinta antes que la pantalla, que espera su código: sus vidrios, desde el primero.
+  useLayoutEffect(() => sostenerVidrios(document.body), [])
   return (
     <>
       <GlassStyles />

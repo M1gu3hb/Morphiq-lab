@@ -69,30 +69,6 @@ export function useAterrizo(extra = 0) {
   return useConteo(1, extra) === 1
 }
 
-/**
- * El vidrio del kit tarda en encenderse: compila sus shaders y toma la primera foto de la página, y eso
- * ocupa el hilo principal. Por eso espera a que la pantalla ya se haya armado y a un rato libre; mientras
- * tanto la pieza se ve como cristal lechoso del POS, que es su aspecto sin WebGL.
- */
-export function useVidrioDespierto() {
-  const [despierto, setDespierto] = useState(false)
-  useEffect(() => {
-    const calma = prefs().movimiento === 'calma'
-    const primera = document.documentElement.hasAttribute('data-primera')
-    const espera = calma ? 240 : (primera ? TIEMPOS.revelar : 0) + TIEMPOS.vidrio
-    let libre = 0
-    const t = window.setTimeout(() => {
-      if (typeof requestIdleCallback === 'function') libre = requestIdleCallback(() => setDespierto(true), { timeout: 600 })
-      else setDespierto(true)
-    }, espera)
-    return () => {
-      window.clearTimeout(t)
-      if (libre) cancelIdleCallback(libre)
-    }
-  }, [])
-  return despierto
-}
-
 /** Si una media query se cumple ahora mismo (y avisa cuando cambia). */
 export function useMedia(consulta: string) {
   const [cumple, setCumple] = useState(() => typeof matchMedia === 'function' && matchMedia(consulta).matches)

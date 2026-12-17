@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 import { GlassLayer, GlassLens } from '@/components/liquid-glass'
 import { getGlassEngine } from '@/components/liquid-glass/engine'
-import { cx, Ico, useVidrioDespierto, type IconoDe } from '~/ui/base'
+import { cx, Ico, type IconoDe } from '~/ui/base'
 
 import { useFondoMedida } from '~/fondo/fondo'
 
@@ -45,7 +45,6 @@ export function Capsula<T extends string>({
   lente?: boolean
   className?: string
 }) {
-  const despierto = useVidrioDespierto()
   // Con muchas paradas, en el teléfono van todas en icono y más juntas; en tableta sólo la elegida lleva nombre.
   // Seis ya son muchas: a 390 px, seis paradas con el nombre de la elegida no caben (4 px de más en la muestra de Componentes).
   const muchas = paradas.length > 5
@@ -74,7 +73,7 @@ export function Capsula<T extends string>({
 
   return (
     <div data-glass-host="" data-vidrio={vidrio ? '' : undefined} className={cx('a-flotante relative inline-flex items-center gap-0.5 rounded-full p-1.5', muchas && 'max-sm:gap-0 max-sm:p-1', className)}>
-      {vidrio && despierto && <GlassLayer material="clear" live={vivo} blur={7} tint={0.22} swell={false} pull={false} />}
+      {vidrio && <GlassLayer material="clear" live={vivo} blur={7} tint={0.22} swell={false} pull={false} />}
       {conLente ? (
         <GlassLens value={actual} orientation="horizontal" />
       ) : (

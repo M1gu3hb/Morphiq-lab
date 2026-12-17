@@ -4,7 +4,7 @@ import { GlassLayer, GlassTabs, type GlassTabOption } from '@/components/liquid-
 import { Enlace } from '~/site/router'
 import type { RutaId } from '~/site/routes'
 
-import { cx, Ico, useVidrioDespierto, type IconoDe } from './base'
+import { cx, Ico, type IconoDe } from './base'
 
 // Botones, píldoras y el control segmentado. El botón líquido y el segmentado son vidrio del kit
 // Liquid Glass (experimento 002), importado tal cual: aquí sólo se visten con los tokens del POS.
@@ -124,14 +124,13 @@ export function BotonLiquido({
   /** Si lo único que hace es llevar a otra pantalla: se pinta como enlace. */
   a?: RutaId
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  const despierto = useVidrioDespierto()
   const clases = cx(
     'a-flotante a-liquido inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-[0.9375rem] font-medium whitespace-nowrap text-tinta select-none',
     className,
   )
   const dentro = (
     <>
-      {despierto && <GlassLayer material="clear" live={vivo && !resto.disabled} blur={3} tint={0.16} />}
+      <GlassLayer material="clear" live={vivo && !resto.disabled} blur={3} tint={0.16} />
       <span className="a-liquido-texto relative z-10 inline-flex items-center gap-2">
         {children}
         {icono && <Ico icon={icono} size={18} />}

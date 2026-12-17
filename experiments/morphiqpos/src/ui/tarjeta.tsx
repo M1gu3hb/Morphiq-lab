@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 import { GlassLayer, type GlassOptics } from '@/components/liquid-glass'
 
-import { cx, Ico, Orden, useVidrioDespierto, vars } from './base'
+import { cx, Ico, Orden, vars } from './base'
 import { useConstruye } from './construir'
 
 // La tarjeta de cristal lechoso. Dos capas: el «hueco» (su lugar en la retícula, que nunca se anima al
@@ -173,10 +173,9 @@ const OPTICA_TARJETA: GlassOptics = {
   dark: { tint: 0.5, tintColor: '#17110d', borderAlpha: 0.3 },
 }
 
-/** El vidrio de una tarjeta: espera a que la pantalla se arme (`useVidrioDespierto`) y no se mueve con el puntero. */
+/** El vidrio de una tarjeta: se monta con su pantalla (la tarjeta se deja ver cuando ya dibujó, ui/vidrio-listo.ts) y no se mueve con el puntero. */
 function VidrioTarjeta() {
-  const despierto = useVidrioDespierto()
-  return despierto ? <GlassLayer material="clear" blur={7} tint={0.32} swell={false} pull={false} optics={OPTICA_TARJETA} /> : null
+  return <GlassLayer material="clear" blur={7} tint={0.32} swell={false} pull={false} optics={OPTICA_TARJETA} />
 }
 
 /** Algo suelto sobre el gradiente (un título, una fila de controles) que entra en el mismo orden que las tarjetas. */

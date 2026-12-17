@@ -372,6 +372,15 @@ html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
   animation: none;
 }
 
+/* ── Un vidrio se ve final desde el primer cuadro (ui/vidrio-listo.ts) ──────
+   Mientras su vidrio no dibuja, la pieza no se ve; la tarjeta que entra espera en el primer cuadro de su entrada. */
+[data-vidrio-espera] {
+  opacity: 0;
+}
+:root .a-entra[data-vidrio-espera] {
+  animation-play-state: paused;
+}
+
 /* ── Gráficas ────────────────────────────────────────────────────────────── */
 /* Lo que aún no pasa (pronóstico): rayado. */
 .a-rayado {
