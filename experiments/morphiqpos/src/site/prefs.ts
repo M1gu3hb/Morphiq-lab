@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
 import { ESTILOS_FONDO, type EstiloFondo } from '~/fondo/malla'
+import type { MomentoId } from '~/momentos'
+import { esReceta, type Receta } from '~/sonido/biblioteca'
+import { cambiable, SONIDOS, TECLADO_DE_FABRICA, TECLADOS, type Teclado } from '~/sonido/mapa'
 import type { Movimiento, PaletaId, Tema } from '~/tokens'
 
 // Lo que el visitante elige en Morphiq POS y se recuerda: tema, intensidad de movimiento, paleta fija (o la de
@@ -48,6 +51,11 @@ export const CABECERAS: readonly Cabecera[] = ['menu', 'botones']
 /** La leyenda de estados en Mesas: menú líquido que sale de su botón, o pliegue al pie del plano que se desliza. */
 export type LeyendaMesas = 'menu' | 'plegable'
 export const LEYENDAS_MESAS: readonly LeyendaMesas[] = ['menu', 'plegable']
+/** Cómo suena este aparato: nada, el mismo sonido 9 dB más bajo, o como viene. */
+export type PerfilSonido = 'apagado' | 'suave' | 'normal'
+export const PERFILES_SONIDO: readonly PerfilSonido[] = ['apagado', 'suave', 'normal']
+export type { Teclado }
+
 export const ANIMACIONES = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'] as const
 export type Animacion = (typeof ANIMACIONES)[number]
 
@@ -112,6 +120,12 @@ export type Personal = {
   cifraCambio: CambioCifras
   estados: EstiloEstados
   avisos: EstiloAvisos
+  /** El sonido (sonido/gestor.ts): perfil, volumen 0–100, el teclado de cifras y lo cambiado en cada momento. */
+  sonido: PerfilSonido
+  volumen: number
+  teclado: Teclado
+  /** Sólo lo que difiere de fábrica: momento → receta de sus opciones. */
+  sonidos: Partial<Record<MomentoId, Receta>>
 }
 
 export type Prefs = {
@@ -166,6 +180,10 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   cifraCambio: 'rueda',
   estados: 'tipo',
   avisos: 'barra',
+  sonido: 'suave',
+  volumen: 70,
+  teclado: TECLADO_DE_FABRICA,
+  sonidos: Object.freeze({}),
 } as Personal)
 
 type Rango = { min: number; max: number; paso: number }
@@ -182,6 +200,7 @@ export const RANGOS = {
   cifraPeso: { min: 150, max: 450, paso: 10 },
   cifraDecimales: { min: 0.3, max: 0.7, paso: 0.02 },
   cifraMoneda: { min: 0.3, max: 0.7, paso: 0.02 },
+  volumen: { min: 0, max: 100, paso: 5 },
 } as const satisfies Record<string, Rango>
 
 const ALCANCES: readonly Alcance[] = ['no', 'destacadas', 'todas']
@@ -211,6 +230,7 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'cifraPeso':
     case 'cifraDecimales':
     case 'cifraMoneda':
+    case 'volumen':
       return numero(v, RANGOS[k])
     case 'desenfoque':
     case 'brillo':
@@ -250,6 +270,21 @@ function validar(k: keyof Personal, v: unknown): unknown {
       return uno(v, CABECERAS)
     case 'leyendaMesas':
       return uno(v, LEYENDAS_MESAS)
+    case 'sonido':
+      return uno(v, PERFILES_SONIDO)
+    case 'teclado':
+      return uno(v, TECLADOS)
+    case 'sonidos': {
+      if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined
+      // Sólo momentos que existen, con una receta de sus opciones y distinta a la de fábrica.
+      const r: Partial<Record<MomentoId, Receta>> = {}
+      for (const [id, receta] of Object.entries(v as Record<string, unknown>)) {
+        if (!Object.hasOwn(SONIDOS, id) || !esReceta(receta)) continue
+        const m = id as MomentoId
+        if (cambiable(m) && SONIDOS[m].otros.includes(receta) && receta !== SONIDOS[m].receta) r[m] = receta
+      }
+      return r
+    }
     case 'animaciones': {
       if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined
       const o = v as Record<string, unknown>

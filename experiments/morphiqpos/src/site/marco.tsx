@@ -1,7 +1,9 @@
 import { Cancel01Icon, Moon02Icon, PreferenceHorizontalIcon, Settings01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, type ReactNode } from 'react'
 
 import { NEGOCIO } from '~/data/restaurante'
+import { escucharToques } from '~/sonido/clic'
+import { escucharGestos } from '~/sonido/gestor'
 import { Avisos } from '~/ui/aviso'
 import { Ico } from '~/ui/base'
 import { LogoMorphiq } from '~/ui/logo'
@@ -115,6 +117,11 @@ function Cabecera() {
 }
 
 export function Marco({ children }: { children: ReactNode }) {
+  // El sonido: el primer toque lo desbloquea y un solo oyente decide qué suena al tocar (sonido/clic.ts).
+  useEffect(() => {
+    escucharGestos()
+    escucharToques()
+  }, [])
   return (
     <div className="a-app">
       <a href="#contenido" className="a-boton a-salto" data-tono="primario" data-talla="chico">
