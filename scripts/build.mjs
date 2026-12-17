@@ -54,6 +54,8 @@ async function tailwind(dir, out) {
 
 export async function buildAll() {
   const t0 = Date.now();
+  // La versión de este build: el commit en Vercel; en local, la hora (cada build del modo dev es otro).
+  const BUILD = (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 12) || `local-${t0.toString(36)}`;
   await rm(dist, { recursive: true, force: true });
   await mkdir(dist, { recursive: true });
   await cp(path.join(root, 'site'), dist, { recursive: true });
@@ -74,7 +76,7 @@ export async function buildAll() {
     const common = { bundle: true, minify: !dev, sourcemap: dev, target: 'es2020', logLevel: 'warning', loader: { '.png': 'dataurl', '.webp': 'dataurl' }, legalComments: 'none', jsx: 'automatic', plugins: [raw] };
     const pages = await js(path.join(dir, 'src/pages'), PAGE);
     if (pages.length) await build({ ...common, banner, entryPoints: pages, outdir: path.join(out, 'js'), format: 'esm', splitting: true, chunkNames: 'chunk-[hash]' });
-    for (const entry of await js(path.join(dir, 'src/standalone'))) await build({ ...common, entryPoints: [entry], outfile: path.join(out, 'js', path.basename(entry)), format: 'iife', define: { 'import.meta.url': JSON.stringify(`https://morphiqlab.vercel.app/${slug}/js/`) } }); // un IIFE no tiene import.meta: sin esto, las librerías que lo leen al cargar rompen el bundle
+    for (const entry of await js(path.join(dir, 'src/standalone'))) await build({ ...common, entryPoints: [entry], outfile: path.join(out, 'js', path.basename(entry)), format: 'iife', define: { 'import.meta.url': JSON.stringify(`https://morphiqlab.vercel.app/${slug}/js/`), __BUILD__: JSON.stringify(BUILD) } }); // un IIFE no tiene import.meta: sin esto, las librerías que lo leen al cargar rompen el bundle. __BUILD__: la versión del build (el service worker de morphiqpos la lleva para que cada publicación lo reemplace)
     await tailwind(dir, out);
   }
   list.sort((a, b) => String(b.date).localeCompare(String(a.date)));

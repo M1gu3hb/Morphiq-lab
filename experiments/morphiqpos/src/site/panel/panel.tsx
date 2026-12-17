@@ -6,7 +6,7 @@ import { cx, Ico } from '~/ui/base'
 import { Boton } from '~/ui/controles'
 
 import { exportarPrefs, importarPrefs, restablecer } from '../prefs'
-import { cerrarPanel, usePanelAbierto } from './estado'
+import { alPedirSeccion, cerrarPanel, tomarSeccion, usePanelAbierto } from './estado'
 import { SECCIONES } from './secciones'
 
 // El panel de personalización: en pantallas anchas un panel pegado a la derecha que no tapa la pantalla (los
@@ -42,10 +42,26 @@ function Cuerpo({ id, visible }: { id: string; visible: boolean }) {
   const lista = useRef<HTMLDivElement>(null)
   const titulo = useId()
 
-  // Al abrir, el foco entra al panel.
+  // Al abrir, el foco entra al panel (o a la sección pedida, ya a la vista).
   useEffect(() => {
     raiz.current?.focus({ preventScroll: true })
+    const s = tomarSeccion()
+    const el = s ? document.getElementById(`panel-${s}`) : null
+    const caja = lista.current
+    if (!el || !caja) return
+    caja.scrollTop = el.offsetTop - caja.offsetTop - 4
+    document.getElementById(`panel-${s}-t`)?.focus({ preventScroll: true })
   }, [])
+
+  // Ya abierto, le pueden pedir otra sección («Instalar en el iPhone…» del engrane): va como un salto de la lista.
+  useEffect(
+    () =>
+      alPedirSeccion(() => {
+        const s = tomarSeccion()
+        if (s) ir(s)
+      }),
+    [],
+  )
 
   useEffect(() => {
     const hoja = matchMedia('(max-width: 767.98px)')
@@ -66,8 +82,10 @@ function Cuerpo({ id, visible }: { id: string; visible: boolean }) {
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
-      // Con un aviso o una tarjeta despegada abiertos, Esc es de ellos.
+      // Con un aviso o una tarjeta despegada abiertos, Esc es de ellos; dentro de una hoja (el lector QR de «Este
+      // aparato»), de la hoja: el <dialog> se cierra solo después de que el Esc pasa por aquí.
       if (document.documentElement.hasAttribute('data-heroe')) return
+      if (e.target instanceof Element && e.target.closest('dialog[open]')) return
       cerrarPanel()
     }
     window.addEventListener('keydown', tecla)

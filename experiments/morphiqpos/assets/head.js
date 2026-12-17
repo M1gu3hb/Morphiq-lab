@@ -33,6 +33,11 @@
     if (mov !== 'calma' && mov !== 'viva') mov = 'normal';
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) mov = 'calma';
     d.setAttribute('data-movimiento', mov);
+    // Abierta como app (pantalla de inicio o ventana propia): lo mismo que src/site/pwa.ts, desde antes de pintar.
+    var inst = navigator.standalone === true;
+    var modos = ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'];
+    for (var q = 0; q < modos.length && !inst; q++) inst = !!(window.matchMedia && matchMedia('(display-mode: ' + modos[q] + ')').matches);
+    if (inst) d.setAttribute('data-instalada', '');
   } catch (e) {}
   // Personalización (clave JSON `morphiqpos-personal`): mismos atributos y variables que src/site/prefs.ts.
   // Los valores por defecto deben coincidir con PERSONAL_DEF. El ahorro no existe antes de pintar (0).

@@ -24,7 +24,8 @@ const suscribir = (cb: () => void) => {
   return () => void oyentes.delete(cb)
 }
 
-function claveDe(pathname: string): RutaId {
+/** La pantalla de una dirección (/morphiqpos/mesas → «mesas»; lo que no es del POS, Inicio). */
+export function claveDe(pathname: string): RutaId {
   const resto = pathname.startsWith(BASE) ? pathname.slice(BASE.length) : ''
   const k = resto.replace(/^\/+|\/+$/g, '').replace(/^index(\.html)?$/, '')
   return esRuta(k) ? k : ''

@@ -60,7 +60,7 @@ export function ResumenPersonalizacion({ className }: { className?: string }) {
           </li>
         ))}
       </ul>
-      <Boton tono="primario" onClick={abrirPanel}>
+      <Boton tono="primario" onClick={() => abrirPanel()}>
         Abrir personalización
       </Boton>
     </div>

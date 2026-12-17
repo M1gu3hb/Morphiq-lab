@@ -1,4 +1,4 @@
-import { Cancel01Icon, Moon02Icon, PreferenceHorizontalIcon, Settings01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, Download04Icon, Moon02Icon, PreferenceHorizontalIcon, Settings01Icon, SmartPhone01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useId, type ReactNode } from 'react'
 
 import { NEGOCIO } from '~/data/restaurante'
@@ -16,6 +16,7 @@ import { abrirPanel, alternarPanel, cerrarPanel, usePanelAbierto } from './panel
 import { PanelPersonalizacion } from './panel/panel'
 import { BotonPantallaCompleta, usePantallaCompleta } from './pantalla-completa'
 import { movimientoForzado, setMovimiento, usePrefs } from './prefs'
+import { instalar, useApp } from './pwa'
 import { Enlace } from './router'
 import { calentarTema, girarTema } from './tema'
 
@@ -26,14 +27,15 @@ const ORDEN_MOVIMIENTO: Movimiento[] = ['calma', 'normal', 'viva']
 
 /**
  * Ajustes rápidos (3.4): el engrane es un menú líquido que crece desde él, con lo que se cambia a media
- * jornada (movimiento y pantalla completa) y la entrada al panel. El tema se queda en su botón: es lo que
- * más se toca y su giro sale de ahí.
+ * jornada (movimiento y pantalla completa), «Instalar app» cuando se puede, y la entrada al panel.
+ * El tema se queda en su botón: es lo que más se toca y su giro sale de ahí.
  */
 function AjustesRapidos() {
   const { movimiento } = usePrefs()
   const abierto = usePanelAbierto()
   const pantalla = usePantallaCompleta()
   const forzado = movimientoForzado()
+  const app = useApp()
   return (
     <Menu>
       <MenuBoton id="a-engrane" redondo talla="chico" icono={Settings01Icon} aria-label="Ajustes rápidos" />
@@ -48,12 +50,26 @@ function AjustesRapidos() {
             ))}
           </MenuGrupoRadio>
         </MenuGrupo>
+        {pantalla.disponible && <MenuRaya />}
         {pantalla.disponible && (
+          <MenuCasilla value="pantalla" checked={pantalla.activa} disabled={pantalla.porF11} closeOnSelect onCheckedChange={() => pantalla.alternar()}>
+            {pantalla.porF11 ? 'Pantalla completa · sal con F11' : 'Pantalla completa'}
+          </MenuCasilla>
+        )}
+        {app.puedeInstalar && (
           <>
             <MenuRaya />
-            <MenuCasilla value="pantalla" checked={pantalla.activa} disabled={pantalla.porF11} closeOnSelect onCheckedChange={() => pantalla.alternar()}>
-              {pantalla.porF11 ? 'Pantalla completa · sal con F11' : 'Pantalla completa'}
-            </MenuCasilla>
+            <MenuOpcion icono={Download04Icon} onSelect={() => void instalar()}>
+              Instalar app
+            </MenuOpcion>
+          </>
+        )}
+        {app.instalarAMano && (
+          <>
+            <MenuRaya />
+            <MenuOpcion icono={SmartPhone01Icon} onSelect={() => abrirPanel('aparato')}>
+              Instalar en el iPhone…
+            </MenuOpcion>
           </>
         )}
         <MenuRaya />
@@ -90,7 +106,7 @@ function Cabecera() {
   const menu = cabecera === 'menu'
   return (
     // El aire de arriba es el de siempre: antes lo daba, sin querer, el enlace para saltar al contenido.
-    <header className="a-marco-cab a-columna relative z-[45] mt-[2.375rem] flex h-[4.5rem] items-center justify-between gap-4">
+    <header className="a-marco-cab a-columna relative z-[45] mt-[calc(2.375rem+env(safe-area-inset-top,0px))] flex h-[4.5rem] items-center justify-between gap-4">
       <div className="flex min-w-0 items-center gap-4">
         {/* La marca lleva al inicio. Desde 640 px va la palabra; en el teléfono, el símbolo (más chico se pierden las letras). */}
         <Enlace a="" aria-label="Morphiq POS, inicio" className="flex items-center rounded-control outline-offset-4">

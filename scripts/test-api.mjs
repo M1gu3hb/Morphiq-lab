@@ -139,7 +139,7 @@ const M = mw.config.matcher;
 const toRe = (src) => new RegExp('^' + src.replace(/:[a-z]+/gi, '[^/]+') + '$');
 const gated = (p) => M.some((m) => toRe(m).test(p));
 assert.ok(M.every((m) => !/[*(]/.test(m) && (!m.includes(':') || /^\/(liquid|morphiqpos|aura)\/:[a-z]+$/i.test(m))));
-for (const pub of ['/pet/js/sw.js', '/pet/assets/manifest.webmanifest', '/3d-may-effect/demo', '/3d-may-effect/c/demo', '/gate', '/api/gate', '/3d-may-effect/js/share.js', '/api/3d-may-effect/card', '/liquid/js/app.js', '/liquid/css/app.css', '/liquid/assets/head.js', '/morphiqpos/js/app.js', '/morphiqpos/css/app.css', '/morphiqpos/assets/head.js', '/brand/logo/morphiq-icon-sin-fondo.svg', '/aura/js/app.js']) assert.ok(!gated(pub), pub);
+for (const pub of ['/pet/js/sw.js', '/pet/assets/manifest.webmanifest', '/3d-may-effect/demo', '/3d-may-effect/c/demo', '/gate', '/api/gate', '/3d-may-effect/js/share.js', '/api/3d-may-effect/card', '/liquid/js/app.js', '/liquid/css/app.css', '/liquid/assets/head.js', '/morphiqpos/js/app.js', '/morphiqpos/css/app.css', '/morphiqpos/assets/head.js', '/morphiqpos/js/sw.js', '/morphiqpos/assets/manifest.webmanifest', '/morphiqpos/assets/iconos/icono-192.png', '/brand/logo/morphiq-icon-sin-fondo.svg', '/aura/js/app.js']) assert.ok(!gated(pub), pub);
 for (const priv of ['/', '/pet', '/pet/', '/pet/index', '/pet/index.html', '/pet/assets/morfi.apk', '/pet/assets/morfi.exe', '/experiments.json', '/3d-may-effect', '/3d-may-effect/lab', '/liquid', '/liquid/', '/liquid/pos', '/liquid/toast', '/morphiqpos', '/morphiqpos/', '/morphiqpos/index.html', '/morphiqpos/dashboard', '/morphiqpos/componentes', '/aura', '/aura/', '/aura/index.html', '/aura/dashboard', '/aura/componentes']) assert.ok(gated(priv), priv);
 ok('los enlaces compartidos y sus archivos quedan fuera del candado; librería, portadas, editor y secciones de /liquid y /morphiqpos (y su nombre de antes) dentro');
 assert.match(visit('/liquid/pos').headers.get('x-middleware-rewrite'), /\/gate$/); assert.equal(visit('/liquid/pos', gc).headers.get('x-middleware-next'), '1'); ok('las secciones de /liquid piden el código y pasan con él');
@@ -152,6 +152,15 @@ for (const [de, a] of [['/aura', '/morphiqpos'], ['/aura/', '/morphiqpos'], ['/a
 const VJ = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 assert.deepEqual(VJ.redirects.map((r) => [r.source, r.destination]), [['/aura', '/morphiqpos'], ['/aura/:page', '/morphiqpos/:page']]); assert.ok(VJ.rewrites.some((r) => r.source === '/morphiqpos/:page' && r.destination === '/morphiqpos')); assert.ok(!VJ.rewrites.some((r) => r.source.startsWith('/aura')));
 ok('/aura lleva a /morphiqpos (vercel.json y middleware), con el mismo candado: sin código, la pantalla de acceso');
+// La app instalable: el service worker de /morphiqpos alcanza toda la app y siempre se revisa; cada ruta recibe una sola
+// Permissions-Policy (sin depender de cuál gana si dos reglas la ponen) y la cámara sólo se abre en /morphiqpos (el QR).
+const reglas = (p) => VJ.headers.filter((h) => new RegExp('^' + h.source + '$').test(p)).flatMap((h) => h.headers);
+const una = (p, k) => { const v = reglas(p).filter((x) => x.key === k); assert.equal(v.length, 1, `${p}: ${k} ×${v.length}`); return v[0].value; };
+assert.equal(una('/morphiqpos/js/sw.js', 'Service-Worker-Allowed'), '/morphiqpos'); assert.equal(una('/morphiqpos/js/sw.js', 'Cache-Control'), 'no-cache');
+for (const p of ['/morphiqpos', '/morphiqpos/mesas', '/morphiqpos/js/app.js']) assert.match(una(p, 'Permissions-Policy'), /camera=\(self\)/, p);
+for (const p of ['/', '/pet', '/liquid/pos', '/3d-may-effect/lab', '/aura/mesas', '/morphiqposx', '/gate']) assert.match(una(p, 'Permissions-Policy'), /camera=\(\)/, p);
+for (const p of ['/', '/morphiqpos', '/pet']) assert.equal(reglas(p).filter((x) => x.key === 'Content-Security-Policy').length, 1, p);
+ok('el service worker de /morphiqpos alcanza la app y la cámara se abre sólo ahí');
 delete process.env.GATE_PIN;
 assert.equal((await knock('0000', { ip: '7.7.7.8' })).status, 401); ok('sin GATE_PIN se usa el hash guardado (un código cualquiera no entra)');
 let g; for (let i = 0; i < 9; i++) g = await knock('1111', { ip: '6.6.6.6' });

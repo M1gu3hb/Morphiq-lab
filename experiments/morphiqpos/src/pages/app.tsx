@@ -5,6 +5,7 @@ import { GlassStyles } from '@/components/liquid-glass'
 import { Fondo } from '~/fondo/fondo'
 import { Marco } from '~/site/marco'
 import { prefs } from '~/site/prefs'
+import { iniciarApp } from '~/site/pwa'
 import { cargar, useRuta } from '~/site/router'
 import { esRuta, tituloDe } from '~/site/routes'
 import { TIEMPOS, tokensCss } from '~/tokens'
@@ -102,3 +103,5 @@ if (esRuta(k)) document.title = tituloDe(k)
 instalarCanto()
 instalarDesliza()
 createRoot(document.getElementById('app')!).render(<App />)
+// La app instalable: el service worker (fuera del .exe y del .apk) y el aviso de instalación (site/pwa.ts).
+iniciarApp()
