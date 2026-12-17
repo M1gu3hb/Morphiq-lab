@@ -21,6 +21,7 @@ import { Hoja } from '~/ui/hoja'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 import { PiezasControles } from './piezas/controles'
+import { FondoQueResponde } from './piezas/fondo'
 import { Estado, Seccion } from './piezas/marco'
 import { PiezasMesas } from './piezas/mesas'
 import { PiezasSuperficies } from './piezas/superficies'
@@ -691,6 +692,10 @@ export default function Componentes() {
 
       <Seccion i={34} titulo="Fondos" nota="Seis mallas de gradiente. Aquí van en su versión ligera (CSS); el fondo de la página es la malla en WebGL, que respira y se funde al cambiar.">
         <Fondos i={35} />
+      </Seccion>
+
+      <Seccion i={35} titulo="Fondo que responde" nota="Lo que pasa en el turno llega al fondo en cuatro niveles. La luz sale de donde pasó y es la misma malla más viva, no un destello; una reacción a la vez, y nada mientras se teclea una cifra. El vidrio la refracta sin cambiar de color. Se ajusta en el panel, en «Fondo».">
+        <FondoQueResponde i={36} />
       </Seccion>
 
       <Seccion i={36} titulo="Materiales" nota="Las técnicas de la tarjeta lado a lado. Cada muestra fuerza la suya, sin importar lo que diga el panel (Tarjetas y vidrio). Cambia la paleta o el tema y se tiñen.">
