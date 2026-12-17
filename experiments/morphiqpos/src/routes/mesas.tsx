@@ -7,6 +7,7 @@ import { ESTADOS, estadoVisual, horaDeLlegada, mesaDeMuestra, META_ESPERA, MOMEN
 import { seMueve, usePrefs } from '~/site/prefs'
 import { navegar } from '~/site/router'
 import { abrirMesa, atender, consumoDe, elegirMesa, liberarMesa, limpiarMesa, lineasDe, llamar, llevarCuenta, pedirCuenta, ponerFuera, quitarFuera, restaurarReserva, separarMesas, servirMesa, unirMesas, useSesion, type Sesion } from '~/site/sesion'
+import { momento } from '~/momentos'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, teclasRadio, useMedia, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
@@ -460,6 +461,7 @@ function FueraDeServicio({ mesa, alTerminar }: { mesa: Mesa; alTerminar?: () => 
                 onSelect={() => {
                   ponerFuera(mesa.n, m)
                   alTerminar?.()
+                  momento('fueraDeServicio')
                   avisar({ titulo: `Mesa ${mesa.n} fuera de servicio`, detalle: m, icono: Table01Icon })
                 }}
               >
@@ -494,6 +496,7 @@ function MasAcciones({ mesa, s }: { mesa: Mesa; s: Sesion }) {
             icono={Notification03Icon}
             onSelect={() => {
               llamar(mesa.n)
+              momento('llamada')
               avisar({ titulo: `La mesa ${mesa.n} llama al mesero`, tono: 'alerta', icono: Notification03Icon })
             }}
           >
@@ -512,6 +515,7 @@ function MasAcciones({ mesa, s }: { mesa: Mesa; s: Sesion }) {
                       key={m.n}
                       onSelect={() => {
                         unirMesas(mesa.n, m.n)
+                        momento('unir')
                         avisar({ titulo: `Mesas ${mesa.n} y ${m.n} unidas`, detalle: 'Comparten la cuenta de la mesa ' + mesa.n, icono: Link01Icon })
                       }}
                     >
@@ -531,6 +535,7 @@ function MasAcciones({ mesa, s }: { mesa: Mesa; s: Sesion }) {
             icono={Link01Icon}
             onSelect={() => {
               separarMesas(mesa.n)
+              momento('separar')
               avisar({ titulo: `Mesas ${mesa.n} y ${mesa.unidaCon} separadas`, icono: Link01Icon })
             }}
           >
@@ -593,6 +598,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
           icono={ArrowRight01Icon}
           onClick={() => {
             abrirMesa(mesa.n, comensales, mesero)
+            momento('abrirMesa')
             avisar({ titulo: `Mesa ${mesa.n} abierta`, detalle: `${personas(comensales)} con ${MESEROS[mesero].corto}`, icono: Table01Icon })
           }}
         >
@@ -621,6 +627,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
             icono={ArrowRight01Icon}
             onClick={() => {
               abrirMesa(mesa.n, Math.min(mesa.reserva!.personas, mesa.sillas), mesa.mesero)
+              momento('abrirMesa')
               avisar({ titulo: `Mesa ${mesa.n} abierta`, detalle: `${mesa.reserva!.nombre}, ${personas(mesa.reserva!.personas)}`, icono: Table01Icon })
             }}
           >
@@ -670,6 +677,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
             icono={Tick02Icon}
             onClick={() => {
               limpiarMesa(mesa.n)
+              momento('limpia')
               avisar({ titulo: `Mesa ${mesa.n} limpia`, detalle: 'Lista para sentar gente', icono: Table01Icon })
             }}
           >
@@ -692,6 +700,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
             icono={ArrowRight01Icon}
             onClick={() => {
               quitarFuera(mesa.n)
+              momento('enServicio')
               avisar({ titulo: `Mesa ${mesa.n} otra vez en servicio`, icono: Table01Icon })
             }}
           >
@@ -751,6 +760,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
             icono={ArrowRight01Icon}
             onClick={() => {
               servirMesa(mesa.n)
+              momento('servida')
               avisar({ titulo: `Mesa ${mesa.n}: comida servida`, icono: Table01Icon })
             }}
           >
@@ -773,6 +783,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
             antes={Invoice01Icon}
             onClick={() => {
               llevarCuenta(mesa.n)
+              momento('cuentaLlevada')
               avisar({ titulo: `La cuenta llegó a la mesa ${mesa.n}`, detalle: mxn(consumo), icono: Invoice01Icon })
             }}
           >
@@ -793,6 +804,7 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
             antes={Notification03Icon}
             onClick={() => {
               atender(mesa.n)
+              momento('atendida')
               avisar({ titulo: `Mesa ${mesa.n} atendida`, icono: Table01Icon })
             }}
           >

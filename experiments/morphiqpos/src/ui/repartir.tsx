@@ -1,4 +1,7 @@
+import { useRef } from 'react'
+
 import { mxn } from '~/data/restaurante'
+import { momento } from '~/momentos'
 
 import { cx, vars } from './base'
 
@@ -37,6 +40,7 @@ export function Repartir({
   forzar?: 'presionado'
   className?: string
 }) {
+  const arrastra = useRef(false)
   const uno = centavos((total * valor) / 100)
   const otro = centavos(total - uno)
   return (
@@ -68,7 +72,14 @@ export function Repartir({
           value={valor}
           aria-label={etiqueta}
           aria-valuetext={`${izquierda} ${valor} por ciento, ${mxn(uno)}; ${derecha} ${mxn(otro)}`}
-          onChange={(e) => alCambiar(Number(e.target.value))}
+          // Cada paso suena mientras se arrastra con el dedo (con las flechas, en silencio: ya suena el teclado).
+          onPointerDown={() => (arrastra.current = true)}
+          onPointerUp={() => (arrastra.current = false)}
+          onPointerCancel={() => (arrastra.current = false)}
+          onChange={(e) => {
+            if (arrastra.current) momento('paso', { desde: e.currentTarget })
+            alCambiar(Number(e.target.value))
+          }}
         />
         <span aria-hidden className="a-repartir-uno" />
         <span aria-hidden className="a-repartir-tope" />

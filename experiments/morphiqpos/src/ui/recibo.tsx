@@ -1,6 +1,8 @@
 import { Mail01Icon, PrinterIcon } from '@hugeicons/core-free-icons'
 import { useState } from 'react'
 
+import { momento } from '~/momentos'
+
 import { avisar } from './aviso'
 import { Boton } from './controles'
 import { cx } from './base'
@@ -25,6 +27,7 @@ export function Recibo({ cargando, deshabilitado, className }: { cargando?: bool
     setEnviando(true)
     window.setTimeout(() => {
       setEnviando(false)
+      momento('enviado')
       avisar({ titulo: 'Recibo enviado', detalle: `Folio ${t.folio} al correo de la mesa ${t.mesa}.`, tono: 'bien', icono: Mail01Icon })
     }, 1200)
   }

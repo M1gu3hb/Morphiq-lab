@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { momento } from '~/momentos'
+
 // El estado de apertura del panel de personalización. Vive fuera de React para que lo abran el engrane de la
 // cabecera y la tarjeta del índice, y para recordar a quién devolverle el foco al cerrar.
 
@@ -9,6 +11,7 @@ const oyentes = new Set<() => void>()
 const poner = (v: boolean) => {
   if (abierto === v) return
   abierto = v
+  momento(v ? 'abrir' : 'cerrar')
   oyentes.forEach((o) => o())
 }
 

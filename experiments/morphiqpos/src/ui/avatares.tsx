@@ -1,6 +1,8 @@
 import { Add01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useState } from 'react'
 
+import { momento } from '~/momentos'
+
 import { cx, Ico } from './base'
 import { avisar } from './aviso'
 import type { Categoria } from '~/data/menu'
@@ -55,6 +57,7 @@ export function Avatares({
     if (!p) return
     setLista((l) => [...l, p])
     setAbierta(true)
+    momento('entraTurno')
     avisar({ titulo: `${p.nombre} entró al turno`, tono: 'bien', icono: Tick02Icon })
   }
 

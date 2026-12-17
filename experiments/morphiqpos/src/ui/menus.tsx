@@ -18,6 +18,7 @@ import {
 } from '@/components/liquid-glass/glass-menu'
 import { GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle } from '@/components/liquid-glass/glass-popover'
 import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, spellLabel, useGlassPopup } from '@/components/liquid-glass/glass-popup'
+import { momento } from '~/momentos'
 import { useEfectivo } from '~/site/prefs'
 
 import { cx, Ico, type IconoDe } from './base'
@@ -55,6 +56,15 @@ function useModo(apertura: Apertura) {
   }
 }
 type ModoMenu = { liquido: boolean; velo: boolean; asienta: number }
+
+/** Abrir y cerrar suenan (sonido/mapa.ts); lo que la pantalla escuche sigue igual. Si al cerrar ya sonó lo
+ * elegido en el menú, el cierre calla (sonido/gestor.ts: lo de paso cede). */
+function conSonido<A extends unknown[]>(propio?: (abierto: boolean, ...resto: A) => void) {
+  return (abierto: boolean, ...resto: A) => {
+    momento(abierto ? 'abrir' : 'cerrar')
+    propio?.(abierto, ...resto)
+  }
+}
 const Modo = createContext<ModoMenu>({ liquido: true, velo: true, asienta: 260 })
 
 /** Lo que el contenido lleva según el modo: `data-glass-off` en cristal sencillo; `data-velo` y cuándo entra. */
@@ -102,7 +112,7 @@ export function Menu({ apertura = 'crecer', children, ...opciones }: MenuProps &
   const { liquido, tempo, modo } = useModo(apertura)
   const popup = useGlassPopup({ opening: apertura === 'crecer' ? 'grow' : 'stretch', tempo })
   return (
-    <MenuRaiz {...opciones}>
+    <MenuRaiz {...opciones} onOpenChange={conSonido(opciones.onOpenChange)}>
       <Modo.Provider value={modo}>
         <GlassPopupContext.Provider value={liquido ? popup : null}>{children}</GlassPopupContext.Provider>
       </Modo.Provider>
@@ -195,7 +205,7 @@ export function Desplegable({ desde = 'bottom', children, ...opciones }: Popover
   const { liquido, tempo, modo } = useModo('desplegar')
   const popup = useGlassPopup({ opening: 'morph', from: desde, tempo })
   return (
-    <Popover {...opciones}>
+    <Popover {...opciones} onOpenChange={conSonido(opciones.onOpenChange)}>
       <Modo.Provider value={modo}>
         <GlassPopupContext.Provider value={liquido ? popup : null}>{children}</GlassPopupContext.Provider>
       </Modo.Provider>
@@ -272,7 +282,7 @@ export function Selector<T extends string>({
   const { liquido, tempo, modo } = useModo('estirar')
   const popup = useGlassPopup({ matchWidth: true, tempo })
   return (
-    <Select value={valor} onValueChange={(v: unknown) => typeof v === 'string' && alCambiar(v as T)} disabled={disabled}>
+    <Select value={valor} onValueChange={(v: unknown) => typeof v === 'string' && alCambiar(v as T)} onOpenChange={conSonido()} disabled={disabled}>
       <SelectTrigger aria-label={etiqueta} data-glass-host="" className={cx('a-menu-boton a-selector', className)}>
         {liquido && <GlassPopupAnchor popup={popup} />}
         <span className="a-menu-boton-texto">

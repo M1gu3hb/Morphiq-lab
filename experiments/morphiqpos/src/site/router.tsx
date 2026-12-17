@@ -2,6 +2,7 @@ import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent, type 
 import { flushSync } from 'react-dom'
 
 import { cached } from '@/site/load'
+import { momento } from '~/momentos'
 import { PALETAS, TIEMPOS, type PaletaId } from '~/tokens'
 
 import { prefs, seMueve } from './prefs'
@@ -139,6 +140,7 @@ export function navegar(k: RutaId, desde?: Element | null) {
     return
   }
   posiciones.set(clave, window.scrollY)
+  momento('pantalla', { desde })
   const { movimiento, transicion, tema, paleta } = prefs()
   const v = ++vuelo
   // Una hoja abierta no viaja a la otra pantalla: se cierra ya, con su propia salida, a la par de las tarjetas.
@@ -216,6 +218,7 @@ if (typeof window !== 'undefined') {
     const k = claveDe(location.pathname)
     if (k === clave && !enCamino) return
     posiciones.set(clave, window.scrollY)
+    momento('pantalla')
     const v = ++vuelo
     pendiente = null
     urlEnVuelo = false

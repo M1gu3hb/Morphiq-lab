@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { CONTEO_INICIAL, DENOMINACIONES, METODOS, MOVIMIENTOS_CAJA, nombreDe, TURNO, VENTA_POR_METODO, type Denominacion, type Metodo } from '~/data/caja'
 import { AHORA, DIAS, mxn, mxn0 } from '~/data/restaurante'
 import { avivarFondo } from '~/fondo/fondo'
+import { momento } from '~/momentos'
 import { useAnimacion } from '~/site/prefs'
 import { asomar } from '~/site/router'
 import { useSesion } from '~/site/sesion'
@@ -390,6 +391,10 @@ export default function Corte() {
     asomar(acabo ? 'cielo' : 'uva')
     if (fase === 'pliega') avivarFondo({ desde: discoRef.current, fuerza: 1 })
   }, [fase])
+  // El turno cerrado suena en el mismo cuadro en que el aro se pliega en la palomita.
+  useLayoutEffect(() => {
+    if (fase === 'pliega') momento('turnoCerrado', { desde: discoRef.current })
+  }, [fase])
 
   // Cerrar (o reabrir) cambia toda la pantalla y el botón que se tocó desaparece: arriba, y el foco al título nuevo.
   const primero = useRef(true)
@@ -432,13 +437,25 @@ export default function Corte() {
   ]
   const cerrar = () => {
     // Sin la animación (o en «calma»): directo al resultado, como siempre.
-    if (!animada) return setCierre(datos)
+    if (!animada) {
+      momento('turnoCerrado')
+      return setCierre(datos)
+    }
     const fin = 300 + pasos.length * PASO_MS + 80
     const guion: Paso[] = [
       [0, 'entra'],
       [0, () => setPaso(0)],
       [300, 'espera'],
-      ...pasos.slice(1).map((_, i): Paso => [300 + (i + 1) * PASO_MS, () => setPaso(i + 1)]),
+      // Cada tramo del aro que se completa suena (el último lo dice el pliegue).
+      ...pasos.slice(1).map(
+        (_, i): Paso => [
+          300 + (i + 1) * PASO_MS,
+          () => {
+            setPaso(i + 1)
+            momento('pasoCierre', { desde: discoRef.current })
+          },
+        ],
+      ),
       [fin, 'pliega'],
       [fin + 650, 'listo'],
       [fin + 750, 'sale'],

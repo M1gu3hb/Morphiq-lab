@@ -7,6 +7,7 @@ import { AHORA, enServicio, esperaCobro, MESEROS, mxn, mxn0, NEGOCIO } from '~/d
 import { estadoVisual } from '~/data/salon'
 import { avivarFondo } from '~/fondo/fondo'
 import { mallaCss } from '~/fondo/malla'
+import { momento } from '~/momentos'
 import { animacionActiva, usePrefs } from '~/site/prefs'
 import { asomar } from '~/site/router'
 import { cobrarMesa, consumoDe, elegirMesa, lineasDe, registrarPago, useSesion } from '~/site/sesion'
@@ -381,7 +382,10 @@ function Exito({ recibo }: { recibo: Recibo }) {
           >
             {impresora.fase === 'impreso' && impresora.vistaLista ? 'Reimprimir ticket' : 'Imprimir ticket'}
           </Boton>
-          <Boton tono="fantasma" antes={WhatsappIcon} onClick={() => avisar({ titulo: 'Ticket enviado por WhatsApp', detalle: 'Al número que dejó el cliente', icono: WhatsappIcon })}>
+          <Boton tono="fantasma" antes={WhatsappIcon} onClick={(e) => {
+              momento('enviado', { desde: e.currentTarget })
+              avisar({ titulo: 'Ticket enviado por WhatsApp', detalle: 'Al número que dejó el cliente', icono: WhatsappIcon })
+            }}>
             Enviar por WhatsApp
           </Boton>
         </div>
@@ -494,6 +498,10 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
     // Al confirmarse el pago, el fondo se aviva desde la palomita (o desde el centro, si no hay escena).
     if (fase === 'pliega') avivarFondo({ desde: discoRef.current, fuerza: 1 })
   }, [fase, metodo])
+  // El cobro suena en el mismo cuadro en que la escena se pliega en la palomita (antes de pintar).
+  useLayoutEffect(() => {
+    if (fase === 'pliega') momento('cobro', { desde: discoRef.current })
+  }, [fase])
   useEffect(
     () => () => {
       if (!entrega.current) asomar(null)
@@ -514,6 +522,8 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
     // La palomita de la escena (si la hay) es de donde sale la del recibo.
     const caja = enEscena.current ? discoRef.current?.getBoundingClientRect() : undefined
     const desde = caja ? { x: caja.left + caja.width / 2, y: caja.top + caja.height / 2 } : undefined
+    // Sin escena (calma, animación apagada) el cobro suena aquí; con escena ya sonó al plegarse.
+    if (!enEscena.current) momento('cobro')
     enEscena.current = false
     setProcesando(false)
     setEscrito('')

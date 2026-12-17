@@ -1,3 +1,4 @@
+import { momento } from '~/momentos'
 import type { Tema } from '~/tokens'
 
 import { seMueve, setTema } from './prefs'
@@ -86,6 +87,7 @@ function fondoEnLaFoto() {
 
 /** Gira el tema desde el control presionado. En «calma», con movimiento reducido o sin giro posible, cambia al momento. */
 export function girarTema(t: Tema, control: Element) {
+  momento(t === 'dark' ? 'oscuro' : 'claro', { desde: control })
   const reducido = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   if (reducido || !seMueve()) return setTema(t)
   barrido().then(

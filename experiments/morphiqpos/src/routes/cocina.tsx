@@ -5,6 +5,7 @@ import { comandaDe, ESTACIONES, estacionDe, LLEGADAS, reloj, RITMO, urgenciaDe, 
 import { platillo } from '~/data/menu'
 import { COCINA, MESEROS } from '~/data/restaurante'
 import { avivarFondo } from '~/fondo/fondo'
+import { momento } from '~/momentos'
 import { usePrefs } from '~/site/prefs'
 import { alternarPieza, entraComanda, regresarComanda, sacarComanda, terminarPiezas, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
@@ -65,7 +66,11 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
   const estiraPiezas = useEstirar(piezasUl, mias.map((p) => p.id).join())
 
   const sale = (e: MouseEvent<HTMLButtonElement>) => {
-    if (filtro !== 'todo') return terminarPiezas(c.id, mias.map((p) => p.id))
+    if (filtro !== 'todo') {
+      momento('tachar', { desde: e.currentTarget })
+      return terminarPiezas(c.id, mias.map((p) => p.id))
+    }
+    momento('comandaLista', { desde: e.currentTarget })
     // La ficha desaparece con su botón: el foco pasa a la ficha vecina (a la ficha, no a su botón,
     // para que un segundo Enter no saque otra comanda sin querer).
     const ficha = e.currentTarget.closest('li')
@@ -100,7 +105,10 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
             const alergia = /alergi/i.test(p.detalle)
             return (
               <li key={p.id} data-e={p.id}>
-                <button type="button" className="a-pieza" aria-pressed={p.hecha} onClick={() => alternarPieza(c.id, p.id)}>
+                <button type="button" className="a-pieza" aria-pressed={p.hecha} onClick={(e) => {
+                    if (!p.hecha) momento('tachar', { desde: e.currentTarget })
+                    alternarPieza(c.id, p.id)
+                  }}>
                   <span className="a-pieza-marca" aria-hidden>
                     <svg viewBox="0 0 16 16" fill="none">
                       <path d="m4 8.4 2.6 2.6L12 5.4" />
@@ -150,6 +158,7 @@ export default function Cocina() {
       llegadas++
       const c = comandaDe(l.mesa, l.mesero, 0, l.recetas)
       entraComanda(c)
+      momento('comandaNueva', { x: 0.82, y: 0.12 })
       // La comanda entra por arriba a la derecha (donde aparece el aviso): de ahí sale una luz suave.
       avivarFondo({ x: 0.82, y: 0.12, fuerza: 0.55 })
       avisar({ titulo: `Entra comanda · Mesa ${l.mesa}`, detalle: `${piezasDe(c.piezas.reduce((n, p) => n + p.cantidad, 0))} · ${MESEROS[l.mesero].corto}`, icono: Notification01Icon })
@@ -316,7 +325,8 @@ export default function Cocina() {
               <li key={c.id} data-e={c.id} className="a-salida">
                 <span className="font-medium">Mesa {c.mesa}</span>
                 <span className="text-suave tabular-nums">{reloj((c.salio! - c.entro) / 1000)}</span>
-                <button type="button" className="a-salida-regresa" aria-label={`Regresar la comanda de la mesa ${c.mesa} a la cola`} onClick={() => {
+                <button type="button" className="a-salida-regresa" aria-label={`Regresar la comanda de la mesa ${c.mesa} a la cola`} onClick={(e) => {
+                  momento('deshacer', { desde: e.currentTarget })
                   regresarComanda(c.id)
                   // El botón se va con su ficha: el foco sigue a la comanda, que vuelve a la rejilla.
                   requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-comanda="${c.id}"]`)?.focus({ preventScroll: true }))

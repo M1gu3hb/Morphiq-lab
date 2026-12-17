@@ -26,6 +26,7 @@ export function Contador({
   cargando,
   deshabilitado,
   forzar,
+  sonido = 'cantidad',
   className,
 }: {
   valor: number
@@ -41,12 +42,14 @@ export function Contador({
   deshabilitado?: boolean
   /** Para la muestra: enseña «encima» o «presionado» sin cursor (en la tecla de más). */
   forzar?: 'encima' | 'presionado'
+  /** Cómo suena (sonido/clic.ts): «ninguno» si la pantalla lo suena por su cuenta, como la ficha de la carta. */
+  sonido?: 'cantidad' | 'ninguno'
   className?: string
 }) {
   const anima = usePrefs().movimiento !== 'calma'
   const ultima = quita && valor <= Math.max(1, min + 1)
   return (
-    <div role="group" aria-label={etiqueta} aria-busy={cargando || undefined} className={cx('a-contador', className)} data-talla={talla} data-cargando={cargando ? '' : undefined} data-deshabilitado={deshabilitado ? '' : undefined}>
+    <div role="group" aria-label={etiqueta} aria-busy={cargando || undefined} data-sonido={sonido} className={cx('a-contador', className)} data-talla={talla} data-cargando={cargando ? '' : undefined} data-deshabilitado={deshabilitado ? '' : undefined}>
       <button type="button" className="a-contador-tecla" aria-label={ultima ? `Quitar ${etiqueta}` : 'Uno menos'} disabled={deshabilitado || cargando || valor <= min} onClick={() => alCambiar(Math.max(min, valor - 1))}>
         <Ico icon={ultima ? Delete02Icon : MinusSignIcon} size={talla === 'grande' ? 18 : 16} stroke={1.8} />
       </button>
@@ -254,7 +257,7 @@ export function Teclado({ alPulsar, etiqueta = 'Teclado numérico', deshabilitad
   return (
     <div role="group" aria-label={etiqueta} className={cx('a-teclado', className)} onKeyDown={fisico}>
       {TECLAS.map((t) => (
-        <button key={t} type="button" disabled={deshabilitado} className="a-tecla" aria-label={t === 'borrar' ? 'Borrar' : t === '.' ? 'Punto decimal' : undefined} onClick={() => alPulsar(t)}>
+        <button key={t} type="button" disabled={deshabilitado} className="a-tecla" data-sonido={t === 'borrar' ? 'borrar' : 'tecla'} aria-label={t === 'borrar' ? 'Borrar' : t === '.' ? 'Punto decimal' : undefined} onClick={() => alPulsar(t)}>
           {t === 'borrar' ? (
             <svg aria-hidden viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9.2 5.5h9.3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2a2 2 0 0 1-1.5-.7L3 12l4.7-5.8a2 2 0 0 1 1.5-.7Z" />

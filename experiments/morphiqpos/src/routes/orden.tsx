@@ -6,6 +6,7 @@ import { GlassLayer } from '@/components/liquid-glass/glass-layer'
 import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
 import { enServicio, esperaCobro, MESEROS, mxn, mxn0 } from '~/data/restaurante'
 import { avivarFondo } from '~/fondo/fondo'
+import { momento } from '~/momentos'
 import { estadoVisual, type Mesa } from '~/data/salon'
 import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
@@ -146,7 +147,7 @@ function Ficha({
           </p>
         )}
         <h3 className="text-[0.9375rem] leading-snug font-medium text-pretty">
-          <button type="button" disabled={p.agotado} onClick={() => alAgregar(origen())} className="a-platillo-toque cursor-pointer rounded-ficha text-left after:absolute after:inset-0 after:rounded-[inherit] disabled:cursor-not-allowed">
+          <button type="button" disabled={p.agotado} onClick={() => alAgregar(origen())} data-sonido="ninguno" className="a-platillo-toque cursor-pointer rounded-ficha text-left after:absolute after:inset-0 after:rounded-[inherit] disabled:cursor-not-allowed">
             <span className="sr-only">Agregar </span>
             {p.nombre}
           </button>
@@ -158,7 +159,7 @@ function Ficha({
           <div className="pointer-events-none relative z-10 flex items-center gap-1.5">
             {p.grupos && !p.agotado && <PersonalizarAqui p={p} alAgregar={alAgregarCon} />}
             {cantidad > 0 ? (
-              <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={cambiar} quita className="pointer-events-auto" />
+              <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={cambiar} quita sonido="ninguno" className="pointer-events-auto" />
             ) : (
               !p.agotado && (
                 // Sólo es la seña: el toque es toda la ficha.
@@ -326,7 +327,10 @@ function LineaComanda({ l, mesa, marca }: { l: Linea; mesa: number; marca: boole
   const resumen = resumenDe(l)
   const li = useRef<HTMLLIElement>(null)
   const cambiar = (n: number) => {
-    if (n <= 0) adonde(li.current)
+    if (n <= 0) {
+      adonde(li.current)
+      momento('quitar', { desde: li.current })
+    }
     cambiarCantidad(mesa, l.id, n)
   }
   return (
@@ -660,7 +664,10 @@ export default function Orden() {
     const actual = cuantas(p.id)
     if (n > actual) return agregarConGota(p, opcionesDe(p), origen)
     const ultima = [...nuevas].reverse().find((l) => l.platillo === p.id)
-    if (ultima) cambiarCantidad(mesa.n, ultima.id, ultima.cantidad - 1)
+    if (!ultima) return
+    // Subir suena cuando la gota llega; bajar, al momento.
+    momento(ultima.cantidad <= 1 ? 'quitar' : 'cantidad', { desde: origen })
+    cambiarCantidad(mesa.n, ultima.id, ultima.cantidad - 1)
   }
   // La comanda tal como quedó tras el último pintado: la gota busca ahí la línea que la recibe.
   const vigentes = useRef(lineas)
@@ -678,12 +685,14 @@ export default function Orden() {
         agregar(mesa.n, p.id, opciones, cantidad, nota)
         setLlega(false)
       },
+      alTocar: () => momento('agregar', { desde: origen }),
     })
   }
   const enviar = (e: MouseEvent<HTMLElement>) => {
     const boton = e.currentTarget
     const n = enviarACocina(mesa.n)
     if (!n) return
+    momento('enviar', { desde: boton })
     avisar({ titulo: 'Comanda enviada a cocina', detalle: `Mesa ${mesa.n} · ${piezas(n)}`, icono: ChefHatIcon })
     avivarFondo({ desde: boton, fuerza: 0.7 })
   }

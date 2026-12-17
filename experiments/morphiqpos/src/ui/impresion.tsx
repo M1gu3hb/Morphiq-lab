@@ -1,6 +1,7 @@
 import { AlertCircleIcon, PrinterCheckIcon, PrinterIcon, PrinterOffIcon, Refresh01Icon, WifiDisconnected01Icon } from '@hugeicons/core-free-icons'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
+import { momento } from '~/momentos'
 import { seMueve, usePrefs } from '~/site/prefs'
 import { CURVAS, IMPRESION, RESORTES, resorteCss } from '~/tokens'
 
@@ -178,6 +179,7 @@ export function Impresion({
     if (!(await moverHoja({ transform: ty(IMPRESION.cola) }, { transform: ty(0) }, IMPRESION.colaMs, 'linear')) || g !== gen.current) return
     setCorte((c) => c + 1)
     ponVista('cortando')
+    momento('ticket', { desde: h })
     const { alto } = congelar()
     const final = T + IMPRESION.hueco
     asomar(final - alto)
@@ -249,10 +251,12 @@ export function Impresion({
         // Sin movimiento: el ticket aparece entero con un fundido.
         soltar()
         setAparece((n) => n + 1)
+        momento('ticket', { desde: hoja.current })
       } else if (!enCurso.current) void sacar(gen.current)
       else if (subio.current) void cortar(gen.current)
       // Si todavía sube, `sacar` corta al llegar.
     } else if (fase === 'fallo') {
+      momento('error', { desde: boca.current })
       void regresar(++gen.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,6 +1,8 @@
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
+import { momento } from '~/momentos'
+
 import { cx, Ico } from './base'
 
 // La hoja: un diálogo modal nativo (<dialog>), así que el foco queda dentro, Esc la cierra y lo de atrás
@@ -34,8 +36,13 @@ export function Hoja({
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (abierta && !d.open) d.showModal()
-    else if (!abierta && d.open) d.close()
+    if (abierta && !d.open) {
+      d.showModal()
+      momento('abrir')
+    } else if (!abierta && d.open) {
+      d.close()
+      momento('cerrar')
+    }
   }, [abierta])
 
   return (

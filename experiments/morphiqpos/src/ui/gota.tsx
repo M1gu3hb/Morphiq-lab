@@ -64,6 +64,8 @@ export type PedirGota = {
   espera?: number
   /** Lo que de verdad agrega el platillo: ocurre siempre, con o sin gota. */
   alAgregar: () => void
+  /** Cuando la gota toca la comanda (sin gota, al agregar): ahí suena. */
+  alTocar?: () => void
 }
 
 // ─── El vidrio de la gota ───────────────────────────────────────────────────
@@ -269,6 +271,8 @@ export function soltarGota(p: PedirGota) {
   const contacto = performance.now() + espera + vuelo + ARRANQUE
   retrasarEntradas(espera + vuelo + ARRANQUE)
   p.alAgregar()
+  // El vuelo se ajusta para tocar el borde justo en `contacto`: ahí, en el mismo cuadro, suena.
+  if (p.alTocar) window.setTimeout(p.alTocar, Math.max(0, contacto - performance.now()))
   let terminado = false
   const termina = () => {
     if (terminado) return
@@ -292,6 +296,7 @@ export function soltarGota(p: PedirGota) {
 /** Sin vuelo: agrega, y en el cuadro siguiente (la línea ya está en la lista) hace lo que haría la gota al llegar, como mostrarla. */
 function sinGota(p: PedirGota) {
   p.alAgregar()
+  p.alTocar?.()
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => p.destino()?.alLlegar?.())
 }
 

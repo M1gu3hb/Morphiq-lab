@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 
 import { GlassToast, GlassToastAction, GlassToastDescription, GlassToaster, GlassToastTitle, createToaster } from '@/components/liquid-glass/glass-toast'
 
+import { momento } from '~/momentos'
 import { usePrefs, type EstiloAvisos } from '~/site/prefs'
 
 import { cx, Ico, type IconoDe } from './base'
@@ -65,8 +66,17 @@ export function cerrarAviso(id: number) {
   window.setTimeout(() => poner(lista.filter((a) => a.id !== id)), SALIDA)
 }
 
+/** «Deshacer» suena a deshacer; cualquier otra acción, al toque de su botón. */
+function hacer(a: NonNullable<Aviso['accion']>) {
+  if (a.texto === 'Deshacer') momento('deshacer')
+  a.alHacer()
+}
+
 export function avisar(a: Omit<Aviso, 'id' | 'sale'>) {
   const id = ++serie
+  // Un aviso de alerta o de error suena así, salvo que lo que lo causó ya diga algo más preciso (pesa más).
+  if (a.tono === 'mal') momento('error')
+  else if (a.tono === 'alerta') momento('atencion')
   if (destino === 'llegar') {
     cola({
       id: String(id),
@@ -75,7 +85,7 @@ export function avisar(a: Omit<Aviso, 'id' | 'sale'>) {
       // El tipo decide cómo lo anuncia el lector de pantalla («mal» interrumpe); el dibujo es el nuestro.
       type: a.tono === 'mal' ? 'error' : a.tono === 'alerta' ? 'warning' : 'default',
       duration: a.accion ? DURA_ACCION : DURA,
-      action: a.accion ? { label: a.accion.texto, onAction: () => a.accion!.alHacer() } : undefined,
+      action: a.accion ? { label: a.accion.texto, onAction: () => hacer(a.accion!) } : undefined,
       data: { icono: a.icono, tono: a.tono },
     })
     return id
@@ -179,7 +189,7 @@ function Uno({ aviso, lugar, pausado, calma, alMedir }: { aviso: Aviso; lugar: L
               type="button"
               className="a-aviso-accion"
               onClick={() => {
-                aviso.accion!.alHacer()
+                hacer(aviso.accion!)
                 cerrarAviso(aviso.id)
               }}
             >

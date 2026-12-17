@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import { momento } from '~/momentos'
 import { useAnimacion } from '~/site/prefs'
 import { RESORTES, resorteCss } from '~/tokens'
 
@@ -133,11 +134,12 @@ export function BarraAccion({ etiqueta, icono, acciones, nombre, aviso, detalle,
 
   const cambiar = useCallback(
     (v: boolean, devuelveFoco = false) => {
+      if (v !== abierta) momento(v ? 'abrir' : 'cerrar')
       setAbierta(v)
       alCambiar?.(v)
       if (!v && devuelveFoco) pildora.current?.focus({ preventScroll: true })
     },
-    [alCambiar],
+    [alCambiar, abierta],
   )
 
   // Al abrir, el foco va a la primera acción.
