@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { GlassLayer, GlassLens } from '@/components/liquid-glass'
 import { getGlassEngine } from '@/components/liquid-glass/engine'
@@ -6,9 +6,10 @@ import { cx, Ico, type IconoDe } from '~/ui/base'
 
 import { useFondoMedida } from '~/fondo/fondo'
 
+import { usePersona } from './persona'
 import { useAnimacion, useEfectivo } from './prefs'
 import { Enlace, useRumbo } from './router'
-import { RUTAS, type RutaId } from './routes'
+import { ORDEN_RUTAS, puede, RUTAS, type RutaId } from './routes'
 
 // La barra flotante: una cápsula de vidrio líquido del kit (experimento 002) suspendida abajo, sobre el
 // gradiente. Con `live`, el vidrio mira la página en cada cuadro: refracta la malla que respira y las
@@ -77,7 +78,7 @@ export function Capsula<T extends string>({
       {conLente ? (
         <GlassLens value={actual} orientation="horizontal" />
       ) : (
-        <span aria-hidden className="a-barra-marca" style={{ transform: `translateX(${marca.x}px)`, width: marca.w, transition: marca.lista ? undefined : 'none' }} />
+        <span aria-hidden data-puerta-pieza="marca" className="a-barra-marca" style={{ transform: `translateX(${marca.x}px)`, width: marca.w, transition: marca.lista ? undefined : 'none' }} />
       )}
       {paradas.map((p) => {
         const aqui = p.id === actual
@@ -91,7 +92,7 @@ export function Capsula<T extends string>({
             conLente && aqui && '[[data-glass-traveling]_&]:text-tinta [[data-glass-moving]_&]:transition-none',
           ),
           <>
-            {conLente && aqui && <span aria-hidden data-glass-highlight="" className="a-barra-lente absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0" />}
+            {conLente && aqui && <span aria-hidden data-glass-highlight="" data-puerta-pieza="marca" className="a-barra-lente absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0" />}
             <span className="relative z-20 flex items-center gap-2">
               <Ico icon={p.icono} size={19} />
               {/* Con la lente el nombre se oculta con display:none (la lente pinta lo que ve): el enlace lleva su `aria-label`. */}
@@ -108,7 +109,7 @@ export function Capsula<T extends string>({
   )
 }
 
-const PARADAS = (Object.keys(RUTAS) as RutaId[]).map((id) => ({ id, nombre: RUTAS[id].corto, icono: RUTAS[id].icono }))
+const PARADAS = ORDEN_RUTAS.map((id) => ({ id, nombre: RUTAS[id].corto, icono: RUTAS[id].icono }))
 
 /** La barra del POS: fija abajo, con una parada por pantalla. */
 export function BarraFlotante() {
@@ -118,12 +119,15 @@ export function BarraFlotante() {
   // El indicador líquido: encendido, sin «calma», y no en el nivel de ahorro que pone la barra en cristal.
   const lente = useAnimacion('indicador') && barra !== 'cristal'
   const { modo } = useFondoMedida()
+  // Cada quien ve las pantallas de su rol, en el orden del turno (routes.ts).
+  const persona = usePersona()
+  const paradas = useMemo(() => (persona ? PARADAS.filter((p) => puede(persona.rol, p.id)) : PARADAS), [persona])
   return (
     // Fuera de la foto de página del kit (`data-glass-skip`): la foto pinta lo fijo al final, encima de todo, así que
     // el vidrio de un menú dentro de una hoja abierta mostraba los íconos de esta barra, que en pantalla quedan debajo.
-    <nav aria-label="Pantallas de Morphiq POS" className="a-barra-flotante" data-glass-skip="">
+    <nav aria-label="Pantallas de Morphiq POS" className="a-barra-flotante" data-nav="" data-glass-skip="">
       <Capsula
-        paradas={PARADAS}
+        paradas={paradas}
         actual={rumbo}
         // Con la versión ligera no se gasta en vidrio: se queda en cristal lechoso.
         vidrio={barra !== 'cristal' && modo === 'webgl' && fondo !== 'css'}

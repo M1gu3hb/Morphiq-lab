@@ -1,9 +1,8 @@
-import { Cancel01Icon, Download04Icon, Moon02Icon, PreferenceHorizontalIcon, Settings01Icon, SmartPhone01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useId, type ReactNode } from 'react'
+import { Cancel01Icon, Download04Icon, Logout03Icon, Moon02Icon, PreferenceHorizontalIcon, Settings01Icon, SmartPhone01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
+import { useId, type ReactNode } from 'react'
 
 import { NEGOCIO } from '~/data/restaurante'
-import { escucharToques } from '~/sonido/clic'
-import { escucharGestos, ganancia } from '~/sonido/gestor'
+import { ganancia } from '~/sonido/gestor'
 import { probarVibracion } from '~/sonido/tacto'
 import { Avisos } from '~/ui/aviso'
 import { Ico } from '~/ui/base'
@@ -18,9 +17,11 @@ import { MedidorCosto } from './panel/costo'
 import { abrirPanel, alternarPanel, cerrarPanel, usePanelAbierto } from './panel/estado'
 import { PanelPersonalizacion } from './panel/panel'
 import { BotonPantallaCompleta, usePantallaCompleta } from './pantalla-completa'
+import { salir, usePersona } from './persona'
 import { movimientoForzado, setMovimiento, setPersonal, usePrefs } from './prefs'
 import { instalar, useApp } from './pwa'
 import { Enlace } from './router'
+import { CASA } from './routes'
 import { calentarTema, girarTema } from './tema'
 
 // El marco del POS: una cabecera ligera (marca, tema y ajustes), la pantalla y la barra flotante.
@@ -118,8 +119,43 @@ function HojaAjustes({ menu }: { menu: boolean }) {
   )
 }
 
+/**
+ * Quien entró, con su puesto, y su salida. Es la pieza a la que llega el saludo de la entrada (`data-puerta-pieza`)
+ * y de la que vuelve al salir. En el teléfono, sólo las iniciales.
+ */
+function Quien() {
+  const p = usePersona()
+  if (!p) return null
+  return (
+    <Menu>
+      <MenuBoton data-puerta-pieza="persona" talla="chico" className="a-quien-boton" aria-label={`${p.nombre}, ${p.puesto.toLowerCase()}. Salir o cambiar de persona`}>
+        <span className="a-quien">
+          <span className="a-quien-inicial" aria-hidden>
+            {p.iniciales}
+          </span>
+          <span className="a-quien-texto">
+            <span className="a-quien-nombre">{p.corto}</span>
+            <span className="a-quien-puesto">{p.puesto}</span>
+          </span>
+        </span>
+      </MenuBoton>
+      <MenuLista align="end" className="min-w-56">
+        <MenuGrupo>
+          <MenuRotulo>
+            {p.nombre} · {p.puesto}
+          </MenuRotulo>
+        </MenuGrupo>
+        <MenuOpcion icono={Logout03Icon} onSelect={() => salir()}>
+          Salir o cambiar de persona
+        </MenuOpcion>
+      </MenuLista>
+    </Menu>
+  )
+}
+
 function Cabecera() {
   const { tema, cabecera } = usePrefs()
+  const persona = usePersona()
   const oscuro = tema === 'dark'
   const menu = cabecera === 'menu'
   return (
@@ -127,7 +163,7 @@ function Cabecera() {
     <header className="a-marco-cab a-columna relative z-[45] mt-[calc(2.375rem+env(safe-area-inset-top,0px))] flex h-[4.5rem] items-center justify-between gap-4">
       <div className="flex min-w-0 items-center gap-4">
         {/* La marca lleva al inicio. Desde 640 px va la palabra; en el teléfono, el símbolo (más chico se pierden las letras). */}
-        <Enlace a="" aria-label="Morphiq POS, inicio" className="flex items-center rounded-control outline-offset-4">
+        <Enlace a={persona ? CASA[persona.rol] : ''} data-puerta-pieza="logo" aria-label="Morphiq POS, tu pantalla de inicio" className="flex items-center rounded-control outline-offset-4">
           <span className="hidden sm:block">
             <LogoMorphiq variante="word" alto={28} />
           </span>
@@ -140,6 +176,7 @@ function Cabecera() {
         </span>
       </div>
       <div className="flex items-center gap-2">
+        <Quien />
         <button type="button" className="a-redondo" aria-label={oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro cálido'} onPointerEnter={(e) => calentarTema(e.currentTarget)} onFocus={(e) => calentarTema(e.currentTarget)} onClick={(e) => girarTema(oscuro ? 'light' : 'dark', e.currentTarget)}>
           <Ico icon={oscuro ? Sun03Icon : Moon02Icon} size={18} />
         </button>
@@ -151,11 +188,6 @@ function Cabecera() {
 }
 
 export function Marco({ children }: { children: ReactNode }) {
-  // El sonido: el primer toque lo desbloquea y un solo oyente decide qué suena al tocar (sonido/clic.ts).
-  useEffect(() => {
-    escucharGestos()
-    escucharToques()
-  }, [])
   // «Pantalla encendida · Todo el turno» (panel → Este aparato): la pide el marco, en todas las pantallas.
   const { pantallaEncendida } = usePrefs()
   usePantallaEncendida(pantallaEncendida === 'turno')

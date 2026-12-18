@@ -246,18 +246,37 @@ export function teclear(actual: string, tecla: string) {
  * Teclado numérico de cobro: teclas grandes que sobresalen y se hunden. Con el foco dentro también
  * escucha el teclado físico (dígitos, punto y Retroceso).
  */
-export function Teclado({ alPulsar, etiqueta = 'Teclado numérico', deshabilitado, className }: { alPulsar: (tecla: string) => void; etiqueta?: string; deshabilitado?: boolean; className?: string }) {
+export function Teclado({
+  alPulsar,
+  etiqueta = 'Teclado numérico',
+  deshabilitado,
+  entero,
+  callado,
+  className,
+}: {
+  alPulsar: (tecla: string, desde?: HTMLElement) => void
+  etiqueta?: string
+  deshabilitado?: boolean
+  /** Sin punto decimal: el del PIN (su lugar queda vacío y las demás teclas no se mueven). */
+  entero?: boolean
+  /** Las teclas no suenan por su cuenta: quien lo usa dice qué momento es cada una (el PIN, con su tono). */
+  callado?: boolean
+  className?: string
+}) {
   const fisico = (e: KeyboardEvent) => {
     if (deshabilitado || e.metaKey || e.ctrlKey || e.altKey) return
     const t = e.key === 'Backspace' ? 'borrar' : e.key === ',' ? '.' : e.key
-    if (t !== 'borrar' && t !== '.' && !/^\d$/.test(t)) return
+    if (t !== 'borrar' && (t !== '.' || entero) && !/^\d$/.test(t)) return
     e.preventDefault()
     alPulsar(t)
   }
   return (
     <div role="group" aria-label={etiqueta} className={cx('a-teclado', className)} onKeyDown={fisico}>
-      {TECLAS.map((t) => (
-        <button key={t} type="button" disabled={deshabilitado} className="a-tecla" data-sonido={t === 'borrar' ? 'borrar' : 'tecla'} aria-label={t === 'borrar' ? 'Borrar' : t === '.' ? 'Punto decimal' : undefined} onClick={() => alPulsar(t)}>
+      {TECLAS.map((t) =>
+        t === '.' && entero ? (
+          <span key={t} aria-hidden />
+        ) : (
+        <button key={t} type="button" disabled={deshabilitado} className="a-tecla" data-tecla={t} data-sonido={callado ? 'ninguno' : t === 'borrar' ? 'borrar' : 'tecla'} aria-label={t === 'borrar' ? 'Borrar' : t === '.' ? 'Punto decimal' : undefined} onClick={(e) => alPulsar(t, e.currentTarget)}>
           {t === 'borrar' ? (
             <svg aria-hidden viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9.2 5.5h9.3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2a2 2 0 0 1-1.5-.7L3 12l4.7-5.8a2 2 0 0 1 1.5-.7Z" />
@@ -267,7 +286,8 @@ export function Teclado({ alPulsar, etiqueta = 'Teclado numérico', deshabilitad
             t
           )}
         </button>
-      ))}
+        ),
+      )}
     </div>
   )
 }

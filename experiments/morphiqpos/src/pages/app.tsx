@@ -1,13 +1,17 @@
-import { Component, Suspense, use, useLayoutEffect, type ReactNode } from 'react'
+import { Component, Suspense, use, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { GlassStyles } from '@/components/liquid-glass'
 import { Fondo } from '~/fondo/fondo'
+import { Entrada, prepararPuerta } from '~/site/entrada'
 import { Marco } from '~/site/marco'
+import { personaActual, usePuerta } from '~/site/persona'
 import { prefs } from '~/site/prefs'
 import { iniciarApp } from '~/site/pwa'
-import { cargar, useRuta } from '~/site/router'
-import { esRuta, tituloDe } from '~/site/routes'
+import { cargar, claveDe, ponerRuta, useRuta } from '~/site/router'
+import { CASA, esRuta, puede, tituloDe } from '~/site/routes'
+import { escucharToques } from '~/sonido/clic'
+import { escucharGestos } from '~/sonido/gestor'
 import { TIEMPOS, tokensCss } from '~/tokens'
 import { instalarCanto } from '~/ui/canto'
 import { instalarDesliza } from '~/ui/desliza'
@@ -73,31 +77,56 @@ class Limite extends Component<{ children: ReactNode; en: string }, { error: Err
 
 function App() {
   const k = useRuta()
+  const { fase, persona } = usePuerta()
+  // El POS se monta cuando alguien entró (site/persona.ts); con la puerta cerrada sólo está la entrada, sobre el fondo.
+  const abierto = fase !== 'cerrada' && !!persona
   // El marco (encabezado, barra) se pinta antes que la pantalla, que espera su código: sus vidrios, desde el primero.
-  useLayoutEffect(() => sostenerVidrios(document.body), [])
+  useLayoutEffect(() => {
+    if (abierto) sostenerVidrios(document.body)
+  }, [abierto])
+  // El sonido: el primer toque lo desbloquea y un solo oyente decide qué suena al tocar (sonido/clic.ts). Desde la
+  // entrada: el primer dígito del PIN ya suena.
+  useEffect(() => {
+    escucharGestos()
+    escucharToques()
+  }, [])
+  // Cada quien, sus pantallas: quien llega a una que no es de su rol (un enlace viejo, «atrás») va a la suya.
+  const ajena = fase === 'dentro' && !!persona && !puede(persona.rol, k)
+  useLayoutEffect(() => {
+    if (ajena && persona) ponerRuta(CASA[persona.rol])
+  }, [ajena, persona])
   return (
     <>
       <GlassStyles />
       <Fondo />
-      <Marco>
-        <Limite en={k}>
-          <Suspense
-            fallback={
-              <div role="status" className="min-h-[70vh]">
-                <span className="sr-only">Cargando la pantalla…</span>
-              </div>
-            }
-          >
-            <Pantalla />
-          </Suspense>
-        </Limite>
-      </Marco>
+      {abierto && (
+        <Marco>
+          <Limite en={k}>
+            <Suspense
+              fallback={
+                <div role="status" className="min-h-[70vh]">
+                  <span className="sr-only">Cargando la pantalla…</span>
+                </div>
+              }
+            >
+              {!ajena && <Pantalla />}
+            </Suspense>
+          </Limite>
+        </Marco>
+      )}
+      {fase !== 'dentro' && <Entrada />}
     </>
   )
 }
 
-const k = location.pathname.replace(/^\/morphiqpos\/?/, '').replace(/\/+$/, '')
-if (esRuta(k)) document.title = tituloDe(k)
+// Quien ya había entrado (la pestaña se recargó) sigue dentro, en una pantalla de su rol. Con la puerta cerrada, el
+// fondo nace en papel: la luz llega con la entrada.
+const quien = personaActual()
+if (quien && !puede(quien.rol, claveDe(location.pathname))) ponerRuta(CASA[quien.rol])
+prepararPuerta()
+
+const k = claveDe(location.pathname)
+if (esRuta(k)) document.title = quien ? tituloDe(k) : 'Entrar · Morphiq POS'
 
 // Sin StrictMode, como Liquid: el motor del vidrio vive fuera de React y no se monta dos veces.
 instalarCanto()

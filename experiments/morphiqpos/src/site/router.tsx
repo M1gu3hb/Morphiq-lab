@@ -130,6 +130,27 @@ function asentar(k: RutaId, v: number, atras = false) {
 
 const esperar = (ms: number) => new Promise<void>((listo) => window.setTimeout(listo, ms))
 
+/**
+ * Pone una pantalla sin coreografía y sin apilar historial: al entrar con el PIN (la revelación ya es la
+ * transición) y cuando alguien llega a una pantalla que no es de su rol.
+ */
+export function ponerRuta(k: RutaId) {
+  // El título se pone siempre: la entrada lo deja en «Entrar» aunque la pantalla sea la misma.
+  document.title = tituloDe(k)
+  if (k === clave && rumbo === k) return
+  vuelo++
+  pendiente = null
+  urlEnVuelo = false
+  enCamino = false
+  history.replaceState(null, '', hrefDe(k))
+  clave = k
+  rumbo = k
+  asomo = null
+  paletaPantalla = RUTAS[k].paleta
+  document.documentElement.removeAttribute('data-saliendo')
+  avisar()
+}
+
 /** Va a otra pantalla. `desde` es el control presionado: de ahí nace el giro de la transición líquida. */
 export function navegar(k: RutaId, desde?: Element | null) {
   // Con una transición a medias, el último destino pedido se guarda y se va ahí al terminar (no se pierde ni se apila).
