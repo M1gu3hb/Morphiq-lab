@@ -68,7 +68,7 @@ function Cuerpo({ id, visible }: { id: string; visible: boolean }) {
     let apagados: HTMLElement[] = []
     const pon = () => {
       apagados.forEach((x) => (x.inert = false))
-      apagados = hoja.matches ? [...document.querySelectorAll<HTMLElement>('main, .a-barra-flotante')].filter((x) => !x.inert) : []
+      apagados = hoja.matches ? [...document.querySelectorAll<HTMLElement>('main, .a-nav')].filter((x) => !x.inert) : []
       apagados.forEach((x) => (x.inert = true))
     }
     pon()

@@ -177,7 +177,7 @@ export function navegar(k: RutaId, desde?: Element | null) {
   hoja?.close()
   // El giro líquido del kit se dibuja debajo de la capa superior del navegador, que es donde vive una
   // hoja modal: si el control estaba en una, el giro nace de la parada de la pantalla destino en la barra.
-  const origen = hoja ? document.querySelector(`.a-barra-flotante a[href="${hrefDe(k)}"]`) : desde
+  const origen = hoja ? document.querySelector(`[data-nav] a[href="${hrefDe(k)}"]`) : desde
   const codigo = precargar(k)
   const empujar = () => {
     if (urlEnVuelo) history.replaceState(null, '', hrefDe(k))

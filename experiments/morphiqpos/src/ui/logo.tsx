@@ -31,18 +31,18 @@ const sabido = new Map<string, 'ok' | 'falta'>()
 export const ALTO_MINIMO_LETRAS = 28
 
 /** El nombre, cuando falta el archivo: la misma caja, en la tipografía del POS. */
-function Nombre({ alto, corto, pintura, className }: { alto: number; corto?: boolean; pintura?: Pintura; className?: string }) {
+function Nombre({ alto, corto, sigla, pintura, className }: { alto: number; corto?: boolean; sigla?: boolean; pintura?: Pintura; className?: string }) {
   return (
     <span className={cx('a-logo-texto', pintura && 'a-logo-pintura', className)} data-pintura={pintura} style={{ '--a-logo-alto': `${alto}px` } as CSSProperties} translate="no">
-      {corto ? 'Morphiq' : <>Morphiq&nbsp;POS</>}
+      {sigla ? 'M' : corto ? 'Morphiq' : <>Morphiq&nbsp;POS</>}
     </span>
   )
 }
 
 /** Una imagen del logo que sabe si cargó (o el nombre en texto si el archivo falta). */
-function Pieza({ src, alto, pintura, corto, className }: { src: string; alto: number; pintura?: Pintura; corto?: boolean; className?: string }) {
+function Pieza({ src, alto, pintura, corto, sigla, className }: { src: string; alto: number; pintura?: Pintura; corto?: boolean; sigla?: boolean; className?: string }) {
   const [estado, setEstado] = useState(() => sabido.get(src))
-  if (estado === 'falta') return <Nombre alto={alto} corto={corto} pintura={pintura} className={className} />
+  if (estado === 'falta') return <Nombre alto={alto} corto={corto} sigla={sigla} pintura={pintura} className={className} />
   return (
     <img
       src={src}
@@ -76,17 +76,18 @@ function Pieza({ src, alto, pintura, corto, className }: { src: string; alto: nu
 
 /**
  * El logo en la interfaz. `variante`: la composición (debajo de 28 px de alto pasa sola a `icon`). `pintura`: fija
- * una (p. ej. sobre una superficie siempre oscura); sin ella, sigue al tema.
+ * una (p. ej. sobre una superficie siempre oscura); sin ella, sigue al tema. `sigla`: si falta el archivo, en su lugar
+ * va sólo la «M» (la barra lateral plegada no tiene ancho para el nombre).
  */
-export function LogoMorphiq({ variante = 'full', alto = 32, pintura, className }: { variante?: Composicion; alto?: number; pintura?: Pintura; className?: string }) {
+export function LogoMorphiq({ variante = 'full', alto = 32, pintura, sigla, className }: { variante?: Composicion; alto?: number; pintura?: Pintura; sigla?: boolean; className?: string }) {
   const c: Composicion = alto < ALTO_MINIMO_LETRAS ? 'icon' : variante
   const ruta = (p: Pintura) => ARCHIVOS_LOGO.carpeta + ARCHIVOS_LOGO.ui(c, p)
   const corto = c === 'icon'
-  if (pintura) return <Pieza src={ruta(pintura)} alto={alto} corto={corto} className={className} />
+  if (pintura) return <Pieza src={ruta(pintura)} alto={alto} corto={corto} sigla={sigla} className={className} />
   return (
     <span className={cx('a-logo-par', className)}>
-      <Pieza src={ruta('clara')} alto={alto} pintura="clara" corto={corto} />
-      <Pieza src={ruta('oscura')} alto={alto} pintura="oscura" corto={corto} />
+      <Pieza src={ruta('clara')} alto={alto} pintura="clara" corto={corto} sigla={sigla} />
+      <Pieza src={ruta('oscura')} alto={alto} pintura="oscura" corto={corto} sigla={sigla} />
     </span>
   )
 }

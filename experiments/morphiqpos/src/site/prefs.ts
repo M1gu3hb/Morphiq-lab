@@ -45,6 +45,12 @@ export const FORMAS_PAGO: readonly FormaPago[] = ['lista', 'botones']
 /** Dónde va la estación en Cocina: en botones a la vista, o dentro del menú de filtros. */
 export type FiltroCocina = 'botones' | 'menu'
 export const FILTROS_COCINA: readonly FiltroCocina[] = ['botones', 'menu']
+/** Dónde va la navegación: abajo (cápsula flotante), a un lado (barra lateral) o según el aparato. */
+export type Navegacion = 'auto' | 'abajo' | 'lateral'
+export const NAVEGACIONES: readonly Navegacion[] = ['auto', 'abajo', 'lateral']
+/** La barra lateral: con nombres, plegada a íconos, o según el ancho. Recuerda lo último que se eligió con su botón. */
+export type Lateral = 'auto' | 'nombres' | 'iconos'
+export const LATERALES: readonly Lateral[] = ['auto', 'nombres', 'iconos']
 /** El engrane de la cabecera: «menu» abre los ajustes rápidos (menú líquido) y lleva la pantalla completa; «botones», el panel directo, con la pantalla completa aparte. */
 export type Cabecera = 'menu' | 'botones'
 export const CABECERAS: readonly Cabecera[] = ['menu', 'botones']
@@ -136,6 +142,9 @@ export type Personal = {
   cifraCambio: CambioCifras
   estados: EstiloEstados
   avisos: EstiloAvisos
+  /** La forma de la navegación (site/nav.ts) y, de lado, si va con nombres o plegada a íconos. */
+  navegacion: Navegacion
+  lateral: Lateral
   /** Cómo se abre el gradiente al entrar con el PIN: desde el teclado (iris), subiendo (domo) o en diagonal (cortina). */
   revelacion: Revelacion
   /** El sonido (sonido/gestor.ts): perfil, volumen 0–100, el teclado de cifras y lo cambiado en cada momento. */
@@ -205,6 +214,8 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   cifraCambio: 'rueda',
   estados: 'tipo',
   avisos: 'barra',
+  navegacion: 'auto',
+  lateral: 'auto',
   revelacion: 'iris',
   sonido: 'suave',
   volumen: 70,
@@ -298,6 +309,10 @@ function validar(k: keyof Personal, v: unknown): unknown {
       return uno(v, ESTILOS_ESTADOS)
     case 'avisos':
       return uno(v, ESTILOS_AVISOS)
+    case 'navegacion':
+      return uno(v, NAVEGACIONES)
+    case 'lateral':
+      return uno(v, LATERALES)
     case 'revelacion':
       return uno(v, REVELACIONES)
     case 'tempoMenus':

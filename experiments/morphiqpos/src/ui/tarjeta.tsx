@@ -45,7 +45,7 @@ export function Heroes({ children }: { children: ReactNode }) {
       el.style.setProperty('--hs', s.toFixed(3))
       el.setAttribute('data-flota', '')
       document.documentElement.setAttribute('data-heroe', '')
-      apagados.current = [...document.querySelectorAll<HTMLElement>('.a-hueco, .a-suelta, .a-barra-flotante')].filter((x) => x !== el && !x.contains(el) && !el.contains(x) && !x.inert)
+      apagados.current = [...document.querySelectorAll<HTMLElement>('.a-hueco, .a-suelta, .a-nav')].filter((x) => x !== el && !x.contains(el) && !el.contains(x) && !x.inert)
       apagados.current.forEach((x) => (x.inert = true))
       hueco.current = el
       setActivo(id)

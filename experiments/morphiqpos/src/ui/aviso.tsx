@@ -5,6 +5,7 @@ import { GlassToast, GlassToastAction, GlassToastDescription, GlassToaster, Glas
 
 import { momento } from '~/momentos'
 import { avisarFuera } from '~/site/avisos-fuera'
+import { useNav } from '~/site/nav'
 import { usePrefs, type EstiloAvisos } from '~/site/prefs'
 
 import { cx, Ico, type IconoDe } from './base'
@@ -313,9 +314,10 @@ function Llegar({ suelo, calma }: { suelo: number; calma: boolean }) {
 
 // ─── El contenedor ─────────────────────────────────────────────────────────
 
-/** Cuánto hay de la orilla de abajo de la pantalla al borde de arriba de la barra flotante, en px. */
+/** Cuánto hay de la orilla de abajo de la pantalla al borde de arriba de la barra flotante, en px. Con la barra de lado, un margen. */
 function useSuelo() {
   const [suelo, setSuelo] = useState(0)
+  const { forma } = useNav()
   useLayoutEffect(() => {
     const nav = document.querySelector<HTMLElement>('.a-barra-flotante')
     const mide = () => {
@@ -331,7 +333,7 @@ function useSuelo() {
       ro?.disconnect()
       window.removeEventListener('resize', mide)
     }
-  }, [])
+  }, [forma])
   return suelo
 }
 

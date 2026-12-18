@@ -82,6 +82,7 @@ export function BotonPantallaCompleta() {
     <button
       type="button"
       className="a-redondo"
+      data-viaja="completa"
       aria-label={activa ? 'Salir de pantalla completa' : 'Pantalla completa'}
       title={porF11 ? 'Sal con F11' : activa ? 'Salir de pantalla completa' : 'Pantalla completa'}
       aria-disabled={porF11 || undefined}
