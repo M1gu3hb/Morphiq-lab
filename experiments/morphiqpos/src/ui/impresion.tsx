@@ -1,4 +1,4 @@
-import { AlertCircleIcon, PrinterCheckIcon, PrinterIcon, PrinterOffIcon, Refresh01Icon, WifiDisconnected01Icon } from '@hugeicons/core-free-icons'
+import { AlertCircleIcon, PrinterCheckIcon, PrinterIcon, PrinterOffIcon, WifiDisconnected01Icon } from '@hugeicons/core-free-icons'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { momento } from '~/momentos'
@@ -6,7 +6,7 @@ import { seMueve, usePrefs } from '~/site/prefs'
 import { CURVAS, IMPRESION, RESORTES, resorteCss } from '~/tokens'
 
 import { cx, Ico } from './base'
-import { Boton } from './controles'
+import { EstadoVuelta } from './idavuelta'
 import { usePapel, type ControlImpresora, type FalloImpresora } from './impresora'
 
 // La impresión que se ve: una ranura de vidrio de la que sale el papel. Mientras imprime sólo se ve la última
@@ -313,18 +313,13 @@ export function Impresion({
         <div className="a-impresion-pie-dentro">
           <div role="status" aria-live="polite" aria-atomic="true">
             {pie && (
-              <div key={`${pie.titulo}-${intento}`} className="a-impresion-estado" data-tono={fase === 'fallo' ? 'alerta' : undefined}>
-                <Ico icon={pie.icono} size={18} className="a-impresion-icono" />
-                <span className="min-w-0">
-                  <span className="block text-[0.875rem] font-medium text-pretty">{pie.titulo}</span>
-                  <span className="a-etiqueta block text-pretty">{pie.detalle}</span>
-                </span>
-                {fase === 'fallo' && vistaLista && (
-                  <Boton tono="secundario" talla="chico" antes={Refresh01Icon} onClick={control.reintentar}>
-                    Reintentar
-                  </Boton>
-                )}
-              </div>
+              <EstadoVuelta
+                clave={`${pie.titulo}-${intento}`}
+                className="a-impresion-estado"
+                dicho={{ titulo: pie.titulo, detalle: pie.detalle, tono: fase === 'fallo' ? 'alerta' : undefined }}
+                delante={<Ico icon={pie.icono} size={18} />}
+                alReintentar={fase === 'fallo' && vistaLista ? control.reintentar : undefined}
+              />
             )}
           </div>
         </div>

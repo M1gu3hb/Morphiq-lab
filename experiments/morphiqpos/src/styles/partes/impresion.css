@@ -149,35 +149,9 @@
   margin-inline: -6px;
   padding-inline: 6px;
 }
+/* La línea es la de toda ida y vuelta (`.a-vuelta-estado`, partes/idavuelta.css): aquí sólo su aire. */
 .a-impresion-estado {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 10px;
   padding: 14px 2px 6px;
-  text-align: left;
-  animation: a-impresion-dice 260ms var(--ease-out) both;
-}
-/* Angosto (el recibo, el panel, un teléfono): «Reintentar» baja debajo del texto, alineado con él. */
-@container impresion (width < 400px) {
-  .a-impresion-estado > .a-boton {
-    grid-column: 2;
-    justify-self: start;
-  }
-}
-.a-impresion-icono {
-  color: var(--a-tinta-suave);
-}
-.a-impresion-estado[data-tono='alerta'] .a-impresion-icono {
-  color: var(--a-alerta-texto);
-}
-@keyframes a-impresion-dice {
-  from {
-    opacity: 0;
-    filter: blur(3px);
-    transform: translateY(-3px);
-  }
 }
 
 /* ── Calma y reduced motion ──────────────────────────────────────────────── */
@@ -191,9 +165,6 @@
 }
 .a-impresion[data-calma] .a-ranura-luz {
   animation: none;
-}
-.a-impresion[data-calma] .a-impresion-estado {
-  animation-name: a-impresion-funde;
 }
 .a-impresion[data-calma][data-entra] {
   animation-name: a-impresion-funde;
@@ -210,7 +181,6 @@
   .a-ranura-luz {
     animation: none !important;
   }
-  .a-impresion-estado,
   .a-impresion[data-entra] {
     animation-name: a-impresion-funde;
   }
