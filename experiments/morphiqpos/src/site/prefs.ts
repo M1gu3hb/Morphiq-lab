@@ -71,6 +71,15 @@ export const VIBRACIONES: readonly Vibracion[] = ['apagada', 'conSonido', 'siemp
 /** Cuándo se pide que la pantalla no se apague (site/despierta.ts): nunca, en Cocina o todo el turno. */
 export type PantallaEncendida = 'no' | 'cocina' | 'turno'
 export const PANTALLAS_ENCENDIDAS: readonly PantallaEncendida[] = ['no', 'cocina', 'turno']
+/** Lo que contesta el otro lado en este POS de ejemplo (site/idavuelta.ts): la cocina al mandarle una comanda… */
+export type SimCocina = 'recibe' | 'sinRespuesta' | 'respuestaPerdida'
+export const SIM_COCINA: readonly SimCocina[] = ['recibe', 'sinRespuesta', 'respuestaPerdida']
+/** …a qué paso cocina la cocina simulada (segundos para verlo completo, o minutos como en un servicio)… */
+export type RitmoCocina = 'demo' | 'real'
+export const RITMOS_COCINA: readonly RitmoCocina[] = ['demo', 'real']
+/** …y la terminal de tarjeta al mandarle un cobro. */
+export type SimTerminal = 'aprueba' | 'rechaza' | 'sinRespuesta'
+export const SIM_TERMINAL: readonly SimTerminal[] = ['aprueba', 'rechaza', 'sinRespuesta']
 
 export const ANIMACIONES = ['gota', 'estirar', 'cobro', 'construccion', 'graficas', 'morph', 'indicador'] as const
 export type Animacion = (typeof ANIMACIONES)[number]
@@ -157,6 +166,14 @@ export type Personal = {
   vibracion: Vibracion
   pantallaEncendida: PantallaEncendida
   avisosFuera: boolean
+  /** La ida y vuelta de ejemplo (site/idavuelta.ts): qué contestan la cocina y la terminal, y a qué paso se cocina. */
+  simCocina: SimCocina
+  ritmoCocina: RitmoCocina
+  simTerminal: SimTerminal
+  /** Hace como que este aparato se quedó sin red: lo que se manda espera en cola. */
+  sinConexion: boolean
+  /** Con Cocina abierta, otros meseros mandan comandas de ejemplo. */
+  llegadas: boolean
 }
 
 export type Prefs = {
@@ -224,6 +241,11 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   vibracion: 'conSonido',
   pantallaEncendida: 'cocina',
   avisosFuera: false,
+  simCocina: 'recibe',
+  ritmoCocina: 'demo',
+  simTerminal: 'aprueba',
+  sinConexion: false,
+  llegadas: true,
 } as Personal)
 
 type Rango = { min: number; max: number; paso: number }
@@ -285,9 +307,17 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'fondoSusurros':
     case 'fondoLentos':
     case 'avisosFuera':
+    case 'sinConexion':
+    case 'llegadas':
       return bool(v)
     case 'vibracion':
       return uno(v, VIBRACIONES)
+    case 'simCocina':
+      return uno(v, SIM_COCINA)
+    case 'ritmoCocina':
+      return uno(v, RITMOS_COCINA)
+    case 'simTerminal':
+      return uno(v, SIM_TERMINAL)
     case 'pantallaEncendida':
       return uno(v, PANTALLAS_ENCENDIDAS)
     case 'fondoRespuesta':

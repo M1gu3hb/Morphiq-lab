@@ -1554,6 +1554,37 @@ html:has(.a-dialogo[open]) {
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
 }
+/* Una comanda nueva: el canto de su ficha se enciende con el color de la pantalla hasta que alguien la toma. */
+.a-ficha-luz {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--a-acento) 62%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--a-acento) 16%, transparent);
+  opacity: 0;
+  transition: opacity 420ms var(--ease-out);
+}
+.a-ficha-luz[data-nueva] {
+  opacity: 1;
+  animation: a-ficha-llega 1400ms var(--ease-out);
+}
+@keyframes a-ficha-llega {
+  from {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--a-acento) 80%, transparent),
+      inset 0 0 34px color-mix(in srgb, var(--a-acento) 30%, transparent);
+  }
+}
+[data-movimiento='calma'] .a-ficha-luz {
+  animation: none;
+  transition: none;
+}
 .a-salida {
   display: inline-flex;
   align-items: center;
@@ -1679,6 +1710,7 @@ html:has(.a-dialogo[open]) {
 @import './partes/estados.css';
 @import './partes/menus.css';
 @import './partes/impresion.css';
+@import './partes/idavuelta.css';
 /* PWA */
 @import './partes/aparato.css';
 @import './partes/entrada.css';
