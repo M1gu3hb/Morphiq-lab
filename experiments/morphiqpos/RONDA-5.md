@@ -68,8 +68,8 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 
 ## Decisiones que valen para toda la ronda
 
-- **Personas de ejemplo** (`src/data/personal.ts`): Sofía Herrera, dueña, PIN `1111` → Día ·
-  Brenda Solís, caja, `2222` → Cobrar · Itzel Ramírez, mesera, `3333` → Mesas · Tomás Aguilar,
+- **Personas de ejemplo** (`src/data/personal.ts`): Maydana Herrera, dueña, PIN `1111` → Día ·
+  Miguel Solís, caja, `2222` → Cobrar · Itzel Ramírez, mesera, `3333` → Mesas · Tomás Aguilar,
   cocina, `4444` → Cocina. El PIN identifica a la persona (cuatro toques, como en un POS de piso);
   no se elige primero «quién soy».
 - **El PIN es interfaz, no seguridad.** `middleware.js` no se toca. La persona activa vive en

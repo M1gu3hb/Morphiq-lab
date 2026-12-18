@@ -10,7 +10,7 @@ export const IVA = 0.16
 export const TURNO = [
   { nombre: 'Itzel Ramírez', iniciales: 'IR', cat: 'brasa' },
   { nombre: 'Ramiro Cárdenas', iniciales: 'RC', cat: 'mar' },
-  { nombre: 'Brenda Solís', iniciales: 'BS', cat: 'entradas' },
+  { nombre: 'Miguel Solís', iniciales: 'MS', cat: 'entradas' },
   { nombre: 'Emiliano Ortega', iniciales: 'EO', cat: 'tacos' },
   { nombre: 'Paola Méndez', iniciales: 'PM', cat: 'postres' },
   { nombre: 'Joaquín Villaseñor', iniciales: 'JV', cat: 'bebidas' },

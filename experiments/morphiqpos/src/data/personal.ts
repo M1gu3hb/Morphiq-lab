@@ -25,8 +25,8 @@ export type Persona = {
 }
 
 export const PERSONAS: readonly Persona[] = [
-  { id: 'sofia', nombre: 'Sofía Herrera', corto: 'Sofía', iniciales: 'SH', rol: 'duena', puesto: 'Dueña', pin: '1111' },
-  { id: 'brenda', nombre: 'Brenda Solís', corto: 'Brenda', iniciales: 'BS', rol: 'caja', puesto: 'Cajera', pin: '2222', mesero: 2 },
+  { id: 'maydana', nombre: 'Maydana Herrera', corto: 'Maydana', iniciales: 'MH', rol: 'duena', puesto: 'Dueña', pin: '1111' },
+  { id: 'miguel', nombre: 'Miguel Solís', corto: 'Miguel', iniciales: 'MS', rol: 'caja', puesto: 'Cajero', pin: '2222', mesero: 2 },
   { id: 'itzel', nombre: 'Itzel Ramírez', corto: 'Itzel', iniciales: 'IR', rol: 'mesero', puesto: 'Mesera', pin: '3333', mesero: 0 },
   { id: 'tomas', nombre: 'Tomás Aguilar', corto: 'Tomás', iniciales: 'TA', rol: 'cocina', puesto: 'Cocinero', pin: '4444' },
 ]

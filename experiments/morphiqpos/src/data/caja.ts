@@ -14,7 +14,7 @@ export const METODOS: Record<Metodo, { nombre: string }> = {
 /** Lo vendido hoy por método (suma DIAS.hoy.venta). */
 export const VENTA_POR_METODO: Record<Metodo, number> = { tarjeta: 29379.5, efectivo: 12794.5, transferencia: 5212.5 }
 
-export const TURNO = { caja: 'Caja 1', cajera: 'Brenda Solís', abrio: '13:00', tickets: DIAS.hoy.tickets, folio: 'MP-C-0213' } as const
+export const TURNO = { caja: 'Caja 1', cajera: 'Miguel Solís', abrio: '13:00', tickets: DIAS.hoy.tickets, folio: 'MP-C-0213' } as const
 
 /** Lo que entró y salió del cajón además de las ventas. */
 export const MOVIMIENTOS_CAJA: readonly { hora: string; concepto: string; monto: number }[] = [
@@ -39,7 +39,7 @@ export const DENOMINACIONES: readonly Denominacion[] = [
   { valor: 0.5, tipo: 'moneda' },
 ]
 
-/** El primer conteo de la cajera: le faltan cuatro pesos. */
+/** El primer conteo de quien lleva la caja: le faltan cuatro pesos. */
 export const CONTEO_INICIAL: Record<number, number> = { 1000: 4, 500: 9, 200: 8, 100: 9, 50: 5, 20: 6, 10: 2, 5: 2, 2: 3, 1: 4, 0.5: 1 }
 
 export const nombreDe = (d: Denominacion) => (d.valor < 1 ? '50 ¢' : `$${d.valor.toLocaleString('es-MX')}`)

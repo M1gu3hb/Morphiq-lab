@@ -2165,7 +2165,7 @@ mockups (es de la foto, no de la interfaz) y la tipografía en versalitas de Cre
 
 **Qué hay.** `/morphiqpos` abre en una pantalla que pregunta «¿Quién entra?». Cuatro dígitos identifican
 a la persona (no se elige primero «quién soy»: en piso son cuatro toques y ya). Cada quien llega a su
-pantalla: Sofía, dueña, `1111` → Día · Brenda, cajera, `2222` → Cobrar · Itzel, mesera, `3333` → Mesas ·
+pantalla: Maydana, dueña, `1111` → Día · Miguel, cajero, `2222` → Cobrar · Itzel, mesera, `3333` → Mesas ·
 Tomás, cocinero, `4444` → Cocina. Las fichas de abajo dicen los PIN de prueba y, al tocarlas, lo teclean
 solas (se ve el mismo recorrido que a mano).
 
@@ -2199,7 +2199,7 @@ guarda en `sessionStorage`: una pestaña es un turno abierto; al cerrar la app s
   marca) están en `opacity: 0` hasta que la que viene volando aterriza; ahí se cambia una por otra. Sin
   eso se veían dobles.
 - **Salir es la misma familia al revés** (720 ms): el POS se funde y se desenfoca, la marca sube a ser
-  gota, la hoja se encoge a la placa, la ficha se vuelve «Hasta luego, Sofía», el gradiente se cierra
+  gota, la hoja se encoge a la placa, la ficha se vuelve «Hasta luego, Maydana», el gradiente se cierra
   sobre el teclado y vuelve la paleta de la puerta. Después de salir, quien entra llega a **su**
   pantalla, no a la que dejó el anterior.
 - **Calma y `prefers-reduced-motion`**: un fundido de 320 ms; nada vuela.

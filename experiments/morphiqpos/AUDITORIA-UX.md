@@ -112,7 +112,7 @@ POS completo, no rehacer lo que ya se siente bien.
 |---|----------|-----------|--------|--------|
 | X1 | El turno ya está abierto cuando llego: no hay **apertura de caja** (contar el fondo, quién abre, a qué hora) | P1 | tuyo (T6) | ○ B5 |
 | X2 | No se pueden registrar **entradas y salidas** de efectivo durante el turno (pago a proveedor, retiro): hoy son tres líneas fijas | P2 | tuyo | ○ B5 |
-| X3 | La cajera es «Brenda Solís» fija: debe ser quien entró | P2 | mío | ✔ B2 |
+| X3 | Quien lleva la caja salía con un nombre fijo: debe ser quien entró | P2 | mío | ✔ B2 |
 | X4 | El cajón: la apertura sí tiene ida y vuelta (ronda 4). Bien | — | — | ✔ |
 | X5 | En escritorio la cápsula tapa el teclado del conteo (ver N1) | P1 | mío | ✔ B3 |
 

@@ -138,7 +138,7 @@ export const PLATILLOS = [
 export const MESEROS = [
   { nombre: 'Itzel Ramírez', corto: 'Itzel', iniciales: 'IR', propina: 1486, mesas: 9, venta: 12870 },
   { nombre: 'Ramiro Cárdenas', corto: 'Ramiro', iniciales: 'RC', propina: 1204.5, mesas: 8, venta: 10950 },
-  { nombre: 'Brenda Solís', corto: 'Brenda', iniciales: 'BS', propina: 1038, mesas: 7, venta: 9436.5 },
+  { nombre: 'Miguel Solís', corto: 'Miguel', iniciales: 'MS', propina: 1038, mesas: 7, venta: 9436.5 },
   { nombre: 'Emiliano Ortega', corto: 'Emiliano', iniciales: 'EO', propina: 842, mesas: 6, venta: 7980 },
   { nombre: 'Paola Méndez', corto: 'Paola', iniciales: 'PM', propina: 642, mesas: 5, venta: 6150 },
 ] as const
