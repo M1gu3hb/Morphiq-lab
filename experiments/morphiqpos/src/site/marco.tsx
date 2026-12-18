@@ -1,9 +1,12 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 import { NEGOCIO } from '~/data/restaurante'
 import { Avisos } from '~/ui/aviso'
 import { LogoMorphiq } from '~/ui/logo'
+import { SinRed } from '~/ui/sin-red'
 
+import { arrancarAvisosDeCocina } from './cocina-avisa'
+import { arrancarCocinaSimulada } from './cocina-simulada'
 import { usePantallaEncendida } from './despierta'
 import { BotonTema, Engrane, ID_PANEL, Quien } from './herramientas'
 import { Navegacion } from './navegacion'
@@ -55,6 +58,15 @@ export function Marco({ children }: { children: ReactNode }) {
   const { pantallaEncendida } = usePrefs()
   usePantallaEncendida(pantallaEncendida === 'turno')
   const { forma } = useNav()
+  // El otro lado del turno: la red, la cocina y el resto del salón, simulados; y los avisos de lo que contestan.
+  useEffect(() => {
+    const sinAvisos = arrancarAvisosDeCocina()
+    const sinCocina = arrancarCocinaSimulada()
+    return () => {
+      sinAvisos()
+      sinCocina()
+    }
+  }, [])
   return (
     <div className="a-app">
       <a href="#contenido" className="a-boton a-salto" data-tono="primario" data-talla="chico">
@@ -70,6 +82,7 @@ export function Marco({ children }: { children: ReactNode }) {
       <MedidorCosto />
       <PanelPersonalizacion id={ID_PANEL} />
       <Avisos />
+      <SinRed />
     </div>
   )
 }

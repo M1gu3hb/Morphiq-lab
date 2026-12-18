@@ -1,20 +1,17 @@
-import { FilterHorizontalIcon, Notification01Icon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
+import { FilterHorizontalIcon, PlayIcon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 
-import { comandaDe, ESTACIONES, estacionDe, LLEGADAS, reloj, RITMO, urgenciaDe, type Comanda, type Estacion, type Urgencia } from '~/data/cocina'
+import { enCocina, ESTACIONES, estacionDe, reloj, RITMO, urgenciaDe, type Comanda, type Estacion, type Urgencia } from '~/data/cocina'
 import { platillo } from '~/data/menu'
 import { COCINA, MESEROS } from '~/data/restaurante'
 import { momento } from '~/momentos'
-import { avisaFuera } from '~/site/avisos-fuera'
 import { usePantallaEncendida } from '~/site/despierta'
-import { hrefDe } from '~/site/router'
 import { usePrefs } from '~/site/prefs'
-import { alternarPieza, entraComanda, regresarComanda, sacarComanda, terminarPiezas, useSesion } from '~/site/sesion'
+import { alternarPieza, regresarComanda, sacarComanda, terminarPiezas, tomarComanda, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
 import { Boton, Segmentado } from '~/ui/controles'
-import { Interruptor } from '~/ui/entradas'
 import { Estado } from '~/ui/estado'
 import { useEstirar } from '~/ui/estirar'
 import { Menu, MenuBoton, MenuCasilla, MenuGrupo, MenuGrupoRadio, MenuLista, MenuRadio, MenuRaya, MenuRotulo } from '~/ui/menus'
@@ -23,6 +20,11 @@ import { Suelta, Tarjeta } from '~/ui/tarjeta'
 // Cocina: lo que se lee a dos metros. Cada comanda es una ficha con su reloj en matriz de puntos, que
 // pasa de verde a ámbar a rojo según la meta; las piezas se tachan con un toque y la ficha sale entera.
 // Con el filtro, cada estación ve sólo lo suyo.
+//
+// Lo que se toca aquí es la vuelta de quien mandó la comanda (ronda 5, site/idavuelta.ts): una comanda llega
+// «nueva»; al empezarla (o al tachar su primera pieza) el mesero ve «En preparación»; cada pieza tachada avanza
+// su recorrido, y «Sale» la deja en el pase: «Lista para servir». Las que entran las manda el resto del salón
+// (site/cocina-simulada.ts) o quien toma la orden en este aparato.
 
 type Filtro = 'todo' | Estacion
 type Orden = 'viejas' | 'nuevas' | 'mesa'
@@ -52,9 +54,6 @@ function useAhora() {
   return t
 }
 
-// Las llegadas de ejemplo siguen donde iban aunque se salga de la pantalla y se vuelva.
-let llegadas = 0
-
 function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Filtro; i: number }) {
   const segundos = Math.max(0, Math.floor((ahora - c.entro) / 1000))
   const urgencia = urgenciaDe(segundos)
@@ -62,6 +61,8 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
   const hechas = mias.filter((p) => p.hecha).length
   const completa = hechas === mias.length
   const total = mias.reduce((s, p) => s + p.cantidad, 0)
+  /** Llegó y nadie la ha tomado. */
+  const nueva = !c.vista
 
   const piezasUl = useRef<HTMLUListElement>(null)
   // Las piezas que se filtran por estación se pliegan y la ficha se estira o encoge con ellas.
@@ -83,8 +84,10 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
   }
 
   return (
-    <li data-e={c.id} data-comanda={c.id} tabIndex={-1} aria-label={`Comanda de la mesa ${c.mesa}`} className="min-w-0 rounded-ficha outline-offset-2">
+    <li data-e={c.id} data-comanda={c.id} tabIndex={-1} aria-label={`Comanda ${nueva ? 'nueva ' : ''}de la mesa ${c.mesa}`} className="min-w-0 rounded-ficha outline-offset-2">
       <Tarjeta i={i} talla="ficha" silueta={false} hueco="h-full" className={cx('flex h-full flex-col p-3.5 transition-opacity duration-200 ease-out motion-reduce:transition-none [[data-movimiento=calma]_&]:transition-none', filtro !== 'todo' && completa && 'opacity-60')}>
+        {/* Nueva: el canto de la ficha se enciende hasta que alguien la toma. */}
+        <span aria-hidden className="a-ficha-luz" data-nueva={nueva ? '' : undefined} />
         <header className="flex items-start justify-between gap-3 px-1.5 pt-1.5">
           <div className="min-w-0">
             <h2 className="text-[1.625rem] leading-none font-light tracking-[-0.03em]">Mesa {c.mesa}</h2>
@@ -129,11 +132,26 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
         </ul>
         <footer className="mt-auto flex items-center justify-between gap-3 px-1.5 pt-3 pb-1">
           <span className="a-etiqueta tabular-nums" aria-live="polite">
-            {hechas} de {mias.length} listas
+            {nueva ? 'Nueva · sin empezar' : `${hechas} de ${mias.length} listas`}
           </span>
-          <Boton talla="chico" tono={completa && filtro === 'todo' ? 'primario' : 'secundario'} antes={Tick02Icon} disabled={filtro !== 'todo' && completa} onClick={sale}>
-            {filtro === 'todo' ? 'Sale' : completa ? `${ESTACIONES[filtro].nombre} lista` : 'Todo listo'}
-          </Boton>
+          {nueva ? (
+            // Tomarla es contestarle al mesero: desde aquí su comanda dice «En preparación».
+            <Boton
+              talla="chico"
+              antes={PlayIcon}
+              data-sonido="ninguno"
+              onClick={(e) => {
+                momento('empezar', { desde: e.currentTarget })
+                tomarComanda(c.id)
+              }}
+            >
+              Empezar
+            </Boton>
+          ) : (
+            <Boton talla="chico" tono={completa && filtro === 'todo' ? 'primario' : 'secundario'} antes={Tick02Icon} disabled={filtro !== 'todo' && completa} onClick={sale}>
+              {filtro === 'todo' ? 'Sale' : completa ? `${ESTACIONES[filtro].nombre} lista` : 'Todo listo'}
+            </Boton>
+          )}
         </footer>
       </Tarjeta>
     </li>
@@ -149,37 +167,18 @@ export default function Cocina() {
   const { filtroCocina, pantallaEncendida } = usePrefs()
   // La tableta de cocina no se apaga mientras esta pantalla está abierta (con «Todo el turno», la pide el marco).
   usePantallaEncendida(pantallaEncendida === 'cocina')
-  const [entran, setEntran] = useState(true)
   const lista = useRef<HTMLUListElement>(null)
   // Las que ya estaban al abrir entran escalonadas; las que llegan después, de inmediato.
   const deInicio = useRef(new Set(s.cocina.map((c) => c.id)))
 
-  useEffect(() => {
-    if (!entran) return
-    const id = window.setInterval(() => {
-      const l = LLEGADAS[llegadas]
-      // Con la pantalla oculta no entran (nadie las ve), salvo que el aparato avise en segundo plano: ahí llegan y avisan.
-      if (!l || (document.visibilityState !== 'visible' && !avisaFuera())) return
-      llegadas++
-      const c = comandaDe(l.mesa, l.mesero, 0, l.recetas)
-      entraComanda(c)
-      // La comanda entra por arriba a la derecha (donde aparece el aviso): de ahí sale la luz (fondo/reaccion.ts).
-      momento('comandaNueva', { x: 0.82, y: 0.12 })
-      avisar({
-        titulo: `Entra comanda · Mesa ${l.mesa}`,
-        detalle: `${piezasDe(c.piezas.reduce((n, p) => n + p.cantidad, 0))} · ${MESEROS[l.mesero].corto}`,
-        icono: Notification01Icon,
-        fuera: { url: hrefDe('cocina'), etiqueta: `comanda-${c.id}` },
-      })
-    }, 13000)
-    return () => window.clearInterval(id)
-  }, [entran])
-
-  const enCurso = s.cocina.filter((c) => !c.salio)
+  // Lo que está en cocina: llegó y no ha salido (lo que va en camino todavía no es de cocina).
+  const enCurso = s.cocina.filter(enCocina)
+  const nuevas = enCurso.filter((c) => !c.vista).length
   const visibles = (filtro === 'todo' ? enCurso : enCurso.filter((c) => c.piezas.some((p) => estacionDe(p.platillo) === filtro))).sort(ORDENAR[orden])
   // Orden de llegada (ui/construir.ts): cuántas hay y las atrasadas (0), los filtros (1) y las comandas de la más vieja a la más nueva (1…).
   const antiguedad = [...visibles].sort((a, b) => a.entro - b.entro).map((c) => c.id)
-  const salieron = s.cocina.filter((c) => c.salio).sort((a, b) => b.salio! - a.salio!)
+  // El pase: primero las que esperan a su mesero, luego las que ya se llevaron.
+  const salieron = s.cocina.filter((c) => c.salio).sort((a, b) => Number(!!a.servida) - Number(!!b.servida) || b.salio! - a.salio!)
   // Las fichas que salen se pliegan, las demás se deslizan a su lugar y la rejilla se estira (las nuevas traen su propia entrada).
   const estiraLista = useEstirar(lista, visibles.map((c) => c.id).join(), { entra: false })
   const salidas = useRef<HTMLUListElement>(null)
@@ -221,6 +220,13 @@ export default function Cocina() {
         <Suelta i={0} className="min-w-0">
           {/* Lo que pide atención, como palabras en su tono; el promedio, como cifra con su rótulo. Sin fichas. */}
           <ul className="flex flex-wrap items-baseline gap-x-5 gap-y-2 lg:justify-end" aria-live="polite">
+            {nuevas > 0 && (
+              <li>
+                <Estado tono="neutro" talla="grande" vivo>
+                  {nuevas === 1 ? '1 nueva' : `${nuevas} nuevas`}
+                </Estado>
+              </li>
+            )}
             {atrasadas > 0 && (
               <li>
                 <Estado tono="mal" talla="grande">
@@ -301,13 +307,6 @@ export default function Cocina() {
             </MenuLista>
           </Menu>
         </div>
-        <div className="flex items-center gap-3">
-          {/* Una etiqueta de verdad: tocar el texto también cambia el interruptor. */}
-          <label id="cocina-entran" htmlFor="cocina-entran-i" className="cursor-pointer text-[0.875rem] text-suave">
-            Entran comandas de ejemplo
-          </label>
-          <Interruptor id="cocina-entran-i" activo={entran} alCambiar={setEntran} rotulo="cocina-entran" />
-        </div>
       </Suelta>
 
       {/* La rejilla siempre está: al salir la última ficha se pliega en su sitio y entonces aparece el aviso. */}
@@ -328,12 +327,14 @@ export default function Cocina() {
 
       {verSalidas && salieron.length > 0 && (
         <Suelta i={4} className="pt-8">
-          <h2 className="a-etiqueta">Salieron hace poco</h2>
+          <h2 className="a-etiqueta">En el pase y servidas</h2>
           <ul ref={salidas} {...estiraSalidas} className="mt-3 flex flex-wrap gap-2">
             {salieron.slice(0, 6).map((c) => (
               <li key={c.id} data-e={c.id} className="a-salida">
                 <span className="font-medium">Mesa {c.mesa}</span>
                 <span className="text-suave tabular-nums">{reloj((c.salio! - c.entro) / 1000)}</span>
+                {/* Quién la tiene: en el pase espera a su mesero; servida, ya está en la mesa. */}
+                <span className={c.servida ? 'text-tenue' : 'text-suave'}>{c.servida ? 'servida' : `espera a ${MESEROS[c.mesero].corto}`}</span>
                 <button type="button" className="a-salida-regresa" aria-label={`Regresar la comanda de la mesa ${c.mesa} a la cola`} onClick={(e) => {
                   momento('deshacer', { desde: e.currentTarget })
                   regresarComanda(c.id)

@@ -1,3 +1,5 @@
+import type { Fase } from '~/site/idavuelta'
+
 import { COMANDA_EJEMPLO, MESA_EJEMPLO, totalDe } from './menu'
 import { AHORA, COCINA, MESAS, MESEROS, type EstadoMesa } from './restaurante'
 
@@ -49,9 +51,17 @@ export type Mesa = {
   cobrado?: number
   pagoHace?: number
   reserva?: { hora: string; nombre: string; personas: number }
+  /** Lo que la mesa tiene en cocina ahora mismo (lo pone la sesión): la ronda que más le importa al mesero. */
+  cocina?: CocinaDeMesa
 }
 
+/** La ida y vuelta con cocina, resumida para la mesa: en qué va, cuántas piezas lleva hechas y desde cuándo. */
+export type CocinaDeMesa = { ronda: string; fase: Fase; hechas: number; total: number; desde: number }
+
 type Lugar = [zona: Zona, forma: Forma, sillas: number, x: number, y: number]
+
+/** Quién atiende cada mesa en el ejemplo (índice en MESEROS). Itzel, la mesera de prueba, lleva la 5, la 10 y la 15. */
+export const meseroDe = (n: number) => (n * 3) % MESEROS.length
 
 const TAMANO: Record<Forma, (sillas: number) => [number, number]> = {
   redonda: (s) => (s <= 2 ? [9, 9] : [11, 11]),
@@ -108,7 +118,7 @@ const RESERVAS: Record<number, { hora: string; nombre: string; personas: number 
   17: { hora: '20:00', nombre: 'Daniela Ortiz', personas: 2 },
 }
 const CUENTA_HACE: Record<number, number> = { 3: 6, 11: 2, 19: 9 }
-const ESPERA: Record<number, number> = { [MESA_EJEMPLO]: 9, 10: 12, 18: 5 }
+const ESPERA: Record<number, number> = { [MESA_EJEMPLO]: 9, 10: 15, 18: 5 }
 /** Las que no son lo que se ve: 14 llama al mesero (comía) y 1 y 2 son un solo grupo. */
 const ANTES: Record<number, EstadoMesa> = { 14: 'comiendo', 1: 'comiendo', 2: 'libre' }
 const UNIDA_CON: Record<number, number> = { 1: 2, 2: 1 }
@@ -129,7 +139,7 @@ export const SALON_INICIAL: readonly Mesa[] = LUGARES.map(([zona, forma, sillas,
     w,
     h,
     estado,
-    mesero: (n * 3) % MESEROS.length,
+    mesero: meseroDe(n),
     comensales: viva?.[0] ?? 0,
     minutos: viva?.[1] ?? 0,
     consumo: viva?.[2] ?? 0,

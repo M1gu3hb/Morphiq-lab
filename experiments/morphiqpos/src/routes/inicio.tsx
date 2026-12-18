@@ -2,7 +2,7 @@ import { ArrowRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons
 import type { PointerEvent, ReactNode } from 'react'
 
 import { CONTEO_INICIAL, DENOMINACIONES, MOVIMIENTOS_CAJA, VENTA_POR_METODO } from '~/data/caja'
-import { ESTACIONES } from '~/data/cocina'
+import { enCocina, ESTACIONES } from '~/data/cocina'
 import { CATEGORIAS, COMANDA_EJEMPLO, MESA_EJEMPLO, piezasDe, totalDe } from '~/data/menu'
 import { COCINA, DIAS, enServicio, esperaCobro, mxn, NEGOCIO } from '~/data/restaurante'
 import { SALON_INICIAL } from '~/data/salon'
@@ -78,7 +78,7 @@ export default function Inicio() {
   const reservadas = cuenta('reservada')
   const ocupadas = SALON_INICIAL.filter((m) => enServicio(m.estado)).length
   const consumo = totalDe(COMANDA_EJEMPLO)
-  const enCocina = s.cocina.filter((c) => !c.salio).length
+  const enCurso = s.cocina.filter(enCocina).length
   const debeHaber = MOVIMIENTOS_CAJA.reduce((t, m) => t + m.monto, 0) + VENTA_POR_METODO.efectivo
   const contado = DENOMINACIONES.reduce((t, d) => t + d.valor * (CONTEO_INICIAL[d.valor] ?? 0), 0)
 
@@ -180,7 +180,7 @@ export default function Inicio() {
               <Matriz texto={`${COCINA.minutos}:${String(COCINA.segundos).padStart(2, '0')}`} alto={46} lectura={`${COCINA.minutos} minutos ${COCINA.segundos} segundos`} className="mt-3" />
             </div>
             <p className="text-[0.8125rem] text-suave">
-              <span className="font-medium text-tinta tabular-nums">{enCocina}</span> en curso · {Object.values(ESTACIONES)
+              <span className="font-medium text-tinta tabular-nums">{enCurso}</span> en curso · {Object.values(ESTACIONES)
                 .map((e) => e.nombre)
                 .join(' · ')}
             </p>

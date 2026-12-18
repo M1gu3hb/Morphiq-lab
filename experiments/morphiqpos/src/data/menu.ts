@@ -131,6 +131,8 @@ export type Linea = {
   nota?: string
   /** Ya salió a cocina: no se edita. */
   enviada: boolean
+  /** La ronda (la comanda de cocina) con la que salió: de ahí se sabe si llegó, si la tomaron y si está lista. */
+  ronda?: string
 }
 
 /** Lo que cuesta una pieza con sus extras. */

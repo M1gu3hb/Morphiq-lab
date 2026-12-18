@@ -1,15 +1,16 @@
-import { Add01Icon, ArrowRight01Icon, ChefHatIcon, Invoice01Icon, SlidersHorizontalIcon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, ArrowRight01Icon, ChefHatIcon, Invoice01Icon, Refresh01Icon, SlidersHorizontalIcon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 
 import { GlassLayer } from '@/components/liquid-glass/glass-layer'
 
+import { faseDeComanda, type Comanda as ComandaCocina } from '~/data/cocina'
 import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
 import { enServicio, esperaCobro, MESEROS, mxn, mxn0 } from '~/data/restaurante'
 import { momento } from '~/momentos'
 import { estadoVisual, type Mesa } from '~/data/salon'
 import { useNav } from '~/site/nav'
 import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
-import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
+import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, reintentarEnvio, rondaAbierta, rondasDe, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, teclasRadio, useMedia, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
@@ -17,11 +18,12 @@ import { Boton, BotonEnlace, BotonLiquido } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
 import { Contador } from '~/ui/entradas'
 import { useConstruye } from '~/ui/construir'
-import { useConLaGota, useEstirar } from '~/ui/estirar'
+import { retrasarEntradas, useConLaGota, useEstirar } from '~/ui/estirar'
 import { calentarGota, soltarGota, type Destino } from '~/ui/gota'
 import { ElegirMesa } from '~/ui/elegir-mesa'
 import { Desplegable, DesplegableBoton, DesplegableCaja, DesplegableNota, DesplegableTitulo } from '~/ui/menus'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
+import { cocinaEnCorto, mostrarRonda, RondaCocina, SelloCocina } from '~/ui/vuelta-cocina'
 
 // Tomar orden: la carta a la izquierda, la comanda a la derecha. Un toque agrega; el contador crece en
 // la ficha; lo que lleva opciones se personaliza en una hoja. Lo nuevo se manda a cocina de un golpe.
@@ -322,7 +324,7 @@ function adonde(linea: HTMLElement | null) {
   destino?.focus({ preventScroll: false })
 }
 
-function LineaComanda({ l, mesa, marca }: { l: Linea; mesa: number; marca: boolean }) {
+function LineaComanda({ l, mesa, marca, hecha }: { l: Linea; mesa: number; marca: boolean; hecha?: boolean }) {
   const p = platilloDe(l.platillo)
   const resumen = resumenDe(l)
   const li = useRef<HTMLLIElement>(null)
@@ -344,6 +346,13 @@ function LineaComanda({ l, mesa, marca }: { l: Linea; mesa: number; marca: boole
       <span className={cx('min-w-0', !l.enviada && 'pt-1.5')}>
         <span className={cx('block text-[0.875rem] leading-snug text-pretty', l.enviada ? 'text-suave' : 'font-medium')}>
           {p.nombre}
+          {/* Cocina ya la tachó: la mesera lo ve en su comanda. */}
+          {hecha && (
+            <span className="a-cambia ml-1.5 inline-flex translate-y-[2px] text-bien">
+              <Ico icon={Tick02Icon} size={14} stroke={2} />
+              <span className="sr-only">, lista en cocina</span>
+            </span>
+          )}
         </span>
         {resumen && <span className="a-etiqueta mt-0.5 block text-pretty">{resumen}</span>}
       </span>
@@ -358,7 +367,7 @@ const ordenCategoria = (l: Linea) => CATEGORIAS.findIndex((c) => c.id === platil
  * Las líneas de la comanda. Con el color por categoría se ordenan como la carta (entradas, brasa, mar…) y se
  * agrupan con un encabezado discreto; sin él, quedan en el orden en que se pidieron.
  */
-function Lineas({ lineas, mesa, color, antes }: { lineas: readonly Linea[]; mesa: number; color: boolean; antes?: ReactNode }) {
+function Lineas({ lineas, mesa, color, antes, hechas }: { lineas: readonly Linea[]; mesa: number; color: boolean; antes?: ReactNode; hechas?: ReadonlySet<string> }) {
   const grupos = useMemo(() => {
     if (!color) return []
     const orden = [...lineas].sort((a, b) => ordenCategoria(a) - ordenCategoria(b))
@@ -371,8 +380,8 @@ function Lineas({ lineas, mesa, color, antes }: { lineas: readonly Linea[]; mesa
     <ul ref={ul} {...estira} className="divide-y divide-raya">
       {antes}
       {color
-        ? grupos.map((g) => <Grupo key={g.id} g={g} mesa={mesa} />)
-        : lineas.map((l) => <LineaComanda key={l.id} l={l} mesa={mesa} marca={false} />)}
+        ? grupos.map((g) => <Grupo key={g.id} g={g} mesa={mesa} hechas={hechas} />)
+        : lineas.map((l) => <LineaComanda key={l.id} l={l} mesa={mesa} marca={false} hecha={hechas?.has(l.id)} />)}
     </ul>
   )
 }
@@ -380,7 +389,7 @@ function Lineas({ lineas, mesa, color, antes }: { lineas: readonly Linea[]; mesa
 /** Lo que cambia la altura o el lugar de una línea (no su cantidad). */
 const claveLinea = (l: Linea) => `${l.id}:${l.enviada ? 'e' : 'n'}:${resumenDe(l)}`
 
-function Grupo({ g, mesa }: { g: { id: Categoria; nombre: string; lineas: Linea[] }; mesa: number }) {
+function Grupo({ g, mesa, hechas }: { g: { id: Categoria; nombre: string; lineas: Linea[] }; mesa: number; hechas?: ReadonlySet<string> }) {
   const ul = useRef<HTMLUListElement>(null)
   const estira = useEstirar(ul, g.lineas.map(claveLinea).join())
   return (
@@ -388,12 +397,75 @@ function Grupo({ g, mesa }: { g: { id: Categoria; nombre: string; lineas: Linea[
       <p className="a-grupo-cab a-etiqueta">{g.nombre}</p>
       <ul ref={ul} {...estira} className="divide-y divide-raya">
         {g.lineas.map((l) => (
-          <LineaComanda key={l.id} l={l} mesa={mesa} marca />
+          <LineaComanda key={l.id} l={l} mesa={mesa} marca hecha={hechas?.has(l.id)} />
         ))}
       </ul>
     </li>
   )
 }
+
+/** Las piezas de una ronda de una mesa de ejemplo que no trae sus líneas: lo que cocina tiene, tal como lo lee. */
+function PiezasDeRonda({ c }: { c: ComandaCocina }) {
+  return (
+    <ul className="divide-y divide-raya">
+      {c.piezas.map((p) => (
+        <li key={p.id} className="grid grid-cols-[auto_1fr] items-start gap-x-3 py-3">
+          <span className="mt-px min-w-6 text-[0.875rem] font-medium text-suave tabular-nums">{p.cantidad} ×</span>
+          <span className="min-w-0">
+            <span className="block text-[0.875rem] leading-snug text-suave text-pretty">
+              {platilloDe(p.platillo).nombre}
+              {p.hecha && (
+                <span className="a-cambia ml-1.5 inline-flex translate-y-[2px] text-bien">
+                  <Ico icon={Tick02Icon} size={14} stroke={2} />
+                  <span className="sr-only">, lista en cocina</span>
+                </span>
+              )}
+            </span>
+            {p.detalle && <span className="a-etiqueta mt-0.5 block text-pretty">{p.detalle}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * Una ronda de la comanda. Abierta (sin `c`) es «Por enviar»: se le agregan y quitan platillos. Al mandarla es LA
+ * MISMA pieza (su id ya era el de la ronda): su rótulo se vuelve el recorrido a cocina y sus líneas se quedan donde
+ * están. Mientras cocina trabaja, el recorrido avanza y cada platillo tachado se marca; al servirla, se va a «Servido».
+ */
+function Ronda({ id, c, lineas, mesa, color, raya, espera }: { id: string; c?: ComandaCocina; lineas: readonly Linea[]; mesa: number; color: boolean; raya: boolean; espera?: number }) {
+  const caja = useRef<HTMLDivElement>(null)
+  const estira = useEstirar(caja, c ? `${faseDeComanda(c)}${c.envio?.intento ?? ''}${c.yaEstaba ? 'y' : ''}` : 'abierta')
+  // Las líneas que cocina ya tachó (la pieza de una línea lleva su id: data/cocina.ts → piezasDeLineas).
+  const hechas = useMemo(() => new Set(c ? c.piezas.filter((p) => p.hecha).map((p) => p.id.slice(id.length + 1)) : []), [c, id])
+  // Si no llegó, su cabecera queda a la vista con «Reintentar» (es de lo que quien la mandó acaba de hacer). Que
+  // cocina termine otra ronda no mueve la lista: eso lo dicen su momento y, si no se ve, un aviso (cocina-avisa.ts).
+  const fallo = !!c && faseDeComanda(c) === 'fallo'
+  useEffect(() => {
+    if (!fallo) return
+    // Después de que la lista termine de acomodarse (ui/estirar.ts).
+    const t = window.setTimeout(() => mostrarRonda(id), seMueve() ? 360 : 0)
+    return () => window.clearTimeout(t)
+  }, [fallo, id])
+  return (
+    <div ref={caja} {...estira} data-e={id} data-bloque={id} className={cx(raya && 'mt-3 border-t border-raya pt-4')}>
+      {c ? (
+        <div data-e="ronda" className="pt-0.5 pb-1.5">
+          <RondaCocina c={c} espera={espera} />
+        </div>
+      ) : (
+        <p data-e="abierta" data-porenviar="" className="a-etiqueta">
+          Por enviar
+        </p>
+      )}
+      <div data-e="lineas">{lineas.length > 0 ? <Lineas lineas={lineas} mesa={mesa} color={color} hechas={hechas} /> : c && <PiezasDeRonda c={c} />}</div>
+    </div>
+  )
+}
+
+/** Cuánto se queda el botón diciendo «Llegó a cocina» antes de volver a su reposo (ms). */
+const DICE_LLEGO = 2400
 
 /**
  * Mide cuánto aire le queda a la comanda: dónde empieza la retícula (para que a scrollY=0 todo quepa entre lo
@@ -433,24 +505,66 @@ type Cifras = { piezas: number; porEnviar: number; total: number; totalNuevas: n
  * El cuerpo de la comanda: título, líneas (las de cocina y las por enviar), totales y acciones. El mismo en la
  * tarjeta de la pantalla ancha y en el menú líquido que sale de la píldora en el teléfono y la tableta.
  */
-function Comanda({ mesa, cifras, enMenu, alEnviar }: { mesa: Mesa; cifras: Cifras; enMenu?: boolean; alEnviar: (e: MouseEvent<HTMLElement>) => void }) {
+function Comanda({ mesa, cifras, enMenu, espera, alEnviar }: { mesa: Mesa; cifras: Cifras; enMenu?: boolean; espera?: { id: string; ms: number } | null; alEnviar: (e: MouseEvent<HTMLElement>) => void }) {
   const s = useSesion()
   const { colorCategoria } = usePrefs()
   const lineas = lineasDe(s, mesa.n)
   const nuevas = lineas.filter((l) => !l.enviada)
-  const enCocina = lineas.filter((l) => l.enviada)
+  // Las rondas que siguen con cocina (van en camino, se cocinan o esperan en el pase), de la más vieja a la más nueva.
+  const rondas = rondasDe(s, mesa.n)
+  const vivas = new Set(rondas.map((c) => c.id))
+  const servidas = lineas.filter((l) => l.enviada && !(l.ronda && vivas.has(l.ronda)))
+  const abierta = rondaAbierta(s, mesa.n)
   const total = consumoDe(s, mesa.n)
   const previo = s.previo[mesa.n] ?? 0
   const cuerpo = useRef<HTMLDivElement>(null)
-  const vacia = lineas.length === 0 && previo === 0
-  const hayCocina = enCocina.length > 0 || previo > 0
-  const todoEnCocina = nuevas.length === 0 && hayCocina
-  const estiraCuerpo = useEstirar(cuerpo, `${vacia ? 'v' : ''}${hayCocina ? 'c' : ''}${nuevas.length > 0 ? 'n' : ''}${todoEnCocina ? 'l' : ''}`)
-  const enviar = (
-    <>
-      Enviar a cocina{cifras.porEnviar > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(cifras.totalNuevas)}</span>}
-    </>
-  )
+  const vacia = lineas.length === 0 && previo === 0 && rondas.length === 0
+  const hayServido = servidas.length > 0 || previo > 0
+  const sinNuevas = nuevas.length === 0 && !vacia
+  const estiraCuerpo = useEstirar(cuerpo, `${vacia ? 'v' : ''}${hayServido ? 's' : ''}${rondas.map((c) => `${c.id}${faseDeComanda(c)}${c.envio?.intento ?? ''}`).join()}${nuevas.length > 0 ? abierta : ''}${sinNuevas ? 'l' : ''}`)
+
+  // El botón de enviar sigue a la última ronda que salió de aquí: va en camino, llegó hace un momento o no llegó.
+  const ultima = [...rondas].reverse().find((c) => c.propia)
+  const faseUltima = ultima && faseDeComanda(ultima)
+  const [ahora, setAhora] = useState(() => Date.now())
+  const llegoHace = ultima?.supo !== undefined ? ahora - ultima.supo : Infinity
+  useEffect(() => {
+    if (ultima?.supo === undefined) return
+    setAhora(Date.now())
+    const t = window.setTimeout(() => setAhora(Date.now()), Math.max(0, ultima.supo + DICE_LLEGO - Date.now()) + 30)
+    return () => window.clearTimeout(t)
+  }, [ultima?.id, ultima?.supo])
+  const boton =
+    nuevas.length > 0
+      ? { clave: 'enviar', icono: ChefHatIcon, alHacer: alEnviar, dice: <>Enviar a cocina{cifras.porEnviar > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(cifras.totalNuevas)}</span>}</> }
+      : faseUltima === 'fallo'
+        ? {
+            clave: 'reintentar',
+            icono: Refresh01Icon,
+            alHacer: (e: MouseEvent<HTMLElement>) => {
+              momento('enviar', { desde: e.currentTarget })
+              reintentarEnvio(ultima!.id)
+            },
+            dice: <>Reintentar envío</>,
+          }
+        : faseUltima === 'enviando'
+          ? { clave: 'enviando', icono: ChefHatIcon, cargando: true, dice: <>Enviando a cocina…</> }
+          : llegoHace < DICE_LLEGO
+            ? { clave: 'llego', icono: Tick02Icon, quieto: true, dice: <>Llegó a cocina</> }
+            : { clave: 'reposo', icono: ChefHatIcon, quieto: true, dice: <>Enviar a cocina</> }
+  const vestido = {
+    icono: boton.icono,
+    cargando: boton.cargando,
+    disabled: boton.quieto,
+    onClick: boton.alHacer,
+    'data-sonido': 'ninguno',
+    className: 'w-full',
+    children: (
+      <span key={boton.clave} className="a-cambia">
+        {boton.dice}
+      </span>
+    ),
+  }
   const titulo = (
     <>
       Comanda
@@ -496,11 +610,11 @@ function Comanda({ mesa, cifras, enMenu, alEnviar }: { mesa: Mesa; cifras: Cifra
               <p className="a-etiqueta mt-1">Toca un platillo para agregarlo.</p>
             </div>
           )}
-          {hayCocina && (
-            <div data-e="cocina">
-              <p className="a-etiqueta pt-1">En cocina o servido</p>
+          {hayServido && (
+            <div data-e="servido">
+              <p className="a-etiqueta pt-1">Servido</p>
               <Lineas
-                lineas={enCocina}
+                lineas={servidas}
                 mesa={mesa.n}
                 color={colorCategoria}
                 antes={
@@ -514,15 +628,13 @@ function Comanda({ mesa, cifras, enMenu, alEnviar }: { mesa: Mesa; cifras: Cifra
               />
             </div>
           )}
-          {nuevas.length > 0 && (
-            <div data-e="nuevas">
-              <p className={cx('a-etiqueta', hayCocina && 'mt-3 border-t border-raya pt-4')}>Por enviar</p>
-              <Lineas lineas={nuevas} mesa={mesa.n} color={colorCategoria} />
-            </div>
-          )}
-          {todoEnCocina && (
+          {rondas.map((c, k) => (
+            <Ronda key={c.id} id={c.id} c={c} lineas={lineas.filter((l) => l.ronda === c.id)} mesa={mesa.n} color={colorCategoria} raya={hayServido || k > 0} espera={espera?.id === c.id ? espera.ms : 0} />
+          ))}
+          {nuevas.length > 0 && <Ronda key={abierta} id={abierta} lineas={nuevas} mesa={mesa.n} color={colorCategoria} raya={hayServido || rondas.length > 0} />}
+          {sinNuevas && (
             <p data-e="listo" className="a-etiqueta mt-2 border-t border-raya pt-4 text-pretty">
-              Todo está en cocina. Agrega platillos para la siguiente ronda.
+              Agrega platillos para la siguiente ronda.
             </p>
           )}
         </div>
@@ -547,15 +659,7 @@ function Comanda({ mesa, cifras, enMenu, alEnviar }: { mesa: Mesa; cifras: Cifra
 
       <div className="a-comanda-acciones mt-5 grid gap-2.5">
         {/* Sobre la tarjeta, el botón líquido; dentro del menú (que ya es vidrio y no se fotografía), el sólido. */}
-        {enMenu ? (
-          <Boton icono={ChefHatIcon} disabled={nuevas.length === 0} onClick={alEnviar} className="w-full">
-            {enviar}
-          </Boton>
-        ) : (
-          <BotonLiquido icono={ChefHatIcon} disabled={nuevas.length === 0} onClick={alEnviar} className="w-full">
-            {enviar}
-          </BotonLiquido>
-        )}
+        {enMenu ? <Boton {...vestido} /> : <BotonLiquido {...vestido} />}
         {esperaCobro(estadoVisual(mesa)) ? (
           <BotonEnlace a="cobrar" tono="acento" antes={Invoice01Icon}>
             Cobrar la mesa
@@ -578,24 +682,26 @@ function Comanda({ mesa, cifras, enMenu, alEnviar }: { mesa: Mesa; cifras: Cifra
   )
 }
 
-/** Lo que se espera, después de enviar desde el menú, para ver las líneas pasar a «En cocina» antes de que se cierre. */
-const CIERRA_TRAS_ENVIAR = 520
+/** Lo que el menú se queda abierto después de que cocina contesta «llegó», para alcanzar a leerlo antes de cerrarse. */
+const CIERRA_TRAS_LLEGAR = 900
 
 /**
  * La comanda en el teléfono y la tableta (ronda 4): la píldora «Ver comanda» sobre la barra es el botón de un menú
  * líquido (`Desplegable`, el `GlassPopover` del kit: el botón se vuelve la tarjeta y al cerrar vuelve a ser la
  * píldora). Su cuenta es un botón de vidrio propio (`GlassLayer` con `swell`): el motor funde las gotas en ella
  * cuando llegan, y se hincha cuando se toca la píldora (`trigger`).
+ *
+ * Con todo enviado, la píldora dice en qué va la ronda con cocina (ronda 5): su sello y pocas palabras. Al enviar
+ * desde el menú, el menú espera la respuesta: se cierra cuando cocina dice que llegó, y si no llega se queda abierto
+ * con «Reintentar».
  */
-function ComandaPildora({ mesa, cifras, llega, alEnviar }: { mesa: Mesa; cifras: Cifras; llega: boolean; alEnviar: (e: MouseEvent<HTMLElement>) => void }) {
+function ComandaPildora({ mesa, cifras, llega, alEnviar }: { mesa: Mesa; cifras: Cifras; llega: boolean; alEnviar: (e: MouseEvent<HTMLElement>) => string | null }) {
   const s = useSesion()
   const { tema } = usePrefs()
   const lineas = lineasDe(s, mesa.n)
   const previo = s.previo[mesa.n] ?? 0
   const [abierto, setAbierto] = useState(false)
-  const cierre = useRef(0)
-  useLayoutEffect(() => () => window.clearTimeout(cierre.current), [])
-  const hay = lineas.length > 0 || previo > 0
+  const hay = lineas.length > 0 || previo > 0 || !!mesa.cocina
   const oculta = !hay && !llega && !abierto
   const porEnviar = cifras.porEnviar
   // El menú abre donde está lo que falta por enviar (al final de la lista), no en lo que ya salió a cocina. Se
@@ -613,25 +719,56 @@ function ComandaPildora({ mesa, cifras, llega, alEnviar }: { mesa: Mesa; cifras:
     return () => cancelAnimationFrame(c)
     // Sólo al abrir.
   }, [abierto])
-  const enviar = (e: MouseEvent<HTMLElement>) => {
-    alEnviar(e)
-    window.clearTimeout(cierre.current)
-    cierre.current = window.setTimeout(() => setAbierto(false), seMueve() ? CIERRA_TRAS_ENVIAR : 0)
-  }
+
+  // La ronda que se mandó desde el menú: el menú la espera.
+  const [esperada, setEsperada] = useState<string | null>(null)
+  const ronda = esperada ? s.cocina.find((c) => c.id === esperada) : undefined
+  const faseEsperada = ronda && faseDeComanda(ronda)
+  useEffect(() => {
+    if (!esperada || !faseEsperada || faseEsperada === 'enviando') return
+    // No llegó: el menú se queda, con «Reintentar» a la vista.
+    if (faseEsperada === 'fallo') return
+    const t = window.setTimeout(
+      () => {
+        setEsperada(null)
+        setAbierto(false)
+      },
+      seMueve() ? CIERRA_TRAS_LLEGAR : 300,
+    )
+    return () => window.clearTimeout(t)
+  }, [esperada, faseEsperada])
+  const enviar = (e: MouseEvent<HTMLElement>) => setEsperada(alEnviar(e))
+
+  // Lo que dice la píldora: lo que falta por enviar manda; si no, en qué va con cocina; si no, la cuenta.
+  const cocina = porEnviar > 0 ? undefined : mesa.cocina
+  const dice = cocina ? cocinaEnCorto[cocina.fase] : porEnviar > 0 ? 'Ver comanda' : 'Comanda'
   return (
     <div className="a-carrito" data-oculto={oculta ? '' : undefined}>
-      <Desplegable open={abierto} onOpenChange={setAbierto}>
-        <DesplegableBoton className="a-carrito-pildora a-flotante" tabIndex={oculta ? -1 : undefined}>
-          {/* La cuenta: lo que falta por enviar; con todo en cocina, una palomita; mientras llega lo primero, un «+». */}
-          <span aria-hidden data-glass-host="" className="a-carrito-cuenta">
-            <GlassLayer key={tema} material="clear" tint={0.88} blur={0} swell pull={false} pulse={porEnviar} trigger=".a-carrito-pildora" />
-            <span key={porEnviar > 0 ? porEnviar : hay ? 'listo' : 'nuevo'} className="a-brinca relative z-10 grid place-items-center">
-              {porEnviar > 0 ? porEnviar : hay ? <Ico icon={Tick02Icon} size={15} /> : <Ico icon={Add01Icon} size={15} />}
+      <Desplegable
+        open={abierto}
+        onOpenChange={(v) => {
+          setAbierto(v)
+          if (!v) setEsperada(null)
+        }}
+      >
+        <DesplegableBoton className="a-carrito-pildora a-flotante" tabIndex={oculta ? -1 : undefined} data-cocina={cocina?.fase}>
+          {cocina ? (
+            <SelloCocina de={cocina} className="a-carrito-sello" />
+          ) : (
+            // La cuenta: lo que falta por enviar; con todo servido, una palomita; mientras llega lo primero, un «+».
+            <span aria-hidden data-glass-host="" className="a-carrito-cuenta">
+              <GlassLayer key={tema} material="clear" tint={0.88} blur={0} swell pull={false} pulse={porEnviar} trigger=".a-carrito-pildora" />
+              <span key={porEnviar > 0 ? porEnviar : hay ? 'listo' : 'nuevo'} className="a-brinca relative z-10 grid place-items-center">
+                {porEnviar > 0 ? porEnviar : hay ? <Ico icon={Tick02Icon} size={15} /> : <Ico icon={Add01Icon} size={15} />}
+              </span>
             </span>
+          )}
+          <span key={dice} className="a-cambia first-letter:uppercase">
+            {dice}
           </span>
-          {porEnviar > 0 ? 'Ver comanda' : 'Comanda'}
-          <span className="font-normal tabular-nums opacity-80">· {mxn0(porEnviar > 0 ? cifras.totalNuevas : cifras.total)}</span>
-          <span className="sr-only">{porEnviar > 0 ? `, ${piezas(porEnviar)} por enviar` : ''}</span>
+          {/* Con cocina a la vista el importe cede su lugar en el teléfono: lo que urge es saber en qué va. */}
+          <span className={cx('font-normal tabular-nums opacity-80', cocina && 'max-sm:hidden')}>· {mxn0(porEnviar > 0 ? cifras.totalNuevas : cifras.total)}</span>
+          <span className="sr-only">{porEnviar > 0 ? `, ${piezas(porEnviar)} por enviar` : cocina ? `, mesa ${mesa.n}` : ''}</span>
         </DesplegableBoton>
         <DesplegableCaja sobre="edge" side="top" className="a-comanda-menu a-velo-denso" style={vars({ '--a-ancho': '26rem' })}>
           <Comanda mesa={mesa} cifras={cifras} enMenu alEnviar={enviar} />
@@ -639,6 +776,15 @@ function ComandaPildora({ mesa, cifras, llega, alEnviar }: { mesa: Mesa; cifras:
       </Desplegable>
     </div>
   )
+}
+
+/** El punto del que sale el recorrido de una ronda (o, antes de mandarla, su rótulo «Por enviar»): ahí cae la gota. */
+function origenDeRonda(id: string): Destino | null {
+  const visible = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find((el) => el.getClientRects().length > 0)
+  const el = visible(`[data-ronda="${id}"] [data-rec-origen]`) ?? visible(`[data-bloque="${id}"] [data-porenviar]`)
+  if (!el) return null
+  const r = el.getBoundingClientRect()
+  return { x: r.left + 5, y: r.top + r.height / 2, modo: 'centro' }
 }
 
 export default function Orden() {
@@ -695,12 +841,27 @@ export default function Orden() {
       },
     })
   }
+  // Lo que tarda la gota en llevar el envío del botón al recorrido: la cuenta de vidrio sale cuando llega.
+  const [salida, setSalida] = useState<{ id: string; ms: number } | null>(null)
+  /**
+   * Manda a cocina. No dice «enviada»: la ronda queda en camino y su recorrido espera a que cocina conteste
+   * (site/idavuelta.ts). En pantalla ancha, una gota de vidrio lleva el envío del botón al punto del que sale.
+   */
   const enviar = (e: MouseEvent<HTMLElement>) => {
     const boton = e.currentTarget
-    const n = enviarACocina(mesa.n)
-    if (!n) return
+    const id = rondaAbierta(s, mesa.n)
+    let salio: string | null = null
+    const manda = () => void (salio = enviarACocina(mesa.n)?.id ?? null)
+    // Del ícono del botón (la gota es de su tamaño), sólo sobre la tarjeta: el menú del teléfono ya es vidrio.
+    const ms = ancho ? soltarGota({ origen: boton.querySelector('svg') ?? boton, destino: () => origenDeRonda(id), alAgregar: manda }) : (manda(), 0)
+    if (!salio) return null
+    // La ronda se transforma al momento (no espera a la gota como una línea que entra): la gota llega a ella.
+    retrasarEntradas(0)
+    setSalida({ id: salio, ms })
     momento('enviar', { desde: boton })
-    avisar({ titulo: 'Comanda enviada a cocina', detalle: `Mesa ${mesa.n} · ${piezas(n)}`, icono: ChefHatIcon })
+    // Su recorrido queda a la vista aunque la lista estuviera deslizada.
+    requestAnimationFrame(() => mostrarRonda(salio!))
+    return salio
   }
 
   if (!enServicio(mesa.estado))
@@ -762,7 +923,7 @@ export default function Orden() {
         {/* En pantalla ancha la comanda va al lado de la carta; en el teléfono y la tableta, en el menú de la píldora. */}
         {ancho && (
           <Tarjeta i={1} hueco="a-comanda-hueco lg:col-span-5 xl:col-span-4" className="a-comanda flex flex-col p-5 sm:p-6" vidrio={comandaLiquida}>
-            <Comanda mesa={mesa} cifras={cifras} alEnviar={enviar} />
+            <Comanda mesa={mesa} cifras={cifras} espera={salida} alEnviar={enviar} />
           </Tarjeta>
         )}
       </div>

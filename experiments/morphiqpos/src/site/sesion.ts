@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react'
 
 import type { Metodo } from '~/data/caja'
-import { comandasIniciales, type Comanda } from '~/data/cocina'
-import { COMANDA_EJEMPLO, MESA_EJEMPLO, resumenDe, totalDe, type Linea, type Opciones } from '~/data/menu'
+import { comandasIniciales, faseDeComanda, hechasDe, idDeRonda, pendiente, piezasDeLineas, RONDA_EJEMPLO, type Comanda, type FalloEnvio } from '~/data/cocina'
+import { COMANDA_EJEMPLO, MESA_EJEMPLO, totalDe, type Linea, type Opciones } from '~/data/menu'
 import type { EstadoMesa } from '~/data/restaurante'
-import { SALON_INICIAL, subyacente, type Mesa } from '~/data/salon'
+import { SALON_INICIAL, subyacente, type CocinaDeMesa, type Mesa } from '~/data/salon'
+
+import type { Fase } from './idavuelta'
 
 // Lo que pasa en el turno mientras la página está abierta: el estado de las mesas, la mesa que se
 // atiende, la comanda de cada una, lo que hay en cocina y lo cobrado. Vive en memoria (al recargar
@@ -19,29 +21,69 @@ export type Sesion = {
   comandas: Readonly<Record<number, readonly Linea[]>>
   /** Lo que cada mesa ya consumió sin detalle de platillos (las que no son la del ejemplo). */
   previo: Readonly<Record<number, number>>
-  /** Las comandas de cocina, en curso y recién salidas. */
+  /** Las comandas de cocina: las que van en camino, las que se cocinan, las del pase y las ya servidas. Nunca se borran. */
   cocina: readonly Comanda[]
   /** Lo cobrado desde que se abrió la página. */
   pagos: readonly Pago[]
 }
 
-let estado: Sesion = {
+// ─── Lo que cada mesa tiene en cocina ───────────────────────────────────────
+// Se deriva de las comandas cada vez que algo cambia, y se guarda en la mesa: así el mapa, el selector de mesas y lo
+// que dice el lector de pantalla lo traen sin preguntar por la cocina.
+
+/** Qué ronda le importa primero al mesero: la que no llegó, la que ya puede llevar, la que va en camino, y luego las demás. */
+const PRIMERO: Record<Fase, number> = { fallo: 0, listo: 1, enviando: 2, encurso: 3, recibido: 4 }
+
+function resumenDeCocina(cocina: readonly Comanda[], n: number): { cocina?: CocinaDeMesa; desde?: number } {
+  let mejor: Comanda | undefined
+  let desde: number | undefined
+  for (const c of cocina) {
+    if (c.mesa !== n || !pendiente(c)) continue
+    if (desde === undefined || c.entro < desde) desde = c.entro
+    if (!mejor || PRIMERO[faseDeComanda(c)] < PRIMERO[faseDeComanda(mejor)]) mejor = c
+  }
+  if (!mejor) return {}
+  const fase = faseDeComanda(mejor)
+  return { desde, cocina: { ronda: mejor.id, fase, hechas: hechasDe(mejor), total: mejor.piezas.length, desde: fase === 'listo' ? mejor.salio! : mejor.entro } }
+}
+
+const mismaCocina = (a?: CocinaDeMesa, b?: CocinaDeMesa) => a === b || (!!a && !!b && a.ronda === b.ronda && a.fase === b.fase && a.hechas === b.hechas && a.total === b.total && a.desde === b.desde)
+
+/** Pone en cada mesa lo que tiene en cocina y, si espera su comida, los minutos que lleva desde que salió la comanda. */
+function conCocina(s: Sesion): Sesion {
+  let cambio = false
+  const ahora = Date.now()
+  const mesas = s.mesas.map((m) => {
+    const r = resumenDeCocina(s.cocina, m.n)
+    const espera = subyacente(m) === 'esperando' && r.desde !== undefined ? Math.max(0, Math.floor((ahora - r.desde) / 60_000)) : m.espera
+    if (mismaCocina(m.cocina, r.cocina) && espera === m.espera) return m
+    cambio = true
+    return { ...m, cocina: r.cocina, espera }
+  })
+  return cambio ? { ...s, mesas } : s
+}
+
+let estado: Sesion = conCocina({
   mesas: SALON_INICIAL,
   mesa: MESA_EJEMPLO,
-  comandas: { [MESA_EJEMPLO]: COMANDA_EJEMPLO },
+  comandas: { [MESA_EJEMPLO]: COMANDA_EJEMPLO.map((l) => ({ ...l, ronda: RONDA_EJEMPLO })) },
   previo: Object.fromEntries(SALON_INICIAL.filter((m) => m.n !== MESA_EJEMPLO).map((m) => [m.n, m.consumo])),
   cocina: comandasIniciales(),
   pagos: [],
-}
+})
 const oyentes = new Set<() => void>()
 function poner(siguiente: Sesion) {
-  estado = siguiente
+  estado = conCocina(siguiente)
   oyentes.forEach((o) => o())
 }
 const suscribir = (o: () => void) => {
   oyentes.add(o)
   return () => void oyentes.delete(o)
 }
+/** Para lo que vive fuera de React (la cocina simulada): avisa cada vez que cambia el turno. */
+export const alCambiarSesion = suscribir
+/** Vuelve a contar los minutos de espera de las mesas (los relojes de cocina avanzan solos; los del mapa, con esto). */
+export const latir = () => poner({ ...estado })
 
 export const sesion = () => estado
 export const useSesion = () => useSyncExternalStore(suscribir, sesion)
@@ -90,9 +132,12 @@ export function restaurarReserva(antes: Mesa) {
   return true
 }
 
-/** Sale la comida: de «esperando» a «comiendo». */
+/** Sirve lo que una mesa tenía en cocina: sus comandas quedan servidas y, si esperaba su comida, pasa a «comiendo». */
 export function servirMesa(n: number) {
-  poner({ ...estado, mesas: cambiarA(n, 'comiendo', { espera: undefined }) })
+  const ahora = Date.now()
+  const cocina = estado.cocina.map((c) => (c.mesa === n && pendiente(c) && !c.envio ? cerrada(c, ahora) : c))
+  const m = estado.mesas.find((x) => x.n === n)
+  poner({ ...estado, cocina, mesas: m && subyacente(m) === 'esperando' ? cambiarA(n, 'comiendo', { espera: undefined }) : estado.mesas })
 }
 
 export function pedirCuenta(n: number) {
@@ -109,7 +154,10 @@ export function cobrarMesa(n: number) {
   const m = estado.mesas.find((x) => x.n === n)
   const grupo = m?.unidaCon && estado.mesas.find((x) => x.n === m.unidaCon)?.unidaCon === n ? [n, m.unidaCon] : [n]
   const cobrado = consumoDe(estado, n)
-  poner({ ...estado, mesas: estado.mesas.map((x) => (grupo.includes(x.n) ? { ...x, ...LIMPIA, estado: 'limpiar', cobrado: x.n === n ? cobrado : undefined, pagoHace: 0 } : x)), ...sinComanda(...grupo) })
+  // Lo que quedara en cocina de una mesa que ya pagó se da por servido: no se queda esperando a nadie.
+  const ahora = Date.now()
+  const cocina = estado.cocina.map((c) => (grupo.includes(c.mesa) && pendiente(c) ? cerrada(c, ahora) : c))
+  poner({ ...estado, cocina, mesas: estado.mesas.map((x) => (grupo.includes(x.n) ? { ...x, ...LIMPIA, estado: 'limpiar', cobrado: x.n === n ? cobrado : undefined, pagoHace: 0 } : x)), ...sinComanda(...grupo) })
 }
 
 /** Ya la limpiaron: vuelve a estar libre. */
@@ -185,59 +233,115 @@ export function cambiarCantidad(n: number, id: string, cantidad: number) {
   poner({ ...estado, comandas: { ...estado.comandas, [n]: siguientes } })
 }
 
-/** Manda a cocina lo nuevo: sale una comanda con esas piezas. Devuelve cuántas piezas salieron. */
-export function enviarACocina(n: number) {
+// ─── La comanda va a cocina y vuelve ────────────────────────────────────────
+// Mandar no es «ya quedó»: la comanda sale con `envio` en camino y aquí espera a que cocina conteste. Quién contesta
+// (la cocina simulada, site/cocina-simulada.ts) llama a `llegoComanda` o a `falloEnvio`; lo que se toca en la
+// pantalla de Cocina (tomarla, tachar, sacarla) mueve el mismo estado, y el mesero lo ve en su comanda y en su mesa.
+
+/** El id que llevará la siguiente ronda de una mesa: lo por enviar ya es esa pieza en pantalla, antes de mandarla. */
+export const rondaAbierta = (s: Sesion, n: number) => idDeRonda(n, s.cocina.filter((c) => c.mesa === n).length + 1)
+/** Las rondas de una mesa que el mesero todavía sigue (de la más vieja a la más nueva). */
+export const rondasDe = (s: Sesion, n: number) => s.cocina.filter((c) => c.mesa === n && pendiente(c))
+
+/** Con comida pedida, la mesa que no pedía pasa a «esperando». La que ya come sigue comiendo: su ronda se ve en su marca. */
+const alPedir = (m: Mesa, consumo = m.consumo): Mesa => (subyacente(m) === 'sentada' ? avanzar({ ...m, consumo }, 'esperando', { espera: 0 }) : { ...m, consumo })
+
+/** Manda a cocina lo nuevo, como una ronda. Devuelve la ronda que salió (todavía en camino), o `null` si no había nada. */
+export function enviarACocina(n: number): { id: string; piezas: number } | null {
   const lineas = lineasDe(estado, n)
   const nuevas = lineas.filter((l) => !l.enviada)
   const piezas = nuevas.reduce((s, l) => s + l.cantidad, 0)
-  if (!piezas) return 0
-  const comandas = { ...estado.comandas, [n]: lineas.map((l) => (l.enviada ? l : { ...l, enviada: true })) }
-  const id = `s${++serie}`
+  if (!piezas) return null
+  const id = rondaAbierta(estado, n)
+  const comandas = { ...estado.comandas, [n]: lineas.map((l) => (l.enviada ? l : { ...l, enviada: true, ronda: id })) }
   const comanda: Comanda = {
     id,
     mesa: n,
     mesero: estado.mesas.find((m) => m.n === n)?.mesero ?? 0,
     entro: Date.now(),
-    piezas: nuevas.map((l) => ({ id: `${id}-${l.id}`, platillo: l.platillo, cantidad: l.cantidad, detalle: resumenDe(l), hecha: false })),
+    piezas: piezasDeLineas(id, nuevas),
+    envio: { fase: 'enviando', intento: 1 },
+    propia: true,
   }
   const siguiente = { ...estado, comandas, cocina: [...estado.cocina, comanda] }
-  // Con comida pedida, la mesa pasa a «esperando» (lo mismo si ya comían y piden más).
-  const pasa = (m: Mesa) => {
-    const consumo = consumoDe(siguiente, n)
-    const base = subyacente(m)
-    return base === 'sentada' || base === 'comiendo' ? avanzar({ ...m, consumo }, 'esperando', { espera: 0 }) : { ...m, consumo }
-  }
-  poner({ ...siguiente, mesas: siguiente.mesas.map((m) => (m.n === n ? pasa(m) : m)) })
-  return piezas
+  poner({ ...siguiente, mesas: siguiente.mesas.map((m) => (m.n === n ? alPedir(m, consumoDe(siguiente, n)) : m)) })
+  return { id, piezas }
+}
+
+const conComanda = (id: string, cambio: (c: Comanda) => Comanda) => estado.cocina.map((c) => (c.id === id ? cambio(c) : c))
+const cambiarComanda = (id: string, cambio: (c: Comanda) => Comanda) => poner({ ...estado, cocina: conComanda(id, cambio) })
+
+/** Cocina contestó que la tiene. Si ya la tenía de un intento anterior (su respuesta se perdió), no se duplica. */
+export function llegoComanda(id: string) {
+  cambiarComanda(id, (c) => {
+    if (!c.envio) return c
+    const ahora = Date.now()
+    return { ...c, envio: undefined, yaEstaba: c.llego !== undefined || undefined, llego: c.llego ?? ahora, supo: ahora }
+  })
+}
+
+/** Llegó a cocina, pero la respuesta no volvió: cocina la tiene y quien la mandó todavía no lo sabe. */
+export function llegoSinAvisar(id: string) {
+  cambiarComanda(id, (c) => (c.llego === undefined ? { ...c, llego: Date.now() } : c))
+}
+
+/** No se supo que llegara: se queda en quien la mandó, con su porqué, lista para reintentar. */
+export function falloEnvio(id: string, fallo: FalloEnvio) {
+  cambiarComanda(id, (c) => (c.envio?.fase === 'enviando' ? { ...c, envio: { ...c.envio, fase: 'fallo', fallo } } : c))
+}
+
+/** Manda otra vez LA MISMA comanda (mismo id): cocina la reconoce y no la hace dos veces. */
+export function reintentarEnvio(id: string) {
+  cambiarComanda(id, (c) => (c.envio?.fase === 'fallo' ? { ...c, envio: { fase: 'enviando', intento: c.envio.intento + 1 } } : c))
 }
 
 // ─── Cocina ─────────────────────────────────────────────────────────────────
 
-const conComanda = (id: string, cambio: (c: Comanda) => Comanda) => estado.cocina.map((c) => (c.id === id ? cambio(c) : c))
+/** Tocar una comanda es tomarla: desde ahí «la vieron». */
+const tomada = (c: Comanda, ahora = Date.now()): Comanda => (c.vista ? c : { ...c, vista: ahora })
+/** Servida: salió, con todo hecho, y ya está en la mesa. */
+const cerrada = (c: Comanda, ahora: number): Comanda => ({ ...c, envio: undefined, llego: c.llego ?? ahora, vista: c.vista ?? ahora, salio: c.salio ?? ahora, servida: ahora, piezas: c.piezas.map((p) => (p.hecha ? p : { ...p, hecha: true })) })
 
-/** Entra una comanda a cocina (las llegadas de ejemplo). */
+/** Entra a cocina la comanda de otro mesero (las llegadas de ejemplo): su mesa, si aún no pedía, queda esperando. */
 export function entraComanda(c: Comanda) {
-  poner({ ...estado, cocina: [...estado.cocina, c] })
+  poner({ ...estado, cocina: [...estado.cocina, c], mesas: estado.mesas.map((m) => (m.n === c.mesa ? alPedir(m) : m)) })
+}
+
+/** Alguien en cocina toma la comanda («Empezar»). */
+export function tomarComanda(id: string) {
+  cambiarComanda(id, (c) => tomada(c))
 }
 
 /** Marca o desmarca una pieza como hecha. */
 export function alternarPieza(comanda: string, pieza: string) {
-  poner({ ...estado, cocina: conComanda(comanda, (c) => ({ ...c, piezas: c.piezas.map((p) => (p.id === pieza ? { ...p, hecha: !p.hecha } : p)) })) })
+  cambiarComanda(comanda, (c) => ({ ...tomada(c), piezas: c.piezas.map((p) => (p.id === pieza ? { ...p, hecha: !p.hecha } : p)) }))
 }
 
 /** Una estación termina sus piezas de una comanda. */
 export function terminarPiezas(comanda: string, piezas: readonly string[]) {
-  poner({ ...estado, cocina: conComanda(comanda, (c) => ({ ...c, piezas: c.piezas.map((p) => (piezas.includes(p.id) ? { ...p, hecha: true } : p)) })) })
+  cambiarComanda(comanda, (c) => ({ ...tomada(c), piezas: c.piezas.map((p) => (piezas.includes(p.id) ? { ...p, hecha: true } : p)) }))
 }
 
-/** La comanda sale de cocina. */
+/** La comanda sale de cocina: queda en el pase, lista para servir. */
 export function sacarComanda(id: string) {
-  poner({ ...estado, cocina: conComanda(id, (c) => ({ ...c, salio: Date.now(), piezas: c.piezas.map((p) => ({ ...p, hecha: true })) })) })
+  const ahora = Date.now()
+  cambiarComanda(id, (c) => ({ ...tomada(c, ahora), salio: ahora, piezas: c.piezas.map((p) => ({ ...p, hecha: true })) }))
 }
 
 /** Se regresa a la cola una que salió por error. */
 export function regresarComanda(id: string) {
-  poner({ ...estado, cocina: conComanda(id, (c) => ({ ...c, salio: undefined })) })
+  cambiarComanda(id, (c) => ({ ...c, salio: undefined, servida: undefined }))
+}
+
+/** El mesero llevó esta ronda a su mesa. Si era lo que esperaban para empezar a comer, la mesa pasa a «comiendo». */
+export function servirComanda(id: string) {
+  const c = estado.cocina.find((x) => x.id === id)
+  if (!c || c.servida) return
+  const ahora = Date.now()
+  const cocina = conComanda(id, (x) => cerrada(x, ahora))
+  const m = estado.mesas.find((x) => x.n === c.mesa)
+  const quedan = cocina.some((x) => x.mesa === c.mesa && pendiente(x))
+  poner({ ...estado, cocina, mesas: m && subyacente(m) === 'esperando' && !quedan ? cambiarA(c.mesa, 'comiendo', { espera: undefined }) : estado.mesas })
 }
 
 // ─── Cobro ──────────────────────────────────────────────────────────────────

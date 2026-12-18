@@ -48,6 +48,9 @@ export const SONIDOS: Readonly<Record<MomentoId, SonidoDeMomento>> = {
   agregar: { receta: 'pebble', afinado: { variation: 0.1 }, otros: ['pebble', 'bead', 'pluck', 'plush'] },
   quitar: { receta: 'flick', otros: ['flick', 'fold', 'undo', 'sweep'] },
   enviar: { receta: 'dispatch', otros: ['dispatch', 'advance', 'breeze'] },
+  // La vuelta: que llegó se dice quedito (pasa en cada envío); que está lista, con la lámpara del pase.
+  llego: { receta: 'check', afinado: { volume: -3 }, otros: ['check', 'place', 'boop', 'tink'] },
+  listaServir: { receta: 'lantern', otros: ['lantern', 'chime', 'tine', 'bloom'] },
 
   abrirMesa: { receta: 'plush', otros: ['plush', 'pebble', 'halo', 'arrive'] },
   unir: { receta: 'snap', otros: ['snap', 'clasp', 'place'] },
@@ -61,6 +64,7 @@ export const SONIDOS: Readonly<Record<MomentoId, SonidoDeMomento>> = {
   entraTurno: { receta: 'arrive', afinado: { volume: -2 }, otros: ['arrive', 'tine', 'chime'] },
 
   comandaNueva: { receta: 'ping', otros: ['ping', 'chime', 'tine', 'lantern'] },
+  empezar: { receta: 'place', otros: ['place', 'clasp', 'mark'] },
   tachar: { receta: 'mark', afinado: { variation: 0.1 }, otros: ['mark', 'check', 'notch', 'pluck'] },
   comandaLista: { receta: 'settle', otros: ['settle', 'check', 'bloom', 'ping'] },
 

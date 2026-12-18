@@ -42,6 +42,9 @@ let enCamino = false
 
 export const hrefDe = (k: RutaId) => (k ? `${BASE}/${k}` : BASE)
 
+/** La pantalla en la que se está, para lo que vive fuera de React. */
+export const rutaActual = () => clave
+
 export function useRuta(): RutaId {
   return useSyncExternalStore(suscribir, () => clave, () => clave)
 }

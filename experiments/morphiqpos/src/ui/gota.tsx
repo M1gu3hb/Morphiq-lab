@@ -242,8 +242,9 @@ function colorDe(origen: Element, categoria?: string) {
 /**
  * Agrega y, si se puede, suelta la gota. Sin gota (ver arriba), sólo agrega: la línea aparece de inmediato.
  * Con gota, las líneas que entran por este «agregar» esperan a que la gota toque el borde.
+ * Devuelve lo que tarda en tocar su destino (ms; 0 sin gota), para lo que deba seguir desde ahí.
  */
-export function soltarGota(p: PedirGota) {
+export function soltarGota(p: PedirGota): number {
   const o = p.origen?.getBoundingClientRect()
   const d0 = p.destino()
   if (!puedeVolar() || vivas >= MAX || !o || o.width === 0 || !d0) return sinGota(p)
@@ -291,6 +292,7 @@ export function soltarGota(p: PedirGota) {
     })
   if (espera > 0) window.setTimeout(sale, espera)
   else sale()
+  return espera + vuelo + ARRANQUE
 }
 
 /** Sin vuelo: agrega, y en el cuadro siguiente (la línea ya está en la lista) hace lo que haría la gota al llegar, como mostrarla. */
@@ -298,6 +300,7 @@ function sinGota(p: PedirGota) {
   p.alAgregar()
   p.alTocar?.()
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => p.destino()?.alLlegar?.())
+  return 0
 }
 
 type Pt = { x: number; y: number }

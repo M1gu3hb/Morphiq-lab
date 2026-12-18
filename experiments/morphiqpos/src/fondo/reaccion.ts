@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
-import { urgenciaDe } from '~/data/cocina'
+import { enCocina, urgenciaDe } from '~/data/cocina'
 import type { MomentoId, Origen } from '~/momentos'
 import { prefs, usePrefs, type RespuestaFondo } from '~/site/prefs'
 import { useSesion } from '~/site/sesion'
@@ -45,6 +45,9 @@ export const REACCIONES: Partial<Record<MomentoId, Reaccion>> = {
   agregar: S(1),
   quitar: S(0.7),
   enviar: R(0.75),
+  // La vuelta de cocina: llegar es un susurro; «lista para servir» es la lámpara del pase, cálida.
+  llego: S(0.9),
+  listaServir: R(0.8, 'calido'),
   abrirMesa: R(0.6),
   unir: S(0.9),
   separar: S(0.8),
@@ -56,6 +59,7 @@ export const REACCIONES: Partial<Record<MomentoId, Reaccion>> = {
   enServicio: S(0.9),
   entraTurno: S(0.8),
   comandaNueva: R(0.55),
+  empezar: S(0.8),
   tachar: S(0.8),
   comandaLista: R(0.7, 'exito'),
   cobro: { nivel: 'momento', fuerza: 1, tono: 'exito', paleta: 'lima' },
@@ -210,7 +214,7 @@ export function useEstadoLento(): EstadoLento | null {
   }, [])
   if (enPrueba) return LENTOS.prueba
   if (!fondoReacciona || !fondoLentos) return null
-  if (s.cocina.some((c) => !c.salio && urgenciaDe((ahora - c.entro) / 1000) === 'mal')) return LENTOS.retraso
+  if (s.cocina.some((c) => enCocina(c) && urgenciaDe((ahora - c.entro) / 1000) === 'mal')) return LENTOS.retraso
   if (s.mesas.some((m) => m.estado === 'llamando')) return LENTOS.llamada
   return null
 }

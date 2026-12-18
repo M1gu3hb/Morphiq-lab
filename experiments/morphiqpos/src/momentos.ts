@@ -41,6 +41,8 @@ export const MOMENTOS = {
   agregar: { titulo: 'Agregar un platillo', grupo: 'orden', peso: 2 },
   quitar: { titulo: 'Quitar un platillo', grupo: 'orden', peso: 2 },
   enviar: { titulo: 'Mandar a cocina', grupo: 'orden', peso: 2 },
+  llego: { titulo: 'Llegó a cocina', grupo: 'orden', peso: 2 },
+  listaServir: { titulo: 'Lista para servir', grupo: 'orden', peso: 3 },
 
   abrirMesa: { titulo: 'Abrir una mesa', grupo: 'mesas', peso: 2 },
   unir: { titulo: 'Unir dos mesas', grupo: 'mesas', peso: 2 },
@@ -54,6 +56,7 @@ export const MOMENTOS = {
   entraTurno: { titulo: 'Alguien entra al turno', grupo: 'mesas', peso: 2 },
 
   comandaNueva: { titulo: 'Entra una comanda', grupo: 'cocina', peso: 3 },
+  empezar: { titulo: 'Empezar una comanda', grupo: 'cocina', peso: 2 },
   tachar: { titulo: 'Tachar una pieza', grupo: 'cocina', peso: 2 },
   comandaLista: { titulo: 'Sale una comanda', grupo: 'cocina', peso: 3 },
 
