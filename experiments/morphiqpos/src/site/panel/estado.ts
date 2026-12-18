@@ -40,6 +40,14 @@ export function cerrarPanel() {
   origen = null
 }
 
+/** Al salir alguien, el panel se va con el POS: sin su sonido (suena la salida) y sin devolver el foco. */
+export function soltarPanel() {
+  if (!abierto) return
+  abierto = false
+  origen = null
+  oyentes.forEach((o) => o())
+}
+
 export const alternarPanel = () => (abierto ? cerrarPanel() : abrirPanel())
 
 export const panelAbierto = () => abierto
