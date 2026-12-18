@@ -2160,3 +2160,97 @@ mockups (es de la foto, no de la interfaz) y la tipografía en versalitas de Cre
 - El envío a cocina usa **trazo punteado + receptor de vidrio** (8 y 9) en vez de una comanda de
   papel que se dobla: el papel ya es de la impresora.
 - La entrada **pregunta** (12) y saluda con el rol (5) en vez de mostrar un formulario.
+
+### 11.2 Bloque 2 · Entrada con PIN, roles y revelación
+
+**Qué hay.** `/morphiqpos` abre en una pantalla que pregunta «¿Quién entra?». Cuatro dígitos identifican
+a la persona (no se elige primero «quién soy»: en piso son cuatro toques y ya). Cada quien llega a su
+pantalla: Sofía, dueña, `1111` → Día · Brenda, cajera, `2222` → Cobrar · Itzel, mesera, `3333` → Mesas ·
+Tomás, cocinero, `4444` → Cocina. Las fichas de abajo dicen los PIN de prueba y, al tocarlas, lo teclean
+solas (se ve el mismo recorrido que a mano).
+
+**No es seguridad.** `middleware.js` no cambió: sigue siendo el candado del laboratorio. El PIN vive en
+el cliente, a la vista, y sólo decide qué persona y qué pantallas se muestran. La persona activa se
+guarda en `sessionStorage`: una pestaña es un turno abierto; al cerrar la app se vuelve a pedir.
+
+**Decisiones**
+
+- **El teclado es el de Cobrar** (`ui/entradas.tsx`, `Teclado`), con tres props nuevas: `entero` (sin
+  punto decimal), `callado` (el sonido lo pone la entrada, con un tono que sube en cada dígito: 0, 2, 4
+  y 7 semitonos) y `alPulsar`. No hay un segundo teclado en el producto.
+- **Cada dígito responde tres veces**: la cifra se deja ver un instante en su cuenta y se vuelve punto,
+  suena la tecla y el gradiente asoma un poco más desde el teclado (3 % por dígito). El teclado físico
+  también escribe.
+- **PIN equivocado, sin texto rojo**: las cuentas tiemblan (440 ms), se vacían de derecha a izquierda,
+  el fondo responde en tono de alerta desde el teclado y la línea de ayuda cambia de frase («Ese PIN no
+  abre ningún turno. Prueba otra vez»; al segundo fallo, «Ese tampoco. Abajo están los de prueba»). El
+  lector de pantalla lo oye por una región `status`.
+- **La revelación es una sola animación de cerca de 1.6 s** (190 ms de suelta + 1.42 s; `PUERTA` en `tokens.ts`. Es el único lugar del POS
+  donde algo pasa del segundo, porque se ve una vez por turno). En el cuadro del cuarto dígito salen el
+  sonido, la vibración y la luz. Las cuatro cuentas se funden en una gota y la pregunta se vuelve
+  saludo («Hola, Itzel · Mesera · Tu salón te espera»). El POS se monta debajo, sin verse, a los 190 ms
+  (cuando el saludo ya se formó: si montar traba al aparato, traba sobre un cuadro terminado). Luego el
+  gradiente se abre desde el centro del teclado y, con él, llega la paleta de la pantalla de destino.
+  Nada desaparece: el **logo** vuela a la cabecera, el **saludo** se encoge hasta ser la ficha de la
+  persona, la **placa del teclado** suelta una hoja de vidrio que crece hasta ser la tarjeta mayor de la
+  pantalla (el plano de mesas, la venta del día, la comanda) y la **gota** viaja a ser la marca de la
+  parada activa en la navegación. Las tarjetas del destino entran escalonadas mientras tanto.
+- **Los relevos son en el mismo cuadro**: las piezas de verdad (`data-puerta-pieza` en logo, ficha y
+  marca) están en `opacity: 0` hasta que la que viene volando aterriza; ahí se cambia una por otra. Sin
+  eso se veían dobles.
+- **Salir es la misma familia al revés** (720 ms): el POS se funde y se desenfoca, la marca sube a ser
+  gota, la hoja se encoge a la placa, la ficha se vuelve «Hasta luego, Sofía», el gradiente se cierra
+  sobre el teclado y vuelve la paleta de la puerta. Después de salir, quien entra llega a **su**
+  pantalla, no a la que dejó el anterior.
+- **Calma y `prefers-reduced-motion`**: un fundido de 320 ms; nada vuela.
+- **Con el fondo en CSS** (sin WebGL) el velo es una capa de papel con un agujero radial que crece
+  (`.a-fondo-velo`, `@property --a-velo-r`).
+- **Guardia de roles**: `puede(rol, ruta)` en `routes.ts`. La navegación filtra; una URL ajena o el
+  botón «atrás» hacia una pantalla ajena llevan a la casa del rol (`CASA`).
+
+**El velo del sombreador.** El domo de la ronda 4 (`revelar`, `uRev`) era una sola cosa: subir de 0 a 1
+al abrir la app. Ahora es `velo(hasta, ms, { modo, x, y })`: se puede dejar a medias (el reposo de la
+puerta es 0.2), subir de a poco con cada dígito, abrir del todo o cerrarse, desde un punto. Tres
+uniformes nuevos (`uRevM` modo, `uRevL` canto, `uRevO` origen). Los movimientos grandes usan una curva
+de vaivén cargada al arranque; los pasos chicos (un dígito), salida rápida.
+
+- **Iris** (de fábrica): un círculo con el frente ondulado que nace del teclado.
+- **Domo**: la cúpula que sube desde abajo, la de siempre.
+- **Cortina**: una diagonal que barre de una esquina a la otra.
+- En las tres, el **canto del frente lleva una línea de luz** (gaussiana) y la franja recién
+  descubierta sale sobresaturada un instante y se asienta: el color «se enciende» al llegar.
+
+**Referencias de revelación y qué se tomó.** De @rondesignlab (vistos en el bloque 1): la pregunta sola
+en tipografía ligera con un único control (Orion) y el gradiente que nace del centro con la frase del
+rol sobre él (Credit Karma). Las demás las cito de memoria, de productos públicos, sin haberlas vuelto
+a abrir en esta ronda: del brillo de borde de Siri y Apple Intelligence, que la luz vive en el **canto**
+de lo que avanza y no en un destello suelto; de la pantalla «hello» de Apple, que el saludo es
+tipografía sola sobre el color antes de que exista la interfaz; del morph de ícono a ventana de iOS y de
+la Dynamic Island, que el objeto que tocaste **es** el que se vuelve lo siguiente (por eso el teclado se
+vuelve tarjeta y la gota se vuelve marca); de las mallas de Stripe, que el gradiente se descubre con una
+máscara que avanza y no con un fundido parejo. No se tomó ningún destello de lente, ni partículas, ni
+rebotes: la entrada es elegante porque es una sola curva.
+
+**Dónde más se aplicó el patrón (la persona que entró)**
+
+- Mesas → abrir mesa: «Quién atiende» ya viene con quien entró. A la mesera no se le pregunta (son sus
+  mesas); caja y la dueña pueden asignarla a otro.
+- Corte: lo cierra quien entró. El papel dice «Entrega {persona}»; si no es la cajera del turno, la
+  cabecera añade «cierra {persona}».
+- Cabecera: la ficha de la persona (iniciales, nombre y puesto; en el teléfono sólo iniciales) con su
+  menú «Salir o cambiar de persona». El logo lleva a la casa del rol.
+- Navegación: sólo las paradas del rol (cocina ve Cocina; la mesera, Mesas, Orden y Cobrar).
+- Sonido y fondo: cuatro momentos nuevos en el grupo «Entrada y salida» (`pin`, `pinMal`, `entrar`,
+  `salir`), con su receta, su vibración y su respuesta del fondo; `entrar`, `salir` y `pinMal` se oyen y
+  se ven aunque se venga tecleando.
+
+**Opciones nuevas en el panel**
+
+- **Entrada → Revelación**: Iris · Domo · Cortina.
+- **Entrada → Repetir la entrada**: sale y teclea solo el PIN de quien está dentro, sin recargar (para
+  grabar la entrada o comparar variantes). Vuelve a la misma pantalla.
+- **Sonido**: los cuatro momentos de «Entrada y salida» se pueden cambiar de receta como los demás.
+
+**Lo que no se hizo aquí y dónde queda**: la ficha de la persona y los grupos por rol dentro de la
+barra lateral (bloque 3); autorización de gerencia con el PIN de la dueña para cancelar o descontar
+(`autoriza(pin)` ya existe en `data/personal.ts`; se usa en el bloque 5).

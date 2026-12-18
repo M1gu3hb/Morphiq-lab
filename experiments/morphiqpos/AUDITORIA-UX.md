@@ -43,9 +43,9 @@ POS completo, no rehacer lo que ya se siente bien.
 
 | # | Hallazgo | Persona | Prioridad | Origen | Estado |
 |---|----------|---------|-----------|--------|--------|
-| E1 | Inicio es una portada de producto («La caja, hecha de luz»), no la puerta de un turno: un mesero cae en un texto de venta y siete tarjetas iguales en jerarquía | todas | P1 | mío | ○ B2 |
-| E2 | Nadie sabe quién está usando el POS: las propinas, «atiende» y la cajera no salen de quien entró | todas | P1 | tuyo (T1) | ○ B2 |
-| E3 | Cada rol ve las ocho paradas, incluida «Piezas» (una vitrina de componentes) y el corte de caja | mesero, cocina | P1 | mío | ○ B2·B3 |
+| E1 | Inicio es una portada de producto («La caja, hecha de luz»), no la puerta de un turno: un mesero cae en un texto de venta y siete tarjetas iguales en jerarquía | todas | P1 | mío | ✔ B2 |
+| E2 | Nadie sabe quién está usando el POS: las propinas, «atiende» y la cajera no salen de quien entró | todas | P1 | tuyo (T1) | ✔ B2 |
+| E3 | Cada rol ve las ocho paradas, incluida «Piezas» (una vitrina de componentes) y el corte de caja | mesero, cocina | P1 | mío | ✔ B2 (la navegación por rol) · ○ B3 (grupos en la barra lateral) |
 
 ### 2.2 Navegación
 
@@ -54,14 +54,14 @@ POS completo, no rehacer lo que ya se siente bien.
 | N1 | En escritorio la cápsula flota sobre el contenido y lo tapa; no hay barra lateral | caja, dueña | P1 | tuyo (T2) | ○ B3 |
 | N2 | En el teléfono son ocho íconos sin nombre; **Día y Piezas usan el mismo ícono** (cuatro cuadros) | mesero | P1 | mío | ○ B3 |
 | N3 | Nada avisa desde la navegación: si entra una comanda o una mesa llama mientras estoy en otra pantalla, sólo lo dice un aviso que se va | mesero, cocina | P2 | tuyo (pendientes en la barra) | ○ B3 |
-| N4 | El nombre de la sucursal vive arriba, pero no quién está dentro ni cómo salir | todas | P1 | mío | ○ B2·B3 |
+| N4 | El nombre de la sucursal vive arriba, pero no quién está dentro ni cómo salir | todas | P1 | mío | ✔ B2 (ficha con nombre, puesto y salida) · ○ B3 (en la barra lateral) |
 | N5 | Con ocho paradas, el orden no sigue el turno (Inicio · Día · Mesas · Orden · Cobrar · Cocina · Corte · Piezas): servicio, caja y administración van revueltos | todas | P2 | mío | ○ B3 |
 
 ### 2.3 Mesas (mesero, gerente)
 
 | # | Hallazgo | Prioridad | Origen | Estado |
 |---|----------|-----------|--------|--------|
-| M1 | Abrir una mesa pide elegir «Quién atiende» entre cinco meseros: con sesión, debe venir ya puesto quien entró (y dejar cambiarlo sólo a gerencia) | P2 | mío | ○ B2 |
+| M1 | Abrir una mesa pide elegir «Quién atiende» entre cinco meseros: con sesión, debe venir ya puesto quien entró (y dejar cambiarlo sólo a gerencia) | P2 | mío | ✔ B2 |
 | M2 | No se puede **mover la cuenta a otra mesa** ni **pasar la mesa a otro mesero**. «Unir» sólo ofrece libres de la misma zona | P2 | tuyo (T6) | ○ B5 |
 | M3 | El mapa no dice nada de cocina: una mesa «esperando» no distingue si la comanda apenas salió, si ya la vieron o si su comida está lista para llevar | P1 | tuyo (T3) | ○ B4 |
 | M4 | «Llamar al mesero» es una acción del propio mesero dentro de «más acciones»: en el POS real llega de fuera. Queda como simulación, pero debe leerse así | P3 | mío | ○ B5 |
@@ -112,7 +112,7 @@ POS completo, no rehacer lo que ya se siente bien.
 |---|----------|-----------|--------|--------|
 | X1 | El turno ya está abierto cuando llego: no hay **apertura de caja** (contar el fondo, quién abre, a qué hora) | P1 | tuyo (T6) | ○ B5 |
 | X2 | No se pueden registrar **entradas y salidas** de efectivo durante el turno (pago a proveedor, retiro): hoy son tres líneas fijas | P2 | tuyo | ○ B5 |
-| X3 | La cajera es «Brenda Solís» fija: debe ser quien entró | P2 | mío | ○ B2 |
+| X3 | La cajera es «Brenda Solís» fija: debe ser quien entró | P2 | mío | ✔ B2 |
 | X4 | El cajón: la apertura sí tiene ida y vuelta (ronda 4). Bien | — | — | ✔ |
 | X5 | En escritorio la cápsula tapa el teclado del conteo (ver N1) | P1 | mío | ○ B3 |
 

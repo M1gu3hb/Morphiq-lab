@@ -13,7 +13,7 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 | # | Bloque | Estado |
 |---|--------|--------|
 | 1 | Investigación (@rondesignlab) y auditoría UX | **hecho** |
-| 2 | Entrada con PIN, roles y revelación del gradiente | pendiente |
+| 2 | Entrada con PIN, roles y revelación del gradiente | **hecho** |
 | 3 | Barra lateral (la misma navegación, dos formas) | pendiente |
 | 4 | Enviar a cocina con ida y vuelta | pendiente |
 | 5 | UX de todo el flujo y lo que falta (según la auditoría) + ayuda | pendiente |
@@ -29,6 +29,21 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
       `NOTAS.md` §11.1.
 - [x] Recorrido del POS como mesero, cocina, caja y dueña a 390, 1024 y 1440 px.
 - [x] `AUDITORIA-UX.md`: hallazgos por pantalla y persona, lo que falta, prioridades.
+
+## Bloque 2 · hecho
+
+- [x] Personas y roles de ejemplo (`src/data/personal.ts`) y permisos por ruta (`src/site/routes.ts`).
+- [x] Quién entró (`src/site/persona.ts`): fases `cerrada · entrando · dentro · saliendo`, en
+      `sessionStorage`; `data-puerta` en `<html>`.
+- [x] Pantalla del PIN (`src/site/entrada.tsx`, `src/styles/partes/entrada.css`): teclado de la familia
+      de Cobrar, cuentas que se llenan, PIN equivocado con material y movimiento, fichas de prueba.
+- [x] Revelación: velo del sombreador (`velo()` en `fondo/malla.ts`) con tres variantes (iris, domo,
+      cortina) y fundido en calma; logo, saludo, placa y gota se vuelven cabecera, ficha, tarjeta y
+      marca de la navegación. Al salir, la misma coreografía al revés.
+- [x] Guardia de roles: una URL ajena lleva a la pantalla del rol; la navegación sólo muestra lo suyo.
+- [x] Panel → «Entrada»: variante de revelación y «Repetir la entrada».
+- [x] Dónde más se aplicó: Mesas («Quién atiende» ya viene puesto) y Corte (lo cierra quien entró).
+- [x] Comprobado a 1440, 1024 y 390 px, claro y oscuro, normal y calma; build, typecheck y pruebas.
 
 ## Decisiones que valen para toda la ronda
 
