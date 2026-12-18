@@ -1,4 +1,4 @@
-import { MOMENTOS, type MomentoId, type Peso } from '~/momentos'
+import { MOMENTOS, type Matiz, type MomentoId, type Peso } from '~/momentos'
 import { prefs, type PerfilSonido } from '~/site/prefs'
 
 import { receta, type Receta } from './biblioteca'
@@ -53,18 +53,20 @@ let relojDePaso: ReturnType<typeof setTimeout> | undefined
 
 const ahora = () => performance.now()
 
-function pedido(id: MomentoId): Pedido {
+function pedido(id: MomentoId, matiz?: Matiz): Pedido {
   const p = prefs()
   const { receta: r, afinado } = sonidoDe(id, p.teclado, p.sonidos)
-  return { id, peso: MOMENTOS[id].peso, receta: r, afinado, gana: ganancia() }
+  // El matiz es afinar, no otro sonido: el mismo, unos semitonos arriba o abajo.
+  const fino = matiz?.tono ? { ...afinado, pitch: (afinado.pitch ?? 0) + matiz.tono } : afinado
+  return { id, peso: MOMENTOS[id].peso, receta: r, afinado: fino, gana: ganancia() }
 }
 
 /** Pasó un momento: si toca, suena. Nunca lanza. */
-export function sonar(id: MomentoId) {
+export function sonar(id: MomentoId, matiz?: Matiz) {
   if (!desbloqueado || typeof document === 'undefined' || document.hidden) return
   if (ganancia() <= 0 || !SONIDOS[id]) return
   precargar()
-  const p = pedido(id)
+  const p = pedido(id, matiz)
   if (p.peso === 0) return deDePaso(p)
   aLote(p)
 }

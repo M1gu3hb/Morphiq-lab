@@ -39,6 +39,12 @@ export const SONIDOS: Readonly<Record<MomentoId, SonidoDeMomento>> = {
   claro: { receta: 'daylight', afinado: { volume: -2 }, otros: ['daylight', 'dawn'] },
   oscuro: { receta: 'nightfall', afinado: { volume: -2 }, otros: ['nightfall', 'dusk'] },
 
+  // La entrada: cada dígito es la tecla elegida (y sube de tono con cada uno, lo pide la pantalla); entrar es llegar.
+  pin: { receta: 'nib', otros: TECLADOS, delTeclado: true },
+  pinMal: { receta: 'shake', otros: ['shake', 'shrug', 'nudge'] },
+  entrar: { receta: 'bloom', otros: ['bloom', 'arrive', 'halo', 'dawn'] },
+  salir: { receta: 'dusk', afinado: { volume: -2 }, otros: ['dusk', 'nightfall', 'seal', 'fold'] },
+
   agregar: { receta: 'pebble', afinado: { variation: 0.1 }, otros: ['pebble', 'bead', 'pluck', 'plush'] },
   quitar: { receta: 'flick', otros: ['flick', 'fold', 'undo', 'sweep'] },
   enviar: { receta: 'dispatch', otros: ['dispatch', 'advance', 'breeze'] },

@@ -14,7 +14,7 @@ import { vibrar } from './sonido/tacto'
 //   3 · hito: un cobro, una comanda que entra o sale, cerrar el turno, algo que salió mal.
 
 export type Peso = 0 | 1 | 2 | 3
-export type GrupoMomento = 'toques' | 'orden' | 'mesas' | 'cocina' | 'cobro' | 'corte' | 'avisos'
+export type GrupoMomento = 'toques' | 'entrada' | 'orden' | 'mesas' | 'cocina' | 'cobro' | 'corte' | 'avisos'
 
 type Momento = { titulo: string; grupo: GrupoMomento; peso: Peso }
 
@@ -32,6 +32,11 @@ export const MOMENTOS = {
   paso: { titulo: 'Mover un reparto', grupo: 'toques', peso: 1 },
   claro: { titulo: 'Pasar a claro', grupo: 'toques', peso: 1 },
   oscuro: { titulo: 'Pasar a oscuro', grupo: 'toques', peso: 1 },
+
+  pin: { titulo: 'Cada dígito del PIN', grupo: 'entrada', peso: 1 },
+  pinMal: { titulo: 'PIN equivocado', grupo: 'entrada', peso: 3 },
+  entrar: { titulo: 'Entrar al turno', grupo: 'entrada', peso: 3 },
+  salir: { titulo: 'Salir', grupo: 'entrada', peso: 2 },
 
   agregar: { titulo: 'Agregar un platillo', grupo: 'orden', peso: 2 },
   quitar: { titulo: 'Quitar un platillo', grupo: 'orden', peso: 2 },
@@ -70,6 +75,7 @@ export const MOMENTO_IDS = Object.keys(MOMENTOS) as MomentoId[]
 
 export const GRUPOS_MOMENTO: { id: GrupoMomento; nombre: string }[] = [
   { id: 'toques', nombre: 'Toques y controles' },
+  { id: 'entrada', nombre: 'Entrada y salida' },
   { id: 'orden', nombre: 'Tomar orden' },
   { id: 'mesas', nombre: 'Mesas' },
   { id: 'cocina', nombre: 'Cocina' },
@@ -80,11 +86,13 @@ export const GRUPOS_MOMENTO: { id: GrupoMomento; nombre: string }[] = [
 
 /** De dónde sale lo que pasó: el elemento (su centro), o un punto de la ventana (0–1). */
 export type Origen = { desde?: Element | null; x?: number; y?: number }
+/** Un matiz de esta vez: `tono`, semitonos arriba o abajo del sonido del momento (los dígitos del PIN suben). */
+export type Matiz = { tono?: number }
 
 /** Pasó algo: suena, vibra y el fondo responde desde `origen` (fondo/reaccion.ts), en el mismo instante. Nunca lanza. */
-export function momento(id: MomentoId, origen?: Origen) {
+export function momento(id: MomentoId, origen?: Origen, matiz?: Matiz) {
   try {
-    sonar(id)
+    sonar(id, matiz)
   } catch {}
   try {
     vibrar(id)

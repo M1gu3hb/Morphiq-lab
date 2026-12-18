@@ -38,6 +38,10 @@ const R = (fuerza: number, tono?: Tono): Reaccion => ({ nivel: 'respuesta', fuer
 export const REACCIONES: Partial<Record<MomentoId, Reaccion>> = {
   // Otra pantalla: su paleta llega desde el botón que se tocó, con un susurro de luz.
   pantalla: S(0.8),
+  // La entrada: el gradiente que se abre es la respuesta (fondo.tsx → veloFondo); la luz lo empuja desde el teclado.
+  pinMal: R(0.5, 'alerta'),
+  entrar: R(0.9),
+  salir: S(1),
   agregar: S(1),
   quitar: S(0.7),
   enviar: R(0.75),
@@ -96,6 +100,8 @@ const CALLA_TRAS = { 2: 650, 3: 1600 } as const
 const ENTRE = { 1: 260, 2: 450 } as const
 /** Tras una tecla del teclado de cifras, el fondo no se mueve este rato: alguien está escribiendo una cifra. */
 const QUIETO_TRAS_TECLA = 2200
+/** Lo que responde aunque se acabe de teclear: en la entrada, las teclas son el PIN y no una cifra que leer. */
+const AUNQUE_SE_TECLEE: ReadonlySet<MomentoId> = new Set(['pinMal', 'entrar', 'salir'])
 /** Hasta cuándo vale el último toque como origen de lo que pasó (sin elemento que lo diga). */
 const VALE_EL_TOQUE = 1500
 
@@ -222,7 +228,8 @@ export function reaccionar(id: MomentoId, origen?: Origen) {
   if (!r) return
   // El punto se toma ahora: lo que lo causó puede desmontarse antes de que salga la luz.
   const punto = puntoDe(origen)
-  if (id === 'pantalla' && punto) cambioDesde = { ...punto, t: performance.now() }
+  // La paleta de la pantalla a la que se llega (al navegar, o al entrar con el PIN) nace de ahí.
+  if ((id === 'pantalla' || id === 'entrar') && punto) cambioDesde = { ...punto, t: performance.now() }
   // Lo que pasa en el mismo toque se junta: sale lo más grande, en la tarea siguiente (como el sonido).
   if (!lote) window.setTimeout(soltar, 0)
   if (!lote || RANGO[r.nivel] > RANGO[lote.r.nivel]) lote = { id, r, punto }
@@ -238,7 +245,7 @@ function soltar() {
   const rango = RANGO[r.nivel]
   if (r.nivel === 'susurro' && !p.fondoSusurros) return
   // Nada mientras alguien escribe una cifra (un momento sí: es el final de esa cifra).
-  if (rango < 3 && quieto()) return
+  if (rango < 3 && quieto() && !AUNQUE_SE_TECLEE.has(l.id)) return
   const t = performance.now()
   const pasado = t - ultima.t
   if (rango < ultima.rango && pasado < CALLA_TRAS[ultima.rango as 2 | 3]) return
