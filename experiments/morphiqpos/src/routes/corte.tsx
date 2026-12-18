@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { CONTEO_INICIAL, DENOMINACIONES, METODOS, MOVIMIENTOS_CAJA, nombreDe, TURNO, VENTA_POR_METODO, type Denominacion, type Metodo } from '~/data/caja'
 import { AHORA, DIAS, mxn, mxn0 } from '~/data/restaurante'
 import { momento } from '~/momentos'
+import { personaActual } from '~/site/persona'
 import { useAnimacion } from '~/site/prefs'
 import { mensajeDe, puente } from '~/site/puente'
 import { asomar } from '~/site/router'
@@ -98,8 +99,11 @@ type Cierre = {
   desde?: { x: number; y: number }
 }
 
+/** El corte lo hace quien entró con su PIN; la caja la abrió la cajera del turno. */
+const quienCierra = () => personaActual()?.nombre ?? TURNO.cajera
+
 /** Lo del corte que va en el papel, para la impresora de verdad (ui/escpos.ts). */
-const datosDelCorte = (c: Cierre): DatosCorte => ({ caja: TURNO.caja, cajera: TURNO.cajera, desde: TURNO.abrio, hasta: AHORA.texto, tickets: TURNO.tickets, contado: c.contado, diferencia: c.diferencia, deposito: c.deposito, fondo: c.fondo, venta: c.venta, folio: TURNO.folio })
+const datosDelCorte = (c: Cierre): DatosCorte => ({ caja: TURNO.caja, cajera: quienCierra(), desde: TURNO.abrio, hasta: AHORA.texto, tickets: TURNO.tickets, contado: c.contado, diferencia: c.diferencia, deposito: c.deposito, fondo: c.fondo, venta: c.venta, folio: TURNO.folio })
 const trabajoDelCorte = (c: Cierre) => trabajoNuevo(msDeImpresion(9), { papel: (o) => hojaDeCorte(datosDelCorte(c), o) })
 
 /** El corte en papel: lo que sale de la impresora de la barra al imprimirlo (ui/impresion.tsx). */
@@ -135,7 +139,7 @@ function PapelCorte({ cierre }: { cierre: Cierre }) {
       </div>
       <div aria-hidden className="s-corte" />
       <p className="s-recibo-tenue text-center">
-        Entrega {TURNO.cajera} · recibe quien abre mañana
+        Entrega {quienCierra()} · recibe quien abre mañana
         <br />
         <span className="whitespace-nowrap">
           Folio <span className="tabular-nums">{TURNO.folio}</span>
@@ -512,6 +516,12 @@ export default function Corte() {
           <p className="mt-2.5 text-[0.9375rem] text-suave">
             <span className="font-medium text-tinta">{TURNO.cajera}</span> · abrió <span className="font-medium text-tinta tabular-nums">{TURNO.abrio}</span> ·{' '}
             <span className="font-medium text-tinta tabular-nums">{TURNO.tickets}</span> tickets
+            {quienCierra() !== TURNO.cajera && (
+              <>
+                {' '}
+                · cierra <span className="font-medium text-tinta">{quienCierra()}</span>
+              </>
+            )}
           </p>
         </Suelta>
 

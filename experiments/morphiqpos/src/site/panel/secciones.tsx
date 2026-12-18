@@ -39,11 +39,13 @@ import {
   type FiltroCocina,
   type FormaPago,
   type ModoFondo,
+  type Revelacion,
   type TecnicaBorde,
   type TempoMenus,
   type Transicion,
   type VidrioBarra,
 } from '../prefs'
+import { salir, usePersona } from '../persona'
 import { usePaletaPantalla } from '../router'
 import { ANIMACIONES_PANEL } from './animaciones'
 import { medirCambio } from './costo'
@@ -478,6 +480,32 @@ function Movimiento_() {
   )
 }
 
+// ─── 4b · Entrada ───────────────────────────────────────────────────────────
+
+const REVELACIONES_PANEL: { value: Revelacion; label: string; nota: string }[] = [
+  { value: 'iris', label: 'Iris', nota: 'El color sale del teclado y crece en un círculo con el canto encendido.' },
+  { value: 'domo', label: 'Domo', nota: 'El color sube desde abajo como una cúpula, igual que al abrir la app.' },
+  { value: 'cortina', label: 'Cortina', nota: 'Una diagonal de luz barre la pantalla de una esquina a la otra.' },
+]
+
+function Entrada_() {
+  const { revelacion, movimiento } = usePrefs()
+  const persona = usePersona()
+  const elegida = REVELACIONES_PANEL.find((r) => r.value === revelacion)!
+  return (
+    <Seccion id="entrada" titulo="Entrada" nota="Cómo se abre el POS cuando alguien escribe su PIN, y cómo se cierra al salir.">
+      <Campo nombre="Revelación" nota={movimiento === 'calma' ? 'Con el movimiento en «calma» la entrada sólo se funde.' : elegida.nota}>
+        <Segmentado etiqueta="Revelación de la entrada" opciones={REVELACIONES_PANEL} valor={revelacion} alCambiar={(v) => setPersonal('revelacion', v)} talla="md" />
+      </Campo>
+      <Campo nombre="Verla otra vez" nota={persona ? `Sales y el PIN de ${persona.corto} se escribe solo: la entrada se repite sin recargar.` : undefined}>
+        <Boton tono="secundario" talla="chico" data-sonido="ninguno" onClick={() => salir(true)}>
+          Repetir la entrada
+        </Boton>
+      </Campo>
+    </Seccion>
+  )
+}
+
 // ─── 5 · Tipografía ─────────────────────────────────────────────────────────
 
 function Tipografia() {
@@ -764,6 +792,7 @@ export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[]
   { id: 'color', nombre: 'Color', Vista: Color },
   { id: 'fondo', nombre: 'Fondo', Vista: Fondo },
   { id: 'movimiento', nombre: 'Movimiento', Vista: Movimiento_ },
+  { id: 'entrada', nombre: 'Entrada', Vista: Entrada_ },
   { id: 'sonido', nombre: 'Sonido', Vista: Sonido },
   { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
   { id: 'estados', nombre: 'Estados y avisos', Vista: EstadosYAvisos },

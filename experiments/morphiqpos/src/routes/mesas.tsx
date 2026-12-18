@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type Re
 import { piezasDe } from '~/data/menu'
 import { AHORA, enServicio, esperaCobro, type EstadoMesa, MESEROS, mxn, mxn0, SALON } from '~/data/restaurante'
 import { ESTADOS, estadoVisual, horaDeLlegada, mesaDeMuestra, META_ESPERA, MOMENTOS, ORDEN_ESTADOS, PLANO, ZONAS, type Mesa, type Zona } from '~/data/salon'
+import { personaActual } from '~/site/persona'
 import { capacidades, hayCamara } from '~/site/capacidades'
 import { seMueve, usePrefs } from '~/site/prefs'
 import { mesaDelCodigo, tomarMesaPedida, useMesaPedida } from '~/site/qr'
@@ -553,7 +554,11 @@ function MasAcciones({ mesa, s }: { mesa: Mesa; s: Sesion }) {
 /** Lo que se puede hacer con una mesa, según su estado. */
 function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTerminar?: () => void; irA: (n: number) => void }) {
   const [comensales, setComensales] = useState(Math.min(2, mesa.sillas))
-  const [mesero, setMesero] = useState(mesa.mesero)
+  // Quien abre la mesa suele ser quien la atiende: sale ya elegido quien entró con su PIN, si atiende mesas.
+  // A la mesera no se le pregunta (son sus mesas); caja y la dueña sí pueden asignarla a otro.
+  const quien = personaActual()
+  const soloYo = quien?.rol === 'mesero' && quien.mesero != null
+  const [mesero, setMesero] = useState(() => quien?.mesero ?? mesa.mesero)
   const v = estadoVisual(mesa)
   const p = TONO[mesa.estado]
   const consumo = consumoDe(s, mesa.n)
@@ -587,15 +592,27 @@ function Detalle({ mesa, s, alTerminar, irA }: { mesa: Mesa; s: Sesion; alTermin
           <p className="text-[0.9375rem] font-medium">Comensales</p>
           <Contador talla="grande" etiqueta="Comensales" valor={comensales} min={1} max={mesa.sillas} alCambiar={setComensales} />
         </div>
-        <p className="mt-6 text-[0.9375rem] font-medium">Quién atiende</p>
-        {/* Sólo uno atiende: un grupo de radios (una parada de Tab, flechas para cambiar). */}
-        <div role="radiogroup" aria-label="Quién atiende" className="mt-3 flex flex-wrap gap-2">
-          {MESEROS.map((m, i) => (
-            <button key={m.nombre} type="button" role="radio" aria-checked={i === mesero} tabIndex={i === mesero ? 0 : -1} onKeyDown={teclasRadio} onClick={() => setMesero(i)} className={cx('a-pestana', i !== mesero && 'a-hundido')}>
-              {m.corto}
-            </button>
-          ))}
-        </div>
+        {soloYo ? (
+          // Quien atiende mesas abre las suyas: no elige entre cinco nombres, ya viene puesto.
+          <p className="mt-6 flex items-baseline justify-between gap-4 text-[0.9375rem]">
+            <span className="font-medium">Quién atiende</span>
+            <span className="text-suave">
+              <span className="font-medium text-tinta">{MESEROS[mesero].corto}</span> · tú
+            </span>
+          </p>
+        ) : (
+          <>
+            <p className="mt-6 text-[0.9375rem] font-medium">Quién atiende</p>
+            {/* Sólo uno atiende: un grupo de radios (una parada de Tab, flechas para cambiar). */}
+            <div role="radiogroup" aria-label="Quién atiende" className="mt-3 flex flex-wrap gap-2">
+              {MESEROS.map((m, i) => (
+                <button key={m.nombre} type="button" role="radio" aria-checked={i === mesero} tabIndex={i === mesero ? 0 : -1} onKeyDown={teclasRadio} onClick={() => setMesero(i)} className={cx('a-pestana', i !== mesero && 'a-hundido')}>
+                  {m.corto}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <BotonLiquido
           className="mt-8 w-full"
           icono={ArrowRight01Icon}
