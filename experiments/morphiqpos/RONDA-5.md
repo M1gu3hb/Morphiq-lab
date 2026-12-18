@@ -14,7 +14,7 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 |---|--------|--------|
 | 1 | Investigación (@rondesignlab) y auditoría UX | **hecho** |
 | 2 | Entrada con PIN, roles y revelación del gradiente | **hecho** |
-| 3 | Barra lateral (la misma navegación, dos formas) | pendiente |
+| 3 | Barra lateral (la misma navegación, dos formas) | **hecho** |
 | 4 | Enviar a cocina con ida y vuelta | pendiente |
 | 5 | UX de todo el flujo y lo que falta (según la auditoría) + ayuda | pendiente |
 | 6 | Sonido nuevo (bibliotecas con licencia, dos familias) | pendiente |
@@ -44,6 +44,27 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - [x] Panel → «Entrada»: variante de revelación y «Repetir la entrada».
 - [x] Dónde más se aplicó: Mesas («Quién atiende» ya viene puesto) y Corte (lo cierra quien entró).
 - [x] Comprobado a 1440, 1024 y 390 px, claro y oscuro, normal y calma; build, typecheck y pruebas.
+
+## Bloque 3 · hecho
+
+- [x] Una sola navegación en dos formas (`src/site/navegacion.tsx`): cápsula abajo y barra de lado, el
+      mismo vidrio del kit. `src/site/nav.ts` decide la forma (automática por ancho y orientación, o
+      fija desde el panel) y si va con nombres o plegada.
+- [x] Barra de lado: logo, sucursal y botón de plegar; paradas por grupo y por rol; al pie, la persona
+      con su salida, el tema y el engrane (`src/site/herramientas.tsx`). La lente líquida viaja en
+      vertical.
+- [x] Lo pendiente con cifra en un pozo del material: mesas que llaman y comandas en curso.
+- [x] Cambio de forma y plegado como transición de vista: vidrio, marca y paradas viajan
+      (`src/styles/partes/nav.css`).
+- [x] Revisado lo que dependía de la cápsula: entrada con PIN, comanda de Orden, Corte, avisos, tarjeta
+      despegada, panel.
+- [x] Panel → «Navegación»: Dónde va (Automática · Abajo · Lateral) y Barra lateral (Automática · Con
+      nombres · Sólo íconos).
+- [x] Íconos de «Día» y «Vitrina» distintos; «Piezas» → «Vitrina»; «Dashboard del día» → «El día».
+- [x] Comprobado a 1440, 1280, 1024, 820 y 390 px, claro y oscuro, normal y calma; build, typecheck y
+      pruebas. Notas y referencias en `NOTAS.md` §11.3.
+- [ ] Para el bloque 4: la cuenta de la parada Cocina es «comandas en curso»; debe pasar a «nuevas, sin
+      ver» cuando exista ese estado. El aviso de «lista para servir» puede nacer de la parada.
 
 ## Decisiones que valen para toda la ronda
 

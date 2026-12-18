@@ -45,17 +45,17 @@ POS completo, no rehacer lo que ya se siente bien.
 |---|----------|---------|-----------|--------|--------|
 | E1 | Inicio es una portada de producto («La caja, hecha de luz»), no la puerta de un turno: un mesero cae en un texto de venta y siete tarjetas iguales en jerarquía | todas | P1 | mío | ✔ B2 |
 | E2 | Nadie sabe quién está usando el POS: las propinas, «atiende» y la cajera no salen de quien entró | todas | P1 | tuyo (T1) | ✔ B2 |
-| E3 | Cada rol ve las ocho paradas, incluida «Piezas» (una vitrina de componentes) y el corte de caja | mesero, cocina | P1 | mío | ✔ B2 (la navegación por rol) · ○ B3 (grupos en la barra lateral) |
+| E3 | Cada rol ve las ocho paradas, incluida «Piezas» (una vitrina de componentes) y el corte de caja | mesero, cocina | P1 | mío | ✔ B2 (la navegación por rol) · ✔ B3 (grupos Servicio · Caja · Administración) |
 
 ### 2.2 Navegación
 
 | # | Hallazgo | Persona | Prioridad | Origen | Estado |
 |---|----------|---------|-----------|--------|--------|
-| N1 | En escritorio la cápsula flota sobre el contenido y lo tapa; no hay barra lateral | caja, dueña | P1 | tuyo (T2) | ○ B3 |
-| N2 | En el teléfono son ocho íconos sin nombre; **Día y Piezas usan el mismo ícono** (cuatro cuadros) | mesero | P1 | mío | ○ B3 |
-| N3 | Nada avisa desde la navegación: si entra una comanda o una mesa llama mientras estoy en otra pantalla, sólo lo dice un aviso que se va | mesero, cocina | P2 | tuyo (pendientes en la barra) | ○ B3 |
-| N4 | El nombre de la sucursal vive arriba, pero no quién está dentro ni cómo salir | todas | P1 | mío | ✔ B2 (ficha con nombre, puesto y salida) · ○ B3 (en la barra lateral) |
-| N5 | Con ocho paradas, el orden no sigue el turno (Inicio · Día · Mesas · Orden · Cobrar · Cocina · Corte · Piezas): servicio, caja y administración van revueltos | todas | P2 | mío | ○ B3 |
+| N1 | En escritorio la cápsula flota sobre el contenido y lo tapa; no hay barra lateral | caja, dueña | P1 | tuyo (T2) | ✔ B3 (barra de lado en escritorio y tableta acostada) |
+| N2 | En el teléfono son ocho íconos sin nombre; **Día y Piezas usan el mismo ícono** (cuatro cuadros) | mesero | P1 | mío | ✔ B3 (íconos distintos; con hasta cinco paradas la elegida lleva nombre). Queda: la dueña en teléfono ve ocho íconos sin nombre → ○ B8 |
+| N3 | Nada avisa desde la navegación: si entra una comanda o una mesa llama mientras estoy en otra pantalla, sólo lo dice un aviso que se va | mesero, cocina | P2 | tuyo (pendientes en la barra) | ✔ B3 (cifra en la parada) · ○ B4 (Cocina: sólo las nuevas) |
+| N4 | El nombre de la sucursal vive arriba, pero no quién está dentro ni cómo salir | todas | P1 | mío | ✔ B2 (ficha con nombre, puesto y salida) · ✔ B3 (al pie de la barra lateral) |
+| N5 | Con ocho paradas, el orden no sigue el turno (Inicio · Día · Mesas · Orden · Cobrar · Cocina · Corte · Piezas): servicio, caja y administración van revueltos | todas | P2 | mío | ✔ B2·B3 (orden del turno y grupos) |
 
 ### 2.3 Mesas (mesero, gerente)
 
@@ -79,7 +79,7 @@ POS completo, no rehacer lo que ya se siente bien.
 | O4 | «Agotado» es fijo en la carta; cocina no puede agotar un platillo a media noche ni el mesero se entera | P2 | tuyo (comparación) | ○ B5 |
 | O5 | No hay tiempos (entrada, fuerte, postre): todo sale junto. Un «va después» por línea es lo mínimo que un mesero pide | P2 | mío | ○ B5 |
 | O6 | No hay búsqueda en la carta: 27 platillos caben en pestañas, pero con carta real no | P3 | mío | ○ B5 |
-| O7 | En tableta vertical y teléfono la comanda vive en la píldora «Comanda · $»: se entiende. En 1024 px apaisado la comanda fija deja la carta en dos columnas apretadas | P3 | mío | ○ B3 (la barra lateral cambia el ancho) |
+| O7 | En tableta vertical y teléfono la comanda vive en la píldora «Comanda · $»: se entiende. En 1024 px apaisado la comanda fija deja la carta en dos columnas apretadas | P3 | mío | ✔ B3 (riel de íconos a 1024 px: dos columnas cómodas y la comanda entera) |
 | O8 | «Pedir la cuenta» no tiene deshacer (la mesa pasa a «cuenta»); el aviso debe ofrecerlo | P2 | mío | ○ B5 |
 
 ### 2.5 Cocina
@@ -114,7 +114,7 @@ POS completo, no rehacer lo que ya se siente bien.
 | X2 | No se pueden registrar **entradas y salidas** de efectivo durante el turno (pago a proveedor, retiro): hoy son tres líneas fijas | P2 | tuyo | ○ B5 |
 | X3 | La cajera es «Brenda Solís» fija: debe ser quien entró | P2 | mío | ✔ B2 |
 | X4 | El cajón: la apertura sí tiene ida y vuelta (ronda 4). Bien | — | — | ✔ |
-| X5 | En escritorio la cápsula tapa el teclado del conteo (ver N1) | P1 | mío | ○ B3 |
+| X5 | En escritorio la cápsula tapa el teclado del conteo (ver N1) | P1 | mío | ✔ B3 |
 
 ### 2.8 Día (dueña, gerente)
 
@@ -135,7 +135,7 @@ POS completo, no rehacer lo que ya se siente bien.
 | G4 | **Ayuda**: ninguna guía de primera vez; los vacíos no traen la acción que los llena | P2 | tuyo (T5) | ○ B5 |
 | G5 | **Cortes secos** encontrados: el paso Inicio → cualquier pantalla (la portada no se convierte en nada); las cifras grandes ruedan desde cero cada vez que se entra a Orden, Cobrar y Cocina (en un equipo lento se lee una cifra a medias uno o dos segundos junto a un subtotal ya lleno); la cabecera de Cocina en teléfono | P2 | mío | ○ B5 |
 | G6 | Logo: cuatro 404 por pantalla buscando `/brand/logo/*.svg` (ver T7). No rompe nada, ensucia la consola y el caché | P3 | tuyo | ○ B8 |
-| G7 | Palabras: «Dashboard del día» en Inicio (anglicismo; la barra dice «Día»); «Piezas» como parada del POS confunde con «18 piezas» de la comanda | P3 | mío | ○ B3·B5 |
+| G7 | Palabras: «Dashboard del día» en Inicio (anglicismo; la barra dice «Día»); «Piezas» como parada del POS confunde con «18 piezas» de la comanda | P3 | mío | ✔ B3 («El día», «Vitrina») |
 
 ---
 

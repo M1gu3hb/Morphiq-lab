@@ -2254,3 +2254,111 @@ rebotes: la entrada es elegante porque es una sola curva.
 **Lo que no se hizo aquí y dónde queda**: la ficha de la persona y los grupos por rol dentro de la
 barra lateral (bloque 3); autorización de gerencia con el PIN de la dueña para cancelar o descontar
 (`autoriza(pin)` ya existe en `data/personal.ts`; se usa en el bloque 5).
+
+### 11.3 Bloque 3 · Barra lateral: la misma navegación, dos formas
+
+**Qué hay.** La navegación es una sola (`site/navegacion.tsx`) y tiene dos formas del mismo vidrio: la
+cápsula que flota abajo y la barra de lado, que es la cápsula girada. De fábrica va de lado en el
+escritorio y en la tableta acostada (desde 1024 px de ancho y con la pantalla apaisada) y abajo en el
+teléfono y en la tableta de pie. Quién decide la forma: `site/nav.ts` (dos `matchMedia` y dos
+preferencias). Con la barra de lado la cabecera desaparece: la pantalla gana 110 px de alto y todo el
+ancho que queda.
+
+**Qué lleva la barra de lado**
+
+- Arriba: el logo (lleva a la casa del rol), la sucursal y el botón que la pliega o la abre.
+- En medio: las paradas por grupo (Servicio · Caja · Administración · Morphiq), separadas con aire y un
+  rótulo, sin rayas. Cada quien ve sólo las suyas (`puede(rol, ruta)`); un grupo vacío no se pinta.
+- Al pie, en un pozo del mismo vidrio: quién entró (iniciales, nombre y puesto) con su salida, el tema y
+  el engrane (ajustes rápidos y de ahí el panel). Sus menús salen hacia la derecha.
+- Plegada (72 px) deja sólo íconos; abierta (248 px), nombres. Se pliega sola en la tableta y para quien
+  sólo tiene una pantalla (cocina: la barra es un riel y las comandas ganan una columna); el botón la
+  deja fija como se ponga y se recuerda (`lateral` en las preferencias).
+- La marca de la parada elegida es la misma lente líquida del kit, con `orientation="vertical"`: viaja
+  de una parada a otra a lo alto. Sin lente (calma, ahorro, sin WebGL2) es la píldora de tinta, que
+  ahora mide ancho y alto.
+
+**Lo pendiente se dice con una cifra, no con un punto.** Dentro de la parada, en un pozo hundido del
+mismo material: mesas que llaman (en el tono de alerta) y comandas en curso en Cocina. Cuando cambia,
+la cifra nueva entra desde abajo saliendo de un desenfoque. Plegada o en la cápsula, la cifra se monta
+en la esquina del ícono como una tablilla del mismo cristal. El lector de pantalla lo oye en el nombre
+de la parada («Cocina, 6 comandas en curso»). En el bloque 4 la cuenta de Cocina pasa a ser «comandas
+nuevas, sin ver».
+
+**De una forma a la otra, sin corte.** Es la primera transición de vista del proyecto
+(`document.startViewTransition` con `flushSync`, en `nav.ts`; las reglas, al final de
+`styles/partes/nav.css`). Mientras dura, `<html>` lleva `data-nav-cambia` y cada pieza tiene nombre:
+
+- El vidrio cambia de forma (su caja lleva el radio; adentro se ve vidrio liso, sin esquinas estiradas).
+- Cada parada viaja de su sitio viejo al nuevo, a su tamaño, anclada arriba a la izquierda; la marca
+  viaja con la suya. El logo y la sucursal viajan entre la barra y la cabecera.
+- La pantalla se desliza a su ancho nuevo. Lo que se reacomoda adentro (tarjetas más anchas) dejaría
+  doble imagen: las dos vistas se relevan a la vez pasando por un desenfoque corto (4 px, 320 ms).
+- Dos clases de cambio, porque no piden lo mismo. `pliega` (nombres ↔ íconos): persona, tema y engrane
+  viajan, es un paso corto dentro de la barra. `forma` (abajo ↔ de lado): esas tres cruzarían toda la
+  pantalla por encima del contenido, así que se funden en su sitio con su pozo.
+- El panel abierto lleva nombre propio para quedar encima de la pantalla que viaja.
+- 520 ms con la curva de vaivén. En «calma», con movimiento reducido o sin la API, el cambio se aplica
+  al momento. Si el navegador salta la transición (la ventana cambió de tamaño a medio camino, que es
+  lo que pasa al girar la tableta), el cambio ya quedó aplicado y no hay error.
+
+**Lo que dependía de la barra de abajo y se revisó**
+
+- La entrada con PIN y la salida: logo, saludo y gota aterrizan en la cabeza, el pie y la parada de la
+  barra de lado (las piezas `data-puerta-pieza` viven ahora en `navegacion.tsx` y `herramientas.tsx`).
+- Tomar orden: la comanda fija baja hasta el margen de la pantalla (antes reservaba el alto de la
+  cápsula). A 1024 px la carta queda en dos columnas cómodas y la comanda entera a la vista.
+- Corte: el teclado del conteo ya no queda bajo la cápsula.
+- Avisos: la pila se centra en lo que queda de la pantalla, no en la ventana.
+- Tarjeta despegada: la barra de lado también se hace a un lado.
+- El panel y el medidor de costo salieron de la cabecera al marco (el engrane cambia de sitio).
+- En el documento la navegación va antes que la pantalla: con el teclado se recorre primero.
+
+**Un tropiezo con el kit, resuelto sin tocarlo.** Los botones de menú del kit (persona, engrane) salían
+oscuros dentro del pie. El vidrio del kit lee el color de la superficie que lo contiene para saber si
+es clara u oscura (`surfaceColorOf` del padre), y el pozo era un negro casi transparente. El pozo pasó
+a un pseudo-elemento (`.a-nav-pie::before`): se ve igual y el kit lee la superficie de la página.
+Vale para cualquier vidrio del kit sobre un «hundido»: el hundido no puede ser el fondo de un ancestro.
+
+**Referencias y qué se tomó**
+
+- Apple, guías de interfaz (leídas en esta ronda: «Sidebars» y «Tab bars»). La barra «puede flotar
+  sobre el contenido en la capa de Liquid Glass» y el contenido rico debe extenderse debajo de ella: el
+  gradiente llega hasta la orilla y la barra flota con margen. No más de dos niveles y un rótulo corto
+  por grupo. «Evita esconderla por defecto»: nunca se esconde, sólo se pliega a íconos. En iPad la
+  barra de pestañas se convierte en barra lateral con un botón: aquí las dos son la misma pieza y el
+  cambio se ve. Las insignias, «sólo para lo crítico»: dos cuentas, nada más. Me aparto en un punto:
+  Apple pide no dejar acciones críticas al pie (en Mac la ventana puede quedar cortada); un POS corre a
+  pantalla completa, y la persona con su salida al pie es lo que se espera de una barra de producto.
+- Linear (su registro de cambios, leído en resumen de búsqueda; no abrí la app): la barra se pliega
+  entera y recuerda lo plegado entre sesiones; las cuentas pueden ir como cifra o como punto. Aquí,
+  siempre cifra.
+- @rondesignlab: hoy sus páginas de shot respondieron vacías (sólo se leyeron títulos del perfil:
+  Vexto, CreditTB, Credit Karma CRM, Eilo, Movara). Lo que tomo es de lo visto en el bloque 1 (§11.1):
+  barra angosta de vidrio suspendida sobre el gradiente, con la parada elegida como píldora sólida.
+- Arc y Things: de memoria, sin abrirlos en esta ronda. De Arc, que la barra lleva identidad y
+  herramientas además de destinos; de Things, grupos separados con aire y sin rayas.
+
+**Dónde más se aplicó**
+
+- Íconos: «Día» y la vitrina compartían los cuatro cuadros. «Día» lleva un histograma y la vitrina,
+  figuras. La parada «Piezas» ahora dice «Vitrina» (se confundía con las «18 piezas» de la comanda) y
+  la pantalla «Dashboard del día» se titula «El día».
+- La cápsula de abajo es el mismo componente: ganó los grupos (invisibles ahí), las cifras de lo
+  pendiente y el orden del turno. `site/barra.tsx` quedó sólo con la cápsula suelta de la vitrina.
+- `site/herramientas.tsx`: persona, tema y engrane son las mismas piezas en la cabecera y en el pie.
+
+**Opciones nuevas en el panel** (sección «Navegación»)
+
+- **Dónde va**: Automática · Abajo · Lateral.
+- **Barra lateral**: Automática · Con nombres · Sólo íconos.
+
+**Comprobado.** 1440, 1280, 1024 (apaisado), 820 (de pie) y 390 px; claro y oscuro; normal y calma;
+las cuatro personas. El plegado y el cambio de forma, cuadro por cuadro a un quinto de velocidad. La
+lente en vertical. Forzada de lado en el teléfono (queda el riel de íconos, sin desbordes) y forzada
+abajo en el escritorio. `npm run build`, `npm run typecheck` y `npm test` pasan.
+
+**Lo que no se vio.** Todo fue en Chromium sin cabeza: no probé la transición de vista en Safari ni en
+una tableta de verdad girándola. Donde el navegador no tenga la API el cambio es inmediato (el mismo
+camino que en calma).
+
