@@ -1,4 +1,4 @@
-import { Add01Icon, Alert02Icon, ArrowRight01Icon, ChartHistogramIcon, ChefHatIcon, CreditCardIcon, Delete02Icon, Edit02Icon, Invoice01Icon, MoreHorizontalIcon, NoteEditIcon, RefreshIcon, Share08Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, Alert02Icon, ArrowRight01Icon, ChartHistogramIcon, ChefHatIcon, CreditCardIcon, Delete02Icon, Dish01Icon, Edit02Icon, Invoice01Icon, MoreHorizontalIcon, NoteEditIcon, RefreshIcon, Share08Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 
 import { ACUM_AYER, ACUM_HOY, HORAS_SALON, META_DIA, OCUPACION, SEMANA_CORTA, SEMANA_LARGA } from '~/data/metas'
@@ -22,6 +22,7 @@ import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 import { PiezasControles } from './piezas/controles'
 import { FondoQueResponde } from './piezas/fondo'
+import { PiezasIdaVuelta } from './piezas/idavuelta'
 import { Estado, Seccion } from './piezas/marco'
 import { PiezasMesas } from './piezas/mesas'
 import { PiezasSuperficies } from './piezas/superficies'
@@ -549,8 +550,8 @@ function AvisosDeMuestra({ i }: { i: number }) {
   return (
     <Tarjeta i={i} className="flex flex-wrap items-end gap-x-8 gap-y-6 p-6 sm:p-8">
       <Estado nombre="Salió bien">
-        <Boton tono="secundario" antes={ChefHatIcon} onClick={() => avisar({ titulo: 'Comanda enviada a cocina', detalle: 'Mesa 5 · 3 piezas', icono: ChefHatIcon })}>
-          Enviar comanda
+        <Boton tono="secundario" antes={Dish01Icon} onClick={() => avisar({ titulo: 'Mesa 10 · lista para servir', detalle: '4 piezas en el pase', icono: Dish01Icon })}>
+          Sacar al pase
         </Boton>
       </Estado>
       <Estado nombre="Pide atención">
@@ -559,7 +560,11 @@ function AvisosDeMuestra({ i }: { i: number }) {
         </Boton>
       </Estado>
       <Estado nombre="Algo falló">
-        <Boton tono="secundario" antes={Alert02Icon} onClick={() => avisar({ titulo: 'Sin conexión con cocina', detalle: 'La comanda se guarda y se manda al volver.', tono: 'mal', icono: Alert02Icon })}>
+        <Boton
+          tono="secundario"
+          antes={Alert02Icon}
+          onClick={() => avisar({ titulo: 'La comanda de la mesa 5 no llegó a cocina', detalle: 'Sin conexión. Se manda sola cuando vuelva la red.', tono: 'mal', icono: Alert02Icon })}
+        >
           Perder la conexión
         </Boton>
       </Estado>
@@ -678,9 +683,11 @@ export default function Componentes() {
         <Hojas i={26} />
       </Seccion>
 
-      <Seccion i={27} titulo="Avisos" nota="Dicen qué acaba de pasar y se van solos. Se detienen mientras el cursor o el foco estén encima, y se pueden cerrar.">
+      <Seccion i={27} titulo="Avisos" nota="Dicen lo que pasó en otra parte y no se ve desde aquí, y se van solos. Lo que ya dice su propio botón o su recorrido no lleva aviso. Se detienen mientras el cursor o el foco estén encima, y se pueden cerrar.">
         <AvisosDeMuestra i={28} />
       </Seccion>
+
+      <PiezasIdaVuelta i={28} />
 
       <PiezasMesas i={29} />
 

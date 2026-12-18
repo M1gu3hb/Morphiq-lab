@@ -144,3 +144,24 @@ export function Tejas<T extends string>({
     </div>
   )
 }
+
+/**
+ * Opciones en lista: cada una con su nombre y una línea que dice qué hace. Radios nativos (ocultos), como las tejas.
+ * Para elegir qué contesta el otro lado (la impresora, la cocina, la terminal).
+ */
+export function Opciones<T extends string>({ etiqueta, opciones, valor, alCambiar }: { etiqueta: string; opciones: readonly { value: T; label: string; nota: string }[]; valor: T; alCambiar: (v: T) => void }) {
+  const nombre = useId()
+  return (
+    <div role="radiogroup" aria-label={etiqueta} className="a-panel-opciones">
+      {opciones.map((o) => (
+        <label key={o.value} className="a-panel-opcion" data-elegida={o.value === valor ? '' : undefined}>
+          <input type="radio" name={nombre} value={o.value} checked={o.value === valor} onChange={() => alCambiar(o.value)} className="sr-only" />
+          <span className="min-w-0">
+            <span className="block text-[0.875rem] font-medium">{o.label}</span>
+            <span className="a-etiqueta block text-pretty">{o.nota}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+  )
+}

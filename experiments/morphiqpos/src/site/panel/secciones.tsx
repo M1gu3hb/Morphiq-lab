@@ -42,6 +42,9 @@ import {
   type ModoFondo,
   type Navegacion,
   type Revelacion,
+  type RitmoCocina,
+  type SimCocina,
+  type SimTerminal,
   type TecnicaBorde,
   type TempoMenus,
   type Transicion,
@@ -52,7 +55,7 @@ import { salir, usePersona } from '../persona'
 import { usePaletaPantalla } from '../router'
 import { ANIMACIONES_PANEL } from './animaciones'
 import { medirCambio } from './costo'
-import { Campo, CampoDeslizador, Costo, Seccion, Tejas, type NivelCosto } from './piezas'
+import { Campo, CampoDeslizador, Costo, Opciones, Seccion, Tejas, type NivelCosto } from './piezas'
 import { Aparato } from './aparato'
 import { RespuestaDelFondo } from './fondo'
 import { Sonido } from './sonido'
@@ -683,17 +686,7 @@ function Impresora() {
   return (
     <Seccion id="impresora" titulo="Impresora" nota="El ticket sale de su ranura en Cobrar y en el recibo de Componentes. Aquí no hay impresora de verdad: eliges qué contesta.">
       <Campo nombre="Qué contesta la impresora" nota="Al reintentar imprime bien, como si ya hubieras puesto el rollo o cerrado la tapa.">
-        <div role="radiogroup" aria-label="Qué contesta la impresora" className="a-panel-opciones">
-          {SIMULADAS.map((o) => (
-            <label key={o.value} className="a-panel-opcion" data-elegida={o.value === sim ? '' : undefined}>
-              <input type="radio" name="impresora-simulada" value={o.value} checked={o.value === sim} onChange={() => setSimulacion(o.value)} className="sr-only" />
-              <span className="min-w-0">
-                <span className="block text-[0.875rem] font-medium">{o.label}</span>
-                <span className="a-etiqueta block text-pretty">{o.nota}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+        <Opciones etiqueta="Qué contesta la impresora" opciones={SIMULADAS} valor={sim} alCambiar={setSimulacion} />
       </Campo>
       <Campo nombre="Ancho del papel" nota={papel === '58' ? 'Rollo angosto: el logo va apilado para que sus letras no se achiquen.' : 'El rollo de una impresora de barra: el logo va completo.'}>
         <div className="mt-3">
@@ -706,6 +699,56 @@ function Impresora() {
         </Boton>
         {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Prueba ${PRUEBA.folio}`} impreso="Prueba impresa" papel={<PapelTicket t={PRUEBA} />} className="a-impresion-ajustada mt-4" />}
       </Campo>
+    </Seccion>
+  )
+}
+
+// ─── 7b · Cocina, terminal y red ────────────────────────────────────────────
+
+const COCINAS: { value: SimCocina; label: string; nota: string }[] = [
+  { value: 'recibe', label: 'Recibe', nota: 'La comanda llega, cocina la ve, la prepara y la pone en el pase.' },
+  { value: 'sinRespuesta', label: 'No contesta', nota: 'Nadie responde: a los tres segundos dice que no llegó y deja reintentar.' },
+  { value: 'respuestaPerdida', label: 'Recibe, pero no avisa', nota: 'Llegó y la respuesta se perdió: al reintentar dice que ya estaba en cocina.' },
+]
+const RITMOS: { value: RitmoCocina; label: string }[] = [
+  { value: 'demo', label: 'Demostración' },
+  { value: 'real', label: 'Real' },
+]
+const TERMINALES: { value: SimTerminal; label: string; nota: string }[] = [
+  { value: 'aprueba', label: 'Aprueba', nota: 'Pide la tarjeta, consulta al banco y aprueba.' },
+  { value: 'rechaza', label: 'Rechaza', nota: 'El banco no autoriza y no se cobra nada.' },
+  { value: 'sinRespuesta', label: 'No contesta', nota: 'La terminal no responde: a los tres segundos lo dice y deja reintentar.' },
+]
+
+function IdaYVuelta() {
+  const p = usePrefs()
+  return (
+    <Seccion
+      id="idavuelta"
+      titulo="Cocina, terminal y red"
+      nota="Lo que depende de otro lado va y vuelve: enviando, llegó, en curso, listo, o no llegó y por qué. Aquí no hay servidor: eliges qué contesta el otro lado."
+    >
+      <Campo nombre="Qué contesta cocina" nota="Al reintentar siempre llega. Es la misma comanda: no se duplica.">
+        <Opciones etiqueta="Qué contesta cocina" opciones={COCINAS} valor={p.simCocina} alCambiar={(v) => setPersonal('simCocina', v)} />
+      </Campo>
+      <Campo nombre="Ritmo de cocina" nota={p.ritmoCocina === 'demo' ? 'Un pedido completo en unos veinte segundos, para enseñarlo de principio a fin.' : 'Tiempos de cocina de verdad: la ve en veinte segundos y cada platillo tarda un par de minutos.'}>
+        <Segmentado etiqueta="Ritmo de cocina" opciones={RITMOS} valor={p.ritmoCocina} alCambiar={(v) => setPersonal('ritmoCocina', v)} talla="md" />
+      </Campo>
+      <FilaInterruptor
+        titulo="Otros meseros mandan comandas"
+        nota="Con Cocina abierta, cada tanto entra una comanda nueva de otra mesa."
+        activo={p.llegadas}
+        alCambiar={(v) => setPersonal('llegadas', v)}
+      />
+      <Campo nombre="Qué contesta la terminal" nota="Al cobrar con tarjeta. Al reintentar aprueba: es el mismo cobro y no se cobra dos veces.">
+        <Opciones etiqueta="Qué contesta la terminal" opciones={TERMINALES} valor={p.simTerminal} alCambiar={(v) => setPersonal('simTerminal', v)} />
+      </Campo>
+      <FilaInterruptor
+        titulo="Sin conexión"
+        nota="Hace como que este aparato se quedó sin red. Las comandas esperan en cola y salen solas al volver; un cobro, un recibo o el resumen del corte dicen que no salieron y dejan reintentar."
+        activo={p.sinConexion}
+        alCambiar={(v) => setPersonal('sinConexion', v)}
+      />
     </Seccion>
   )
 }
@@ -836,6 +879,7 @@ export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[]
   { id: 'tipografia', nombre: 'Tipografía', Vista: Tipografia },
   { id: 'estados', nombre: 'Estados y avisos', Vista: EstadosYAvisos },
   { id: 'impresora', nombre: 'Impresora', Vista: Impresora },
+  { id: 'idavuelta', nombre: 'Cocina, terminal y red', Vista: IdaYVuelta },
   { id: 'aparato', nombre: 'Este aparato', Vista: Aparato },
   { id: 'menus', nombre: 'Menús', Vista: Menus },
   { id: 'rendimiento', nombre: 'Rendimiento', Vista: Rendimiento },
