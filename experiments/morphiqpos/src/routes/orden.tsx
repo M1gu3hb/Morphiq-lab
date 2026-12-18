@@ -7,6 +7,7 @@ import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe
 import { enServicio, esperaCobro, MESEROS, mxn, mxn0 } from '~/data/restaurante'
 import { momento } from '~/momentos'
 import { estadoVisual, type Mesa } from '~/data/salon'
+import { useNav } from '~/site/nav'
 import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
 import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
@@ -396,10 +397,12 @@ function Grupo({ g, mesa }: { g: { id: Categoria; nombre: string; lineas: Linea[
 
 /**
  * Mide cuánto aire le queda a la comanda: dónde empieza la retícula (para que a scrollY=0 todo quepa entre lo
- * de arriba y la barra flotante) y cuánto ocupa la barra desde el borde de abajo, más una holgura. Las deja en
+ * de arriba y la barra flotante) y cuánto ocupa la barra desde el borde de abajo, más una holgura (con la barra de
+ * lado, sólo el margen). Las deja en
  * `--comanda-y` y `--comanda-barra` (las lee partes/cobro.css). No cambia nada de la barra: sólo la lee.
  */
 function useEspacioComanda(rejilla: RefObject<HTMLElement | null>) {
+  const { forma } = useNav()
   useLayoutEffect(() => {
     const el = rejilla.current
     if (!el) return
@@ -408,7 +411,8 @@ function useEspacioComanda(rejilla: RefObject<HTMLElement | null>) {
       // La comanda empieza donde empieza la retícula, más su margen de arriba (la retícula no es sticky; la comanda sí).
       const arriba = parseFloat(getComputedStyle(el).paddingTop) || 0
       el.style.setProperty('--comanda-y', `${Math.round(el.getBoundingClientRect().top + window.scrollY + arriba)}px`)
-      if (barra) el.style.setProperty('--comanda-barra', `${Math.round(window.innerHeight - barra.top + 16)}px`)
+      // Con la barra de lado no hay nada abajo: la comanda baja hasta el margen de la pantalla.
+      el.style.setProperty('--comanda-barra', barra ? `${Math.round(window.innerHeight - barra.top + 16)}px` : '20px')
     }
     mide()
     const ro = new ResizeObserver(mide)
@@ -419,7 +423,7 @@ function useEspacioComanda(rejilla: RefObject<HTMLElement | null>) {
       ro.disconnect()
       window.removeEventListener('resize', mide)
     }
-  }, [rejilla])
+  }, [rejilla, forma])
 }
 
 /** Las cifras que muestra la comanda: cambian cuando la gota cae, con la línea que trae (sin gota, al momento). */
