@@ -7,9 +7,10 @@ import type { Fase } from './guion'
 
 export type EscenaProps = { fase: Fase; discoRef: Ref<HTMLDivElement> }
 
-export function Escena({ metodo, fase, children }: { metodo: string; fase: Fase; children: ReactNode }) {
+/** `vuelta`: en qué va el otro lado, cuando la escena lo sigue en vez de correr un guion (site/idavuelta.ts). */
+export function Escena({ metodo, fase, vuelta, children }: { metodo: string; fase: Fase; vuelta?: string; children: ReactNode }) {
   return (
-    <div className="a-cobro-escena" data-metodo={metodo} data-fase={fase} aria-hidden>
+    <div className="a-cobro-escena" data-metodo={metodo} data-fase={fase} data-vuelta={vuelta} aria-hidden>
       {children}
     </div>
   )

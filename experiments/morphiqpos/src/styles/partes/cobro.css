@@ -252,6 +252,26 @@
   opacity: 1;
   transform: translate(-44px, 40px) rotate(-6deg);
 }
+/* Con ida y vuelta (la escena sigue a la terminal): mientras el monto va en camino, la terminal está sola, con su
+   punto latiendo; el plástico entra cuando ya lo tiene, y las ondas laten lo que tarde el banco. */
+.a-cobro-escena[data-metodo='tarjeta'][data-vuelta='enviando'] .a-cobro-plastico {
+  opacity: 0;
+  transform: translate(-150px, 56px) rotate(-16deg);
+}
+.a-cobro-escena[data-metodo='tarjeta'][data-vuelta='enviando'] .a-cobro-onda {
+  stroke-dashoffset: 1;
+}
+.a-cobro-escena[data-metodo='tarjeta'][data-vuelta='enviando'] .a-cobro-origen {
+  animation: a-cobro-late 900ms ease-in-out infinite alternate;
+}
+@keyframes a-cobro-late {
+  to {
+    opacity: 0.25;
+  }
+}
+.a-cobro-escena[data-metodo='tarjeta'][data-vuelta='encurso'] .a-cobro-onda {
+  animation-iteration-count: infinite;
+}
 /* El plástico «toca» la terminal y se funde en ella. */
 .a-cobro-escena[data-metodo='tarjeta']:is([data-fase='pliega'], [data-fase='listo'], [data-fase='sale']) .a-cobro-plastico {
   opacity: 0;

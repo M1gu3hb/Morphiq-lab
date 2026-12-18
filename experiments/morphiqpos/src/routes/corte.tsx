@@ -1,9 +1,10 @@
-import { ArrowDown01Icon, ArrowRight01Icon, PrinterIcon, SquareLock02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
+import { ArrowDown01Icon, ArrowRight01Icon, PrinterIcon, Refresh01Icon, SquareLock02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 import { CONTEO_INICIAL, DENOMINACIONES, METODOS, MOVIMIENTOS_CAJA, nombreDe, TURNO, VENTA_POR_METODO, type Denominacion, type Metodo } from '~/data/caja'
 import { AHORA, DIAS, mxn, mxn0 } from '~/data/restaurante'
 import { momento } from '~/momentos'
+import { envioSimulado, idDeTrabajo, useIdaVuelta } from '~/site/idavuelta'
 import { personaActual } from '~/site/persona'
 import { useAnimacion } from '~/site/prefs'
 import { mensajeDe, puente } from '~/site/puente'
@@ -99,7 +100,7 @@ type Cierre = {
   desde?: { x: number; y: number }
 }
 
-/** El corte lo hace quien entró con su PIN; la caja la abrió la cajera del turno. */
+/** El corte lo hace quien entró con su PIN; la caja la abrió quien la lleva en el turno. */
 const quienCierra = () => personaActual()?.nombre ?? TURNO.cajera
 
 /** Lo del corte que va en el papel, para la impresora de verdad (ui/escpos.ts). */
@@ -195,7 +196,23 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
     // Una sola vez por cierre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const hechos = [cierre.enviar && 'Resumen enviado al dueño', cierre.cajon && (cajonFallo ? 'el cajón no se abrió' : 'el cajón quedó abierto para el retiro')].filter(Boolean).join(' · ')
+  // El resumen al dueño sale al cerrar y es una ida y vuelta (site/idavuelta.ts): aquí se dice si ya le llegó, y si no
+  // salió se puede reintentar. El turno queda cerrado de todos modos: el resumen no lo detiene.
+  const resumen = useIdaVuelta(envioSimulado)
+  const mandarResumen = resumen.mandar
+  useEffect(() => {
+    if (!cierre.enviar) return
+    const t = window.setTimeout(() => mandarResumen({ id: idDeTrabajo('resumen') }), viene ? 520 : 200)
+    return () => window.clearTimeout(t)
+    // Una sola vez por cierre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (resumen.fase === 'listo') momento('enviado')
+    else if (resumen.fase === 'fallo') momento('error')
+  }, [resumen.fase])
+  const diceResumen = !cierre.enviar ? null : resumen.fase === 'listo' ? 'Resumen enviado al dueño' : resumen.fase === 'fallo' ? 'El resumen no le llegó al dueño: sin conexión' : 'Enviando el resumen al dueño…'
+  const diceCajon = cierre.cajon ? (cajonFallo ? 'El cajón no se abrió' : 'El cajón quedó abierto para el retiro') : null
   const palomita = (
     <span ref={marca} className="a-palomita mx-auto" data-viene={viene ? '' : undefined} aria-hidden>
       <svg viewBox="0 0 64 64" fill="none">
@@ -216,7 +233,24 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
           Corte de caja terminado
         </h1>
         <Cifra valor={cierre.venta} decimales={2} prefijo="$" lectura={`Venta del turno ${mxn(cierre.venta)}`} className="mt-2 text-[clamp(3.5rem,11vw,7.5rem)]" />
-        {hechos && <p className="mt-1 text-[0.9375rem] text-suave">{hechos.charAt(0).toUpperCase() + hechos.slice(1)}.</p>}
+        {(diceResumen || diceCajon) && (
+          <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-[0.9375rem] text-suave">
+            {diceResumen && (
+              <span role="status" className={cx(resumen.fase === 'fallo' && 'text-alerta')}>
+                <span key={resumen.fase} className="a-cambia">
+                  {diceResumen}
+                </span>
+              </span>
+            )}
+            {resumen.fase === 'fallo' && (
+              <Boton tono="secundario" talla="chico" antes={Refresh01Icon} onClick={resumen.reintentar}>
+                Reintentar
+              </Boton>
+            )}
+            {diceResumen && diceCajon && <span aria-hidden>·</span>}
+            {diceCajon && <span>{diceCajon}</span>}
+          </p>
+        )}
       </Suelta>
       <Tarjeta i={1} hueco="mt-9" className="p-6 text-left sm:p-7">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
@@ -466,7 +500,7 @@ export default function Corte() {
     { id: 'cajon', texto: diferencia === 0 ? 'Cuadrando el cajón' : 'Anotando la diferencia', sub: `Contado ${mxn(contado)}` },
     { id: 'corte', texto: 'Guardando el corte', sub: `Folio ${TURNO.folio}` },
     ...(imprimir ? [{ id: 'imprime', texto: 'Mandando el corte a la impresora', sub: 'Impresora de la barra' }] : []),
-    ...(enviar ? [{ id: 'envia', texto: 'Enviando el resumen al dueño', sub: 'Por WhatsApp' }] : []),
+    ...(enviar ? [{ id: 'envia', texto: 'Preparando el resumen para el dueño', sub: 'Sale por WhatsApp al cerrar' }] : []),
   ]
   const cerrar = () => {
     // Sin la animación (o en «calma»): directo al resultado, como siempre.

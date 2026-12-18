@@ -5,8 +5,9 @@ import { PALETAS } from '~/tokens'
 import { Escena, Leyenda, type EscenaProps } from './escena'
 import { Disco } from './palomita'
 
-// Tarjeta: el plástico se desliza hasta la terminal, las ondas NFC laten mientras el banco contesta y la
-// terminal se pliega en un disco con la palomita.
+// Tarjeta: la terminal recibe el monto, el plástico se desliza hasta ella, las ondas NFC laten mientras el banco
+// contesta y la terminal se pliega en un disco con la palomita. La escena sigue a la terminal (`vuelta`,
+// site/terminal.ts): no avanza por reloj, avanza cuando ella contesta.
 
 /** Tres arcos de contactless (centro arriba, abren hacia abajo, hacia la tarjeta). */
 const ARCOS = [
@@ -23,10 +24,10 @@ const TEXTOS: Partial<Record<EscenaProps['fase'], string>> = {
   sale: 'Pago aprobado',
 }
 
-export function EscenaTarjeta({ fase, discoRef }: EscenaProps) {
+export function EscenaTarjeta({ fase, discoRef, vuelta, texto }: EscenaProps & { vuelta?: string; texto?: string }) {
   const { tema } = usePrefs()
   return (
-    <Escena metodo="tarjeta" fase={fase}>
+    <Escena metodo="tarjeta" fase={fase} vuelta={vuelta}>
       <div className="a-cobro-foco">
         <Disco ref={discoRef} forma="terminal">
           <span className="a-cobro-pantalla">
@@ -43,7 +44,7 @@ export function EscenaTarjeta({ fase, discoRef }: EscenaProps) {
           <span className="a-plastico-chip" />
         </div>
       </div>
-      <Leyenda texto={TEXTOS[fase] ?? 'Acerca la tarjeta…'} />
+      <Leyenda texto={(fase === 'entra' || fase === 'espera' ? texto : undefined) ?? TEXTOS[fase] ?? 'Acerca la tarjeta…'} />
     </Escena>
   )
 }

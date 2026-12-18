@@ -1,4 +1,4 @@
-import { ArrowRight01Icon, BankIcon, Cash01Icon, CreditCardIcon, Invoice01Icon, PrinterIcon, SmartphoneNfcIcon, Table01Icon, Tick02Icon, WhatsappIcon } from '@hugeicons/core-free-icons'
+import { Alert02Icon, ArrowRight01Icon, BankIcon, Cash01Icon, CreditCardIcon, Invoice01Icon, PrinterIcon, Refresh01Icon, SmartphoneNfcIcon, Table01Icon, Tick02Icon, WhatsappIcon } from '@hugeicons/core-free-icons'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 
 import { billetesPara, METODOS, type Metodo } from '~/data/caja'
@@ -7,15 +7,19 @@ import { AHORA, enServicio, esperaCobro, MESEROS, mxn, mxn0, NEGOCIO } from '~/d
 import { estadoVisual } from '~/data/salon'
 import { mallaCss } from '~/fondo/malla'
 import { momento } from '~/momentos'
+import { enCamino, idDeTrabajo, useIdaVuelta, type Vuelta } from '~/site/idavuelta'
 import { animacionActiva, usePrefs } from '~/site/prefs'
 import { asomar } from '~/site/router'
 import { cobrarMesa, consumoDe, elegirMesa, lineasDe, registrarPago, useSesion } from '~/site/sesion'
+import { diceTerminal, terminalSimulada, type Cobro, type FalloTerminal } from '~/site/terminal'
 import { PALETAS, RESORTES, resorteCss, type PaletaId } from '~/tokens'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, useMedia, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
+import { BotonEnvio } from '~/ui/boton-envio'
 import { Boton, BotonEnlace, BotonLiquido, Segmentado } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
+import { EstadoVuelta } from '~/ui/idavuelta'
 import { Contador, Teclado, teclear } from '~/ui/entradas'
 import { OtraCifra } from '~/ui/otra-cifra'
 import { EscenaEfectivo } from '~/ui/cobro/efectivo'
@@ -42,16 +46,16 @@ const centavos = (n: number) => Math.round(n * 100) / 100
 /** El fondo acompaña el cobro continuo: una paleta por método mientras se cobra y la lima al confirmar. */
 const PALETA_COBRO: Record<Metodo | 'exito', PaletaId> = { tarjeta: 'electrico', efectivo: 'cielo', transferencia: 'uva', exito: 'lima' }
 
-/** Lo que dura la espera simulada de la terminal: con movimiento son las ondas NFC; sin él, el texto de siempre. */
-const ESPERA_TARJETA = 1500
+/** Desde `pliega` hasta el recibo es igual para todos: 550 ms de pliegue, 100 de pausa y 240 de salida. */
+const cierre = (t: number, fin: () => void): Paso[] => [[t, 'pliega'], [t + 650, 'listo'], [t + 750, 'sale'], [t + 990, fin]]
 
-/** Los guiones de cada método (ms desde que se pulsa «Cobrar»; la secuencia sin la espera de la terminal cabe en ~2.5 s). */
+/**
+ * Los guiones de efectivo y transferencia (ms desde que se pulsa «Cobrar»; la secuencia cabe en ~2.5 s). La tarjeta
+ * no tiene guion: su escena sigue a la terminal, que contesta cuando contesta (site/terminal.ts).
+ */
 function guionDe(metodo: Metodo, cambio: boolean, cifra: () => void, fin: () => void): Paso[] {
-  // Desde `pliega` hasta el recibo es igual para todos: 550 ms de pliegue, 100 de pausa y 240 de salida.
-  const cierre = (t: number): Paso[] => [[t, 'pliega'], [t + 650, 'listo'], [t + 750, 'sale'], [t + 990, fin]]
-  if (metodo === 'tarjeta') return [[0, 'entra'], [600, 'espera'], ...cierre(600 + ESPERA_TARJETA)]
-  if (metodo === 'transferencia') return [[0, 'entra'], [350, 'espera'], ...cierre(1350)]
-  return cambio ? [[0, 'entra'], [300, cifra], [600, 'cambio'], ...cierre(1500)] : [[0, 'entra'], ...cierre(900)]
+  if (metodo === 'transferencia') return [[0, 'entra'], [350, 'espera'], ...cierre(1350, fin)]
+  return cambio ? [[0, 'entra'], [300, cifra], [600, 'cambio'], ...cierre(1500, fin)] : [[0, 'entra'], ...cierre(900, fin)]
 }
 
 const PROPINAS_RAPIDAS = [0, 10, 15, 20].map((p) => ({ value: String(p), label: p === 0 ? 'Sin propina' : `${p}\u00a0%` }))
@@ -141,20 +145,20 @@ function Efectivo({ aPagar, escrito, setEscrito }: { aPagar: number; escrito: st
   )
 }
 
-/** La tarjeta del cliente como objeto: un rectángulo de gradiente que espera, y late mientras el banco contesta. */
-function ConTarjeta({ procesando }: { procesando: boolean }) {
+/**
+ * La tarjeta del cliente como objeto y, debajo, lo que dice la terminal: lista, en camino o, si no se cobró, por qué
+ * y cómo seguir. (Con la animación de cobro encendida, mientras va en camino lo cuenta la escena.)
+ */
+function ConTarjeta({ vuelta }: { vuelta: Vuelta<Cobro, FalloTerminal> }) {
   const { tema } = usePrefs()
   return (
     <div className="grid place-items-center py-3 text-center">
-      <div className="a-plastico" data-espera={procesando ? '' : undefined} style={{ background: mallaCss(PALETAS.brasa[tema]) }} aria-hidden>
+      <div className="a-plastico" data-espera={enCamino(vuelta.fase) ? '' : undefined} style={{ background: mallaCss(PALETAS.brasa[tema]) }} aria-hidden>
         <span className="a-plastico-chip" />
         <Ico icon={SmartphoneNfcIcon} size={22} className="absolute top-4 right-4 opacity-80" />
         <span className="absolute bottom-4 left-5 text-[0.8125rem] font-medium tracking-[0.18em] opacity-85">•••• 4821</span>
       </div>
-      <p className="mt-6 text-[0.9375rem] font-medium" aria-live="polite">
-        {procesando ? 'Autorizando con el banco…' : 'Terminal 2 lista'}
-      </p>
-      <p className="a-etiqueta mt-1 max-w-[30ch] text-pretty">{procesando ? 'No retires la tarjeta.' : 'Acerca, inserta o desliza la tarjeta en la terminal y presiona cobrar.'}</p>
+      <EstadoVuelta dicho={diceTerminal(vuelta)} clave={`${vuelta.fase}-${vuelta.intento}`} delante={vuelta.fase === 'fallo' ? <Ico icon={Alert02Icon} size={20} /> : undefined} className="a-vuelta-centro mt-5" />
     </div>
   )
 }
@@ -330,7 +334,8 @@ function Exito({ recibo }: { recibo: Recibo }) {
   // El foco aterriza en el encabezado del recibo (lo anuncia el lector de pantalla).
   useEffect(() => titulo.current?.focus({ preventScroll: true }), [])
   // «Enviar por WhatsApp» abre la hoja de compartir del teléfono con el ticket (site/compartir.ts), que se prepara
-  // aquí, antes del toque. Donde no hay hoja de compartir (una computadora sin ella) sigue el envío de ejemplo.
+  // aquí, antes del toque. Donde no hay hoja de compartir (una computadora sin ella) es un envío de ejemplo con su
+  // ida y vuelta (ui/boton-envio.tsx): el botón dice cuándo llegó o que no salió.
   const paraCompartir = useRef<ShareData | null>(null)
   useEffect(() => {
     if (!sePuedeCompartir()) return
@@ -338,13 +343,9 @@ function Exito({ recibo }: { recibo: Recibo }) {
     void ticketParaCompartir(recibo.ticket).then((d) => vivo && (paraCompartir.current = d))
     return () => void (vivo = false)
   }, [recibo.ticket])
-  const enviar = (e: MouseEvent<HTMLButtonElement>) => {
+  // Con hoja de compartir, el envío es del teléfono: aquí sólo se sabe si la persona lo compartió.
+  const compartirTicket = (e: MouseEvent<HTMLButtonElement>) => {
     const desde = e.currentTarget
-    if (!sePuedeCompartir()) {
-      momento('enviado', { desde })
-      avisar({ titulo: 'Ticket enviado por WhatsApp', detalle: 'Al número que dejó el cliente', icono: WhatsappIcon })
-      return
-    }
     void compartir(paraCompartir.current ?? { title: `Ticket ${recibo.folio}`, text: textoDeTicket(recibo.ticket) }).then((r) => {
       if (r !== 'compartido') return
       momento('enviado', { desde })
@@ -405,9 +406,15 @@ function Exito({ recibo }: { recibo: Recibo }) {
           >
             {impresora.fase === 'impreso' && impresora.vistaLista ? 'Reimprimir ticket' : 'Imprimir ticket'}
           </Boton>
-          <Boton tono="fantasma" antes={WhatsappIcon} onClick={enviar}>
-            Enviar por WhatsApp
-          </Boton>
+          {sePuedeCompartir() ? (
+            <Boton tono="fantasma" antes={WhatsappIcon} onClick={compartirTicket}>
+              Enviar por WhatsApp
+            </Boton>
+          ) : (
+            <BotonEnvio tono="fantasma" icono={WhatsappIcon} clase="ticket" que={`el ticket ${recibo.folio}`}>
+              Enviar por WhatsApp
+            </BotonEnvio>
+          )}
         </div>
       </Tarjeta>
       {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Ticket ${recibo.folio}`} papel={<PapelTicket t={recibo.ticket} />} className="mt-8" />}
@@ -472,7 +479,6 @@ export default function Cobrar() {
 /** La cuenta de la mesa que se atiende: propina, partes, forma de pago y el desglose. */
 function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   const s = useSesion()
-  const calma = usePrefs().movimiento === 'calma'
   const mesa = s.mesas.find((m) => m.n === s.mesa)!
   const [propina, setPropina] = useState<Propina>({ modo: 'pct', valor: 10 })
   const [partes, setPartes] = useState(1)
@@ -480,9 +486,8 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   const [metodo, setMetodo] = useState<Metodo>('efectivo')
   const { formaPago } = usePrefs()
   const [escrito, setEscrito] = useState('')
-  const [procesando, setProcesando] = useState(false)
-  const espera = useRef(0)
-  useEffect(() => () => window.clearTimeout(espera.current), [])
+  // La terminal de tarjeta: el cobro va y vuelve, y sólo cuenta cuando ella contesta «aprobado».
+  const terminal = useIdaVuelta(terminalSimulada)
 
   // El cobro continuo: la fase de la escena, lo que se anuncia y de dónde sale la palomita que recibe el recibo.
   const { fase, correr, reiniciar } = useGuion()
@@ -492,7 +497,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   const discoRef = useRef<HTMLDivElement>(null)
   const enEscena = useRef(false)
   const entrega = useRef(false)
-  const ocupado = procesando || fase !== 'reposo'
+  const ocupado = terminal.ocupada || fase !== 'reposo'
 
   const consumo = consumoDe(s, mesa.n)
   const lineas = lineasDe(s, mesa.n)
@@ -529,7 +534,8 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   )
   // Lo que dice el lector de pantalla en cada paso.
   useEffect(() => {
-    if (fase === 'entra') setAviso(metodo === 'tarjeta' ? 'Procesando el pago con tarjeta…' : metodo === 'transferencia' ? 'Esperando la transferencia…' : `Efectivo recibido: ${mxn(foto.recibido)}`)
+    if (metodo === 'tarjeta' && fase !== 'pliega') return // Con tarjeta lo va diciendo la terminal (más abajo).
+    if (fase === 'entra') setAviso(metodo === 'transferencia' ? 'Esperando la transferencia…' : `Efectivo recibido: ${mxn(foto.recibido)}`)
     else if (fase === 'cambio') setAviso(`Cambio: ${mxn(foto.cambio)}`)
     else if (fase === 'pliega') setAviso('Pago confirmado')
   }, [fase, metodo, foto])
@@ -544,7 +550,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
     // Sin escena (calma, animación apagada) el cobro suena aquí; con escena ya sonó al plegarse.
     if (!enEscena.current) momento('cobro')
     enEscena.current = false
-    setProcesando(false)
+    if (metodo === 'tarjeta') terminal.cerrar()
     setEscrito('')
     if (!ultima) {
       reiniciar()
@@ -577,20 +583,53 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
     alTerminar({ mesa: mesa.n, total, propina: montoPropina, metodo, cambio, partes, folio, ticket, desde })
     cobrarMesa(mesa.n)
   }
+  // ¿El botón vuelve a mandar el mismo cobro que no pasó? (Si cambió el monto, es otro cobro.)
+  const reintenta = metodo === 'tarjeta' && terminal.fase === 'fallo' && terminal.trabajo?.monto === aPagar
   const alCobrar = () => {
+    const conEscena = animacionActiva('cobro')
+    if (metodo === 'tarjeta') {
+      // Nada se da por cobrado todavía: el monto viaja a la terminal y la escena la sigue paso a paso.
+      if (conEscena) {
+        enEscena.current = true
+        correr([[0, 'entra']])
+      }
+      if (reintenta) terminal.reintentar()
+      else terminal.mandar({ id: idDeTrabajo('cobro'), monto: aPagar })
+      return
+    }
     // Con la animación de cobro encendida (y sin «calma»): una sola secuencia que acaba en el recibo.
-    if (animacionActiva('cobro')) {
+    if (conEscena) {
       enEscena.current = true
       setFoto({ recibido, cambio: cambioDe })
       correr(guionDe(metodo, cambioDe > 0.004, () => setContar(true), cobrar))
       return
     }
-    if (metodo !== 'tarjeta') return cobrar()
-    // La terminal tarda un momento en contestar.
-    setAviso('Procesando el pago con tarjeta…')
-    setProcesando(true)
-    espera.current = window.setTimeout(cobrar, calma ? 900 : 1900)
+    cobrar()
   }
+  // Lo que la terminal va contestando: la escena avanza con ella y, si no se cobró, todo vuelve a su sitio con el porqué.
+  useEffect(() => {
+    if (terminal.fase === 'quieta') return
+    const d = diceTerminal(terminal)
+    setAviso([d.titulo.replace(/[.…]+$/, ''), d.detalle].filter(Boolean).join('. '))
+    if (terminal.fase === 'encurso') {
+      if (enEscena.current) correr([[0, 'espera']])
+    } else if (terminal.fase === 'listo') {
+      if (enEscena.current) correr(cierre(0, cobrar))
+      else cobrar()
+    } else if (terminal.fase === 'fallo') {
+      enEscena.current = false
+      reiniciar()
+      asomar(null)
+      momento('error')
+    }
+    // Sólo al cambiar de paso: `cobrar` es el de este mismo render (nada se puede tocar mientras va en camino).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [terminal.fase, terminal.intento])
+  // Otra forma de pago después de un cobro que no pasó: la terminal vuelve a su reposo.
+  useEffect(() => {
+    if (metodo !== 'tarjeta' && terminal.fase === 'fallo') terminal.cerrar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metodo])
 
   return (
     <>
@@ -682,15 +721,18 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
           <div className="relative mt-5 flex min-h-[16.5rem] flex-1 flex-col">
             <div inert={fase !== 'reposo'} data-oculto={fase !== 'reposo' ? '' : undefined} className="a-cobro-contenido a-desliza -mx-1 min-h-0 flex-1 px-1 pb-1">
               {metodo === 'efectivo' && <Efectivo aPagar={aPagar} escrito={escrito} setEscrito={setEscrito} />}
-              {metodo === 'tarjeta' && <ConTarjeta procesando={procesando} />}
+              {metodo === 'tarjeta' && <ConTarjeta vuelta={terminal} />}
               {metodo === 'transferencia' && <ConTransferencia mesa={mesa.n} aPagar={aPagar} />}
             </div>
             {metodo === 'efectivo' && <EscenaEfectivo fase={fase} discoRef={discoRef} recibido={foto.recibido} cambio={foto.cambio} contar={contar} />}
-            {metodo === 'tarjeta' && <EscenaTarjeta fase={fase} discoRef={discoRef} />}
+            {metodo === 'tarjeta' && <EscenaTarjeta fase={fase} discoRef={discoRef} vuelta={terminal.fase === 'quieta' || terminal.fase === 'fallo' ? undefined : terminal.fase} texto={diceTerminal(terminal).titulo} />}
             {metodo === 'transferencia' && <EscenaTransferencia fase={fase} discoRef={discoRef} />}
           </div>
-          <BotonLiquido icono={ArrowRight01Icon} disabled={!alcanza || ocupado} onClick={alCobrar} className="mt-4 w-full">
-            {ocupado ? 'Cobrando…' : metodo === 'transferencia' ? 'Confirmar' : 'Cobrar'} <span className="font-normal tabular-nums opacity-80">· {mxn(aPagar)}</span>
+          <BotonLiquido icono={reintenta ? Refresh01Icon : ArrowRight01Icon} disabled={!alcanza || ocupado} onClick={alCobrar} className="mt-4 w-full">
+            <span key={ocupado ? 'va' : reintenta ? 're' : metodo === 'transferencia' ? 'confirma' : 'cobra'} className="a-cambia">
+              {ocupado ? 'Cobrando…' : reintenta ? 'Reintentar cobro' : metodo === 'transferencia' ? 'Confirmar' : 'Cobrar'}
+            </span>{' '}
+            <span className="font-normal tabular-nums opacity-80">· {mxn(aPagar)}</span>
           </BotonLiquido>
         </Tarjeta>
 

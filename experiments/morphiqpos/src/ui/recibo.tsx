@@ -1,9 +1,5 @@
 import { Mail01Icon, PrinterIcon } from '@hugeicons/core-free-icons'
-import { useState } from 'react'
-
-import { momento } from '~/momentos'
-
-import { avisar } from './aviso'
+import { BotonEnvio } from './boton-envio'
 import { Boton } from './controles'
 import { cx } from './base'
 import { Impresion } from './impresion'
@@ -12,7 +8,8 @@ import { PapelTicket, renglonesDe, ticketDeMuestra } from './ticket'
 
 // El recibo: el último ticket que salió, sobre la ranura de la impresora. Borde perforado arriba y abajo y una
 // raya de puntos donde se corta; líneas con su cantidad, subtotal, IVA, propina, total, forma de pago y folio.
-// «Imprimir» lo vuelve a imprimir de verdad (ui/impresion.tsx): se llevan el anterior y sale uno nuevo.
+// «Imprimir» lo vuelve a imprimir de verdad (ui/impresion.tsx): se llevan el anterior y sale uno nuevo. «Enviar por
+// correo» es un envío con ida y vuelta (ui/boton-envio.tsx): el botón dice cuándo llegó, o que no salió.
 // El papel es opaco a propósito (un ticket no deja ver lo de atrás), así que se lee igual con cualquier transparencia.
 
 const MUESTRA = ticketDeMuestra()
@@ -21,17 +18,7 @@ export function Recibo({ cargando, deshabilitado, className }: { cargando?: bool
   const t = MUESTRA
   // El recibo de Componentes es una muestra: nunca sale en la impresora de la app.
   const impresora = useImpresora(impresoraSimulada)
-  const [enviando, setEnviando] = useState(false)
   const ocupada = impresora.ocupada
-
-  const enviar = () => {
-    setEnviando(true)
-    window.setTimeout(() => {
-      setEnviando(false)
-      momento('enviado')
-      avisar({ titulo: 'Recibo enviado', detalle: `Folio ${t.folio} al correo de la mesa ${t.mesa}.`, tono: 'bien', icono: Mail01Icon })
-    }, 1200)
-  }
 
   const ancho = usePapel()
   return (
@@ -67,9 +54,9 @@ export function Recibo({ cargando, deshabilitado, className }: { cargando?: bool
         >
           {impresora.fase === 'impreso' && impresora.vistaLista ? 'Reimprimir' : 'Imprimir'}
         </Boton>
-        <Boton tono="secundario" talla="chico" antes={Mail01Icon} disabled={cargando || deshabilitado || enviando} aria-busy={enviando || undefined} onClick={enviar}>
-          {enviando ? 'Enviando…' : 'Enviar por correo'}
-        </Boton>
+        <BotonEnvio tono="secundario" talla="chico" icono={Mail01Icon} clase="recibo" que={`el recibo ${t.folio}`} disabled={cargando || deshabilitado}>
+          Enviar por correo
+        </BotonEnvio>
       </div>
     </div>
   )
