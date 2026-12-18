@@ -5,6 +5,7 @@ import { mxn0 } from '~/data/restaurante'
 import { estadoVisual, META_ESPERA, PLANO, ZONAS, type Forma, type Mesa } from '~/data/salon'
 
 import { cx, Ico } from './base'
+import { cocinaEnCorto, SelloCocina } from './vuelta-cocina'
 
 // La mesa como objeto: una tabla con sus sillas alrededor, vista desde arriba. El estado se lee por la forma,
 // el material y lo que pasa con las sillas, no por un relleno de color (once estados, ver ESTADOS en data/salon.ts):
@@ -15,6 +16,8 @@ import { cx, Ico } from './base'
 //   por limpiar: cristal esmerilado y las sillas movidas, como las dejan al irse · llamando: una onda que sale
 //   de la mesa y la campana · unida: contorno doble y el puente del plano · fuera: hundida, con las sillas
 //   metidas y una raya fina.
+// Lo que la mesa tiene en cocina va aparte, en una cuenta de vidrio en su orilla (el sello de la ida y vuelta,
+// ui/idavuelta.tsx): va en camino, llegó, cuántas piezas lleva, está lista en el pase o no llegó.
 // Cada estado entra o sale con transiciones de CSS (interrumpibles): la mesa se transforma en su lugar. En
 // «calma» o con movimiento reducido las capas sólo se funden y nada late.
 
@@ -72,7 +75,8 @@ export const dicho = (m: Mesa) => {
   else if (v === 'unida') resto = `con la mesa ${m.unidaCon}, ${gente}`
   else resto = gente
   const llama = m.estado === 'llamando' ? `${m.llamada?.motivo === 'tiempo' ? 'se pasó el tiempo, la mesa llama' : 'llama al mesero'} hace ${plural(m.llamada?.hace ?? 0, 'minuto', 'minutos')}; estaba ${NOMBRE_DICHO[v]}` : NOMBRE_DICHO[v]
-  return [lugar, llama, resto].filter(Boolean).join(', ')
+  const cocina = m.cocina ? `su comanda ${cocinaEnCorto[m.cocina.fase]}` : ''
+  return [lugar, llama, resto, cocina].filter(Boolean).join(', ')
 }
 
 /** Lo que se lee bajo el número: el tiempo, la hora de la reserva o nada. */
@@ -83,6 +87,9 @@ export const datoDe = (m: Mesa, corto = false) => {
   if (v === 'fuera') return corto ? 'fuera' : undefined
   if (v === 'limpiar') return corto ? 'limpiar' : `${m.pagoHace ?? 0}\u00a0min`
   if (v === 'unida') return `con ${m.unidaCon}`
+  // Lo que pide que alguien vaya: la comida ya salió, o la comanda no llegó.
+  if (m.cocina?.fase === 'listo' && (v === 'esperando' || v === 'comiendo')) return 'lista'
+  if (m.cocina?.fase === 'fallo') return 'no llegó'
   if (v === 'esperando') return `${m.espera ?? 0}\u00a0min`
   return `${m.minutos}\u00a0min`
 }
@@ -102,11 +109,18 @@ function marcasDe(m: Mesa, enPlano?: boolean) {
 }
 
 function Marcas({ mesa, enPlano }: { mesa: Mesa; enPlano?: boolean }) {
-  return marcasDe(mesa, enPlano).map((k, i) => (
-    <span key={k.id} className="a-mesa-marca" data-tono={k.tono} data-lado={i === 0 ? 'derecha' : 'izquierda'}>
-      <Ico icon={k.icono} size={11} stroke={2} />
-    </span>
-  ))
+  // El sello de cocina tiene su esquina (arriba a la izquierda); las demás marcas se acomodan alrededor.
+  const lados = mesa.cocina ? (['derecha', 'abajo'] as const) : (['derecha', 'izquierda'] as const)
+  return (
+    <>
+      {mesa.cocina && <SelloCocina key="cocina" de={mesa.cocina} talla="chica" className="a-mesa-sello" />}
+      {marcasDe(mesa, enPlano).map((k, i) => (
+        <span key={k.id} className="a-mesa-marca" data-tono={k.tono} data-lado={lados[i] ?? 'abajo'}>
+          <Ico icon={k.icono} size={11} stroke={2} />
+        </span>
+      ))}
+    </>
+  )
 }
 
 /** El radio de la orilla de cada forma, para que el trazo la siga (sin viewBox: las unidades son px). */

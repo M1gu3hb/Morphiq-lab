@@ -384,6 +384,37 @@
 .a-mesa-marca[data-lado='izquierda'] {
   left: -5px;
 }
+.a-mesa-marca[data-lado='abajo'] {
+  top: auto;
+  right: -5px;
+  bottom: -5px;
+}
+/* Lo que la mesa tiene en cocina: el sello de la ida y vuelta (partes/idavuelta.css), en su esquina. Sobre la tabla
+   va macizo, como las demás cuentas, para que se lea igual encima de cualquier estado. */
+.a-sello.a-mesa-sello {
+  --a-cristal-fuerte: color-mix(in srgb, var(--a-solido) 92%, transparent);
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  pointer-events: none;
+  animation: a-marca 260ms var(--ease-out) backwards;
+}
+/* Lista para servir: una onda sale del sello, una vez, cuando la comida llega al pase. */
+.a-mesa-sello[data-fase='listo']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--a-bien) 60%, transparent);
+  opacity: 0;
+  animation: a-rec-onda 1100ms var(--ease-out) 200ms;
+}
+:is(.a-mesa, .a-mesa-ficha):has(.a-mesa-sello[data-fase='listo']) :is(.a-mesa-dato, .a-mesa-ficha-dato) {
+  color: var(--a-bien-texto);
+}
+:is(.a-mesa, .a-mesa-ficha):has(.a-mesa-sello[data-fase='fallo']) :is(.a-mesa-dato, .a-mesa-ficha-dato) {
+  color: var(--a-alerta-texto);
+}
 .a-mesa-marca[data-tono='alerta'] {
   color: var(--a-alerta-texto);
   box-shadow:
@@ -441,9 +472,12 @@
 [data-movimiento='calma'] .a-mesa[data-llamando] .a-mesa-llama::after {
   animation: none;
 }
-[data-movimiento='calma'] :is(.a-mesa-marca, .a-leyenda-quitar) {
+[data-movimiento='calma'] :is(.a-mesa-marca, .a-mesa-sello, .a-leyenda-quitar) {
   animation-name: a-marca-fundir;
   animation-duration: 160ms;
+}
+[data-movimiento='calma'] .a-mesa-sello::after {
+  animation: none;
 }
 /* La mesa no crece al elegirla ni se encoge al tocarla: lo dice el anillo. */
 [data-movimiento='calma'] .a-mesa-tabla {
@@ -475,9 +509,13 @@
     animation: none !important;
   }
   .a-mesa-marca,
+  .a-mesa-sello,
   .a-leyenda-quitar {
     animation-name: a-marca-fundir;
     animation-duration: 160ms;
+  }
+  .a-mesa-sello::after {
+    animation: none;
   }
   .a-mesa-tabla {
     transform: none !important;

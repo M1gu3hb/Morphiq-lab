@@ -3,11 +3,13 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { GlassLayer, GlassLens } from '@/components/liquid-glass'
 import { getGlassEngine } from '@/components/liquid-glass/engine'
+import { esNueva, faseDeComanda } from '~/data/cocina'
 import { NEGOCIO } from '~/data/restaurante'
 import { useFondoMedida } from '~/fondo/fondo'
 import { cx, Ico, vars } from '~/ui/base'
 import { LogoMorphiq } from '~/ui/logo'
 
+import { esMia } from './cocina-avisa'
 import { BotonTema, Engrane, Quien } from './herramientas'
 import { conUnaSolaParada, plegarLateral, useNav } from './nav'
 import { BotonPantallaCompleta } from './pantalla-completa'
@@ -27,24 +29,37 @@ import { useSesion } from './sesion'
 // Las paradas son los mismos enlaces en las dos formas: al cambiar de una a otra cada una viaja a su sitio nuevo
 // (transición de vista, partes/nav.css). La marca de la parada elegida es la lente líquida del kit, que en la
 // barra lateral viaja en vertical; sin la animación, en «calma» o sin WebGL2 es la píldora de tinta de siempre.
-// Cada quien ve sólo las pantallas de su rol. Lo pendiente (mesas que llaman, comandas en curso) se dice con una
-// cifra dentro de la parada, en un pozo del mismo material: nunca con un punto de luz.
+// Cada quien ve sólo las pantallas de su rol. Lo pendiente (mesas que llaman, comida lista en el pase, comandas
+// nuevas en cocina) se dice con una cifra dentro de la parada, en un pozo del mismo material: nunca con un punto
+// de luz.
 
 const PARADAS = ORDEN_RUTAS.map((id) => ({ id, nombre: RUTAS[id].corto, icono: RUTAS[id].icono, grupo: RUTAS[id].grupo }))
 
 type Pendiente = { n: number; dice: string; tono?: 'alerta' }
 
-/** Lo que espera a alguien en cada pantalla. */
+const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
+
+/**
+ * Lo que espera a alguien en cada pantalla. En Mesas: las que llaman y, de las comandas que sigue quien entró, las
+ * que ya están en el pase o no llegaron. En Cocina: las comandas nuevas que nadie ha empezado.
+ */
 function usePendientes(): Partial<Record<RutaId, Pendiente>> {
   const { mesas, cocina } = useSesion()
+  const persona = usePersona()
   return useMemo(() => {
     const llaman = mesas.filter((m) => m.estado === 'llamando').length
-    const enCurso = cocina.filter((c) => !c.salio).length
+    const mias = cocina.filter((c) => !c.servida && esMia(c))
+    const listas = mias.filter((c) => faseDeComanda(c) === 'listo').length
+    const sinLlegar = mias.filter((c) => faseDeComanda(c) === 'fallo').length
+    const nuevas = cocina.filter(esNueva).length
+    const dice = [llaman && cuantos(llaman, 'mesa llama', 'mesas llaman'), listas && cuantos(listas, 'comanda lista para servir', 'comandas listas para servir'), sinLlegar && cuantos(sinLlegar, 'comanda no llegó a cocina', 'comandas no llegaron a cocina')].filter(Boolean).join(', ')
     return {
-      mesas: { n: llaman, dice: llaman === 1 ? '1 mesa llama' : `${llaman} mesas llaman`, tono: 'alerta' },
-      cocina: { n: enCurso, dice: enCurso === 1 ? '1 comanda en curso' : `${enCurso} comandas en curso` },
+      mesas: { n: llaman + listas + sinLlegar, dice, tono: llaman + sinLlegar > 0 ? 'alerta' : undefined },
+      cocina: { n: nuevas, dice: cuantos(nuevas, 'comanda nueva sin empezar', 'comandas nuevas sin empezar') },
     }
-  }, [mesas, cocina])
+    // `persona`: de quién son las comandas que se cuentan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mesas, cocina, persona])
 }
 
 export function Navegacion() {
