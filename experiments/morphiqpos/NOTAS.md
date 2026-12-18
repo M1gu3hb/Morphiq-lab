@@ -2111,3 +2111,52 @@ táctiles) e «Instalar app».
   no deja nada en el documento.
 - El Wake Lock no se puede probar sin pantalla (Chromium lo niega): queda para el teléfono.
 - Las ocho pantallas a 1440, 1024 y 390, en claro y oscuro, normal y calma, sin desbordes ni errores.
+
+## 11. Ronda 5
+
+De «demo pulido» a «el POS completo». El avance por bloque está en `RONDA-5.md`; los hallazgos y su
+prioridad, en `AUDITORIA-UX.md`. Aquí van las decisiones de diseño, dónde más se aplicó cada patrón
+y las opciones nuevas del panel.
+
+### 11.1 Bloque 1 · Investigación: @rondesignlab, lo reciente
+
+**Cómo se revisó.** Instagram no se deja leer sin sesión y las páginas de cada shot de Dribbble
+responden vacías a un cliente sin navegador; sí se leen las cinco primeras páginas del perfil
+(`dribbble.com/rondesignlab`, los 120 shots más recientes al 18 de diciembre de 2026) y el archivo
+original de cada uno en su CDN. De ahí elegí 14 por lo que el encargo pedía: navegación de escritorio, tableros,
+estados de un pedido en camino y pantallas de entrada. Vistos a 1200 × 900.
+
+**Lo primero que hay que decir**: en esos 120 shots de Ron Design Lab **casi no hay barras laterales
+clásicas y no encontré ninguna pantalla de PIN**. Su navegación de escritorio es una fila de píldoras arriba con la
+parada activa como cápsula llena, y la única columna lateral que aparece (CreditTB) no es una lista
+de enlaces sino un tablero de fichas. Eso cambia cómo se traduce: nuestra barra lateral no puede ser
+«un menú de administración a la izquierda»; tiene que ser la misma cápsula de vidrio, girada.
+
+| # | Shot | Qué se toma | Cómo se traduce (sin copiar) |
+|---|------|-------------|------------------------------|
+| 1 | [CreditTB — Credit Score Management Dashboard](https://dribbble.com/shots/27862421-CreditTB-Credit-Score-Management-Dashboard) | **Layout**: la única barra lateral del lote. No es una lista: arriba, cuatro fichas cuadradas (la activa, oscura); luego filas; luego una mini tarjeta **con una cifra viva**; abajo, una píldora de herramientas. Todo flota sobre el gradiente | Nuestra barra lateral lleva arriba el logo, en medio las paradas agrupadas con el indicador líquido, y abajo una píldora con la persona y los ajustes. Los pendientes (comandas nuevas, mesas que llaman) son **cifras dentro de la fila**, no puntos |
+| 2 | [Vexto — Traffic Management Platform Dashboard](https://dribbble.com/shots/27951342-Vexto-Traffic-Management-Platform-Dashboard) | **Material y jerarquía**: paneles de vidrio ahumado suspendidos sobre una imagen viva a sangre; la parada activa es una cápsula llena («Incidents»); el detalle entra como panel a la derecha sin tapar el mapa | La barra lateral es vidrio del kit sobre el gradiente, nunca una columna opaca: el fondo sigue pasando por detrás. La parada activa, cápsula de tinta |
+| 3 | [Vexto — Incident Response Desktop App](https://dribbble.com/shots/27619812-Vexto-Incident-Response-Desktop-App) | **Jerarquía**: «24 Bus · 100 Taxi · 12 Trains» como fichas con la cifra primero; «Online 12 / Offline 4» con un ícono de estado y la cifra grande, sin píldoras de color | Los pendientes de la navegación y los estados de cocina se dicen con cifra y palabra en su tono (familia `Estado`), no con insignias |
+| 4 | [Velto — Collaborative Revenue Desktop App](https://dribbble.com/shots/27808845-Velto-Collaborative-Revenue-Desktop-App) | **Layout**: una barra flotante partida en grupos (herramientas · una píldora verde con la acción y su confirmación · zoom). Las personas llevan su nombre en una etiqueta pegada a lo que hacen | La navegación se **agrupa** (servicio · caja · administración) con aire entre grupos, no con rayas. La persona que entró es una ficha con nombre y rol, pegada a la navegación |
+| 5 | [Credit Karma — Credit Monitoring Desktop](https://dribbble.com/shots/27597487-Credit-Karma-Credit-Monitoring-Desktop) | **Material**: el gradiente nace del centro y atraviesa la composición; a un lado la cifra grande sola (832), al otro las fichas. Arriba a la derecha, la persona: retrato, nombre y **rol** | El saludo al entrar: la cifra o la frase del rol sola sobre el gradiente antes de que se arme la retícula. La ficha de la persona, con su rol debajo del nombre |
+| 6 | [Dynamic 365 — Business Management Desktop App](https://dribbble.com/shots/27895876-Dynamic-365-Business-Management-Desktop-App) | **Jerarquía**: las tarjetas «Insights» son **una frase con la cifra dentro** («Since yesterday your sales have increased by $2,756.50») sobre un gradiente propio; debajo, filtros como fichas con «+» | La dueña aterriza en una frase («Vas 12.4 % arriba de ayer»), no en ocho tarjetas iguales (hallazgo D4). Los vacíos y la ayuda hablan en frases, no en títulos |
+| 7 | [Dynamic365 — Financial Management Desktop](https://dribbble.com/shots/27771710-Dynamic365-Financial-Management-Desktop) | **Material**: la tarjeta «Alerts» es más oscura y densa que «Insights»: la urgencia se dice con el **peso del material**, no con rojo | «Lista para servir» y el PIN equivocado se dicen con material y movimiento. Confirma la regla de la casa: material antes que color |
+| 8 | [Fishbowl CRM — Inventory Management Mobile App](https://dribbble.com/shots/27910942-Fishbowl-CRM-Inventory-Management-Mobile-App) | **Movimiento**: «Transfer» dibujado como un **origen (círculo) → flecha punteada → destino (píldora)**, con anillos punteados alrededor de lo que está en tránsito | El motivo de «Enviar a cocina»: la comanda sale de su sitio, viaja por un trazo punteado y la recibe la campana de vidrio. Lo punteado significa «en camino» en todo el POS (ya lo era en la mesa reservada) |
+| 9 | [Fishbowl CRM — Inventory Management Desktop App](https://dribbble.com/shots/27883311-Fishbowl-CRM-Inventory-Management-Desktop-App) | **Movimiento**: nodos unidos por una línea con un marcador que avanza; órbitas punteadas que se cierran al llegar | La ida y vuelta de una comanda es **una línea con cuatro paradas** y un marcador que avanza (enviando · llegó · la vieron · lista) |
+| 10 | [Helvio Logistics — Delivery Route Tracking](https://dribbble.com/shots/27732143-Helvio-Logistics-Delivery-Route-Tracking-Mobile-App-UI) | **Estados de un pedido**: la ruta es una línea verde con un nodo; abajo, una hoja con «34 m 32 s · 8 stops on the route»: el tiempo primero, el detalle después | En la comanda, el estado de la ronda lleva el tiempo primero («en cocina hace 4 min») y la línea debajo. En el mapa, la mesa lleva el mismo marcador |
+| 11 | [Salesforce Opportunities — Deals in progress Dashboard](https://dribbble.com/shots/27715556-Salesforce-Opportunities-Deals-in-progress-Dashboard-UI) | **Jerarquía**: la lista de etapas, con **una sola fila activa** marcada por una píldora de tinta; las demás, en gris. Debajo, una retícula de gradientes de tamaños distintos | Los pasos de una acción (abrir caja, cancelar con autorización) muestran todos los pasos y uno solo activo. Las retículas nuevas (reportes) no son tarjetas iguales |
+| 12 | [Orion — Job Search Desktop UI](https://dribbble.com/shots/27771667-Orion-Job-Search-Desktop-UI) | **Entrada**: una pregunta en tipografía grande y ligera sobre una tarjeta de gradiente («What position are you looking for?»), con un solo control debajo. Los botones redondos de vidrio con flecha | La pantalla del PIN **pregunta** («¿Quién entra?») en la misma voz ligera, con un solo control: el teclado. Sin formulario, sin casillas |
+| 13 | [Kvant AI — Video Generation Dashboard](https://dribbble.com/shots/27759263-Kvant-AI-Video-Generation-Dashboard-UI) | **Vacíos que enseñan**: lo que falta se dibuja como la **silueta punteada de lo que irá ahí**, con su acción escrita dentro («Click to add music») | Los vacíos del POS (sin comandas, sin reservas, caja sin abrir) son la silueta punteada de la pieza, con la acción dentro |
+| 14 | [Movara CRM — Migration SaaS Dashboard](https://dribbble.com/shots/27843390-Movara-CRM-Migration-SaaS-Dashboard) | **Material**: las fichas se distinguen por su relleno de gradiente (verde, rosa) y por la profundidad de campo, no por etiquetas | Una comanda «lista» cambia de material (se llena de luz), no recibe una etiqueta verde |
+
+**Qué no se toma**: los fondos fotográficos (Vexto, GymSync), el desenfoque de cámara de los
+mockups (es de la foto, no de la interfaz) y la tipografía en versalitas de CreditTB.
+
+**Lo que cambió de plan por esta investigación**
+
+- La barra lateral se diseña como **la cápsula girada** (vidrio suspendido, indicador líquido,
+  grupos con aire) y no como un menú de administración. La versión plegada a íconos es la cápsula de
+  siempre en vertical.
+- El envío a cocina usa **trazo punteado + receptor de vidrio** (8 y 9) en vez de una comanda de
+  papel que se dobla: el papel ya es de la impresora.
+- La entrada **pregunta** (12) y saluda con el rol (5) en vez de mostrar un formulario.
