@@ -38,13 +38,16 @@ import {
   type EstiloEstados,
   type FiltroCocina,
   type FormaPago,
+  type Lateral,
   type ModoFondo,
+  type Navegacion,
   type Revelacion,
   type TecnicaBorde,
   type TempoMenus,
   type Transicion,
   type VidrioBarra,
 } from '../prefs'
+import { useNav } from '../nav'
 import { salir, usePersona } from '../persona'
 import { usePaletaPantalla } from '../router'
 import { ANIMACIONES_PANEL } from './animaciones'
@@ -205,6 +208,41 @@ function Apariencia() {
             <Muestra key={id} id={id} tema={tema} elegida={paleta === id} alElegir={() => setPaleta(id)} />
           ))}
         </div>
+      </Campo>
+    </Seccion>
+  )
+}
+
+// ─── 1b · Navegación ────────────────────────────────────────────────────────
+
+const NAVEGACIONES_PANEL: { value: Navegacion; label: string }[] = [
+  { value: 'auto', label: 'Automática' },
+  { value: 'abajo', label: 'Abajo' },
+  { value: 'lateral', label: 'Lateral' },
+]
+const LATERALES_PANEL: { value: Lateral; label: string }[] = [
+  { value: 'auto', label: 'Automática' },
+  { value: 'nombres', label: 'Con nombres' },
+  { value: 'iconos', label: 'Sólo íconos' },
+]
+
+function Navegacion_() {
+  const { navegacion, lateral } = usePrefs()
+  const { forma, plegada } = useNav()
+  const ahora = forma === 'lateral' ? `de lado, ${plegada ? 'plegada a íconos' : 'con nombres'}` : 'abajo'
+  return (
+    <Seccion id="navegacion" titulo="Navegación" nota="La misma barra de vidrio en dos formas: la cápsula que flota abajo o la barra de lado. Al cambiar, cada pantalla viaja a su sitio nuevo.">
+      <Campo
+        nombre="Dónde va"
+        nota={navegacion === 'auto' ? `De lado en el escritorio y en la tableta acostada; abajo en el teléfono y en la tableta de pie. Ahora va ${ahora}.` : navegacion === 'lateral' ? 'Siempre de lado, también en el teléfono.' : 'Siempre la cápsula de abajo, también en el escritorio.'}
+      >
+        <Segmentado etiqueta="Dónde va la navegación" opciones={NAVEGACIONES_PANEL} valor={navegacion} alCambiar={(v) => setPersonal('navegacion', v)} talla="md" />
+      </Campo>
+      <Campo
+        nombre="Barra lateral"
+        nota={lateral === 'auto' ? 'Con nombres donde hay ancho; plegada a íconos en la tableta y para quien sólo tiene una pantalla (cocina). Su botón de plegar la deja fija como la pongas.' : lateral === 'nombres' ? 'Siempre abierta: logo, grupos y nombres.' : 'Siempre plegada: sólo íconos, y el nombre al pasar el puntero.'}
+      >
+        <Segmentado etiqueta="Barra lateral" opciones={LATERALES_PANEL} valor={lateral} alCambiar={(v) => setPersonal('lateral', v)} talla="md" />
       </Campo>
     </Seccion>
   )
@@ -788,6 +826,7 @@ function Rendimiento() {
 
 export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[] = [
   { id: 'apariencia', nombre: 'Apariencia', Vista: Apariencia },
+  { id: 'navegacion', nombre: 'Navegación', Vista: Navegacion_ },
   { id: 'tarjetas', nombre: 'Tarjetas y vidrio', Vista: Tarjetas },
   { id: 'color', nombre: 'Color', Vista: Color },
   { id: 'fondo', nombre: 'Fondo', Vista: Fondo },
