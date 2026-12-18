@@ -15,7 +15,7 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 | 1 | Investigación (@rondesignlab) y auditoría UX | **hecho** |
 | 2 | Entrada con PIN, roles y revelación del gradiente | **hecho** |
 | 3 | Barra lateral (la misma navegación, dos formas) | **hecho** |
-| 4 | Enviar a cocina con ida y vuelta | pendiente |
+| 4 | Enviar a cocina con ida y vuelta | **hecho** |
 | 5 | UX de todo el flujo y lo que falta (según la auditoría) + ayuda | pendiente |
 | 6 | Sonido nuevo (bibliotecas con licencia, dos familias) | pendiente |
 | 7 | APK Android (`morphiq-pos-apps`, cliente `morphiqpos`) | pendiente |
@@ -63,8 +63,33 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - [x] Íconos de «Día» y «Vitrina» distintos; «Piezas» → «Vitrina»; «Dashboard del día» → «El día».
 - [x] Comprobado a 1440, 1280, 1024, 820 y 390 px, claro y oscuro, normal y calma; build, typecheck y
       pruebas. Notas y referencias en `NOTAS.md` §11.3.
-- [ ] Para el bloque 4: la cuenta de la parada Cocina es «comandas en curso»; debe pasar a «nuevas, sin
-      ver» cuando exista ese estado. El aviso de «lista para servir» puede nacer de la parada.
+- [x] Para el bloque 4: la cuenta de la parada Cocina pasó a «comandas nuevas, sin empezar». El aviso
+      de «lista para servir» nace arriba al centro (la parada cambia de sitio con la forma de la
+      navegación); la cifra de Mesas cambia a la vez.
+
+## Bloque 4 · hecho
+
+- [x] La familia de estados (`src/site/idavuelta.ts`): enviando · recibido · en curso · listo · fallo,
+      y «reintentar» manda el mismo trabajo. Cómo se dibuja: `src/ui/idavuelta.tsx` (recorrido, sello,
+      línea de estado) y `src/styles/partes/idavuelta.css`.
+- [x] Tomar orden: la comanda va por rondas, cada una con su recorrido; el botón de enviar se
+      transforma; fallo con «Reintentar» sin duplicar (`src/routes/orden.tsx`, `src/ui/vuelta-cocina.tsx`).
+- [x] Cocina: «Nueva · sin empezar» y «Empezar»; lo que se toca mueve el estado del mesero.
+- [x] Mesas: sello en la mesa, «En cocina» en su detalle, «Servida» sobre la ronda lista, resumen.
+- [x] Navegación: Cocina cuenta las nuevas; Mesas suma lo listo para servir y lo que no llegó.
+- [x] «Lista para servir» como momento (sonido, vibración, fondo) y aviso si no se está viendo
+      (`src/site/cocina-avisa.ts`).
+- [x] El otro lado simulado, con dos ritmos (`src/site/cocina-simulada.ts`).
+- [x] Sin conexión: aviso fijo y cola de comandas (`src/ui/sin-red.tsx`).
+- [x] El patrón en lo demás: terminal de tarjeta (`src/site/terminal.ts`), recibo por correo y ticket
+      por WhatsApp (`src/ui/boton-envio.tsx`), resumen del corte, pie de la impresora.
+- [x] Panel → «Cocina, terminal y red»; vitrina → «Ida y vuelta».
+- [x] Comprobado a 1440, 1024 y 390 px, claro y oscuro, normal y calma; build, typecheck y pruebas.
+      Notas en `NOTAS.md` §11.4.
+- [ ] Para el bloque 6: los momentos `llego`, `listaServir` y `empezar` usan recetas de Sound Lab sin
+      escuchar; darles sonido de las familias nuevas.
+- [ ] Para el bloque 5: autorizar con el PIN de la dueña (`autoriza(pin)` en `src/data/personal.ts`)
+      descuentos, cortesías y cancelaciones.
 
 ## Decisiones que valen para toda la ronda
 
@@ -77,8 +102,8 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - **Permisos por rol** en `src/site/routes.ts` (`roles` de cada ruta): la navegación sólo muestra lo
   que el rol usa; entrar por URL a una pantalla ajena lleva a la pantalla de ese rol.
 - **Ida y vuelta**: una sola familia de estados (`src/site/idavuelta.ts`) para todo lo que depende de
-  otro lado: cocina, impresora, terminal de tarjeta. Mismo vocabulario visual que la impresora de la
-  ronda 4.
+  otro lado: cocina, impresora, terminal de tarjeta, envíos y la red. Lo nuevo que dependa de otro lado
+  (bloque 5: autorizaciones, reservas) usa `useIdaVuelta` y `EstadoVuelta`, no un aviso suelto.
 - **Sonido**: los archivos de biblioteca viven en `assets/sonidos/<familia>/` (mismo origen: los
   cubre la CSP y el service worker). El gestor decide igual que antes; sólo cambia quién suena.
 

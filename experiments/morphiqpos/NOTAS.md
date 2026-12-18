@@ -2362,3 +2362,148 @@ abajo en el escritorio. `npm run build`, `npm run typecheck` y `npm test` pasan.
 una tableta de verdad girándola. Donde el navegador no tenga la API el cambio es inmediato (el mismo
 camino que en calma).
 
+
+### 11.4 Bloque 4 · Enviar a cocina con ida y vuelta
+
+**Qué hay.** «Enviar a cocina» ya no termina cuando acaba su animación: la comanda sale, llega, alguien
+la toma, se cocina y queda lista para servir, y cada paso se ve donde está el mesero. Si no llega, lo
+dice y se reintenta la misma comanda. Y es un patrón: todo lo que depende de otro lado (cocina,
+terminal de tarjeta, impresora, un recibo por correo, el resumen del corte, la red del aparato) habla
+con la misma familia de cinco estados.
+
+**La familia** (`site/idavuelta.ts`)
+
+```
+quieta ─mandar→ enviando ─llegó→ recibido ─lo tomaron→ encurso ─terminó→ listo
+                    └──────────── falló ───────────┴→ fallo ─reintentar→ enviando (el mismo trabajo)
+```
+
+- La pantalla nunca da algo por hecho porque terminó una animación: espera la respuesta.
+- «Reintentar» manda **el mismo trabajo con su mismo id**. Quien lo recibe lo reconoce: una comanda no
+  se duplica y un cobro no se cobra dos veces. Se dice con esas palabras en cada reintento.
+- Tiempos comunes: la ida tarda 1.2 s; sin respuesta, se rinde a los 3.2 s; sin red, falla a los 0.4 s.
+- `useIdaVuelta(otroLado)` lleva un trabajo dentro de un componente (terminal, recibo, resumen). La
+  comanda vive en la sesión (`site/sesion.ts`) porque se ve desde tres pantallas; su fase sale de
+  `faseDeComanda` (`data/cocina.ts`).
+
+**Cómo se dibuja** (`ui/idavuelta.tsx`, `styles/partes/idavuelta.css`). Todo es vidrio; nada de
+caricatura.
+
+- **El recorrido**: quien manda (un punto) ┄ trazo punteado ┄ receptor de vidrio (el gorro de cocina)
+  ━ canal ━ final (la campana del pase). Al enviar, una cuenta de vidrio viaja por el trazo; al llegar,
+  el trazo se cierra y la órbita punteada del receptor se vuelve anillo. El canal se llena con lo que
+  cocina va terminando; al completarse, el pase se enciende en verde con una onda, una vez.
+- La cuenta que viaja nace del botón: la gota líquida de la comanda (`ui/gota.tsx`) la lleva hasta el
+  origen del recorrido y de ahí sale. Con la gota apagada sale directo del origen.
+- **El sello**: lo mismo en una cuenta de vidrio, donde no cabe el recorrido (una mesa del mapa, la
+  píldora de la comanda en el teléfono). Anillo punteado: va en camino. Arco: lo que ya está hecho.
+  Campana en verde: lista. Ámbar con su signo: no llegó.
+- **La línea de estado** (`EstadoVuelta`): lo dice con palabras de restaurante y, si no llegó, trae
+  «Reintentar». Va dentro de un `role="status"`: cada cambio se lee una vez, entero.
+- En «calma» y con `prefers-reduced-motion` nada viaja ni late: los estados se relevan con un fundido.
+
+**En Tomar orden.** La comanda va por rondas: cada envío es una ronda con su recorrido y sus líneas
+debajo (`routes/orden.tsx`, `ui/vuelta-cocina.tsx`).
+
+- El botón se transforma: «Enviar a cocina · $260» → «Enviando a cocina…» → «Llegó a cocina ✓» (un
+  momento) → vuelve a su reposo. Si no llegó: «Reintentar envío». No hay aviso de plantilla cuando sale
+  bien: ya lo dijeron el botón y el recorrido.
+- Lo que dice la ronda: «Enviando a cocina… · 2 piezas» → «Llegó a cocina · aún no la empiezan» → «En
+  preparación · 2 de 4 listas · 6 min» → «Lista para servir · salió de cocina hace un momento», con su
+  botón «Servida». Servir es de la ronda lista: no se puede marcar servido lo que no ha salido.
+- Los fallos dicen lo que se sabe: «Cocina no contesta · no se sabe si llegó. Reintentar no la duplica»
+  y «Sin conexión: no salió · se manda sola cuando vuelva la red». Si la respuesta se había perdido, al
+  reintentar dice «Ya estaba en cocina · llegó desde el primer envío: no se duplicó».
+- En el teléfono, la píldora de la comanda lleva el sello y lo dice en corto («En preparación», «No
+  llegó a cocina»).
+- La lista sólo se mueve sola para enseñar una ronda propia que falló.
+
+**En Cocina** (`routes/cocina.tsx`). Una comanda que entra es «Nueva · sin empezar», con «Empezar»;
+tachar piezas llena el canal del mesero; «Sale» la pone en el pase. Lo que se toca aquí mueve el estado
+del mesero al momento, porque es la misma comanda de la sesión. El interruptor de demo que estaba en la
+cabecera se fue al panel.
+
+**En Mesas** (`ui/mesa.tsx`, `routes/mesas.tsx`). Cada mesa con algo en cocina lleva su sello en la
+orilla; lista, su dato dice «lista» en verde; si no llegó, «no llegó» en ámbar. El detalle de la mesa
+tiene «En cocina» con el recorrido de cada ronda pendiente y «Servida»; en el menú de más acciones
+queda «Marcar como servida» para corregir a mano. El resumen del salón lista «Mesa 10 lista para
+servir» y «Mesa 5: la comanda no llegó a cocina».
+
+**En la navegación** (`site/navegacion.tsx`). La cifra de Cocina ya cuenta sólo las **comandas nuevas,
+sin empezar**. La de Mesas suma, para quien entró, las mesas que llaman, sus comandas listas para
+servir y las que no llegaron.
+
+**Si estoy en otra pantalla** (`site/cocina-avisa.ts`). «Lista para servir» es un momento: suena (la
+lámpara del pase), vibra y el fondo responde en cálido desde donde está el pase. Si el recorrido no
+está a la vista sale un aviso «Mesa 10 · lista para servir · 4 piezas en el pase» con «Ver» (si la
+comanda está abierta ahí) o «Ver mesa» (abre su detalle); con la app cerrada, el aviso del sistema
+(«Este aparato»). Una comanda propia que no llegó también avisa, con «Reintentar».
+
+**El otro lado, simulado** (`site/cocina-simulada.ts`). No hay servidor: esto hace de red, de cocina
+y del resto del salón con las mismas acciones que usaría una respuesta de verdad.
+
+- La cocina trabaja sola mientras nadie la opera desde el aparato (fuera de la pantalla de Cocina y sin
+  un cocinero dentro): toma la comanda, saca sus piezas una por una y la pone en el pase.
+- Dos ritmos. Demostración: la ve a los 4.5 s, una pieza cada 5.5 s, sale 2.6 s después; un pedido
+  completo se ve en unos veinte segundos. Real: 20 s, dos minutos y medio por pieza, 30 s.
+- Los demás meseros sirven lo suyo cuando sale y, con Cocina abierta, mandan comandas nuevas.
+
+**Sin conexión** (`ui/sin-red.tsx`). Un aviso fijo arriba, del mismo vidrio: «Sin conexión · 1 comanda
+en cola». Las comandas esperan y salen solas al volver («De vuelta en línea · mandando 1 comanda», con
+el filo en verde, y se va). Sólo las comandas hacen cola: un cobro, un recibo o el resumen del corte
+dicen que no salieron y dejan reintentar, porque mandarlos sin que nadie mire sería peor.
+
+**Dónde más se aplicó el patrón**
+
+- **Terminal de tarjeta** (`site/terminal.ts`, `routes/cobrar.tsx`): antes esperaba 1.5 s fijos y
+  siempre salía bien. Ahora: «Mandando a la terminal… $3,840.10» → «Acerca la tarjeta · Terminal 2
+  tiene el monto» → «Autorizando con el banco… · no retires la tarjeta» → «Pago aprobado» y la escena
+  cierra. Rechazo («el banco no la autorizó y no se cobró nada»), terminal que no contesta y sin
+  conexión devuelven la pantalla con el botón «Reintentar cobro»: es el mismo cobro. La tarjeta de la
+  escena acompaña (sostenida mientras va, ondas mientras el banco autoriza). En calma, la misma línea
+  de estado sin escena.
+- **Recibo por correo y ticket por WhatsApp** (`ui/boton-envio.tsx`): un botón que manda y espera.
+  Girando → «Enviado ✓» un momento → reposo; si no salió, «Reintentar envío» y un aviso que dice por
+  qué (se quita solo al reintentar).
+- **Resumen del corte al dueño** (`routes/corte.tsx`): «Enviando el resumen al dueño…» → «Resumen
+  enviado al dueño», o «El resumen no le llegó al dueño: sin conexión» con «Reintentar». El turno queda
+  cerrado de todos modos.
+- **Impresora** (`ui/impresion.tsx`): ya tenía ida y vuelta desde la ronda 4; su pie usa ahora la misma
+  línea de estado.
+- **Mapa, navegación y resumen del salón**: el sello y las cifras, arriba.
+- **Avisos de muestra de la vitrina**: ya no enseñan «Comanda enviada a cocina»; enseñan los de verdad.
+
+**Momentos nuevos** (`momentos.ts`, `sonido/mapa.ts`, `fondo/reaccion.ts`): `llego` (un susurro: pasa en
+cada envío), `listaServir` (la lámpara del pase, respuesta cálida del fondo) y `empezar` (cocina toma
+una comanda). Usan recetas de Sound Lab; el bloque 6 les pone los sonidos nuevos.
+
+**Opciones nuevas en el panel** (sección «Cocina, terminal y red»)
+
+- **Qué contesta cocina**: Recibe · No contesta · Recibe, pero no avisa. Al reintentar siempre llega.
+- **Ritmo de cocina**: Demostración · Real.
+- **Otros meseros mandan comandas**: con Cocina abierta entran comandas de otras mesas.
+- **Qué contesta la terminal**: Aprueba · Rechaza · No contesta. Al reintentar aprueba.
+- **Sin conexión**: hace como que el aparato se quedó sin red.
+
+En la vitrina (Componentes) hay una sección «Ida y vuelta»: una comanda de muestra que se pasa por los
+cinco estados, sola o a mano, y los sellos.
+
+**Decisiones**
+
+- Servir se hace sobre la ronda lista; se quitó el botón «Servir» de la mesa, que dejaba marcar servido
+  lo que seguía en cocina.
+- Un envío que sale bien no lleva aviso. Un fallo siempre dice por qué y ofrece reintentar lo mismo.
+- No hay «cancelar» mientras el banco autoriza: cancelar ahí es justo lo que provoca cobros dobles.
+- El reintento de ejemplo siempre sale bien (cocina recibe, la terminal aprueba): lo que se enseña es
+  el camino de vuelta, no un callejón.
+- El aviso de «lista para servir» nace arriba al centro, no de la parada de Mesas: con la barra de lado
+  y con la cápsula la parada está en sitios distintos; la cifra de la parada cambia a la vez.
+
+**Comprobado.** 1440, 1024 y 390 px; claro y oscuro; normal y calma. El envío cuadro por cuadro; los
+tiempos de cada estado con sondas de texto. Cocina que no contesta, respuesta perdida, sin red con cola
+y vuelta, tarjeta rechazada, terminal que no contesta, recibo y resumen sin red con su reintento.
+`npm run build`, `npm run typecheck` y `npm test` pasan.
+
+**Lo que no se vio.** Todo fue en Chromium sin cabeza: ahí no se oye, así que los sonidos de los
+momentos nuevos están elegidos por su receta y no escuchados; se revisan en el bloque 6. Tampoco se
+probó en un teléfono de verdad (vibración, aviso del sistema con la app cerrada).

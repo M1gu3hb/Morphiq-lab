@@ -53,7 +53,7 @@ POS completo, no rehacer lo que ya se siente bien.
 |---|----------|---------|-----------|--------|--------|
 | N1 | En escritorio la cápsula flota sobre el contenido y lo tapa; no hay barra lateral | caja, dueña | P1 | tuyo (T2) | ✔ B3 (barra de lado en escritorio y tableta acostada) |
 | N2 | En el teléfono son ocho íconos sin nombre; **Día y Piezas usan el mismo ícono** (cuatro cuadros) | mesero | P1 | mío | ✔ B3 (íconos distintos; con hasta cinco paradas la elegida lleva nombre). Queda: la dueña en teléfono ve ocho íconos sin nombre → ○ B8 |
-| N3 | Nada avisa desde la navegación: si entra una comanda o una mesa llama mientras estoy en otra pantalla, sólo lo dice un aviso que se va | mesero, cocina | P2 | tuyo (pendientes en la barra) | ✔ B3 (cifra en la parada) · ○ B4 (Cocina: sólo las nuevas) |
+| N3 | Nada avisa desde la navegación: si entra una comanda o una mesa llama mientras estoy en otra pantalla, sólo lo dice un aviso que se va | mesero, cocina | P2 | tuyo (pendientes en la barra) | ✔ B3 (cifra en la parada) · ✔ B4 (Cocina cuenta sólo las nuevas; Mesas suma lo listo para servir y lo que no llegó) |
 | N4 | El nombre de la sucursal vive arriba, pero no quién está dentro ni cómo salir | todas | P1 | mío | ✔ B2 (ficha con nombre, puesto y salida) · ✔ B3 (al pie de la barra lateral) |
 | N5 | Con ocho paradas, el orden no sigue el turno (Inicio · Día · Mesas · Orden · Cobrar · Cocina · Corte · Piezas): servicio, caja y administración van revueltos | todas | P2 | mío | ✔ B2·B3 (orden del turno y grupos) |
 
@@ -63,7 +63,7 @@ POS completo, no rehacer lo que ya se siente bien.
 |---|----------|-----------|--------|--------|
 | M1 | Abrir una mesa pide elegir «Quién atiende» entre cinco meseros: con sesión, debe venir ya puesto quien entró (y dejar cambiarlo sólo a gerencia) | P2 | mío | ✔ B2 |
 | M2 | No se puede **mover la cuenta a otra mesa** ni **pasar la mesa a otro mesero**. «Unir» sólo ofrece libres de la misma zona | P2 | tuyo (T6) | ○ B5 |
-| M3 | El mapa no dice nada de cocina: una mesa «esperando» no distingue si la comanda apenas salió, si ya la vieron o si su comida está lista para llevar | P1 | tuyo (T3) | ○ B4 |
+| M3 | El mapa no dice nada de cocina: una mesa «esperando» no distingue si la comanda apenas salió, si ya la vieron o si su comida está lista para llevar | P1 | tuyo (T3) | ✔ B4 (cuenta de vidrio en la mesa y «En cocina» en su detalle) |
 | M4 | «Llamar al mesero» es una acción del propio mesero dentro de «más acciones»: en el POS real llega de fuera. Queda como simulación, pero debe leerse así | P3 | mío | ○ B5 |
 | M5 | Las reservas se ven (lista y mesa punteada) pero no se pueden crear, mover ni cancelar | P2 | mío | ○ B5 |
 | M6 | En el teléfono el plano se parte en zonas apiladas y el detalle sube en hoja: bien. En escritorio el detalle vive en la columna derecha, pero al no haber mesa elegida esa columna repite datos de Día | P3 | mío | ○ B5 |
@@ -73,7 +73,7 @@ POS completo, no rehacer lo que ya se siente bien.
 
 | # | Hallazgo | Prioridad | Origen | Estado |
 |---|----------|-----------|--------|--------|
-| O1 | Tras «Enviar a cocina» las líneas pasan a «En cocina o servido» y ahí se quedan: no hay estado de la ronda (enviando, llegó, la vieron, lista) ni manera de saber si el envío falló | P1 | tuyo (T3) | ○ B4 |
+| O1 | Tras «Enviar a cocina» las líneas pasan a «En cocina o servido» y ahí se quedan: no hay estado de la ronda (enviando, llegó, la vieron, lista) ni manera de saber si el envío falló | P1 | tuyo (T3) | ✔ B4 (la comanda va por rondas, cada una con su recorrido) |
 | O2 | No se puede **cancelar** una línea ya enviada (con motivo y autorización); tampoco marcar una **cortesía** | P1 | tuyo (T4) | ○ B5 |
 | O3 | La nota para cocina y los modificadores sí existen (Personalizar), pero sólo antes de agregar: una línea por enviar no se puede editar, hay que quitarla y volver a ponerla | P2 | mío | ○ B5 |
 | O4 | «Agotado» es fijo en la carta; cocina no puede agotar un platillo a media noche ni el mesero se entera | P2 | tuyo (comparación) | ○ B5 |
@@ -86,9 +86,9 @@ POS completo, no rehacer lo que ya se siente bien.
 
 | # | Hallazgo | Prioridad | Origen | Estado |
 |---|----------|-----------|--------|--------|
-| K1 | Cocina no «acusa recibo»: no hay diferencia entre una comanda que entró y una que alguien ya vio o empezó | P1 | tuyo (T3) | ○ B4 |
-| K2 | «Sale» saca la ficha, pero el mesero no se entera: no hay «lista para servir» del otro lado | P1 | tuyo (T3) | ○ B4 |
-| K3 | El interruptor «Entran comandas de ejemplo» es un control de demo en medio de la herramienta de trabajo | P3 | mío | ○ B5 (al panel) |
+| K1 | Cocina no «acusa recibo»: no hay diferencia entre una comanda que entró y una que alguien ya vio o empezó | P1 | tuyo (T3) | ✔ B4 («Nueva · sin empezar» y «Empezar») |
+| K2 | «Sale» saca la ficha, pero el mesero no se entera: no hay «lista para servir» del otro lado | P1 | tuyo (T3) | ✔ B4 (pase, aviso, sonido y «Servida») |
+| K3 | El interruptor «Entran comandas de ejemplo» es un control de demo en medio de la herramienta de trabajo | P3 | mío | ✔ B4 (panel → «Cocina, terminal y red») |
 | K4 | No se puede **agotar un platillo** desde cocina (ver O4) | P2 | tuyo | ○ B5 |
 | K5 | Alergias: se marcan en rojo dentro de la pieza. Bien; falta que la ficha entera lo diga arriba (se lee a dos metros) | P2 | mío | ○ B5 |
 | K6 | En el teléfono la cabecera (cifra, estados, filtros, orden, interruptor) ocupa media pantalla antes de la primera comanda | P2 | mío | ○ B5 |
@@ -99,7 +99,7 @@ POS completo, no rehacer lo que ya se siente bien.
 | # | Hallazgo | Prioridad | Origen | Estado |
 |---|----------|-----------|--------|--------|
 | C1 | No hay **descuentos** (porcentaje, monto, promoción) ni **cortesías**, y por lo tanto tampoco quién los autoriza | P1 | tuyo (T4) | ○ B5 |
-| C2 | El pago con tarjeta espera 1.5 s fijos y siempre sale bien: no dice «esperando la terminal», «aprobado» ni permite reintentar si se rechaza | P1 | mío (patrón de T3) | ○ B4 |
+| C2 | El pago con tarjeta espera 1.5 s fijos y siempre sale bien: no dice «esperando la terminal», «aprobado» ni permite reintentar si se rechaza | P1 | mío (patrón de T3) | ✔ B4 (terminal con ida y vuelta: rechazo, sin respuesta, reintento sin cobrar doble) |
 | C3 | Dividir la cuenta existe, en partes iguales. Falta dividir **por persona o por platillo** (lo que más se pide en mesa) | P2 | mío | ○ B5 |
 | C4 | En el teléfono el total y la propina van arriba y el teclado y «Cobrar» quedan dos pantallas abajo: no se cobra con una mano sin desplazarse | P2 | mío | ○ B5 |
 | C5 | No hay **cliente** (nombre, teléfono para el ticket, visitas): el ticket por WhatsApp va «al número que dejó el cliente», que nunca se pide | P2 | tuyo (clientes frecuentes) | ○ B5 |
@@ -129,8 +129,8 @@ POS completo, no rehacer lo que ya se siente bien.
 
 | # | Hallazgo | Prioridad | Origen | Estado |
 |---|----------|-----------|--------|--------|
-| G1 | **Ida y vuelta**: sólo la impresora la tiene. Cocina, terminal de tarjeta y el envío del resumen del corte dicen «hecho» sin haber preguntado | P1 | tuyo (patrón) | ○ B4 |
-| G2 | **Sin conexión**: el service worker sirve la app, pero ninguna pantalla dice «sin conexión» ni qué se queda en cola | P2 | mío | ○ B4 |
+| G1 | **Ida y vuelta**: sólo la impresora la tiene. Cocina, terminal de tarjeta y el envío del resumen del corte dicen «hecho» sin haber preguntado | P1 | tuyo (patrón) | ✔ B4 (cocina, terminal, recibo, ticket, resumen del corte; la impresora usa la misma línea) |
+| G2 | **Sin conexión**: el service worker sirve la app, pero ninguna pantalla dice «sin conexión» ni qué se queda en cola | P2 | mío | ✔ B4 (aviso fijo «Sin conexión» y cola de comandas) |
 | G3 | **Deshacer** es desigual: Cocina y la comanda lo tienen; abrir mesa, pedir la cuenta, unir y poner fuera de servicio no lo ofrecen en su aviso | P2 | mío | ○ B5 |
 | G4 | **Ayuda**: ninguna guía de primera vez; los vacíos no traen la acción que los llena | P2 | tuyo (T5) | ○ B5 |
 | G5 | **Cortes secos** encontrados: el paso Inicio → cualquier pantalla (la portada no se convierte en nada); las cifras grandes ruedan desde cero cada vez que se entra a Orden, Cobrar y Cocina (en un equipo lento se lee una cifra a medias uno o dos segundos junto a un subtotal ya lleno); la cabecera de Cocina en teléfono | P2 | mío | ○ B5 |
