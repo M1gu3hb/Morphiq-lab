@@ -1,4 +1,4 @@
-import { Add01Icon, Alert02Icon, ArrowRight01Icon, ChefHatIcon, CreditCardIcon, DashboardSquare01Icon, Delete02Icon, Edit02Icon, Invoice01Icon, MoreHorizontalIcon, NoteEditIcon, RefreshIcon, Share08Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, Alert02Icon, ArrowRight01Icon, ChartHistogramIcon, ChefHatIcon, CreditCardIcon, Delete02Icon, Edit02Icon, Invoice01Icon, MoreHorizontalIcon, NoteEditIcon, RefreshIcon, Share08Icon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 
 import { ACUM_AYER, ACUM_HOY, HORAS_SALON, META_DIA, OCUPACION, SEMANA_CORTA, SEMANA_LARGA } from '~/data/metas'
@@ -312,7 +312,7 @@ function GraficasNuevas({ i }: { i: number }) {
 // ─── Barra flotante de muestra ──────────────────────────────────────────────
 
 const PARADAS = [
-  { id: 'dia', nombre: 'Día', icono: DashboardSquare01Icon },
+  { id: 'dia', nombre: 'Día', icono: ChartHistogramIcon },
   { id: 'mesas', nombre: 'Mesas', icono: Table01Icon },
   { id: 'orden', nombre: 'Orden', icono: NoteEditIcon },
   { id: 'cobrar', nombre: 'Cobrar', icono: CreditCardIcon },

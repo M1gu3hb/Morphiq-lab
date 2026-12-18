@@ -1,4 +1,4 @@
-import { ChefHatIcon, CreditCardIcon, DashboardSquare01Icon, GridViewIcon, Home01Icon, Invoice01Icon, NoteEditIcon, Table01Icon } from '@hugeicons/core-free-icons'
+import { ChartHistogramIcon, ChefHatIcon, CreditCardIcon, GeometricShapes01Icon, Home01Icon, Invoice01Icon, NoteEditIcon, Table01Icon } from '@hugeicons/core-free-icons'
 import type { ComponentType } from 'react'
 
 import type { Rol } from '~/data/personal'
@@ -11,7 +11,7 @@ export type Icono = typeof Home01Icon
 
 export type Ruta = {
   titulo: string
-  /** El nombre en la barra flotante. */
+  /** El nombre en la navegación. */
   corto: string
   resumen: string
   paleta: PaletaId
@@ -44,11 +44,11 @@ export const RUTAS = {
     carga: () => import('~/routes/inicio'),
   },
   dashboard: {
-    titulo: 'Dashboard del día',
+    titulo: 'El día',
     corto: 'Día',
     resumen: 'La venta de hoy para el dueño: total, ticket promedio, horas pico, mesas, platillos y propinas.',
     paleta: 'lima',
-    icono: DashboardSquare01Icon,
+    icono: ChartHistogramIcon,
     grupo: 'admin',
     roles: ['duena'],
     carga: () => import('~/routes/dashboard'),
@@ -105,10 +105,11 @@ export const RUTAS = {
   },
   componentes: {
     titulo: 'Componentes',
-    corto: 'Piezas',
+    // («Piezas» se confundía con las «18 piezas» de la comanda.)
+    corto: 'Vitrina',
     resumen: 'Cada pieza aislada con sus estados, y la galería de fondos.',
     paleta: 'cielo',
-    icono: GridViewIcon,
+    icono: GeometricShapes01Icon,
     grupo: 'muestra',
     roles: ['duena'],
     carga: () => import('~/routes/componentes'),
