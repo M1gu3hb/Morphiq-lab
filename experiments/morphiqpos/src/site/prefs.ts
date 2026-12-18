@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import { ESTILOS_FONDO, type EstiloFondo } from '~/fondo/malla'
+import { ESTILOS_FONDO, REVELACIONES, type EstiloFondo, type Revelacion } from '~/fondo/malla'
 import type { MomentoId } from '~/momentos'
 import { esReceta, type Receta } from '~/sonido/biblioteca'
 import { cambiable, SONIDOS, TECLADO_DE_FABRICA, TECLADOS, type Teclado } from '~/sonido/mapa'
@@ -23,7 +23,8 @@ export const TECNICAS_BORDE: readonly TecnicaBorde[] = ['mascara', 'esquina', 'b
 /** Hacia dónde se difumina el relleno de gradiente: de arriba hacia abajo, de lado a lado, de esquina a esquina o sólo en dos esquinas. */
 export type DireccionRelleno = 'vertical' | 'horizontal' | 'diagonal' | 'esquinas'
 export const DIRECCIONES_RELLENO: readonly DireccionRelleno[] = ['vertical', 'horizontal', 'diagonal', 'esquinas']
-export type { EstiloFondo }
+export type { EstiloFondo, Revelacion }
+export { REVELACIONES }
 export type EstiloCifras = 'delgada' | 'cursiva' | 'contorno' | 'apilada' | 'tambor' | 'segmentos' | 'matriz' | 'matrizFina'
 export const ESTILOS_CIFRAS: readonly EstiloCifras[] = ['delgada', 'cursiva', 'contorno', 'apilada', 'tambor', 'segmentos', 'matriz', 'matrizFina']
 /** Cómo pasa una cifra de un valor a otro: cada estilo a su manera (la rueda, el tambor, los puntos), contando, fundiéndose o de golpe. */
@@ -135,6 +136,8 @@ export type Personal = {
   cifraCambio: CambioCifras
   estados: EstiloEstados
   avisos: EstiloAvisos
+  /** Cómo se abre el gradiente al entrar con el PIN: desde el teclado (iris), subiendo (domo) o en diagonal (cortina). */
+  revelacion: Revelacion
   /** El sonido (sonido/gestor.ts): perfil, volumen 0–100, el teclado de cifras y lo cambiado en cada momento. */
   sonido: PerfilSonido
   volumen: number
@@ -202,6 +205,7 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   cifraCambio: 'rueda',
   estados: 'tipo',
   avisos: 'barra',
+  revelacion: 'iris',
   sonido: 'suave',
   volumen: 70,
   teclado: TECLADO_DE_FABRICA,
@@ -294,6 +298,8 @@ function validar(k: keyof Personal, v: unknown): unknown {
       return uno(v, ESTILOS_ESTADOS)
     case 'avisos':
       return uno(v, ESTILOS_AVISOS)
+    case 'revelacion':
+      return uno(v, REVELACIONES)
     case 'tempoMenus':
       return uno(v, TEMPOS_MENUS)
     case 'formaPago':

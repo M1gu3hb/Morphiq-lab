@@ -405,6 +405,37 @@ export const TIEMPOS = {
   vidrio: 900,
 } as const
 
+/**
+ * La puerta del POS (site/entrada.tsx): la coreografía de entrar con el PIN, en ms desde que el PIN abre. Es rara
+ * (una vez por persona y turno), así que puede durar: es el único lugar del POS donde una animación pasa del segundo.
+ */
+export const PUERTA = {
+  /** El gradiente se abre desde el teclado hasta cubrirlo todo. */
+  abre: 1600,
+  /** Las cuatro cuentas se funden en una gota. */
+  funde: 340,
+  /** Lo que se espera antes de montar el POS debajo: el saludo ya casi está formado. */
+  suelta: 190,
+  /** Las piezas (logo, saludo, gota, placa del teclado) salen hacia su lugar en la pantalla de destino… */
+  despega: 380,
+  /** …y tardan esto en llegar. */
+  vuelo: 760,
+  /** La pantalla de destino empieza a verse debajo de las piezas en vuelo. */
+  asienta: 800,
+  /** Sus tarjetas empiezan a entrar. */
+  tarjetas: 880,
+  /** Todo está en su sitio: la entrada se quita. */
+  fin: 1420,
+  /** Salir: el gradiente se recoge hacia el teclado. */
+  cierra: 1200,
+  /** Salir: las piezas vuelven a la entrada. */
+  regreso: 720,
+  /** En «calma»: un fundido, nada viaja. */
+  calma: 320,
+  /** PIN equivocado: las cuentas tiemblan y luego se vacían. */
+  tiembla: 440,
+} as const
+
 /** Las curvas de app.css (`--ease-out`, `--ease-in-out`) para lo que se anima desde JS. */
 export const CURVAS = {
   /** Lo que entra o se va: arranca rápido y llega suave. */
@@ -472,6 +503,7 @@ export function tokensCss() {
     raiz[`resorte-${k}-ms`] = `${ms}ms`
   }
   for (const [k, v] of Object.entries(TIEMPOS)) raiz[`t-${k}`] = `${v}ms`
+  for (const [k, v] of Object.entries(PUERTA)) raiz[`t-puerta-${k}`] = `${v}ms`
   raiz['grano-fuerte'] = FONDO.granoFuerte
   raiz['t-pulso-fondo'] = `${FONDO.pulsoCss}ms`
   css.push(bloque(':root', raiz))

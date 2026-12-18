@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 
+import { usePuerta } from '~/site/persona'
 import { ahorro, setAhorro, prefs, useAhorro, useEfectivo, usePrefs, type Ahorro } from '~/site/prefs'
 import { usePaletaPantalla, usePaletaRuta, useRuta } from '~/site/router'
 import { FONDO, MOVIMIENTOS, PALETAS, TIEMPOS, type Paleta } from '~/tokens'
 
-import { ajustarColores, crearMalla, mallaCss, mezclarColor, type Colores, type EstiloFondo, type Malla, type Pulso } from './malla'
+import { ajustarColores, crearMalla, mallaCss, mezclarColor, type Colores, type EstiloFondo, type Malla, type Pulso, type Velo } from './malla'
 import { ESCALA, LENTO, origenReciente, TINTE, useEstadoLento, useTinte, type EstadoLento } from './reaccion'
 
 // El fondo del POS: la malla de gradiente de la pantalla, viva detrás de todo.
@@ -21,6 +22,9 @@ import { ESCALA, LENTO, origenReciente, TINTE, useEstadoLento, useTinte, type Es
 //   0 · todo   1 · sin fichas líquidas   2 · + sin desenfoque real   3 · + barra de cristal CSS   4 · + fondo CSS quieto
 // No mide: pestaña oculta, los primeros segundos tras cargar, ni tras cambiar de pantalla o de tema.
 
+/** La paleta de la entrada con PIN: la de la marca. */
+const PALETA_PUERTA = 'lima' as const
+
 /** La primera pintura de la sesión se revela desde el papel; las siguientes ya no. */
 let primera = true
 
@@ -29,6 +33,32 @@ let primera = true
 // se abre desde un punto y empuja un poco el líquido (WebGL), o un resplandor crece y se apaga (CSS). Nunca en «calma».
 
 let mallaViva: Malla | null = null
+
+// ─── El velo: la puerta del POS ─────────────────────────────────────────────
+// Cuánto del gradiente está descubierto (0: todo papel; 1: todo). En la entrada con PIN está entreabierto y cada
+// dígito lo abre un poco; al entrar se abre del todo desde el teclado, y al salir se recoge (site/entrada.tsx).
+// Con WebGL lo pinta el shader (malla.ts → velo); en la versión ligera, una hoja de papel con un hueco (.a-fondo-velo).
+
+type VeloPuesto = Required<Velo> & { hasta: number; ms: number; n: number }
+let veloPuesto: VeloPuesto = { hasta: 1, ms: 0, modo: 'iris', x: 0.5, y: 0.5, n: 0 }
+const oyentesVelo = new Set<() => void>()
+
+/** Abre o recoge el gradiente hasta `hasta` (0–1) en `ms`; `x`, `y` (0–1 de la ventana): desde dónde. */
+export function veloFondo(hasta: number, ms: number, o: Velo = {}) {
+  veloPuesto = { hasta, ms, modo: o.modo ?? veloPuesto.modo, x: o.x ?? veloPuesto.x, y: o.y ?? veloPuesto.y, n: veloPuesto.n + 1 }
+  mallaViva?.velo(hasta, ms, veloPuesto)
+  oyentesVelo.forEach((f) => f())
+}
+
+const useVelo = () =>
+  useSyncExternalStore(
+    (cb) => {
+      oyentesVelo.add(cb)
+      return () => oyentesVelo.delete(cb)
+    },
+    () => veloPuesto,
+    () => veloPuesto,
+  )
 let pulsoCss: ((p: Pulso & { x: number; y: number; fuerza: number }) => void) | null = null
 
 /**
@@ -177,8 +207,12 @@ export function Fondo() {
   const lento = useEstadoLento()
   // El vidrio, el acento y los bordes van con la pantalla (o con la paleta fija); el fondo, además, con lo que se
   // asoma, con la paleta de un momento y con el estado lento. El vidrio refracta el fondo, pero no cambia de color.
-  const material = paleta ?? deRuta
-  const id = tinte?.paleta ?? paleta ?? pantalla
+  // En la entrada (y mientras alguien sale) la paleta es la de la marca: cada quien llega y el color de su pantalla
+  // se abre desde el teclado.
+  const { fase } = usePuerta()
+  const enPuerta = fase === 'cerrada' || fase === 'saliendo'
+  const material = paleta ?? (enPuerta ? PALETA_PUERTA : deRuta)
+  const id = tinte?.paleta ?? paleta ?? (enPuerta ? PALETA_PUERTA : pantalla)
   const k = lento && !tinte ? ESCALA[fondoRespuesta].lento : 0
   const colores = useMemo(() => conEstado(PALETAS[id][tema], lento, k, tema), [id, tema, lento, k])
   const ajustados = useMemo(() => ajustarColores(colores, { intensidad: fondoIntensidad, saturacion: fondoSaturacion }), [colores, fondoIntensidad, fondoSaturacion])
@@ -257,7 +291,9 @@ export function Fondo() {
     m.amplitud(f.amplitud)
     m.oscuro(tema === 'dark')
     m.pintar(ajustados)
-    if (primera && movimiento !== 'calma') m.revelar(TIEMPOS.revelar)
+    // Con la puerta entreabierta (la entrada con PIN), la malla nace ya así; si no, la primera pintura sube desde el papel.
+    if (veloPuesto.hasta < 1) m.velo(veloPuesto.hasta, 0, veloPuesto)
+    else if (primera && movimiento !== 'calma') m.revelar(TIEMPOS.revelar)
     primera = false
     const ro = new ResizeObserver(() => m.medir())
     ro.observe(c)
@@ -313,8 +349,29 @@ export function Fondo() {
       ) : (
         <FondoCss clave={`${claveColor}-${fondoEstilo}`} fondo={mallaCss(ajustados, fondoEstilo)} brillo={ajustados.malla[1]} transicion={trans.current} />
       )}
+      {modo === 'css' && <VeloCss />}
       <div className="a-fondo-grano" data-glass-skip="" />
     </div>
+  )
+}
+
+/** El velo de la versión ligera: papel con un hueco redondo que crece desde su punto (en «calma», se funde). */
+function VeloCss() {
+  const v = useVelo()
+  const [fuera, setFuera] = useState(v.hasta >= 1)
+  useEffect(() => {
+    if (v.hasta < 1) return setFuera(false)
+    const id = window.setTimeout(() => setFuera(true), v.ms + 80)
+    return () => window.clearTimeout(id)
+  }, [v])
+  if (fuera) return null
+  return (
+    <div
+      className="a-fondo-velo"
+      data-glass-skip=""
+      data-modo={v.modo}
+      style={{ '--a-velo': v.hasta, '--a-velo-x': `${v.x * 100}%`, '--a-velo-y': `${v.y * 100}%`, '--a-velo-ms': `${v.ms}ms` } as CSSProperties}
+    />
   )
 }
 

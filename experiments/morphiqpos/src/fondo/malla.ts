@@ -44,6 +44,9 @@ uniform vec3 uPapel;
 uniform float uT;
 uniform float uAsp;
 uniform float uRev;
+uniform float uRevM;
+uniform float uRevL;
+uniform vec2 uRevO;
 uniform float uAgita;
 uniform float uMov;
 uniform float uOscuro;
@@ -252,11 +255,49 @@ void main() {
   col = mix(col, mix(viva, uPulsoC2, 0.4), l2 * 0.6);
   col = mix(col, vec3(1.0), (1.0 - uOscuro) * 0.42 * clamp(l1 + l2, 0.0, 1.0));
   col += uOscuro * min(uPulsoC * l1 + uPulsoC2 * l2, vec3(0.16)) * 2.0;
-  // La revelación: un domo desenfocado que sube desde abajo y descubre el gradiente sobre el papel.
-  float x = v.x - 0.5;
-  float borde = uRev * 2.05 - 0.5 - 0.9 * x * x;
-  float m = 1.0 - smoothstep(borde - 0.04, borde + 0.38, v.y);
-  col = mix(uPapel, max(col, 0.0), m);
+  // La revelación: el papel cubre y el gradiente se descubre por un frente desenfocado. Tres formas (uRevM): un domo
+  // que sube desde abajo, un iris que se abre desde un punto (uRevO) y una cortina diagonal. La luz va por delante:
+  // en el frente el color se aviva (uRevL) y lo recién descubierto llega un poco sobreexpuesto y se asienta.
+  float m = 1.0;
+  float filo = 0.0;
+  if (uRev < 0.999) {
+    if (uRevM < 0.5) {
+      float x = v.x - 0.5;
+      float borde = uRev * 2.05 - 0.5 - 0.9 * x * x;
+      m = 1.0 - smoothstep(borde - 0.04, borde + 0.38, v.y);
+      float q = (v.y - borde - 0.15) / 0.17;
+      filo = exp(-q * q);
+    } else if (uRevM < 1.5) {
+      vec2 o = vec2(uRevO.x * uAsp, uRevO.y);
+      float lejos = length(max(o, vec2(uAsp, 1.0) - o)) + 0.44;
+      float d = distance(p0, o);
+      // El frente no es de compás: lo ondula la propia malla.
+      d += 0.045 * sin(atan(p0.y - o.y, p0.x - o.x) * 3.0 + uT * 0.6) + 0.028 * sin(p0.x * 5.0 - uT * 0.4);
+      float borde = uRev * lejos;
+      m = 1.0 - smoothstep(borde - 0.36, borde + 0.04, d);
+      float q = (d - borde + 0.15) / 0.16;
+      filo = exp(-q * q);
+    } else if (uRevM > 2.5) {
+      // Calma: nada viaja; el gradiente entero asoma o termina de llegar, parejo.
+      m = uRev;
+    } else {
+      vec2 n = normalize(vec2(0.62, 0.78));
+      float d = dot(vec2(v.x * uAsp, v.y), n) / (uAsp * n.x + n.y);
+      d += 0.03 * sin(v.x * 6.0 + uT * 0.5);
+      float borde = uRev * 1.55 - 0.3;
+      m = 1.0 - smoothstep(borde - 0.04, borde + 0.3, d);
+      float q = (d - borde - 0.12) / 0.13;
+      filo = exp(-q * q);
+    }
+  }
+  col = max(col, 0.0);
+  vec3 encendida = max(mix(vec3(luma(col)), col, 1.9), 0.0);
+  col = mix(col, encendida, 0.45 * uRevL * m);
+  col = mix(uPapel, col, m);
+  // El filo de luz: en claro tiñe el papel con el color avivado; en oscuro, lo enciende.
+  float luzFilo = filo * uRevL;
+  col = mix(col, mix(encendida, vec3(1.0), 0.2), (1.0 - uOscuro) * luzFilo * 0.5);
+  col += uOscuro * encendida * luzFilo * 0.32;
   gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), uAlfa);
 }`
 
@@ -349,6 +390,13 @@ export function ajustarColores(colores: Colores, { intensidad, saturacion }: Aju
  */
 export type Pulso = { x?: number; y?: number; fuerza?: number; color?: string; alcance?: number; dura?: number }
 
+/** Cómo se descubre el gradiente: un domo que sube, un iris desde un punto o una cortina diagonal. */
+export type Revelacion = 'iris' | 'domo' | 'cortina'
+export const REVELACIONES: readonly Revelacion[] = ['iris', 'domo', 'cortina']
+const MODO_REV: Record<Revelacion | 'fundido', number> = { domo: 0, iris: 1, cortina: 2, fundido: 3 }
+/** `fundido` es el de «calma»: sin frente que viaje, el gradiente entero sube o baja de intensidad. */
+export type Velo = { modo?: Revelacion | 'fundido'; x?: number; y?: number }
+
 export type Malla = {
   /**
    * Lleva la malla a estos colores en `ms` (0: al momento). Mientras cambia, las manchas se agitan. Con `desde`
@@ -357,6 +405,11 @@ export type Malla = {
   pintar(colores: Colores, ms?: number, desde?: { x: number; y: number }): void
   /** Cubre con el papel y deja subir el gradiente en `ms`. */
   revelar(ms: number): void
+  /**
+   * Lleva lo descubierto a `hasta` (0: todo papel; 1: todo gradiente) en `ms`, desde donde esté. Con `x`, `y` (0–1 de
+   * la ventana) el iris se abre desde ese punto. Es la puerta del POS: entreabierta en el PIN, abierta al entrar.
+   */
+  velo(hasta: number, ms: number, o?: Velo): void
   /** Velocidad del tiempo (0: quieta). */
   ritmo(n: number): void
   /** Cuánto se pliega el líquido (0 nada, 1 lo de diseño, 1.6 mucho). */
@@ -412,7 +465,7 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
       gl.linkProgram(prog)
       if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
         const u: Programa['u'] = {}
-        for (const n of ['uC', 'uD', 'uFrente', 'uPapel', 'uT', 'uAsp', 'uRev', 'uAgita', 'uMov', 'uOscuro', 'uAlfa', 'uPulso', 'uPulso2', 'uPulsoC', 'uPulsoC2', 'uPulsoA', 'uPulsoA2'])
+        for (const n of ['uC', 'uD', 'uFrente', 'uPapel', 'uT', 'uAsp', 'uRev', 'uRevM', 'uRevL', 'uRevO', 'uAgita', 'uMov', 'uOscuro', 'uAlfa', 'uPulso', 'uPulso2', 'uPulsoC', 'uPulsoC2', 'uPulsoA', 'uPulsoA2'])
           u[n] = gl.getUniformLocation(prog, n)
         r = { prog, u, lugar: gl.getAttribLocation(prog, 'p') }
       }
@@ -434,8 +487,20 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
   let hacia: RGB[] = []
   let ahora: RGB[] = []
   let cambio: { t0: number; ms: number; radial?: { x: number; y: number } } = { t0: 0, ms: 0 }
-  // Revelación.
-  let rev = { t0: 0, ms: 0 }
+  // Revelación: de cuánto a cuánto, desde cuándo, de qué forma y desde dónde.
+  let rev = { de: 1, a: 1, t0: 0, ms: 0, modo: 0, x: 0.5, y: 0.5, vaiven: false }
+  /**
+   * Cuánto hay descubierto en `t` y cuánto lleva el viaje (0–1). Un paso corto (un dígito del PIN) arranca rápido y
+   * frena. Abrir o cerrar del todo toma impulso, cruza la pantalla y se asienta: el arranque lento es el instante en
+   * que suena y las piezas de la entrada se sueltan; lo rápido les pasa por encima cuando ya van en camino.
+   */
+  const descubierto = (t: number) => {
+    // El reloj del cuadro puede ir un pelo atrás del instante en que se pidió el velo: nunca menos de cero.
+    const k = rev.ms ? Math.min(1, Math.max(0, (t - rev.t0) / rev.ms)) : 1
+    const q = Math.pow(k, 0.85)
+    const e = rev.vaiven ? (q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2) : 1 - Math.pow(1 - k, 3)
+    return { k, v: rev.de + (rev.a - rev.de) * e }
+  }
   // Estilo: el de ahora y, mientras se funde, el anterior.
   let estilo = inicial
   let previo: EstiloFondo | null = null
@@ -467,7 +532,7 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
 
   type Luz = { pulso: [number, number, number, number]; color: RGB; forma: [number, number, number] }
   /** Una pasada de un estilo con su opacidad (1: tapa; menos: se funde sobre lo que había). */
-  const pasada = (e: EstiloFondo, alfa: number, agita: number, r: number, luces: [Luz, Luz], frente: [number, number, number, number], antes: RGB[]) => {
+  const pasada = (e: EstiloFondo, alfa: number, agita: number, r: number, filo: number, luces: [Luz, Luz], frente: [number, number, number, number], antes: RGB[]) => {
     const pr = programa(e)
     if (!pr) return
     gl.useProgram(pr.prog)
@@ -486,7 +551,10 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
     gl.uniform3f(u.uPapel, papel[0], papel[1], papel[2])
     gl.uniform1f(u.uT, tiempo)
     gl.uniform1f(u.uAsp, canvas.width / Math.max(1, canvas.height))
-    gl.uniform1f(u.uRev, 1 - Math.pow(1 - r, 3))
+    gl.uniform1f(u.uRev, r)
+    gl.uniform1f(u.uRevM, rev.modo)
+    gl.uniform1f(u.uRevL, filo)
+    gl.uniform2f(u.uRevO, rev.x, rev.y)
     gl.uniform1f(u.uAgita, agita)
     gl.uniform1f(u.uMov, amp)
     gl.uniform1f(u.uOscuro, oscuro)
@@ -521,7 +589,7 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
 
   const dibujar = (t: number) => {
     const k = cambio.ms ? Math.min(1, (t - cambio.t0) / cambio.ms) : 1
-    const r = rev.ms ? Math.min(1, (t - rev.t0) / rev.ms) : 1
+    const { k: kr, v: r } = descubierto(t)
     const f = fundido.ms ? Math.min(1, (t - fundido.t0) / fundido.ms) : 1
     // El cambio de paleta: en todo el lienzo (se mezclan los colores aquí) o creciendo desde un punto (el shader
     // mezcla, por píxel, los de antes y los nuevos; el borde avanza rápido y frena).
@@ -541,7 +609,13 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
       }
     }
     if (k >= 1) cambio = { t0: 0, ms: 0 }
-    if (r >= 1) rev.ms = 0
+    // Cuánto cambia el velo en este viaje: un dígito lo mueve apenas; entrar, todo.
+    const tramo = Math.min(1, Math.abs(rev.a - rev.de) * 1.5)
+    const viaja = rev.ms ? 1 - kr : 0
+    if (kr >= 1) {
+      rev.ms = 0
+      rev.de = rev.a
+    }
     if (f >= 1) {
       fundido.ms = 0
       previo = null
@@ -549,11 +623,13 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
     // Los dos pulsos: suben en 18 % de su vida y se apagan despacio; el frente de luz viaja hacia afuera.
     const luces: [Luz, Luz] = [luz(pul[0], t), luz(pul[1], t)]
     // Mientras cambia de paleta o se revela, la mancha se mueve más: es color en movimiento.
-    const agita = Math.max(Math.sin(Math.PI * k), 1 - r)
+    const agita = Math.max(Math.sin(Math.PI * k), viaja * tramo)
+    // El filo de luz: fuerte mientras el velo viaja; en reposo, entreabierto, queda un resplandor quieto.
+    const filo = r < 0.999 ? Math.max(0.5 * (1 - r), Math.sin(Math.PI * Math.min(1, kr * 1.15)) * tramo * (rev.ms ? 1 : 0)) : 0
     if (previo) {
-      pasada(previo, 1, agita, r, luces, frente, antes)
-      pasada(estilo, suave(f), agita, r, luces, frente, antes)
-    } else pasada(estilo, 1, agita, r, luces, frente, antes)
+      pasada(previo, 1, agita, r, filo, luces, frente, antes)
+      pasada(estilo, suave(f), agita, r, filo, luces, frente, antes)
+    } else pasada(estilo, 1, agita, r, filo, luces, frente, antes)
     return agita + Math.max(luces[0].pulso[2], luces[1].pulso[2]) * 0.6
   }
 
@@ -562,7 +638,8 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
   const paso = (t: number) => {
     cuadro = 0
     if (!vivo) return
-    if (urgente || t - pintado >= 1000 / FONDO.fps - 3) {
+    // Mientras el velo viaja se pinta en cada cuadro: es lo que se está mirando.
+    if (urgente || rev.ms > 0 || t - pintado >= 1000 / FONDO.fps - 3) {
       urgente = false
       const dt = pintado ? Math.min(0.1, (t - pintado) / 1000) : 0
       pintado = t
@@ -594,7 +671,24 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
       pedir()
     },
     revelar(ms) {
-      rev = { t0: performance.now(), ms }
+      rev = { de: 0, a: 1, t0: performance.now(), ms, modo: 0, x: 0.5, y: 0.5, vaiven: false }
+      pedir()
+    },
+    velo(hasta, ms, o = {}) {
+      const t = performance.now()
+      const de = descubierto(t).v
+      rev = {
+        de: ms > 0 ? de : acota(hasta),
+        a: acota(hasta),
+        t0: t,
+        ms: ms > 0 ? ms : 0,
+        modo: o.modo ? MODO_REV[o.modo] : rev.modo,
+        x: o.x === undefined ? rev.x : acota(o.x),
+        // y llega hacia abajo (como en CSS); el shader la quiere hacia arriba.
+        y: o.y === undefined ? rev.y : 1 - acota(o.y),
+        vaiven: ms > 0 && Math.abs(acota(hasta) - de) > 0.45,
+      }
+      urgente = true
       pedir()
     },
     ritmo(n) {
