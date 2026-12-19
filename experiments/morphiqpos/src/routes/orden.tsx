@@ -151,33 +151,41 @@ function Ficha({
     <li className="a-hueco" data-construye={construye ? '' : undefined} style={vars({ '--i': i })}>
       <article ref={ficha} data-ficha={p.id} className="a-cristal a-entra a-platillo flex min-h-[10.75rem] flex-col p-4" data-talla="ficha" data-categoria={p.categoria} data-tiene={cantidad > 0 ? '' : undefined} data-agotado={p.agotado ? '' : undefined}>
         {/* Las marcas son meta en texto, no fichas de color: lo que manda en la ficha es el nombre. */}
-        {(p.marcas || p.agotado) && (
+        {p.marcas && (
           <p className="mb-2 flex flex-wrap items-baseline gap-x-2.5 text-[0.75rem] leading-tight font-medium text-suave">
-            {p.agotado && <Estado tono="mal">Agotado</Estado>}
-            {p.marcas && <span>{p.marcas.map((m) => MARCAS[m]).join(' · ')}</span>}
+            <span>{p.marcas.map((m) => MARCAS[m]).join(' · ')}</span>
           </p>
         )}
         <h3 className="text-[0.9375rem] leading-snug font-medium text-pretty">
-          <button type="button" disabled={p.agotado} onClick={() => alAgregar(origen())} data-sonido="ninguno" className="a-platillo-toque cursor-pointer rounded-ficha text-left after:absolute after:inset-0 after:rounded-[inherit] disabled:cursor-not-allowed">
+          {/* Agotado: el botón sigue ahí (`aria-disabled`, con foco) y dice por qué; tocarlo no agrega nada. */}
+          <button type="button" aria-disabled={p.agotado || undefined} onClick={() => !p.agotado && alAgregar(origen())} data-sonido="ninguno" className="a-platillo-toque cursor-pointer rounded-ficha text-left after:absolute after:inset-0 after:rounded-[inherit] aria-disabled:cursor-not-allowed">
             <span className="sr-only">Agregar </span>
             {p.nombre}
+            {p.agotado && <span className="sr-only">. Agotado: no se puede pedir hasta que cocina lo reponga</span>}
           </button>
         </h3>
         <p className="a-etiqueta mt-1 text-pretty">{p.nota}</p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-          <p className="text-[1.25rem] leading-none font-light tracking-[-0.02em] tabular-nums">{mxn0(p.precio)}</p>
+          <p data-precio className="text-[1.25rem] leading-none font-light tracking-[-0.02em] tabular-nums">{mxn0(p.precio)}</p>
           {/* Encima del toque de la ficha, pero sin tapar: sólo los controles de verdad reciben el dedo; tocar la seña «+» (o el hueco entre botones) es tocar la ficha. */}
           <div className="pointer-events-none relative z-10 flex items-center gap-1.5">
             {p.grupos && !p.agotado && <PersonalizarAqui p={p} alAgregar={alAgregarCon} />}
             {cantidad > 0 ? (
               <Contador etiqueta={p.nombre} valor={cantidad} alCambiar={cambiar} quita sonido="ninguno" className="pointer-events-auto" />
             ) : (
-              !p.agotado && (
-                // Sólo es la seña: el toque es toda la ficha.
-                <span aria-hidden data-mas className="a-redondo pointer-events-none" data-tono="tinta">
-                  <Ico icon={Add01Icon} size={18} />
-                </span>
-              )
+              // Donde estaba la seña «+» queda la palabra: la ficha dice que no hay con el material apagado, sin color ni luz.
+              <span key={p.agotado ? 'agotado' : 'mas'} className="a-cambia pointer-events-none">
+                {p.agotado ? (
+                  <span data-agotado-palabra className="text-[0.875rem] font-semibold text-tinta">
+                    Agotado
+                  </span>
+                ) : (
+                  // Sólo es la seña: el toque es toda la ficha.
+                  <span aria-hidden data-mas className="a-redondo" data-tono="tinta">
+                    <Ico icon={Add01Icon} size={18} />
+                  </span>
+                )}
+              </span>
             )}
           </div>
         </div>
@@ -304,7 +312,7 @@ function LineaComanda({ l, mesa, marca, hecha }: { l: Linea; mesa: number; marca
   }
   return (
     // Con el color por categoría, la línea va en el grupo de su sección (categorias.css).
-    <li ref={li} data-e={l.id} data-linea={l.id} data-categoria={marca ? p.categoria : undefined} className={cx('grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3', !l.enviada && 'a-linea', marca && 'a-linea-cat')}>
+    <li ref={li} data-e={l.id} data-linea={l.id} data-agotada={agotado ? '' : undefined} data-categoria={marca ? p.categoria : undefined} className={cx('grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3', !l.enviada && 'a-linea', marca && 'a-linea-cat')}>
       {l.enviada ? (
         <span className="mt-px min-w-6 text-[0.875rem] font-medium text-suave tabular-nums">{l.cantidad} ×</span>
       ) : (
@@ -520,10 +528,26 @@ function Comanda({ mesa, cifras, enMenu, espera, alEnviar }: { mesa: Mesa; cifra
   const soloDespues = nuevas.length > 0 && nuevas.every((l) => l.despues)
   const esperan = esperanDe(nuevas)
   const hayAgotado = salen.some((l) => platilloDe(l.platillo).agotado)
+  // Cierra la comanda si está plegada en su píldora (teléfono): lo que se resuelve queda detrás.
+  const plegar = () => document.querySelector<HTMLElement>('.a-carrito-pildora[aria-expanded="true"]')?.click()
+  const aLaVista = (el: HTMLElement | null | undefined) => {
+    el?.focus({ preventScroll: true })
+    el?.scrollIntoView({ block: 'center', behavior: seMueve() ? 'smooth' : 'auto' })
+  }
+  // «Quita lo agotado»: el foco va al quitar de la primera línea agotada.
+  const irAlAgotado = () => {
+    const linea = document.querySelector<HTMLElement>('[data-agotada]')
+    aLaVista(linea?.querySelector<HTMLElement>('.a-contador-tecla') ?? linea?.querySelector<HTMLElement>('.a-linea-abre'))
+  }
+  // «Agrega un platillo»: el foco va al primer platillo de la carta que sí se puede pedir.
+  const irAUnPlatillo = () => {
+    plegar()
+    aLaVista(document.querySelector<HTMLElement>('[data-ficha]:not([data-agotado]) .a-platillo-toque'))
+  }
   const boton =
     nuevas.length > 0
       ? hayAgotado
-        ? { clave: 'agotado', icono: Alert02Icon, quieto: true, dice: <>Quita lo agotado para enviar</> }
+        ? { clave: 'agotado', icono: Alert02Icon, falta: irAlAgotado, dice: <>Quita lo agotado para enviar</> }
         : {
             clave: soloDespues ? 'despues' : 'enviar',
             icono: ChefHatIcon,
@@ -549,12 +573,23 @@ function Comanda({ mesa, cifras, enMenu, espera, alEnviar }: { mesa: Mesa; cifra
           ? { clave: 'enviando', icono: ChefHatIcon, cargando: true, dice: <>Enviando a cocina…</> }
           : llegoHace < DICE_LLEGO
             ? { clave: 'llego', icono: Tick02Icon, quieto: true, dice: <>Llegó a cocina</> }
-            : { clave: 'reposo', icono: ChefHatIcon, quieto: true, dice: <>Enviar a cocina</> }
+            : {
+              clave: 'reposo',
+              icono: ChefHatIcon,
+              falta: irAUnPlatillo,
+              dice: (
+                <>
+                  Enviar a cocina<span className="sr-only">: agrega un platillo para enviar</span>
+                </>
+              ),
+            }
   const vestido = {
     icono: boton.icono,
     cargando: boton.cargando,
     disabled: boton.quieto,
-    onClick: boton.alHacer,
+    // Falta algo que la mesera puede resolver: sigue enfocable y al tocarlo la lleva a donde se resuelve.
+    'aria-disabled': boton.falta ? true : undefined,
+    onClick: boton.alHacer ?? boton.falta,
     'data-sonido': 'ninguno',
     // La guía (data/guias.ts) señala este botón, no también «Pedir la cuenta».
     'data-guia': 'enviar',

@@ -56,3 +56,27 @@
   --a-tinta-suave: color-mix(in srgb, var(--a-tinta) 70%, var(--a-tinta-suave));
   --a-tinta-tenue: color-mix(in srgb, var(--a-tinta) 58%, var(--a-tinta-tenue));
 }
+
+/* Platillo agotado (Tomar orden): el material se apaga —pozo sin canto, nombre, nota y precio atenuados— y la palabra
+   «Agotado» se queda a plena tinta. Lo atenuado vuelve con un fundido cuando cocina lo repone. */
+.a-platillo :is(h3, .a-etiqueta, [data-precio]) {
+  transition: opacity 240ms var(--ease-out);
+}
+.a-platillo[data-agotado] > :not(:first-child) {
+  opacity: 1;
+}
+.a-platillo[data-agotado] :is(h3, .a-etiqueta, [data-precio]) {
+  opacity: 0.72;
+}
+/* `aria-disabled` no apaga el hover ni el apretón de la base (que miran `:disabled`): aquí no se mueve nada. */
+.a-platillo[data-agotado]:has(.a-platillo-toque:active) {
+  transform: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-platillo[data-agotado]:has(.a-platillo-toque:hover) {
+    box-shadow: inset 0 0 0 1px var(--a-raya);
+  }
+}
+[data-movimiento='calma'] .a-platillo :is(h3, .a-etiqueta, [data-precio]) {
+  transition-duration: 120ms;
+}
