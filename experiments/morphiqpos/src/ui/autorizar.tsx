@@ -28,10 +28,13 @@ function poner(p: Pedido | null) {
   oyentes.forEach((o) => o())
 }
 
-/** Pide el PIN de gerencia para `que` («Descuento de 20 % · mesa 5»). Devuelve quién autorizó, o `null`. */
-export function pedirAutorizacion(p: { que: string; detalle?: string }): Promise<Persona | null> {
+/**
+ * Pide el PIN de gerencia para `que` («Descuento de 20 % · mesa 5»). Devuelve quién autorizó, o `null`.
+ * `siempre`: la hoja sale aunque quien pide sea la dueña (la muestra de la vitrina).
+ */
+export function pedirAutorizacion({ siempre, ...p }: { que: string; detalle?: string; siempre?: boolean }): Promise<Persona | null> {
   const yo = personaActual()
-  if (yo?.rol === 'duena') return Promise.resolve(yo)
+  if (yo?.rol === 'duena' && !siempre) return Promise.resolve(yo)
   pedido?.resolver(null)
   return new Promise((resolver) => poner({ ...p, resolver }))
 }

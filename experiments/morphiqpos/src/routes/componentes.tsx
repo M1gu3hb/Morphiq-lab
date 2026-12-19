@@ -22,6 +22,7 @@ import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
 import { PiezasControles } from './piezas/controles'
 import { FondoQueResponde } from './piezas/fondo'
+import { PiezasGerencia } from './piezas/gerencia'
 import { PiezasIdaVuelta } from './piezas/idavuelta'
 import { Estado, Seccion } from './piezas/marco'
 import { PiezasMesas } from './piezas/mesas'
@@ -688,6 +689,8 @@ export default function Componentes() {
       </Seccion>
 
       <PiezasIdaVuelta i={28} />
+
+      <PiezasGerencia i={28} />
 
       <PiezasMesas i={29} />
 
