@@ -200,6 +200,8 @@ export default function Cocina() {
 
   // Lo que está en cocina: llegó y no ha salido (lo que va en camino todavía no es de cocina).
   const enCurso = s.cocina.filter(enCocina)
+  // La que salió al pase y regresa llega como una nueva, de inmediato y entera: no vuelve a hacer fila en la escalera de la entrada.
+  for (const id of deInicio.current) if (!enCurso.some((c) => c.id === id)) deInicio.current.delete(id)
   const nuevas = enCurso.filter((c) => !c.vista).length
   const visibles = (filtro === 'todo' ? enCurso : enCurso.filter((c) => c.piezas.some((p) => estacionDe(p.platillo) === filtro))).sort(ORDENAR[orden])
   // Orden de llegada (ui/construir.ts): cuántas hay y las atrasadas (0), los filtros (1) y las comandas de la más vieja a la más nueva (1…).
