@@ -1,4 +1,4 @@
-import { PanelLeftCloseIcon, PanelLeftOpenIcon } from '@hugeicons/core-free-icons'
+import { MoreHorizontalIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from '@hugeicons/core-free-icons'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { GlassLayer, GlassLens } from '@/components/liquid-glass'
@@ -6,8 +6,9 @@ import { getGlassEngine } from '@/components/liquid-glass/engine'
 import { esNueva, faseDeComanda } from '~/data/cocina'
 import { NEGOCIO } from '~/data/restaurante'
 import { useFondoMedida } from '~/fondo/fondo'
-import { cx, Ico, vars } from '~/ui/base'
+import { cx, Ico, useMedia, vars } from '~/ui/base'
 import { LogoMorphiq } from '~/ui/logo'
+import { Menu, MenuDisparo, MenuGrupo, MenuGrupoRadio, MenuLista, MenuRadio, MenuRotulo } from '~/ui/menus'
 
 import { esMia } from './cocina-avisa'
 import { BotonTema, Engrane, Quien } from './herramientas'
@@ -15,8 +16,8 @@ import { conUnaSolaParada, plegarLateral, useNav } from './nav'
 import { BotonPantallaCompleta } from './pantalla-completa'
 import { usePersona } from './persona'
 import { useAnimacion, useEfectivo, usePrefs } from './prefs'
-import { Enlace, useRumbo } from './router'
-import { CASA, GRUPOS_RUTA, ORDEN_RUTAS, puede, RUTAS, type RutaId } from './routes'
+import { Enlace, navegar, useRumbo } from './router'
+import { CASA, esRuta, GRUPOS_RUTA, ORDEN_RUTAS, puede, RUTAS, type RutaId } from './routes'
 import { useSesion } from './sesion'
 
 // LA NAVEGACIÓN DEL POS: una sola, en dos formas del mismo vidrio (site/nav.ts decide cuál).
@@ -29,7 +30,9 @@ import { useSesion } from './sesion'
 // Las paradas son los mismos enlaces en las dos formas: al cambiar de una a otra cada una viaja a su sitio nuevo
 // (transición de vista, partes/nav.css). La marca de la parada elegida es la lente líquida del kit, que en la
 // barra lateral viaja en vertical; sin la animación, en «calma» o sin WebGL2 es la píldora de tinta de siempre.
-// Cada quien ve sólo las pantallas de su rol. Lo pendiente (mesas que llaman, comida lista en el pase, comandas
+// Cada quien ve sólo las pantallas de su rol. En el teléfono, quien tiene más de cinco (la dueña) ve en la cápsula
+// el servicio, su pantalla de casa y «Más»: un menú con las demás, por nombre (nueve íconos sin nombre no se
+// entienden). Si está en una de ésas, «Más» es su parada: lleva su ícono y su nombre. Lo pendiente (mesas que llaman, comida lista en el pase, comandas
 // nuevas en cocina) se dice con una cifra dentro de la parada, en un pozo del mismo material: nunca con un punto
 // de luz.
 
@@ -86,6 +89,21 @@ export function Navegacion() {
   const cuantas = grupos.reduce((n, g) => n + g.paradas.length, 0)
   useLayoutEffect(() => conUnaSolaParada(cuantas <= 1), [cuantas])
 
+  // En el teléfono no caben más de cinco con el nombre de la elegida: a la vista, el servicio y la casa; el resto, en «Más».
+  const angosta = useMedia('(max-width: 639.98px)')
+  const resume = !lateral && angosta && cuantas > 5
+  const { aLaVista, enMas } = useMemo(() => {
+    if (!resume) return { aLaVista: grupos, enMas: [] as typeof grupos }
+    const casa = persona ? CASA[persona.rol] : ''
+    const seVe = (p: (typeof PARADAS)[number]) => p.grupo === 'servicio' || p.id === casa
+    const parte = (cual: boolean) => grupos.map((g) => ({ ...g, paradas: g.paradas.filter((p) => seVe(p) === cual) })).filter((g) => g.paradas.length > 0)
+    return { aLaVista: parte(true), enMas: parte(false) }
+  }, [resume, grupos, persona])
+  const aquiEnMas = enMas.flatMap((g) => g.paradas).find((p) => p.id === rumbo)
+  const mas = useRef<HTMLButtonElement>(null)
+  // Elegir una pantalla cierra el menú (una opción de radio, sola, lo dejaría abierto).
+  const [masAbierto, setMasAbierto] = useState(false)
+
   // La marca de CSS: una píldora que viaja hasta la parada elegida, a lo ancho (abajo) o a lo alto (de lado).
   const pista = useRef<HTMLDivElement>(null)
   const nodos = useRef(new Map<RutaId, HTMLElement>())
@@ -94,7 +112,8 @@ export function Navegacion() {
     if (conLente) return
     const caja = pista.current
     const medir = () => {
-      const el = nodos.current.get(rumbo)
+      // La parada de una pantalla guardada en «Más» es «Más».
+      const el = nodos.current.get(rumbo) ?? (aquiEnMas ? mas.current : null)
       if (!el || !caja) return setMarca((m) => (m.w ? { ...m, w: 0 } : m))
       const a = caja.getBoundingClientRect()
       const b = el.getBoundingClientRect()
@@ -109,12 +128,12 @@ export function Navegacion() {
       cancelAnimationFrame(id)
       ro?.disconnect()
     }
-  }, [rumbo, cuantas, conLente, forma, plegada])
+  }, [rumbo, cuantas, conLente, forma, plegada, resume])
 
   return (
     // Fuera de la foto de página del kit (`data-glass-skip`): la foto pinta lo fijo al final, encima de todo, así que
     // el vidrio de un menú dentro de una hoja abierta mostraba los íconos de esta barra, que en pantalla quedan debajo.
-    <nav aria-label="Pantallas de Morphiq POS" className={cx('a-nav', lateral ? 'a-barra-lateral' : 'a-barra-flotante')} data-nav="" data-forma={forma} data-muchas={cuantas > 5 ? '' : undefined} data-glass-skip="">
+    <nav aria-label="Pantallas de Morphiq POS" className={cx('a-nav', lateral ? 'a-barra-lateral' : 'a-barra-flotante')} data-nav="" data-forma={forma} data-muchas={cuantas > 5 && !resume ? '' : undefined} data-glass-skip="">
       {/* El vidrio: una placa detrás de todo. Antes de que el kit dibuje, y sin WebGL2, es el cristal lechoso del POS. */}
       <div aria-hidden className="a-nav-vidrio a-flotante" data-glass-host="" data-vidrio={vidrio ? '' : undefined}>
         {vidrio && <GlassLayer material="clear" live={barra === 'vivo'} blur={7} tint={0.22} swell={false} pull={false} />}
@@ -142,7 +161,7 @@ export function Navegacion() {
         ) : (
           <span aria-hidden data-puerta-pieza="marca" className="a-barra-marca" style={{ transform: `translate(${marca.x}px, ${marca.y}px)`, width: marca.w, height: marca.h, opacity: marca.w ? undefined : 0, transition: marca.lista ? undefined : 'none' }} />
         )}
-        {grupos.map((g) => (
+        {aLaVista.map((g) => (
           <div key={g.id} className="a-nav-grupo" role="group" aria-label={g.nombre}>
             {lateral && !plegada && (
               <p aria-hidden className="a-etiqueta a-nav-rotulo">
@@ -184,6 +203,36 @@ export function Navegacion() {
             })}
           </div>
         ))}
+        {enMas.length > 0 && (
+          <Menu sencillo open={masAbierto} onOpenChange={setMasAbierto}>
+            <MenuDisparo ref={mas} className="a-nav-parada" data-aqui={aquiEnMas ? '' : undefined} data-lente={conLente ? '' : undefined} style={vars({ '--a-vt': 'parada-mas' })} aria-label={aquiEnMas ? `${aquiEnMas.nombre}. Más pantallas` : 'Más pantallas'}>
+              {conLente && aquiEnMas && <span aria-hidden data-glass-highlight="" data-puerta-pieza="marca" className="a-barra-lente a-nav-luz" />}
+              <span className="a-nav-cuerpo">
+                <Ico icon={aquiEnMas?.icono ?? MoreHorizontalIcon} size={19} />
+                {aquiEnMas && <span className="a-nav-nombre">{aquiEnMas.nombre}</span>}
+              </span>
+            </MenuDisparo>
+            <MenuLista side="top" align="end" sideOffset={14}>
+              <MenuGrupoRadio value={aquiEnMas?.id ?? 'ninguna'} onValueChange={(k: string) => {
+                  setMasAbierto(false)
+                  if (esRuta(k)) navegar(k, mas.current)
+                }}
+              >
+                {enMas.map((g) => (
+                  <MenuGrupo key={g.id}>
+                    <MenuRotulo>{g.nombre}</MenuRotulo>
+                    {g.paradas.map((p) => (
+                      <MenuRadio key={p.id} value={p.id}>
+                        <Ico icon={p.icono} size={16} />
+                        {p.nombre}
+                      </MenuRadio>
+                    ))}
+                  </MenuGrupo>
+                ))}
+              </MenuGrupoRadio>
+            </MenuLista>
+          </Menu>
+        )}
       </div>
 
       {lateral && (

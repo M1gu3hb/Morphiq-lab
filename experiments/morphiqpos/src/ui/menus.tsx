@@ -45,9 +45,9 @@ const ASIENTA = { crecer: [260, 600], estirar: [260, 540], desplegar: [260, 860]
 type Apertura = keyof typeof ASIENTA
 
 /** Si el vidrio líquido de los menús está puesto: lo eligió el usuario, Auto no lo apagó y no hay calma. */
-function useModo(apertura: Apertura) {
+function useModo(apertura: Apertura, sencillo = false) {
   const e = useEfectivo()
-  const liquido = e.menusLiquidos && e.movimiento !== 'calma'
+  const liquido = !sencillo && e.menusLiquidos && e.movimiento !== 'calma'
   const rapido = e.tempoMenus === 'rapido'
   return {
     liquido,
@@ -108,8 +108,8 @@ function Relleno({ icono, flecha, children, deletreo }: Pick<Boton, 'icono' | 'f
 
 // ─── Menú (crecer o estirar) ────────────────────────────────────────────────
 
-export function Menu({ apertura = 'crecer', children, ...opciones }: MenuProps & { apertura?: 'crecer' | 'estirar' }) {
-  const { liquido, tempo, modo } = useModo(apertura)
+export function Menu({ apertura = 'crecer', sencillo, children, ...opciones }: MenuProps & { apertura?: 'crecer' | 'estirar'; /** Sin vidrio líquido: su botón no es de vidrio (`MenuDisparo`). */ sencillo?: boolean }) {
+  const { liquido, tempo, modo } = useModo(apertura, sencillo)
   const popup = useGlassPopup({ opening: apertura === 'crecer' ? 'grow' : 'stretch', tempo })
   return (
     <MenuRaiz {...opciones} onOpenChange={conSonido(opciones.onOpenChange)}>
@@ -132,6 +132,12 @@ export function MenuBoton({ talla, redondo, icono, flecha, className, children, 
     </MenuTrigger>
   )
 }
+
+/**
+ * El botón de un menú `sencillo`: no es de vidrio, se viste con las clases de quien lo usa (una parada de la
+ * navegación, que ya va sobre el vidrio de la cápsula).
+ */
+export const MenuDisparo = MenuTrigger
 
 /** El menú. `side` (abajo) y `align` (al inicio) dicen dónde queda junto a su botón; se voltea si no cabe. */
 export function MenuLista({ className, style, children, ...resto }: ComponentProps<typeof GlassMenuContent>) {
