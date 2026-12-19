@@ -267,7 +267,18 @@
   column-gap: 8px;
   padding: 2px 0 18px 12px;
 }
+/* En el riel plegado el logo mide 17 × 32: al tacto, 44 (el blanco crece por fuera, nada se mueve). */
+.a-nav-logo::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  translate: -50% -50%;
+}
 .a-nav-logo {
+  position: relative;
   display: flex;
   min-width: 0;
   align-items: center;
@@ -308,17 +319,32 @@
   grid-column: 1;
 }
 
-/* Las paradas, por grupos: los separa el aire, no una raya. */
-.a-barra-lateral .a-nav-pista {
+/* La caja que se desplaza cuando las paradas no caben a lo alto (una laptop baja, la dueña con todas sus pantallas).
+   Abajo no existe: la pista es la cápsula. */
+.a-nav-desliza {
+  display: contents;
+}
+.a-barra-lateral .a-nav-desliza {
+  display: block;
   flex: 1;
-  flex-direction: column;
-  gap: 18px;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: none;
 }
-.a-barra-lateral .a-nav-pista::-webkit-scrollbar {
+.a-barra-lateral .a-nav-desliza::-webkit-scrollbar {
   display: none;
+}
+/* Las paradas, por grupos: los separa el aire, no una raya. */
+.a-barra-lateral .a-nav-pista {
+  flex-direction: column;
+  gap: 18px;
+}
+/* En pantallas bajas los grupos se arriman: a 900 px de alto la dueña ve todas sus pantallas sin desplazar. */
+@media (max-height: 920px) {
+  .a-barra-lateral .a-nav-pista {
+    gap: 12px;
+  }
 }
 .a-barra-lateral .a-nav-grupo {
   display: flex;

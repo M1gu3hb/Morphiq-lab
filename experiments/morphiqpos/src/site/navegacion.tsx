@@ -130,6 +130,19 @@ export function Navegacion() {
     }
   }, [rumbo, cuantas, conLente, forma, plegada, resume])
 
+  // De lado, la parada elegida siempre queda a la vista (con aire para su rótulo), aunque la lista no quepa a lo alto.
+  const desliza = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const caja = desliza.current
+    const el = nodos.current.get(rumbo)
+    if (!lateral || !caja || !el) return
+    const a = caja.getBoundingClientRect()
+    const b = el.getBoundingClientRect()
+    const aire = 30
+    if (b.top < a.top + aire) caja.scrollTop -= a.top + aire - b.top
+    else if (b.bottom > a.bottom - aire) caja.scrollTop += b.bottom - (a.bottom - aire)
+  }, [rumbo, lateral, plegada, cuantas])
+
   return (
     // Fuera de la foto de página del kit (`data-glass-skip`): la foto pinta lo fijo al final, encima de todo, así que
     // el vidrio de un menú dentro de una hoja abierta mostraba los íconos de esta barra, que en pantalla quedan debajo.
@@ -155,6 +168,9 @@ export function Navegacion() {
         </div>
       )}
 
+      {/* Quien se desplaza (de lado, cuando las paradas no caben a lo alto) es esta caja, no la pista: la pista es el
+          anfitrión del vidrio y la lente se coloca contra ella, así que va entera dentro y la marca viaja con sus paradas. */}
+      <div ref={desliza} className={cx('a-nav-desliza', lateral && 'a-desliza')}>
       <div ref={pista} className="a-nav-pista" data-glass-host="">
         {conLente ? (
           <GlassLens key={forma} value={rumbo} orientation={lateral ? 'vertical' : 'horizontal'} />
@@ -233,6 +249,7 @@ export function Navegacion() {
             </MenuLista>
           </Menu>
         )}
+      </div>
       </div>
 
       {lateral && (
