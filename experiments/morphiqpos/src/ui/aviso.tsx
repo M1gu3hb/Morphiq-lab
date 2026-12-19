@@ -79,8 +79,30 @@ function hacer(a: NonNullable<Aviso['accion']>) {
   a.alHacer()
 }
 
+/**
+ * Con una hoja modal abierta, todo lo de fuera es inerte para el lector de pantalla (también la capa de avisos):
+ * el aviso se dice además dentro de la hoja de encima, en una región que se queda ahí mientras la hoja viva.
+ */
+function decirEnLaHoja(texto: string, mal: boolean) {
+  const hojas = document.querySelectorAll<HTMLDialogElement>('dialog:modal')
+  const hoja = hojas[hojas.length - 1]
+  if (!hoja) return
+  let r = hoja.querySelector<HTMLElement>(':scope > [data-avisa]')
+  if (!r) {
+    r = document.createElement('p')
+    r.setAttribute('data-avisa', '')
+    r.className = 'sr-only'
+    hoja.appendChild(r)
+  }
+  r.setAttribute('aria-live', mal ? 'assertive' : 'polite')
+  r.textContent = ''
+  const region = r
+  window.setTimeout(() => void (region.textContent = texto), 60)
+}
+
 export function avisar(a: Omit<Aviso, 'id' | 'sale'>) {
   const id = ++serie
+  decirEnLaHoja(a.detalle ? `${a.titulo}. ${a.detalle}` : a.titulo, a.tono === 'mal')
   if (a.fuera) avisarFuera({ titulo: a.titulo, detalle: a.detalle, url: a.fuera.url, etiqueta: a.fuera.etiqueta })
   // Un aviso de alerta o de error suena así, salvo que lo que lo causó ya diga algo más preciso (pesa más).
   if (a.tono === 'mal') momento('error')
@@ -101,7 +123,8 @@ export function avisar(a: Omit<Aviso, 'id' | 'sale'>) {
   const vivos = lista.filter((x) => !x.sale)
   // Si ya hay muchos, el más viejo se va.
   if (vivos.length >= MAXIMO) cerrarAviso(vivos[0].id)
-  dicho = { id, texto: a.detalle ? `${a.titulo}. ${a.detalle}` : a.titulo, mal: a.tono === 'mal' }
+  // Con algo que deshacer, quien no ve la pila sabe cómo llegar a ella antes de que se vaya (F6).
+  dicho = { id, texto: `${a.detalle ? `${a.titulo}. ${a.detalle}` : a.titulo}${a.accion ? `. ${a.accion.texto}: tecla F6` : ''}`, mal: a.tono === 'mal' }
   poner([...lista, { ...a, id }])
   return id
 }
@@ -174,6 +197,8 @@ function Uno({ aviso, lugar, pausado, calma, alMedir }: { aviso: Aviso; lugar: L
 
   const tono = aviso.tono ?? 'bien'
   return (
+    // El que sale queda debajo de los demás: el que pasa al frente lo tapa mientras se cierra en gota y sólo se ve
+    // la gota que cae a la barra (encima, su isla ya vacía tapaba el texto del que llegaba).
     <div
       ref={ref}
       id={`aviso-${aviso.id}`}
@@ -183,13 +208,13 @@ function Uno({ aviso, lugar, pausado, calma, alMedir }: { aviso: Aviso; lugar: L
       data-detras={lugar.detras ? '' : undefined}
       aria-hidden={lugar.detras || undefined}
       inert={lugar.detras || undefined}
-      style={{ '--a-aviso-y': `${lugar.y}px`, '--a-aviso-escala': lugar.escala, zIndex: 20 - lugar.k * 2 + (aviso.sale ? 1 : 0) } as CSSProperties}
+      style={{ '--a-aviso-y': `${lugar.y}px`, '--a-aviso-escala': lugar.escala, zIndex: aviso.sale ? 1 : 20 - lugar.k * 2 } as CSSProperties}
     >
       <div className="a-aviso-dentro">
         <div ref={fila} className="a-aviso-fila">
           {aviso.icono && <Ico icon={aviso.icono} size={18} className={COLOR_ICONO[tono]} />}
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.9375rem] leading-snug font-medium">{aviso.titulo}</span>
+            <span className="block text-[0.9375rem] leading-snug font-medium text-pretty">{aviso.titulo}</span>
             {aviso.detalle && <span className="a-etiqueta block">{aviso.detalle}</span>}
           </span>
           {aviso.accion && (
@@ -241,6 +266,30 @@ function DesdeLaBarra({ avisos, suelo, calma }: { avisos: readonly Aviso[]; suel
       document.removeEventListener('keydown', esc)
     }
   }, [abierta])
+
+  // F6 lleva el foco al aviso de enfrente (a su acción, si trae): con el foco dentro, el reloj se detiene y da
+  // tiempo de deshacer con el teclado. Al irse el aviso, el foco vuelve a donde estaba.
+  const volver = useRef<HTMLElement | null>(null)
+  const idFrente = vivos.length ? vivos[vivos.length - 1].id : 0
+  useEffect(() => {
+    if (!idFrente) return
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'F6' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      const destino = document.querySelector<HTMLElement>(`#aviso-${idFrente} button`)
+      if (!destino) return
+      e.preventDefault()
+      if (!ref.current?.contains(document.activeElement)) volver.current = document.activeElement as HTMLElement | null
+      destino.focus()
+    }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [idFrente])
+  useEffect(() => {
+    const antes = volver.current
+    if (!antes || (document.activeElement && document.activeElement !== document.body)) return
+    volver.current = null
+    if (antes.isConnected) antes.focus({ preventScroll: true })
+  }, [avisos])
 
   const alto = (id: number) => altos.get(id) ?? 56
   // Dónde va cada uno: k es cuántos avisos vivos más nuevos tiene (0, el de enfrente).
