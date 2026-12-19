@@ -161,6 +161,11 @@ for (const p of ['/morphiqpos', '/morphiqpos/mesas', '/morphiqpos/js/app.js']) a
 for (const p of ['/', '/pet', '/liquid/pos', '/3d-may-effect/lab', '/aura/mesas', '/morphiqposx', '/gate']) assert.match(una(p, 'Permissions-Policy'), /camera=\(\)/, p);
 for (const p of ['/', '/morphiqpos', '/pet']) assert.equal(reglas(p).filter((x) => x.key === 'Content-Security-Policy').length, 1, p);
 ok('el service worker de /morphiqpos alcanza la app y la cámara se abre sólo ahí');
+// La CSP también va partida (una sola por ruta): sólo el POS le pregunta a GitHub cuál es la APK más nueva de su canal.
+for (const p of ['/morphiqpos', '/morphiqpos/mesas', '/morphiqpos/js/app.js']) assert.match(una(p, 'Content-Security-Policy'), /connect-src [^;]*https:\/\/api\.github\.com/, p);
+for (const p of ['/', '/pet', '/liquid/pos', '/morphiqposx', '/gate', '/api/gate']) assert.doesNotMatch(una(p, 'Content-Security-Policy'), /github/, p);
+assert.equal(una('/morphiqpos', 'Content-Security-Policy').replace(' https://api.github.com', ''), una('/', 'Content-Security-Policy'));
+ok('la CSP es la misma en todo el sitio, y sólo /morphiqpos puede hablar con api.github.com');
 delete process.env.GATE_PIN;
 assert.equal((await knock('0000', { ip: '7.7.7.8' })).status, 401); ok('sin GATE_PIN se usa el hash guardado (un código cualquiera no entra)');
 let g; for (let i = 0; i < 9; i++) g = await knock('1111', { ip: '6.6.6.6' });

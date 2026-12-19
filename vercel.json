@@ -40,10 +40,6 @@
       "source": "/(.*)",
       "headers": [
         {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.public.blob.vercel-storage.com; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://*.vercel-storage.com https://vercel.com https://www.gstatic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-        },
-        {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
         },
@@ -61,6 +57,10 @@
       "source": "/((?!morphiqpos(?:/|$)).*)",
       "headers": [
         {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.public.blob.vercel-storage.com; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://*.vercel-storage.com https://vercel.com https://www.gstatic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
           "key": "Permissions-Policy",
           "value": "accelerometer=(self), gyroscope=(self), camera=(), microphone=(), geolocation=(), payment=()"
         }
@@ -69,6 +69,10 @@
     {
       "source": "/morphiqpos(/.*)?",
       "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.public.blob.vercel-storage.com; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://*.vercel-storage.com https://vercel.com https://www.gstatic.com https://api.github.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
         {
           "key": "Permissions-Policy",
           "value": "accelerometer=(self), gyroscope=(self), camera=(self), microphone=(), geolocation=(), payment=()"
