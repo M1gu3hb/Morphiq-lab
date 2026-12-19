@@ -18,7 +18,7 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 | 4 | Enviar a cocina con ida y vuelta | **hecho** |
 | 5 | UX de todo el flujo y lo que falta (según la auditoría) + ayuda | **hecho** |
 | 6 | Sonido nuevo (bibliotecas con licencia, dos familias) | **hecho** |
-| 7 | APK Android (`morphiq-pos-apps`, cliente `morphiqpos`) | pendiente |
+| 7 | APK Android (`morphiq-pos-apps`, cliente `morphiqpos`) | **hecho; falta un comando** (la firma) |
 | 8 | Pasada final (slop, guías web, accesibilidad, turno completo por rol) | pendiente |
 
 ## Bloque 1 · hecho
@@ -137,8 +137,28 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - [x] Comprobado a 1440, 1024 y 390 px, claro y oscuro, normal y calma; build, typecheck y pruebas.
 - [ ] **Nada se oyó**: esta máquina no tiene bocinas. Falta el oído de una persona; si gusta más otra
       familia de fábrica, es una línea en `src/sonido/mapa.ts`.
-- [ ] Para el bloque 7: dentro de la APK no hay service worker; ver cómo quedan los sonidos sin
-      internet ahí.
+- [x] Dentro de la APK no hay service worker: el POS pide los sonidos en ratos libres y quedan en la
+      memoria del WebView (el servidor los marca como inmutables). Ver `NOTAS.md` §11.7.
+
+## Bloque 7 · hecho; falta un comando
+
+- [x] Dominio confirmado: `https://morphiqlab.vercel.app/morphiqpos`.
+- [x] `morphiq-pos-apps`: `clientes/morphiqpos.json` y sus íconos, `ruta` en la ficha (el puente sólo
+      vive en `/morphiqpos`), `scripts/publicar-android.mjs` y su documentación. Rama
+      `claude/cliente-morphiqpos`, unida a `main` con sus pruebas en verde y Don Poncho idéntico.
+- [x] En el POS: `src/site/apk.ts` lee el canal y «Instalar app» ofrece «Descargar app (APK)» con
+      versión y peso, y debajo «o instalar como web app» (Ajustes rápidos y «Este aparato»). Dentro de
+      la APK sólo se ve la versión instalada.
+- [x] CSP: `api.github.com` sólo desde `/morphiqpos` (`vercel.json`), con su prueba.
+- [x] La regla de «cuándo hace falta una APK nueva», con su comando: `NOTAS.md` §11.7.
+- [x] Comprobado a 1440, 1024 y 390 px, claro y oscuro, normal y calma; build, typecheck y pruebas.
+- [ ] **Falta la firma**: en la máquina que la tiene, desde la raíz de `morphiq-pos-apps`,
+      `MORPHIQ_FIRMA="<ruta>/firma.properties" node scripts/publicar-android.mjs morphiqpos`.
+      Hasta entonces el POS no ofrece la descarga.
+- [ ] La APK no se abrió en ningún aparato (aquí no corre el emulador). El ícono es provisional.
+- [ ] Después de publicar: proyecto de Vercel para su página de descargas (`CLIENTE=morphiqpos`).
+- [ ] Otro «Morphiq POS» viene en la rama `par2/cliente-morphiq` (PR 4): decidir el nombre antes de
+      publicar. Ver `NOTAS.md` §11.7.
 
 ## Decisiones que valen para toda la ronda
 
@@ -157,6 +177,9 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - **Ida y vuelta**: una sola familia de estados (`src/site/idavuelta.ts`) para todo lo que depende de
   otro lado: cocina, impresora, terminal de tarjeta, envíos y la red. Lo nuevo que dependa de otro lado
   (bloque 5: autorizaciones, reservas) usa `useIdaVuelta` y `EstadoVuelta`, no un aviso suelto.
+- **La app de Android**: abre la web, así que publicar el POS en Vercel ya la actualiza. Una APK
+  nueva sólo hace falta cuando cambia la app misma (puente, ícono, permisos, Capacitor): subir
+  `version.json` en `morphiq-pos-apps` y correr `scripts/publicar-android.mjs morphiqpos`.
 - **Sonido**: los archivos de biblioteca viven en `assets/sonidos/<familia>/` (mismo origen: los
   cubre la CSP y el service worker). El gestor decide igual que antes; sólo cambia quién suena. Un
   momento nuevo lleva sonido en las tres familias (`src/sonido/familias/`), y ningún sonido se crea

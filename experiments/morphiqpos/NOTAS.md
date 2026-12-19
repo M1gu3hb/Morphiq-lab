@@ -2765,3 +2765,148 @@ Cine. `npm run build`, `npm run typecheck` y `npm test` pasan.
 **Lo que no se vio.** Nada se oyó (ver arriba): falta el oído de una persona, en un teléfono y en una
 tableta, sobre todo para el toque, el cobro y la ida y vuelta de la cocina. Sólo Chromium sin cabeza.
 Dentro de la APK no hay service worker: cómo quedan los sonidos sin internet ahí se ve en el bloque 7.
+
+### 11.7 Bloque 7 · La app de Android (APK)
+
+**Cómo quedó.** Todo está listo y **falta un comando**: publicar la APK firmada. La firma de Don
+Poncho no vive en la máquina donde se hizo esta ronda, así que aquí sólo se construyó la APK de
+depuración (que nunca se sube al canal). Mientras el canal no exista, el POS no ofrece la descarga y
+«Instalar app» se ve como antes.
+
+**El comando que falta.** En la máquina que tiene la firma de Don Poncho, desde la raíz de
+`morphiq-pos-apps` (rama `main`, al día):
+
+```bash
+MORPHIQ_FIRMA="<ruta>/firma.properties" node scripts/publicar-android.mjs morphiqpos
+```
+
+En PowerShell: `$env:MORPHIQ_FIRMA="C:\<ruta>\firma.properties"; node scripts/publicar-android.mjs morphiqpos`.
+
+Necesita lo de siempre para construir (Node 24, JDK 21, el SDK de Android y `npm ci` en `android/`) y
+GitHub CLI con sesión (`gh auth login`). Con `--ensayo` al final sólo dice qué haría. El comando
+construye la APK firmada, revisa que sea la buena (su huella, su versión y que no sea la de
+depuración) y la sube en orden: el release `morphiqpos-v1.0.2`, el canal `canal-morphiqpos` y, al
+final, `android.json`. No hay nada más que publicar: en cuanto el canal existe, el POS ofrece la
+descarga solo.
+
+**Lo que hay en `morphiq-pos-apps`** (unido a su `main`; rama `claude/cliente-morphiqpos`)
+
+- `clientes/morphiqpos.json`, con el formato de `don-poncho.json`: app `mx.morphiq.pos.morphiqpos`,
+  nombre «Morphiq POS», canal `canal-morphiqpos` y la URL `https://morphiqlab.vercel.app/morphiqpos`.
+  El dominio está confirmado: es el proyecto `morphiqlab` de Vercel y la ruta responde.
+- Colores: papel Lima `#f6f7f1` de fondo y tinta `#15161c` de texto y de acento. El lima no puede ser
+  el acento: las pantallas propias de la app (Diagnóstico, Sin internet) ponen texto blanco encima.
+- **El ícono es provisional.** `site/brand/logo/` no existe en el Lab, así que la app lleva el mismo
+  ícono que el manifiesto web (la «M» sobre vidrio). Cuando exista el logo metálico: generar los
+  íconos, copiarlos a `clientes/morphiqpos/`, subir la versión y publicar (es un caso de la regla de
+  abajo).
+- `scripts/publicar-android.mjs <cliente>`: el comando de arriba. Sirve para cualquier cliente; se
+  niega a publicar una versión que ya está publicada y nunca sube la APK de depuración.
+- `version.json` no se tocó: la primera APK de Morphiq POS sale como 1.0.2.
+
+**El puente sólo vive en `/morphiqpos`.** El dominio del Lab tiene otros experimentos y el contrato
+no sabía de rutas: el puente se daba a todo el dominio. Ahora la ficha puede traer `ruta` (aquí
+`"/morphiqpos"`), y del dominio sólo esa ruta y lo que cuelga de ella puede usar `window.MorphiqApp`.
+Se revisa en nativo en cada llamada, y además el objeto no se instala fuera de la ruta. Sin `ruta`
+(Don Poncho) todo queda igual. Lo que la ruta **no** aísla, y queda como riesgo anotado aquí y en
+`android/LEEME.md`: las demás páginas del Lab comparten origen con el POS (su `localStorage`, sus
+cookies) y la app puede navegar a ellas. El aislamiento de verdad es darle al POS su propio
+subdominio.
+
+**«Instalar app» ofrece las dos.** En Ajustes rápidos y en «Este aparato»:
+
+- **En Android, en el navegador:** «Descargar app (APK)» con su versión y su peso («Versión 1.0.2 ·
+  3.6 MB») y, debajo y más chico, «o instalar como web app». Al tocar la descarga, un aviso dice qué
+  sigue («Al terminar, ábrela desde el aviso de descargas. Android te pedirá permiso para
+  instalarla»).
+- **En iPhone y en la computadora:** como antes.
+- **Dentro de la APK:** nada de eso. El menú cierra con «App de Android · versión 1.0.2» y «Este
+  aparato» dice «Dentro de la app de Android, versión 1.0.2».
+
+**El enlace no envejece.** El POS le pregunta a GitHub qué archivos tiene el canal
+(`site/apk.ts`), toma la APK de versión más alta y enlaza a esa. Sólo pregunta en Android y fuera de
+la app, una vez por visita, y recuerda la respuesta seis horas. Sólo acepta un archivo que esté en
+ese canal de ese repositorio y nunca la de depuración. Si el canal no existe o no hay red, no ofrece
+nada. Para poder preguntar, la CSP deja hablar con `api.github.com` **sólo desde `/morphiqpos`**
+(`vercel.json`; lo vigila una prueba en `scripts/test-api.mjs`).
+
+**Regla para las siguientes rondas: cuándo hace falta una APK nueva**
+
+- La APK abre la web. **Cada publicación del POS en Vercel ya llega sola** a quien la tiene
+  instalada: no hay que hacer nada.
+- Hace falta una APK nueva **sólo cuando cambia la app misma**: el puente (`morphiq-pos-apps`), el
+  ícono o el nombre, los permisos o la versión de Capacitor. Entonces, en `morphiq-pos-apps`:
+  1. subir `version` y `versionCode` en `version.json`;
+  2. `MORPHIQ_FIRMA="<ruta>/firma.properties" node scripts/publicar-android.mjs morphiqpos`.
+  Las apps instaladas se actualizan solas por su canal, como las de Don Poncho, y el POS ofrece la
+  nueva sin tocar el Lab.
+- `version.json` es de todos los clientes: subirlo no publica nada de Don Poncho (cada cliente se
+  publica con su comando), pero su siguiente APK saldrá con ese número.
+- En esta ronda se tocó la app una vez (la `ruta` del puente). No hubo que subir versión: Morphiq POS
+  todavía no tiene ninguna publicada y para Don Poncho nada cambia.
+
+**Dentro de la APK**
+
+- El primer arranque abre Diagnóstico (una vez). Después, la página de acceso del Lab (la llave se
+  pide una vez cada 180 días) y luego el PIN.
+- No hay service worker (la app lo quita): el POS baja en ratos libres lo que le falta y queda en la
+  memoria del WebView, sonidos incluidos. Sin internet al abrir, la app muestra su propia pantalla
+  «Sin internet»; la web app instalada sí abre sin red.
+- La app no pide cámara ni vibración: dentro de ella no se puede leer un QR ni vibrar.
+
+**Página de descargas.** `descargas/` es un proyecto de Vercel por cliente y no construye si el
+cliente no tiene ninguna versión publicada, así que la de Morphiq POS no se creó. Después de la
+primera publicación: proyecto nuevo en Vercel con el repo `morphiq-pos-apps`, *Root Directory*
+`descargas` y la variable `CLIENTE=morphiqpos`. La de Don Poncho no se tocó.
+
+**Don Poncho no cambió.** Lo que se genera para construir su app es idéntico, archivo por archivo, al
+de antes del cambio (37 de 37 huellas); su APK de depuración construye; su canal tiene los mismos
+archivos con las mismas fechas; su ficha, `version.json` y `descargas/` no tienen ni una línea
+distinta; y Vercel ni siquiera volvió a construir su página.
+
+**Ojo: hay otro «Morphiq POS» en camino.** La rama `par2/cliente-morphiq` de `morphiq-pos-apps`
+(PR 4, abierto) agrega el POS maestro como cliente `morphiq`, también con el nombre «Morphiq POS», y
+una prueba que no deja que dos fichas compartan nombre. Son apps distintas (su `appId`, su canal),
+pero cuando esa rama se una habrá que cambiar el `nombre` de una (por ejemplo «Morphiq POS Lab»; el
+`appId` y el canal no se tocan) y resolver tres choques chicos (`README.md`,
+`electron/principal/contexto.js` y `scripts/preparar-cliente.mjs`, donde la revisión de `ruta` pasa a
+`compartido/ficha.mjs`). Conviene decidir el nombre **antes** de correr el comando.
+
+**Dónde más se aplicó el patrón**
+
+- `BotonFuera` (`ui/controles.tsx`): un enlace hacia afuera con el vestido del botón primario. Es el
+  primero; cualquier descarga o salida a otro sitio lo usa en vez de un `<a>` suelto.
+- La fila de menú de dos renglones (`a-menu-fila-doble`) y la fila menor que cuelga de ella
+  (`a-menu-fila-menor`): para una opción principal con su dato y su alternativa.
+- El pie de menú (`a-menu-pie`): un dato que no se toca, al final del menú.
+- «Lo que depende de otro lado no se promete»: igual que la impresora o la terminal, la descarga sólo
+  aparece cuando el otro lado contestó.
+
+**Opciones nuevas en el panel.** Ninguna para elegir: «Este aparato → La app» cambia sola según el
+aparato (Android en navegador, dentro de la APK, iPhone o computadora).
+
+**Comprobado**
+
+- En el POS, con Chromium haciéndose pasar por Android y GitHub simulado: con canal, sin canal, sin
+  red, dentro de la app y en computadora; a 1440, 1024 y 390 px, en claro y en oscuro, en normal y en
+  calma. Las dos filas miden 44 px o más; tocar la descarga lleva a la APK del canal y muestra el
+  aviso; un archivo de otro sitio, uno viejo y el de depuración se ignoran.
+- El guion de verdad del puente (el de Capacitor más el de Morphiq, envuelto por ruta como lo arma la
+  app) corrido en Chromium contra el POS: dentro de `/morphiqpos` el puente responde y el POS muestra
+  la versión; en `/`, `/pet`, `/liquid/pos` y `/morphiqposx` no existe.
+- La APK de depuración construye dos veces con la misma huella. Por dentro: paquete
+  `mx.morphiq.pos.morphiqpos.debug`, versión 1.0.2, Android 6 en adelante, los permisos de siempre, y
+  la URL, el dominio, la ruta y el canal correctos.
+- En `morphiq-pos-apps`: 58 de 58 pruebas de Node, 141 de 141 de JUnit y 48 de 48 de la página de
+  descargas. De Electron pasan 128 y fallan 2, las mismas 2 que fallan en `main` sin este cambio al
+  correrlas en Linux (son de rutas de Windows).
+- En el Lab: `npm run build`, `npm run typecheck` y `npm test` (60 de 60).
+
+**Lo que no se vio**
+
+- **La APK no se abrió en ningún aparato.** No había teléfono y el emulador de Android no corre aquí
+  (pide aceleración por hardware). Falta instalarla en un Android y ver: el ícono, que abre a pantalla
+  completa en el PIN y que se actualiza por su canal.
+- La respuesta de verdad de GitHub (el canal todavía no existe) y la publicación completa con una APK
+  firmada: el guion se probó con un GitHub de mentiras.
+- Chrome de Android de verdad: cómo muestra la descarga y el permiso de «instalar apps desconocidas».
