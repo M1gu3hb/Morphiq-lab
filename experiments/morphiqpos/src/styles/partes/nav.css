@@ -331,6 +331,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  /* Aire por los cuatro lados para el anillo de foco, sin mover las paradas (el margen negativo devuelve lo que pide el relleno). */
+  margin: -5px;
+  padding: 5px;
 }
 .a-barra-lateral .a-nav-desliza::-webkit-scrollbar {
   display: none;
@@ -339,6 +342,11 @@
 .a-barra-lateral .a-nav-pista {
   flex-direction: column;
   gap: 18px;
+  /* El lienzo de la lente (el kit lo estira 19 px arriba y 56 abajo de la pista) no cuenta como lista: sin esto, al
+     desplazar quedaba un tramo vacío debajo de la última parada y el velo de abajo decía que había más. */
+  overflow: clip;
+  /* Lo justo para que quepa entero el anillo de foco de la primera y la última parada (2 px + 2 px de separación). */
+  overflow-clip-margin: 5px;
 }
 /* En pantallas bajas los grupos se arriman: a 900 px de alto la dueña ve todas sus pantallas sin desplazar. */
 @media (max-height: 920px) {

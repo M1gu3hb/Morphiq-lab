@@ -130,18 +130,18 @@
 }
 
 [data-movimiento='calma'] .a-guia-sitio {
-  transition: none;
+  transition: opacity 120ms var(--ease-out);
 }
 [data-movimiento='calma'] .a-guia-halo {
-  transition-property: opacity;
+  transition: opacity 120ms var(--ease-out);
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .a-guia-sitio {
-    transition: none;
+    transition: opacity 120ms var(--ease-out);
   }
   .a-guia-halo {
-    transition-property: opacity;
+    transition: opacity 120ms var(--ease-out);
     animation: none;
   }
 }
