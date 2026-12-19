@@ -4,6 +4,7 @@ import type { PointerEvent, ReactNode } from 'react'
 import { CONTEO_INICIAL, DENOMINACIONES, MOVIMIENTOS_CAJA, VENTA_POR_METODO } from '~/data/caja'
 import { enCocina, ESTACIONES } from '~/data/cocina'
 import { CATEGORIAS, COMANDA_EJEMPLO, MESA_EJEMPLO, piezasDe, totalDe } from '~/data/menu'
+import { REPORTES } from '~/data/reportes'
 import { COCINA, DIAS, enServicio, esperaCobro, mxn, NEGOCIO } from '~/data/restaurante'
 import { SALON_INICIAL } from '~/data/salon'
 import { ResumenPersonalizacion } from '~/site/ajustes'
@@ -18,7 +19,7 @@ import { AnilloMesas, Barras } from '~/ui/graficas'
 import { LogoMorphiq } from '~/ui/logo'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
-// El inicio: el turno de un vistazo, las seis pantallas con una probada de cada una, las piezas y los ajustes.
+// El inicio: el turno de un vistazo, las siete pantallas con una probada de cada una, las piezas y los ajustes.
 
 const PIEZAS = [
   'Tarjeta de métrica',
@@ -72,6 +73,7 @@ function Pantalla({ i, hueco, a, n, tinta = true, children }: { i: number; hueco
 export default function Inicio() {
   const s = useSesion()
   const hoy = DIAS.hoy
+  const semana = REPORTES.semana
   const cuenta = (e: string) => SALON_INICIAL.filter((m) => m.estado === e).length
   const porCobrar = SALON_INICIAL.filter((m) => esperaCobro(m.estado)).length
   const libres = cuenta('libre')
@@ -198,11 +200,22 @@ export default function Inicio() {
           </div>
         </Pantalla>
 
-        <Pantalla i={7} hueco="lg:col-span-12" a="componentes" tinta={false} n={7}>
-          <p className="mt-auto max-w-[90ch] pt-8 text-[0.9375rem] leading-relaxed text-pretty text-suave">{PIEZAS.join(' · ')}</p>
+        <Pantalla i={8} hueco="lg:col-span-5" a="negocio" n={7}>
+          <div className="mt-auto pt-10">
+            <p className="a-etiqueta">Venta de esta semana</p>
+            <Cifra valor={semana.venta} decimales={2} prefijo="$" lectura={mxn(semana.venta)} className="mt-1 text-[clamp(2.25rem,5vw,3.25rem)]" />
+            <div className="mt-2.5">
+              <Comparacion cambio={semana.venta / semana.antes - 1} contra={semana.contra} />
+            </div>
+            <p className="mt-3 text-[0.8125rem] text-suave">Reportes · Carta · Equipo · Clientes</p>
+          </div>
         </Pantalla>
 
-        <Tarjeta i={8} hueco="lg:col-span-12" className="p-6 sm:p-8">
+        <Pantalla i={8} hueco="lg:col-span-7" a="componentes" tinta={false} n={8}>
+          <p className="mt-auto max-w-[62ch] pt-8 text-[0.9375rem] leading-relaxed text-pretty text-suave">{PIEZAS.join(' · ')}</p>
+        </Pantalla>
+
+        <Tarjeta i={9} hueco="lg:col-span-12" className="p-6 sm:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Personalización</h2>
             <p className="a-etiqueta">Se recuerda en este navegador. También está en el engrane de arriba.</p>
@@ -211,7 +224,7 @@ export default function Inicio() {
         </Tarjeta>
       </div>
 
-      <Suelta i={8}>
+      <Suelta i={9}>
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <LogoMorphiq variante="stack" alto={44} />
           <p className="a-etiqueta">

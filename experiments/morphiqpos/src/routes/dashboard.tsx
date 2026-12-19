@@ -398,6 +398,32 @@ function MapaSalon() {
   )
 }
 
+/**
+ * El titular es la frase del día (auditoría D4): lo primero que se lee ya dice cómo va, y la tarjeta de
+ * venta lo detalla. Al cambiar de día la frase se transforma, no salta.
+ */
+function Titular({ dia }: { dia: Dia }) {
+  const hoy = dia.id === 'hoy'
+  const cambio = dia.venta / dia.referencia.venta - 1
+  const igual = Math.abs(cambio) < 0.0005
+  const contra = hoy ? 'ayer' : dia.referencia.texto
+  return (
+    <h1 className="mt-1.5 max-w-[18ch] text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.04] font-light tracking-[-0.035em] text-balance">
+      <span key={dia.id} className="a-cambia">
+        {hoy ? 'Vas ' : 'Ayer cerró '}
+        {igual ? (
+          `igual que ${contra}`
+        ) : (
+          <>
+            <span className="font-normal tabular-nums">{`${Math.abs(cambio * 100).toFixed(1)}\u00a0%`}</span> {cambio > 0 ? 'arriba' : 'abajo'}{' '}
+            {`de ${contra}`.replace(/^de el /, 'del ')}
+          </>
+        )}
+      </span>
+    </h1>
+  )
+}
+
 export default function Dashboard() {
   const [rango, setRango] = useState<'hoy' | 'ayer'>('hoy')
   const dia = DIAS[rango]
@@ -406,9 +432,9 @@ export default function Dashboard() {
       <Suelta i={0} className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-4 pb-6 sm:pt-8 sm:pb-8">
         <div>
           <p className="a-etiqueta first-letter:uppercase">
-            {fechaLarga()}
+            {fechaLarga(rango === 'hoy' ? undefined : new Date(Date.now() - 86_400_000))} · {NEGOCIO.sucursal}
           </p>
-          <h1 className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">El día en {NEGOCIO.sucursal}</h1>
+          <Titular dia={dia} />
         </div>
         <div className="flex items-center gap-3">
           <Estado tono="bien" talla="grande">
