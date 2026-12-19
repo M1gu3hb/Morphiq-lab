@@ -702,3 +702,11 @@
     margin-top: 0.75rem;
   }
 }
+
+/* Cobrar con una mano (teléfono): la píldora que trae «Cobrar» sobre la barra mientras su botón no se ve. En
+   escritorio la forma de pago va fija a un lado y no hace falta. */
+@media (min-width: 1024px) {
+  .a-cobro-mano {
+    display: none;
+  }
+}
