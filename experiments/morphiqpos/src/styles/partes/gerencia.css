@@ -227,7 +227,18 @@ button.a-unidad:active {
 }
 
 /* ── La línea de la comanda se abre (ui/comanda/hoja-linea.tsx) ──────────── */
+/* El renglón entero es el blanco: crece hacia arriba y abajo hasta 44 px sin mover el texto. */
+.a-linea-abre::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: max(100%, 44px);
+  translate: 0 -50%;
+}
 .a-linea-abre {
+  position: relative;
   display: block;
   width: 100%;
   border-radius: 8px;

@@ -465,9 +465,7 @@ function Servicio({ mesa, s }: { mesa: Mesa; s: Sesion }) {
           <p className="a-etiqueta mt-6">Consumo</p>
           <Cifra key={mesa.n} valor={consumo} decimales={2} prefijo="$" lectura={mxn(consumo)} ya className="mt-1 text-[2.75rem]" />
         </>
-      ) : (
-        <p className="mt-6 text-[0.9375rem] text-suave">Todavía no piden nada.</p>
-      )}
+      ) : null /* «Sin pedir» ya lo dice arriba, con su porqué: no se repite. */}
       {nuevas > 0 && <p className="a-etiqueta mt-2">Más {nuevas === 1 ? '1 pieza' : `${nuevas} piezas`} sin enviar a cocina</p>}
       <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5">
         <Dato nombre="Comensales">

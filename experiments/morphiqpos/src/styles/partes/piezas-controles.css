@@ -1826,3 +1826,10 @@
 [data-movimiento='calma'] .a-perilla-cuerpo {
   transform: none !important;
 }
+
+/* Las pestañas del kit miden 32 o 36 px: al tacto, 44 (el kit no se toca; el blanco crece por fuera). */
+.a-segmentado button::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
