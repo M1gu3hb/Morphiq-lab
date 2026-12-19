@@ -612,6 +612,8 @@ html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
 [data-theme='dark'] .a-arranque[data-sin-oscura] .a-arranque-logo {
   display: none;
 }
+/* Sin vectores de marca, el build quita las imágenes del HTML: queda el nombre. */
+.a-arranque:not(:has(.a-arranque-logo)) .a-arranque-nombre,
 [data-theme='light'] .a-arranque[data-sin-clara] .a-arranque-nombre,
 [data-theme='dark'] .a-arranque[data-sin-oscura] .a-arranque-nombre {
   display: block;

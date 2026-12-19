@@ -60,6 +60,10 @@ export async function buildAll() {
   await mkdir(dist, { recursive: true });
   await cp(path.join(root, 'site'), dist, { recursive: true });
 
+  // Los vectores de la marca que sí vinieron en site/brand/logo/: quien pinta el logo sólo pide los que están (sin 404).
+  const logoDir = path.join(root, 'site/brand/logo');
+  const LOGOS = existsSync(logoDir) ? (await readdir(logoDir)).filter((f) => f.endsWith('.svg')) : [];
+
   const list = [];
   for (const slug of (await readdir(expDir)).sort()) {
     const dir = path.join(expDir, slug);
@@ -69,14 +73,16 @@ export async function buildAll() {
     list.push({ slug, ...meta });
     const out = path.join(dist, slug);
     await mkdir(path.join(out, 'js'), { recursive: true });
-    for (const f of await readdir(dir)) if (f.endsWith('.html')) await cp(path.join(dir, f), path.join(out, f));
+    // Del HTML se quita la etiqueta que pide un vector de marca que no vino: sin 404; al subir la carpeta, vuelve sola.
+    const sinLogosQueFaltan = (html) => html.replace(/^<(?:link|img)\b[^>]*"\/brand\/logo\/([^"]+)"[^>]*>\n/gm, (t, f) => (LOGOS.includes(f) ? t : ''));
+    for (const f of await readdir(dir)) if (f.endsWith('.html')) await writeFile(path.join(out, f), sinLogosQueFaltan(await readFile(path.join(dir, f), 'utf8')));
     if (existsSync(path.join(dir, 'assets'))) await cp(path.join(dir, 'assets'), path.join(out, 'assets'), { recursive: true });
     const bannerFile = path.join(dir, 'src/banner.txt');
     const banner = existsSync(bannerFile) ? { js: `/*!\n${(await readFile(bannerFile, 'utf8')).trim().replace(/\*\//g, '* /')}\n*/` } : undefined;
-    const common = { bundle: true, minify: !dev, sourcemap: dev, target: 'es2020', logLevel: 'warning', loader: { '.png': 'dataurl', '.webp': 'dataurl' }, legalComments: 'none', jsx: 'automatic', plugins: [raw] };
+    const common = { bundle: true, minify: !dev, sourcemap: dev, target: 'es2020', logLevel: 'warning', loader: { '.png': 'dataurl', '.webp': 'dataurl' }, legalComments: 'none', jsx: 'automatic', plugins: [raw], define: { __LOGOS__: JSON.stringify(LOGOS) } };
     const pages = await js(path.join(dir, 'src/pages'), PAGE);
     if (pages.length) await build({ ...common, banner, entryPoints: pages, outdir: path.join(out, 'js'), format: 'esm', splitting: true, chunkNames: 'chunk-[hash]' });
-    for (const entry of await js(path.join(dir, 'src/standalone'))) await build({ ...common, entryPoints: [entry], outfile: path.join(out, 'js', path.basename(entry)), format: 'iife', define: { 'import.meta.url': JSON.stringify(`https://morphiqlab.vercel.app/${slug}/js/`), __BUILD__: JSON.stringify(BUILD) } }); // un IIFE no tiene import.meta: sin esto, las librerías que lo leen al cargar rompen el bundle. __BUILD__: la versión del build (el service worker de morphiqpos la lleva para que cada publicación lo reemplace)
+    for (const entry of await js(path.join(dir, 'src/standalone'))) await build({ ...common, entryPoints: [entry], outfile: path.join(out, 'js', path.basename(entry)), format: 'iife', define: { ...common.define, 'import.meta.url': JSON.stringify(`https://morphiqlab.vercel.app/${slug}/js/`), __BUILD__: JSON.stringify(BUILD) } }); // un IIFE no tiene import.meta: sin esto, las librerías que lo leen al cargar rompen el bundle. __BUILD__: la versión del build (el service worker de morphiqpos la lleva para que cada publicación lo reemplace)
     await tailwind(dir, out);
   }
   list.sort((a, b) => String(b.date).localeCompare(String(a.date)));

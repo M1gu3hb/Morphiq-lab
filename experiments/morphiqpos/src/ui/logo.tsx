@@ -11,7 +11,8 @@ import { cx } from './base'
 // - Van en <img>: cada archivo es su propio documento, así sus ids internos (mqdk, mqblI, mqsm…) no chocan
 //   aunque haya varios logos en la página.
 // - Debajo de ~28 px de alto, sólo el símbolo (`icon`): las letras de las otras composiciones ya no se leen.
-// - Mientras un archivo no exista, en su lugar va el nombre en texto (y se anota que falta, una vez).
+// - Mientras un archivo no exista, en su lugar va el nombre en texto, y ni siquiera se pide: el build anota en
+//   `__LOGOS__` qué vectores trae la carpeta (scripts/build.mjs). Al subirla, aparecen solos; sin ella, cero 404.
 
 export type Composicion = 'full' | 'stack' | 'icon' | 'word'
 export type Pintura = 'clara' | 'oscura'
@@ -23,6 +24,10 @@ export const ARCHIVOS_LOGO = {
   /** El de una tinta para papel térmico: limpio a 58 y 80 mm. */
   ticket: (c: 'full' | 'stack' | 'icon') => `morphiq-ticket-una-tinta-${c}.svg`,
 } as const
+
+declare const __LOGOS__: readonly string[] | undefined
+/** Los vectores que sí vinieron en la carpeta. Lo que no está aquí no se pide. */
+const HAY: ReadonlySet<string> = new Set(typeof __LOGOS__ === 'undefined' ? [] : __LOGOS__)
 
 /** Lo que ya se sabe de cada archivo: así un logo que se vuelve a montar no parpadea ni pide lo que falta. */
 const sabido = new Map<string, 'ok' | 'falta'>()
@@ -42,7 +47,7 @@ function Nombre({ alto, corto, sigla, pintura, className }: { alto: number; cort
 /** Una imagen del logo que sabe si cargó (o el nombre en texto si el archivo falta). */
 function Pieza({ src, alto, pintura, corto, sigla, className }: { src: string; alto: number; pintura?: Pintura; corto?: boolean; sigla?: boolean; className?: string }) {
   const [estado, setEstado] = useState(() => sabido.get(src))
-  if (estado === 'falta') return <Nombre alto={alto} corto={corto} sigla={sigla} pintura={pintura} className={className} />
+  if (estado === 'falta' || !HAY.has(src.slice(ARCHIVOS_LOGO.carpeta.length))) return <Nombre alto={alto} corto={corto} sigla={sigla} pintura={pintura} className={className} />
   return (
     <img
       src={src}
