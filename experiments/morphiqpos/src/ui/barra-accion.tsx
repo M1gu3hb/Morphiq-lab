@@ -58,7 +58,12 @@ export type BarraAccionProps = {
   crece?: 'arriba' | 'abajo'
   /** Un indicador pequeño dentro de la píldora; mientras carga no se abre. */
   cargando?: boolean
+  /** Apagada: queda `aria-disabled` (conserva foco y toque, no abre) para poder decir lo que falta. */
   disabled?: boolean
+  /** El id de la nota que dice por qué está apagada (`aria-describedby`). */
+  descripcion?: string
+  /** Se llama al tocarla (o Enter) estando apagada: lleva a lo que falta. */
+  alFaltar?: () => void
   /** Sólo para mostrarla ya abierta (muestras). */
   inicialAbierta?: boolean
   alCambiar?: (abierta: boolean) => void
@@ -67,7 +72,7 @@ export type BarraAccionProps = {
 
 const limita = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
-export function BarraAccion({ etiqueta, icono, acciones, nombre, aviso, detalle, completo, crece = 'arriba', cargando, disabled, inicialAbierta, alCambiar, className }: BarraAccionProps) {
+export function BarraAccion({ etiqueta, icono, acciones, nombre, aviso, detalle, completo, crece = 'arriba', cargando, disabled, descripcion, alFaltar, inicialAbierta, alCambiar, className }: BarraAccionProps) {
   const id = useId()
   const animada = useAnimacion('morph')
   const [abierta, setAbierta] = useState(!!inicialAbierta)
@@ -203,11 +208,12 @@ export function BarraAccion({ etiqueta, icono, acciones, nombre, aviso, detalle,
         aria-expanded={abierta}
         aria-controls={idBarra}
         aria-busy={ocupada || undefined}
-        aria-disabled={ocupada || undefined}
-        disabled={disabled}
+        aria-disabled={ocupada || disabled || undefined}
+        aria-describedby={disabled && descripcion ? descripcion : undefined}
         tabIndex={abierta ? -1 : undefined}
         onClick={() => {
           if (ocupada) return
+          if (disabled) return alFaltar?.()
           if (abierta) return cambiar(false)
           abrio.current = true
           medir()

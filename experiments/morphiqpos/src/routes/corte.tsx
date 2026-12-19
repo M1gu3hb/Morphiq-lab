@@ -526,10 +526,14 @@ function CorteDe({ turno }: { turno: Turno | null }) {
     ...(enviar ? [{ id: 'envia', texto: 'Preparando el resumen para el dueño…', sub: 'Sale por WhatsApp al cerrar' }] : []),
   ]
   const cerrar = () => {
-    // Sin la animación (o en «calma»): directo al resultado, como siempre.
+    // Sin la animación (o en «calma»): sin aro ni escena, pero la pantalla no se corta en seco: lo del corte se
+    // funde (`data-sale`, ≤ 150 ms en calma) y entonces entra el resultado.
     if (!animada) {
       momento('turnoCerrado')
-      return cerrarCon(datos)
+      return correr([
+        [0, 'sale'],
+        [140, () => cerrarCon(datos)],
+      ])
     }
     const fin = 300 + pasos.length * PASO_MS + 80
     const guion: Paso[] = [
@@ -560,6 +564,12 @@ function CorteDe({ turno }: { turno: Turno | null }) {
     correr(guion)
   }
   const enEscena = fase !== 'reposo'
+  // «Cerrar turno» apagado dice lo que falta y, al tocarlo, lleva ahí: el foco al teclado del conteo, a la vista.
+  const faltaContar = () => {
+    const tecla = document.querySelector<HTMLElement>('.g-conteo .a-teclado-chico button:not(:disabled)')
+    tecla?.focus({ preventScroll: true })
+    tecla?.scrollIntoView({ block: 'center' })
+  }
   const fondoRapido = FONDOS.some((f) => Number(f.value) === fondo) ? String(fondo) : 'otro'
 
   return (
@@ -704,7 +714,7 @@ function CorteDe({ turno }: { turno: Turno | null }) {
                 <FilaInterruptor titulo="Enviar el resumen al dueño" nota="Por WhatsApp, con la venta y la diferencia." activo={enviar} alCambiar={setEnviar} />
                 <FilaInterruptor titulo="Dejar el cajón abierto" nota="Para sacar el depósito del banco." activo={cajon} alCambiar={setCajon} />
               </div>
-              {sinContar && <p className="a-etiqueta mb-3 text-center">Cuenta el cajón para poder cerrar.</p>}
+              {sinContar && <p id="corte-falta" className="a-etiqueta mb-3 text-center">Cuenta el cajón para poder cerrar.</p>}
               {/* «Cerrar turno» es una píldora que se transforma en la barra de confirmación: la pregunta, el resumen y las
                   dos acciones. Al confirmar con la animación encendida, la barra se queda y se desvanece con lo demás de
                   la tarjeta mientras entra la escena del cierre. */}
@@ -714,6 +724,8 @@ function CorteDe({ turno }: { turno: Turno | null }) {
                 etiqueta="Cerrar turno"
                 icono={SquareLock02Icon}
                 disabled={sinContar}
+                descripcion="corte-falta"
+                alFaltar={faltaContar}
                 nombre={`Confirmar el cierre del turno de ${TURNO.caja}`}
                 aviso={
                   diferencia === 0

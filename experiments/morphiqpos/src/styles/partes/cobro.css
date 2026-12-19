@@ -522,6 +522,10 @@
 .a-corte-raiz[data-sale] .a-corte-bloque {
   opacity: 0;
 }
+/* En calma el corte se va con un fundido corto (≤ 150 ms) y sin esperar a la escena. */
+[data-movimiento='calma'] :is(.a-corte-bloque, .a-corte-cierre-contenido) {
+  transition-duration: 120ms;
+}
 
 /* ── El conteo del cajón ─────────────────────────────────────────────────────────────────────────────── */
 /* Compacto con el teclado; «Contar billete por billete» lo abre hacia abajo sin saltos (la fila de la rejilla va de

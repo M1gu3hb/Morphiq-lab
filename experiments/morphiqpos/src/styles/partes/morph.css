@@ -74,11 +74,12 @@
   scale: 0.97;
   translate: 0 0;
 }
-.a-morph-pildora:disabled {
+.a-morph-pildora:disabled,
+.a-morph-pildora[aria-disabled='true']:not([aria-busy='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.a-morph-pildora[aria-disabled='true'] {
+.a-morph-pildora[aria-busy='true'] {
   cursor: progress;
 }
 
