@@ -23,6 +23,32 @@ export const MOVIMIENTOS_CAJA: readonly { hora: string; concepto: string; monto:
   { hora: '17:10', concepto: 'Retiro parcial a la caja fuerte', monto: -3000 },
 ]
 
+/**
+ * Los últimos tickets del turno de ejemplo. Su venta ya va dentro de VENTA_POR_METODO: se enlistan para verlos y, si
+ * hace falta, cancelarlos (entonces sí se restan).
+ */
+export const TICKETS_EJEMPLO: readonly { folio: string; hora: string; mesa: number; metodo: Metodo; total: number; propina: number }[] = [
+  { folio: 'MP-4176', hora: '18:52', mesa: 9, metodo: 'tarjeta', total: 1284.5, propina: 128.5 },
+  { folio: 'MP-4177', hora: '19:04', mesa: 4, metodo: 'efectivo', total: 742, propina: 74 },
+  { folio: 'MP-4178', hora: '19:11', mesa: 13, metodo: 'tarjeta', total: 2136, propina: 320.5 },
+  { folio: 'MP-4179', hora: '19:23', mesa: 22, metodo: 'transferencia', total: 918.5, propina: 92 },
+  { folio: 'MP-4180', hora: '19:36', mesa: 16, metodo: 'efectivo', total: 1260, propina: 126 },
+]
+
+// ─── Por qué ────────────────────────────────────────────────────────────────
+// Un descuento, una cortesía, una cancelación y un movimiento del cajón siempre llevan su porqué: es lo que la dueña
+// lee después en los reportes. Son los de siempre, a un toque; no se escribe nada.
+
+export const MOTIVOS_DESCUENTO = ['Cumpleaños', 'Cliente frecuente', 'Promoción del día', 'Tardó la comida', 'Personal'] as const
+export const MOTIVOS_CORTESIA = ['Cortesía de la casa', 'Cumpleaños', 'Compensar un error', 'Invitado de la casa'] as const
+export const MOTIVOS_CANCELAR = ['Cambió de opinión', 'Error al capturar', 'Tardó demasiado', 'Salió mal de cocina'] as const
+export const MOTIVOS_TICKET = ['Mesa equivocada', 'Otro método de pago', 'Cobro duplicado', 'Reclamo del cliente'] as const
+export const CONCEPTOS_SALIDA = ['Pago a proveedor', 'Retiro a la caja fuerte', 'Compra de emergencia', 'Propinas pagadas'] as const
+export const CONCEPTOS_ENTRADA = ['Cambio en monedas', 'Reposición de fondo', 'Anticipo de evento'] as const
+
+/** Arriba de este porcentaje, un descuento lo autoriza gerencia. Las cortesías y las cancelaciones, siempre. */
+export const TOPE_DESCUENTO = 10
+
 export type Denominacion = { valor: number; tipo: 'billete' | 'moneda' }
 
 export const DENOMINACIONES: readonly Denominacion[] = [

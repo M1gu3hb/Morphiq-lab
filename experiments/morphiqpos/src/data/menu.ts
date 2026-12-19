@@ -79,9 +79,12 @@ export type Platillo = {
   marcas?: readonly Marca[]
   grupos?: readonly GrupoId[]
   agotado?: boolean
+  /** Dado de baja: ya no sale en la carta, pero las cuentas que lo traen lo siguen nombrando. */
+  baja?: boolean
 }
 
-export const CARTA: readonly Platillo[] = [
+/** La carta con la que abre el ejemplo. La que se usa en el turno es la viva (más abajo): precios, agotados, altas y bajas. */
+export const CARTA_INICIAL: readonly Platillo[] = [
   { id: 'esquites', nombre: 'Esquites con mayonesa de chicatana', categoria: 'entradas', precio: 118, nota: 'Elote tatemado, epazote y queso cotija', marcas: ['popular', 'vegetariano'], grupos: ['picante', 'sin'] },
   { id: 'guacamole', nombre: 'Guacamole al molcajete', categoria: 'entradas', precio: 142, nota: 'Con chicharrón de la casa y totopos', grupos: ['picante', 'sin'] },
   { id: 'queso', nombre: 'Queso fundido con chistorra', categoria: 'entradas', precio: 165, nota: 'Chihuahua y oaxaca, tortillas de harina', grupos: ['extras'] },
@@ -115,7 +118,15 @@ export const CARTA: readonly Platillo[] = [
   { id: 'cafe', nombre: 'Café de olla', categoria: 'bebidas', precio: 48, nota: 'Piloncillo y canela' },
 ]
 
-export const platillo = (id: string) => CARTA.find((p) => p.id === id)!
+// La carta viva: lo que la dueña cambia en «Negocio» y lo que cocina agota a media noche. Quien la pinta se
+// suscribe en `site/carta.ts`; aquí sólo vive el dato, para que `platillo(id)` lo encuentre desde cualquier lado.
+let carta: readonly Platillo[] = CARTA_INICIAL
+export const cartaViva = () => carta
+export const ponerCarta = (c: readonly Platillo[]) => {
+  carta = c
+}
+
+export const platillo = (id: string) => carta.find((p) => p.id === id) ?? CARTA_INICIAL.find((p) => p.id === id)!
 
 export const MARCAS: Record<Marca, string> = { popular: 'Popular', picante: 'Picante', vegetariano: 'Vegetariano', nuevo: 'Nuevo' }
 
@@ -133,6 +144,10 @@ export type Linea = {
   enviada: boolean
   /** La ronda (la comanda de cocina) con la que salió: de ahí se sabe si llegó, si la tomaron y si está lista. */
   ronda?: string
+  /** «Va después»: no sale con lo demás; espera a que el mesero la mande (el fuerte tras la entrada, el postre al final). */
+  despues?: boolean
+  /** Cortesía de la casa: se sirve y no se cobra. Quién la autorizó queda anotado. */
+  cortesia?: { motivo: string; autorizo: string }
 }
 
 /** Lo que cuesta una pieza con sus extras. */
@@ -142,7 +157,10 @@ export function precioDe(p: Platillo, opciones: Opciones) {
   return p.precio + extra
 }
 
-export const importeDe = (l: Linea) => precioDe(platillo(l.platillo), l.opciones) * l.cantidad
+/** Lo que vale la línea en la carta, se cobre o no. */
+export const valorDe = (l: Linea) => precioDe(platillo(l.platillo), l.opciones) * l.cantidad
+/** Lo que la línea suma a la cuenta: una cortesía vale lo suyo y suma cero. */
+export const importeDe = (l: Linea) => (l.cortesia ? 0 : valorDe(l))
 export const totalDe = (lineas: readonly Linea[]) => lineas.reduce((s, l) => s + importeDe(l), 0)
 export const piezasDe = (lineas: readonly Linea[]) => lineas.reduce((s, l) => s + l.cantidad, 0)
 

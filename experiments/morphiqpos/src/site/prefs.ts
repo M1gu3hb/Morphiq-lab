@@ -78,6 +78,12 @@ export const SIM_COCINA: readonly SimCocina[] = ['recibe', 'sinRespuesta', 'resp
 export type RitmoCocina = 'demo' | 'real'
 export const RITMOS_COCINA: readonly RitmoCocina[] = ['demo', 'real']
 /** …y la terminal de tarjeta al mandarle un cobro. */
+/** Cómo está la caja al abrir la página: con el turno de ejemplo ya abierto, o cerrada (hay que abrirla para cobrar). */
+export type CajaAlEmpezar = 'abierta' | 'cerrada'
+export const CAJAS_AL_EMPEZAR: readonly CajaAlEmpezar[] = ['abierta', 'cerrada']
+/** Cómo se parte una cuenta por omisión: en partes iguales o cada quien lo suyo. */
+export type ModoDividir = 'iguales' | 'platillos'
+export const MODOS_DIVIDIR: readonly ModoDividir[] = ['iguales', 'platillos']
 export type SimTerminal = 'aprueba' | 'rechaza' | 'sinRespuesta'
 export const SIM_TERMINAL: readonly SimTerminal[] = ['aprueba', 'rechaza', 'sinRespuesta']
 
@@ -174,6 +180,12 @@ export type Personal = {
   sinConexion: boolean
   /** Con Cocina abierta, otros meseros mandan comandas de ejemplo. */
   llegadas: boolean
+  /** La caja y la gerencia: cómo arranca la caja, hasta qué descuento (%) no hace falta el PIN de gerencia y cómo se divide. */
+  cajaAlEmpezar: CajaAlEmpezar
+  topeDescuento: number
+  dividir: ModoDividir
+  /** La guía breve de cada pantalla la primera vez que se entra. */
+  guias: boolean
 }
 
 export type Prefs = {
@@ -246,6 +258,10 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   simTerminal: 'aprueba',
   sinConexion: false,
   llegadas: true,
+  cajaAlEmpezar: 'abierta',
+  topeDescuento: 10,
+  dividir: 'iguales',
+  guias: true,
 } as Personal)
 
 type Rango = { min: number; max: number; paso: number }
@@ -263,6 +279,7 @@ export const RANGOS = {
   cifraDecimales: { min: 0.3, max: 0.7, paso: 0.02 },
   cifraMoneda: { min: 0.3, max: 0.7, paso: 0.02 },
   volumen: { min: 0, max: 100, paso: 5 },
+  topeDescuento: { min: 0, max: 50, paso: 5 },
 } as const satisfies Record<string, Rango>
 
 const ALCANCES: readonly Alcance[] = ['no', 'destacadas', 'todas']
@@ -293,6 +310,7 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'cifraDecimales':
     case 'cifraMoneda':
     case 'volumen':
+    case 'topeDescuento':
       return numero(v, RANGOS[k])
     case 'desenfoque':
     case 'brillo':
@@ -309,7 +327,12 @@ function validar(k: keyof Personal, v: unknown): unknown {
     case 'avisosFuera':
     case 'sinConexion':
     case 'llegadas':
+    case 'guias':
       return bool(v)
+    case 'cajaAlEmpezar':
+      return uno(v, CAJAS_AL_EMPEZAR)
+    case 'dividir':
+      return uno(v, MODOS_DIVIDIR)
     case 'vibracion':
       return uno(v, VIBRACIONES)
     case 'simCocina':

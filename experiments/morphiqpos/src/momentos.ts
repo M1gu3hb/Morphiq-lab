@@ -37,12 +37,14 @@ export const MOMENTOS = {
   pinMal: { titulo: 'PIN equivocado', grupo: 'entrada', peso: 3 },
   entrar: { titulo: 'Entrar al turno', grupo: 'entrada', peso: 3 },
   salir: { titulo: 'Salir', grupo: 'entrada', peso: 2 },
+  autorizado: { titulo: 'Gerencia autoriza', grupo: 'entrada', peso: 2 },
 
   agregar: { titulo: 'Agregar un platillo', grupo: 'orden', peso: 2 },
   quitar: { titulo: 'Quitar un platillo', grupo: 'orden', peso: 2 },
   enviar: { titulo: 'Mandar a cocina', grupo: 'orden', peso: 2 },
   llego: { titulo: 'Llegó a cocina', grupo: 'orden', peso: 2 },
   listaServir: { titulo: 'Lista para servir', grupo: 'orden', peso: 3 },
+  cancelado: { titulo: 'Cancelar un platillo o un ticket', grupo: 'orden', peso: 2 },
 
   abrirMesa: { titulo: 'Abrir una mesa', grupo: 'mesas', peso: 2 },
   unir: { titulo: 'Unir dos mesas', grupo: 'mesas', peso: 2 },
@@ -54,16 +56,22 @@ export const MOMENTOS = {
   fueraDeServicio: { titulo: 'Mesa fuera de servicio', grupo: 'mesas', peso: 2 },
   enServicio: { titulo: 'Mesa otra vez en servicio', grupo: 'mesas', peso: 2 },
   entraTurno: { titulo: 'Alguien entra al turno', grupo: 'mesas', peso: 2 },
+  reserva: { titulo: 'Guardar una reserva', grupo: 'mesas', peso: 2 },
+  mudanza: { titulo: 'Mover una cuenta o pasar una mesa', grupo: 'mesas', peso: 2 },
 
   comandaNueva: { titulo: 'Entra una comanda', grupo: 'cocina', peso: 3 },
   empezar: { titulo: 'Empezar una comanda', grupo: 'cocina', peso: 2 },
   tachar: { titulo: 'Tachar una pieza', grupo: 'cocina', peso: 2 },
   comandaLista: { titulo: 'Sale una comanda', grupo: 'cocina', peso: 3 },
+  agotado: { titulo: 'Se agotó un platillo', grupo: 'cocina', peso: 2 },
 
   cobro: { titulo: 'Cobro hecho', grupo: 'cobro', peso: 3 },
   ticket: { titulo: 'Ticket impreso', grupo: 'cobro', peso: 2 },
   enviado: { titulo: 'Ticket enviado', grupo: 'cobro', peso: 2 },
+  descuento: { titulo: 'Descuento o cortesía', grupo: 'cobro', peso: 2 },
 
+  turnoAbierto: { titulo: 'Caja abierta', grupo: 'corte', peso: 3 },
+  movimiento: { titulo: 'Entrada o salida de efectivo', grupo: 'corte', peso: 2 },
   pasoCierre: { titulo: 'Cada paso del cierre', grupo: 'corte', peso: 2 },
   turnoCerrado: { titulo: 'Turno cerrado', grupo: 'corte', peso: 3 },
 

@@ -44,6 +44,7 @@ export const SONIDOS: Readonly<Record<MomentoId, SonidoDeMomento>> = {
   pinMal: { receta: 'shake', otros: ['shake', 'shrug', 'nudge'] },
   entrar: { receta: 'bloom', otros: ['bloom', 'arrive', 'halo', 'dawn'] },
   salir: { receta: 'dusk', afinado: { volume: -2 }, otros: ['dusk', 'nightfall', 'seal', 'fold'] },
+  autorizado: { receta: 'clasp', otros: ['clasp', 'check', 'arrive'] },
 
   agregar: { receta: 'pebble', afinado: { variation: 0.1 }, otros: ['pebble', 'bead', 'pluck', 'plush'] },
   quitar: { receta: 'flick', otros: ['flick', 'fold', 'undo', 'sweep'] },
@@ -51,6 +52,7 @@ export const SONIDOS: Readonly<Record<MomentoId, SonidoDeMomento>> = {
   // La vuelta: que llegó se dice quedito (pasa en cada envío); que está lista, con la lámpara del pase.
   llego: { receta: 'check', afinado: { volume: -3 }, otros: ['check', 'place', 'boop', 'tink'] },
   listaServir: { receta: 'lantern', otros: ['lantern', 'chime', 'tine', 'bloom'] },
+  cancelado: { receta: 'retreat', otros: ['retreat', 'undo', 'fold'] },
 
   abrirMesa: { receta: 'plush', otros: ['plush', 'pebble', 'halo', 'arrive'] },
   unir: { receta: 'snap', otros: ['snap', 'clasp', 'place'] },
@@ -62,16 +64,22 @@ export const SONIDOS: Readonly<Record<MomentoId, SonidoDeMomento>> = {
   fueraDeServicio: { receta: 'hold', otros: ['hold', 'dusk', 'unclasp'] },
   enServicio: { receta: 'roll', otros: ['roll', 'dawn', 'clasp'] },
   entraTurno: { receta: 'arrive', afinado: { volume: -2 }, otros: ['arrive', 'tine', 'chime'] },
+  reserva: { receta: 'place', otros: ['place', 'leaf', 'plush'] },
+  mudanza: { receta: 'glide', otros: ['glide', 'advance', 'release'] },
 
   comandaNueva: { receta: 'ping', otros: ['ping', 'chime', 'tine', 'lantern'] },
   empezar: { receta: 'place', otros: ['place', 'clasp', 'mark'] },
   tachar: { receta: 'mark', afinado: { variation: 0.1 }, otros: ['mark', 'check', 'notch', 'pluck'] },
   comandaLista: { receta: 'settle', otros: ['settle', 'check', 'bloom', 'ping'] },
+  agotado: { receta: 'hold', otros: ['hold', 'nudge', 'unclasp'] },
 
   cobro: { receta: 'halo', otros: ['halo', 'bloom', 'settle', 'coin'] },
   ticket: { receta: 'leaf', otros: ['leaf', 'receipt', 'stack'] },
   enviado: { receta: 'receipt', otros: ['receipt', 'dispatch'] },
+  descuento: { receta: 'mark', otros: ['mark', 'notch', 'leaf'] },
 
+  turnoAbierto: { receta: 'dawn', otros: ['dawn', 'arrive', 'bloom'] },
+  movimiento: { receta: 'coin', afinado: { volume: -2 }, otros: ['coin', 'place', 'stack'] },
   pasoCierre: { receta: 'mark', afinado: { volume: -2 }, otros: ['mark', 'check', 'notch'] },
   turnoCerrado: { receta: 'seal', otros: ['seal', 'settle', 'bloom', 'dusk'] },
 

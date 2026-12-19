@@ -7,6 +7,13 @@ export const NEGOCIO = { nombre: 'Morphiq\u00a0POS', sucursal: 'Roma Norte', mes
 /** La hora del corte: lo de antes ya pasó, lo de después es pronóstico. */
 export const AHORA = { hora: 19, minuto: 40, texto: '19:40' } as const
 
+const ARRANQUE = Date.now()
+/** La hora del turno para lo que pasa mientras la página está abierta: las 19:40 del ejemplo más lo que lleve abierta. */
+export function horaDelTurno() {
+  const min = AHORA.hora * 60 + AHORA.minuto + Math.floor((Date.now() - ARRANQUE) / 60_000)
+  return `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+}
+
 export type Hora = { hora: number; venta: number; pronostico?: boolean; parcial?: boolean }
 
 export type Dia = {
