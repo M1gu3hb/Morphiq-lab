@@ -1,19 +1,22 @@
-import { Add01Icon, ArrowRight01Icon, ChefHatIcon, Invoice01Icon, Refresh01Icon, SlidersHorizontalIcon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { Add01Icon, Alert02Icon, ArrowRight01Icon, Cancel01Icon, ChefHatIcon, Invoice01Icon, Refresh01Icon, Search01Icon, SlidersHorizontalIcon, Table01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 
 import { GlassLayer } from '@/components/liquid-glass/glass-layer'
 
 import { faseDeComanda, type Comanda as ComandaCocina } from '~/data/cocina'
-import { CARTA, CATEGORIAS, GRUPOS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, precioDe, resumenDe, sinIva, totalDe, type Categoria, type GrupoId, type Linea, type Opciones, type Platillo } from '~/data/menu'
+import { CATEGORIAS, importeDe, IVA, MARCAS, opcionesDe, piezasDe, platillo as platilloDe, resumenDe, sinIva, totalDe, type Categoria, type Linea, type Opciones, type Platillo } from '~/data/menu'
 import { enServicio, esperaCobro, MESEROS, mxn, mxn0 } from '~/data/restaurante'
 import { momento } from '~/momentos'
 import { estadoVisual, type Mesa } from '~/data/salon'
+import { enCarta, useCarta } from '~/site/carta'
 import { useNav } from '~/site/nav'
 import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
-import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, reintentarEnvio, rondaAbierta, rondasDe, useSesion } from '~/site/sesion'
+import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, porSalir, reintentarEnvio, restaurarMesa, rondaAbierta, rondasDe, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
-import { cx, Ico, teclasRadio, useMedia, vars } from '~/ui/base'
+import { cx, Ico, useMedia, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
+import { Grupos, useEleccion, type Eleccion } from '~/ui/comanda/eleccion'
+import { HojaLinea } from '~/ui/comanda/hoja-linea'
 import { Boton, BotonEnlace, BotonLiquido } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
 import { Contador } from '~/ui/entradas'
@@ -29,6 +32,12 @@ import { cocinaEnCorto, mostrarRonda, RondaCocina, SelloCocina } from '~/ui/vuel
 // la ficha; lo que lleva opciones se personaliza en una hoja. Lo nuevo se manda a cocina de un golpe.
 
 const piezas = (n: number) => (n === 1 ? '1 pieza' : `${n} piezas`)
+/** Para buscar sin fijarse en acentos ni mayúsculas. */
+const sinAcentos = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
 
 // ─── La carta ───────────────────────────────────────────────────────────────
 
@@ -181,72 +190,6 @@ function Ficha({
 
 type AlAgregarOpciones = (p: Platillo, opciones: Opciones, cantidad: number, nota?: string) => void
 
-/** Lo que se elige al personalizar: opciones por grupo, cantidad y nota para cocina. */
-function useEleccion(p: Platillo) {
-  const [opciones, setOpciones] = useState<Opciones>(() => opcionesDe(p))
-  const [cantidad, setCantidad] = useState(1)
-  const [nota, setNota] = useState('')
-  const alternar = (g: GrupoId, id: string) =>
-    setOpciones((o) => {
-      const tiene = o[g] ?? []
-      if (GRUPOS[g].modo === 'una') return { ...o, [g]: [id] }
-      return { ...o, [g]: tiene.includes(id) ? tiene.filter((x) => x !== id) : [...tiene, id] }
-    })
-  return { opciones, alternar, cantidad, setCantidad, nota, setNota, importe: precioDe(p, opciones) * cantidad }
-}
-type Eleccion = ReturnType<typeof useEleccion>
-
-/** Los grupos de opciones y la nota para cocina, en el desplegable que sale del botón «Personalizar». */
-function Grupos({ p, e }: { p: Platillo; e: Eleccion }) {
-  const idNota = useId()
-  return (
-    <div className="grid gap-5">
-      {p.grupos?.map((g) => {
-        const grupo = GRUPOS[g]
-        return (
-          <fieldset key={g}>
-            <legend className="flex w-full items-baseline justify-between gap-3">
-              <span className="text-[0.9375rem] font-medium">{grupo.nombre}</span>
-              <span className="a-etiqueta">{grupo.modo === 'una' ? 'Elige uno' : 'Los que quieras'}</span>
-            </legend>
-            {/* «Elige uno» es un grupo de radios (flechas para cambiar); «Los que quieras», botones que se alternan. */}
-            <div role={grupo.modo === 'una' ? 'radiogroup' : undefined} aria-label={grupo.modo === 'una' ? grupo.nombre : undefined} className="mt-2.5 flex flex-wrap gap-2">
-              {grupo.opciones.map((o, j) => {
-                const puesta = e.opciones[g]?.includes(o.id) ?? false
-                const una = grupo.modo === 'una'
-                const alguna = (e.opciones[g]?.length ?? 0) > 0
-                const marca = una ? { role: 'radio', 'aria-checked': puesta, tabIndex: puesta || (!alguna && j === 0) ? 0 : -1, onKeyDown: teclasRadio } : { 'aria-pressed': puesta }
-                return (
-                  <button key={o.id} type="button" {...marca} onClick={() => e.alternar(g, o.id)} className={cx('a-pestana', !puesta && 'a-hundido')}>
-                    {o.nombre}
-                    {o.precio && <span className={cx('font-normal tabular-nums', puesta ? 'opacity-80' : 'text-suave')}>+{mxn0(o.precio)}</span>}
-                  </button>
-                )
-              })}
-            </div>
-          </fieldset>
-        )
-      })}
-      <div>
-        <label htmlFor={idNota} className="text-[0.9375rem] font-medium">
-          Nota para cocina
-        </label>
-        <input
-          id={idNota}
-          type="text"
-          name="nota"
-          value={e.nota}
-          maxLength={60}
-          autoComplete="off"
-          onChange={(ev) => e.setNota(ev.target.value)}
-          placeholder="Por ejemplo: alergia a la nuez…"
-          className="a-hundido mt-2.5 block h-11 w-full rounded-control px-4 text-[0.9375rem] outline-offset-2 placeholder:text-suave"
-        />
-      </div>
-    </div>
-  )
-}
-
 /** Cantidad y «Agregar · $»: el pie del desplegable. */
 function PieEleccion({ p, e, alAgregar, alCerrar }: { p: Platillo; e: Eleccion; alAgregar: AlAgregarOpciones; alCerrar: () => void }) {
   return (
@@ -311,6 +254,9 @@ function CajaEleccion({ p, alAgregar, alCerrar }: { p: Platillo; alAgregar: AlAg
 
 // ─── La comanda ─────────────────────────────────────────────────────────────
 
+/** Abrir una línea de la comanda (ui/comanda/hoja-linea.tsx): la hoja vive en la pantalla, no en cada línea. */
+const AbrirLinea = createContext<(l: Linea) => void>(() => {})
+
 /**
  * Antes de quitar una línea, si el foco estaba en ella, se lo pasa a un lugar lógico: la tecla de la línea que le
  * sigue, o la anterior, o el encabezado de la comanda si se queda vacía. Así nunca cae en <body>.
@@ -328,6 +274,9 @@ function LineaComanda({ l, mesa, marca, hecha }: { l: Linea; mesa: number; marca
   const p = platilloDe(l.platillo)
   const resumen = resumenDe(l)
   const li = useRef<HTMLLIElement>(null)
+  const abrir = useContext(AbrirLinea)
+  // Cocina lo agotó cuando ya estaba en la comanda, sin enviar: no puede salir.
+  const agotado = !l.enviada && !!p.agotado
   const cambiar = (n: number) => {
     if (n <= 0) {
       adonde(li.current)
@@ -344,19 +293,33 @@ function LineaComanda({ l, mesa, marca, hecha }: { l: Linea; mesa: number; marca
         <Contador etiqueta={p.nombre} valor={l.cantidad} alCambiar={cambiar} quita />
       )}
       <span className={cx('min-w-0', !l.enviada && 'pt-1.5')}>
-        <span className={cx('block text-[0.875rem] leading-snug text-pretty', l.enviada ? 'text-suave' : 'font-medium')}>
-          {p.nombre}
-          {/* Cocina ya la tachó: la mesera lo ve en su comanda. */}
-          {hecha && (
-            <span className="a-cambia ml-1.5 inline-flex translate-y-[2px] text-bien">
-              <Ico icon={Tick02Icon} size={14} stroke={2} />
-              <span className="sr-only">, lista en cocina</span>
-            </span>
-          )}
-        </span>
-        {resumen && <span className="a-etiqueta mt-0.5 block text-pretty">{resumen}</span>}
+        {/* La línea se abre: por enviar se edita o se deja para después; ya en cocina se cancela o se vuelve cortesía. */}
+        <button type="button" className="a-linea-abre" aria-haspopup="dialog" onClick={() => abrir(l)}>
+          <span className={cx('block text-[0.875rem] leading-snug text-pretty', l.enviada ? 'text-suave' : 'font-medium')}>
+            {p.nombre}
+            {/* Cocina ya la tachó: la mesera lo ve en su comanda. */}
+            {hecha && (
+              <span className="a-cambia ml-1.5 inline-flex translate-y-[2px] text-bien">
+                <Ico icon={Tick02Icon} size={14} stroke={2} />
+                <span className="sr-only">, lista en cocina</span>
+              </span>
+            )}
+          </span>
+          {resumen && <span className="a-etiqueta mt-0.5 block text-pretty">{resumen}</span>}
+          <span className="sr-only">. {l.enviada ? 'Cancelar o hacer cortesía' : 'Editar'}</span>
+        </button>
+        {l.despues && (
+          <Estado tono="neutro" className="a-cambia mt-1">
+            Va después
+          </Estado>
+        )}
+        {agotado && (
+          <Estado tono="mal" className="a-cambia mt-1">
+            Se agotó: quítalo
+          </Estado>
+        )}
       </span>
-      <span className={cx('text-[0.875rem] tabular-nums', l.enviada ? 'text-suave' : 'pt-1.5 font-medium')}>{mxn0(importeDe(l))}</span>
+      <span className={cx('text-[0.875rem] tabular-nums', l.enviada ? 'text-suave' : 'pt-1.5 font-medium')}>{l.cortesia ? 'Cortesía' : mxn0(importeDe(l))}</span>
     </li>
   )
 }
@@ -387,7 +350,7 @@ function Lineas({ lineas, mesa, color, antes, hechas }: { lineas: readonly Linea
 }
 
 /** Lo que cambia la altura o el lugar de una línea (no su cantidad). */
-const claveLinea = (l: Linea) => `${l.id}:${l.enviada ? 'e' : 'n'}:${resumenDe(l)}`
+const claveLinea = (l: Linea) => `${l.id}:${l.enviada ? 'e' : 'n'}:${resumenDe(l)}:${l.despues ? 'd' : ''}${!l.enviada && platilloDe(l.platillo).agotado ? 'a' : ''}`
 
 function Grupo({ g, mesa, hechas }: { g: { id: Categoria; nombre: string; lineas: Linea[] }; mesa: number; hechas?: ReadonlySet<string> }) {
   const ul = useRef<HTMLUListElement>(null)
@@ -534,9 +497,26 @@ function Comanda({ mesa, cifras, enMenu, espera, alEnviar }: { mesa: Mesa; cifra
     const t = window.setTimeout(() => setAhora(Date.now()), Math.max(0, ultima.supo + DICE_LLEGO - Date.now()) + 30)
     return () => window.clearTimeout(t)
   }, [ultima?.id, ultima?.supo])
+  // Lo que sale ahora: lo nuevo que no «va después» (si sólo queda eso, es su momento). Nada sale con un agotado.
+  const salen = porSalir(lineas)
+  const soloDespues = nuevas.length > 0 && nuevas.every((l) => l.despues)
+  const esperan = soloDespues ? 0 : totalDe(nuevas.filter((l) => l.despues))
+  const hayAgotado = salen.some((l) => platilloDe(l.platillo).agotado)
   const boton =
     nuevas.length > 0
-      ? { clave: 'enviar', icono: ChefHatIcon, alHacer: alEnviar, dice: <>Enviar a cocina{cifras.porEnviar > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(cifras.totalNuevas)}</span>}</> }
+      ? hayAgotado
+        ? { clave: 'agotado', icono: Alert02Icon, quieto: true, dice: <>Quita lo agotado para enviar</> }
+        : {
+            clave: soloDespues ? 'despues' : 'enviar',
+            icono: ChefHatIcon,
+            alHacer: alEnviar,
+            dice: (
+              <>
+                {soloDespues ? 'Enviar lo que iba después' : 'Enviar a cocina'}
+                {cifras.porEnviar > 0 && <span className="font-normal tabular-nums opacity-80"> · {mxn0(Math.max(0, cifras.totalNuevas - esperan))}</span>}
+              </>
+            ),
+          }
       : faseUltima === 'fallo'
         ? {
             clave: 'reintentar',
@@ -652,7 +632,7 @@ function Comanda({ mesa, cifras, enMenu, espera, alEnviar }: { mesa: Mesa; cifra
         <div className="mt-1 flex items-end justify-between gap-3">
           <dt className="pb-1 text-[0.9375rem] font-medium">Total</dt>
           <dd>
-            <Cifra key={mesa.n} valor={cifras.total} decimales={2} prefijo="$" lectura={mxn(cifras.total)} ya={enMenu} className="a-comanda-total text-[2.5rem]" />
+            <Cifra key={mesa.n} valor={cifras.total} decimales={2} prefijo="$" lectura={mxn(cifras.total)} ya className="a-comanda-total text-[2.5rem]" />
           </dd>
         </div>
       </dl>
@@ -670,8 +650,15 @@ function Comanda({ mesa, cifras, enMenu, espera, alEnviar }: { mesa: Mesa; cifra
             antes={Invoice01Icon}
             disabled={total === 0}
             onClick={() => {
+              const antes = mesa
               pedirCuenta(mesa.n)
-              avisar({ titulo: `La mesa ${mesa.n} pidió la cuenta`, detalle: mxn(total), tono: 'alerta', icono: Invoice01Icon })
+              avisar({
+                titulo: `La mesa ${mesa.n} pidió la cuenta`,
+                detalle: mxn(total),
+                tono: 'alerta',
+                icono: Invoice01Icon,
+                accion: { texto: 'Deshacer', alHacer: () => restaurarMesa(antes, 'cuenta') && momento('deshacer') },
+              })
             }}
           >
             Pedir la cuenta
@@ -695,12 +682,21 @@ const CIERRA_TRAS_LLEGAR = 900
  * desde el menú, el menú espera la respuesta: se cierra cuando cocina dice que llegó, y si no llega se queda abierto
  * con «Reintentar».
  */
-function ComandaPildora({ mesa, cifras, llega, alEnviar }: { mesa: Mesa; cifras: Cifras; llega: boolean; alEnviar: (e: MouseEvent<HTMLElement>) => string | null }) {
+function ComandaPildora({ mesa, cifras, llega, alEnviar, vuelve, alAbrir }: { mesa: Mesa; cifras: Cifras; llega: boolean; alEnviar: (e: MouseEvent<HTMLElement>) => string | null; /** Sube cada vez que se cierra la hoja de un platillo que se abrió desde aquí: el menú vuelve a abrirse. */ vuelve: number; alAbrir: (abierto: boolean) => void }) {
   const s = useSesion()
   const { tema } = usePrefs()
   const lineas = lineasDe(s, mesa.n)
   const previo = s.previo[mesa.n] ?? 0
   const [abierto, setAbierto] = useState(false)
+  useEffect(() => {
+    alAbrir(abierto)
+  }, [abierto])
+  // La hoja de un platillo cierra este menú (es un diálogo); al terminar, se vuelve a donde se estaba: la comanda.
+  useEffect(() => {
+    if (vuelve === 0) return
+    const t = window.setTimeout(() => setAbierto(true), seMueve() ? 240 : 0)
+    return () => window.clearTimeout(t)
+  }, [vuelve])
   const hay = lineas.length > 0 || previo > 0 || !!mesa.cocina
   const oculta = !hay && !llega && !abierto
   const porEnviar = cifras.porEnviar
@@ -799,6 +795,27 @@ export default function Orden() {
   const ahora = { piezas: piezasDe(lineas), porEnviar: piezasDe(nuevas), total, totalNuevas: totalDe(nuevas) }
   const cifras = useConLaGota(ahora, `${mesa.n}|${ahora.piezas}|${ahora.porEnviar}|${total}|${ahora.totalNuevas}`)
   const [categoria, setCategoria] = useState<Categoria>('entradas')
+  // La carta es viva: cocina agota y repone, la dueña cambia precios (site/carta.ts).
+  const carta = enCarta(useCarta())
+  // Buscar en toda la carta: la tira de categorías se vuelve el campo (`null`: cerrada).
+  const [busca, setBusca] = useState<string | null>(null)
+  const texto = sinAcentos(busca?.trim() ?? '')
+  const visibles = texto ? carta.filter((p) => sinAcentos(`${p.nombre} ${p.nota}`).includes(texto)) : carta.filter((p) => p.categoria === categoria)
+  // La línea de la comanda que está abierta (editar, va después, cancelar, cortesía).
+  const [abierta, setAbierta] = useState<string | null>(null)
+  // En el teléfono la comanda es un menú, y la hoja lo cierra: se recuerda si se vino de ahí para volver al cerrar.
+  const menuAbierto = useRef(false)
+  const delMenu = useRef(false)
+  const [vuelve, setVuelve] = useState(0)
+  const abrirLinea = (l: Linea) => {
+    delMenu.current = menuAbierto.current
+    setAbierta(l.id)
+  }
+  const cerrarLinea = () => {
+    setAbierta(null)
+    if (delMenu.current) setVuelve((n) => n + 1)
+    delMenu.current = false
+  }
   const ancho = useMedia('(min-width: 1024px)')
   const idPanel = useId()
   const rejilla = useRef<HTMLDivElement>(null)
@@ -888,7 +905,7 @@ export default function Orden() {
     )
 
   return (
-    <>
+    <AbrirLinea.Provider value={abrirLinea}>
       {/* El encabezado va en la columna de la carta: así la comanda empieza arriba, a su lado, y le cabe más. */}
       <div ref={rejilla} className="a-orden-rejilla grid grid-cols-1 items-start gap-4 pt-4 sm:pt-8 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7 xl:col-span-8">
@@ -908,15 +925,63 @@ export default function Orden() {
           </Suelta>
           <h2 className="sr-only">Carta</h2>
           <Suelta i={0}>
-            <Pestanas valor={categoria} alCambiar={setCategoria} cuenta={porCategoria} idPanel={idPanel} />
+            {/* Las categorías y, a su lado, la lupa: al tocarla la tira se vuelve el campo de búsqueda. */}
+            <div className="flex items-center gap-2">
+              <div key={busca === null ? 'tira' : 'campo'} className="a-cambia min-w-0 flex-1">
+                {busca === null ? (
+                  <Pestanas valor={categoria} alCambiar={setCategoria} cuenta={porCategoria} idPanel={idPanel} />
+                ) : (
+                  <input
+                    type="search"
+                    name="buscar-carta"
+                    autoFocus
+                    autoComplete="off"
+                    enterKeyHint="search"
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Escape' && setBusca(null)}
+                    aria-label="Buscar en la carta"
+                    placeholder="Buscar en toda la carta…"
+                    className="a-hundido a-buscar block h-11 w-full rounded-full px-5 text-[0.9375rem] outline-offset-2 placeholder:text-suave"
+                  />
+                )}
+              </div>
+              <button type="button" className="a-redondo shrink-0" aria-label={busca === null ? 'Buscar en la carta' : 'Cerrar la búsqueda'} aria-expanded={busca !== null} onClick={() => setBusca(busca === null ? '' : null)}>
+                <Ico icon={busca === null ? Search01Icon : Cancel01Icon} size={18} />
+              </button>
+            </div>
           </Suelta>
           {/* El panel es un div y adentro va la lista: con role en el <ul> los platillos perdían su «lista, N elementos». */}
-          <div key={categoria} id={idPanel} role="tabpanel" onPointerEnter={(e) => calentarGota(e.currentTarget)} aria-label={CATEGORIAS.find((c) => c.id === categoria)!.nombre} className="mt-4">
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {CARTA.filter((p) => p.categoria === categoria).map((p, j) => (
-                <Ficha key={p.id} p={p} i={1 + Math.floor(j / 3)} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alAgregarCon={agregarPersonalizado} />
-              ))}
-            </ul>
+          <div
+            key={busca === null ? categoria : 'busca'}
+            id={idPanel}
+            role={busca === null ? 'tabpanel' : 'region'}
+            onPointerEnter={(e) => calentarGota(e.currentTarget)}
+            aria-label={busca === null ? CATEGORIAS.find((c) => c.id === categoria)!.nombre : 'Resultados de la búsqueda'}
+            className="mt-4"
+          >
+            {busca !== null && (
+              <p className="a-etiqueta mb-3" role="status">
+                {!texto ? 'Escribe el nombre o un ingrediente.' : visibles.length === 0 ? '' : visibles.length === 1 ? '1 platillo' : `${visibles.length} platillos`}
+              </p>
+            )}
+            {visibles.length > 0 && (!busca || texto) ? (
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {visibles.map((p, j) => (
+                  <Ficha key={p.id} p={p} i={1 + Math.floor(j / 3)} cantidad={cuantas(p.id)} alAgregar={(origen) => agregarConGota(p, opcionesDe(p), origen)} alCambiar={(n, origen) => cambiarEnFicha(p, n, origen)} alAgregarCon={agregarPersonalizado} />
+                ))}
+              </ul>
+            ) : (
+              texto && (
+                <div className="a-cambia grid place-items-center px-6 py-14 text-center">
+                  <p className="text-[1.25rem] font-light tracking-[-0.02em] text-balance">Nada en la carta con «{busca?.trim()}»</p>
+                  <p className="a-etiqueta mt-2 max-w-[40ch] text-pretty">Prueba con otra palabra, o cierra la búsqueda para ver la carta por categorías.</p>
+                  <Boton tono="secundario" className="mt-5" onClick={() => setBusca(null)}>
+                    Ver la carta
+                  </Boton>
+                </div>
+              )
+            )}
           </div>
         </div>
 
@@ -928,8 +993,9 @@ export default function Orden() {
         )}
       </div>
 
-      {!ancho && <ComandaPildora mesa={mesa} cifras={cifras} llega={llega} alEnviar={enviar} />}
-    </>
+      {!ancho && <ComandaPildora mesa={mesa} cifras={cifras} llega={llega} alEnviar={enviar} vuelve={vuelve} alAbrir={(v) => (menuAbierto.current = v)} />}
+      <HojaLinea linea={lineas.find((l) => l.id === abierta) ?? null} mesa={mesa.n} alCerrar={cerrarLinea} />
+    </AbrirLinea.Provider>
   )
 }
 
