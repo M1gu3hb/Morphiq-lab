@@ -19,7 +19,7 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 | 5 | UX de todo el flujo y lo que falta (según la auditoría) + ayuda | **hecho** |
 | 6 | Sonido nuevo (bibliotecas con licencia, dos familias) | **hecho** |
 | 7 | APK Android (`morphiq-pos-apps`, cliente `morphiqpos`) | **hecho; falta un comando** (la firma) |
-| 8 | Pasada final (slop, guías web, accesibilidad, turno completo por rol) | pendiente |
+| 8 | Pasada final (slop, guías web, accesibilidad, turno completo por rol) | **en curso** (lista abajo) |
 
 ## Bloque 1 · hecho
 
@@ -159,6 +159,43 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - [ ] Después de publicar: proyecto de Vercel para su página de descargas (`CLIENTE=morphiqpos`).
 - [ ] Otro «Morphiq POS» viene en la rama `par2/cliente-morphiq` (PR 4): decidir el nombre antes de
       publicar. Ver `NOTAS.md` §11.7.
+
+## Bloque 8 · en curso
+
+Las tres auditorías (diseño «slop», pautas de interfaz y accesibilidad WCAG 2.1 AA) ya se hicieron
+sobre todo el POS; lo que sigue son sus arreglos y el turno completo por papel.
+
+- [x] **Mesas, Orden y Cocina**: «Deshacer» en lo que quita (separar mesas, quitar una línea, quitar
+      cortesía, «Sale»), regiones vivas montadas de antemano, foco que vuelve a quien abrió, «Cancelar»
+      después de las mesas destino en la mudanza, «11 min 40 s · meta 14 min».
+- [x] **Cobrar, Corte, Día y Negocio**: las cifras de cada persona cuadran con «Faltan» (con
+      centavos), la leyenda de puntitos fuera, métricas bien rotuladas, tarjeta rechazada y fallo de
+      impresión como alerta, la cifra tecleada se oye, el teclado físico escribe en las hojas.
+- [x] **Patrón «el botón que dice lo que falta»**: `aria-disabled` en vez de `disabled` (conserva foco
+      y clic; al tocarlo lleva al primer campo que falta). CSS: `:is(:disabled, [aria-disabled='true'])`
+      en `.a-boton`, `.a-redondo`, `.a-contador-tecla`, `.s-pila-b`.
+- [x] **Inicio sin portada de venta**: el titular es el turno («14 mesas ocupadas, 3 por cobrar y 7
+      comandas en cocina»), tarjetas con jerarquía (Mesas y Cobrar grandes) y datos de la sesión. La
+      tarjeta tocada «se abre» hacia la pantalla (`data-abre` → `data-se-abre`, `site/router.tsx`).
+- [x] **Teléfono, dueña**: la cápsula muestra el servicio, su casa y «Más» (`site/navegacion.tsx`;
+      `Menu sencillo` en `ui/menus.tsx`).
+- [x] **Avisos**: el que sale queda debajo del que pasa al frente (sin isla vacía), se oyen dentro de
+      una hoja abierta y F6 lleva el foco al aviso (`ui/aviso.tsx`).
+- [ ] **Material**: botón líquido apagado sin lente congelada ni aro rosa (`ui/controles.tsx`);
+      `Segmentado` apagado con `aria-disabled`; contraste (tinta sobre el acento en Brasa y Humo
+      claros, ficha sólida en Eléctrico y Uva, aro vacío del PIN, pieza tachada, mesa apagada,
+      «Agotado»); blancos de 44 px en `talla="chico"`, `.a-quien-boton` y pestaña chica; «calma»
+      completa (lista en la auditoría de accesibilidad §3) y oyente de `prefers-reduced-motion`.
+- [ ] **Guía, panel y gerencia**: un solo latido del halo y ~10 px de aire; la tarjeta no tapa; Esc
+      coordinado (hoja → panel → guía → mudanza); «Atrás» con `aria-disabled`; tira de secciones del
+      panel con desvanecido; «Pantalla completa» como interruptor en su grupo; «Deshacer» en «Pegar
+      configuración» y «La caja al empezar»; `pedirAutorizacion` con qué · cifra · motivo separados.
+- [ ] **Sueltos**: logo sin 404 (`/brand/logo/*.svg` no existe; en `site/brand/` hay `mh-mark.png` y
+      `morphiq-logo*.webp`), Vitrina con jerarquía, rótulo «Barra» sobre la barra, la hora de la puerta
+      igual que adentro, columna de importes en «Tickets del turno».
+- [ ] **Turno completo por papel** desde el PIN (1111 · 2222 · 3333 · 4444), con sonido y fondo
+      WebGL, a 390, 1024 y 1440, en claro y oscuro, más una corrida en «calma»; arreglar lo que salga.
+- [ ] Actualizar `AUDITORIA-UX.md` (lo resuelto y lo que queda de pulido) y `NOTAS.md` §11.8.
 
 ## Decisiones que valen para toda la ronda
 
