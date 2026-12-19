@@ -257,5 +257,5 @@ Severidad: **confunde** (la persona duda o se equivoca) · **pulido** (se nota, 
 - pulido · El panel de personalización tarda en abrir con el fondo WebGL en el entorno de prueba (sin GPU) · `site/panel/panel.tsx`
 
 **Fuera del código**
-- confunde · El comando de la APK firmada (`NOTAS.md` §11.7): hasta correrlo el POS no ofrece la descarga
+- confunde · La APK firmada (`NOTAS.md` §11.9) ya se baja desde el POS, servida desde el Lab; queda publicar el release y el canal desde la computadora de Miguel (comando de §11.7)
 - confunde · Decidir el nombre de la app antes de publicar: hay un PR abierto en `morphiq-pos-apps` con otro nombre

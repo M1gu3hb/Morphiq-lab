@@ -156,6 +156,9 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - [ ] **Falta la firma**: en la máquina que la tiene, desde la raíz de `morphiq-pos-apps`,
       `MORPHIQ_FIRMA="<ruta>/firma.properties" node scripts/publicar-android.mjs morphiqpos`.
       Hasta entonces el POS no ofrece la descarga.
+- [x] La APK firmada con la llave propia de la demo (1.0.2) se baja ya desde el POS, servida desde el Lab
+      tras el candado (`NOTAS.md` §11.9); el canal de GitHub gana cuando tenga una versión más alta.
+      Queda publicar release y canal desde la computadora de Miguel.
 - [ ] La APK no se abrió en ningún aparato (aquí no corre el emulador). El ícono es provisional.
 - [ ] Después de publicar: proyecto de Vercel para su página de descargas (`CLIENTE=morphiqpos`).
 - [ ] Otro «Morphiq POS» viene en la rama `par2/cliente-morphiq` (PR 4): decidir el nombre antes de

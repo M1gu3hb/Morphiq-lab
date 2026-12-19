@@ -3030,3 +3030,17 @@ coincide con la parada (0 px) en los tres estilos de marca, plegada y desplegada
 - Safari/iOS y un teléfono de verdad: todo se midió en Chromium. Falta ver con GPU el viaje del lente
   de la barra (~2 s sin ella) y la apertura del panel con el fondo WebGL. El pulido que queda, con
   su archivo, está en `AUDITORIA-UX.md` §5.
+
+### 11.9 APK firmada en el Lab
+
+La app de demostración tiene **llave propia** (no la de depuración ni la de Don Poncho). Certificado
+SHA-256: `c1d8d71dc3c5c079860ff35abc9bf03c9c861be808dc7fcadabecf7bf59e8093`. Con ella se firmó `Morphiq-POS-1.0.2.apk` (versión 1.0.2, código 4, 3 504 412 bytes).
+
+- **Dónde vive.** `assets/app/Morphiq-POS-1.0.2.apk`: la construcción la copia a `dist/morphiqpos/assets/app/`
+  y se sirve tras el candado, igual que la de `/pet` (ruta exacta en el `matcher` de `middleware.js`; una versión
+  nueva se agrega ahí junto con su archivo). El service worker no la guarda: no coincide con nada de lo que cachea.
+- **Cómo la ofrece el POS.** En un Android fuera de la app, `src/site/apk.ts` ofrece la del Lab de inmediato y
+  luego pregunta al canal de GitHub: si trae una versión **más alta**, gana la del canal; si no existe (404),
+  falla o no trae ninguna, se queda la del Lab. El archivo baja con el nombre `Morphiq-POS-1.0.2.apk`.
+- **Pendiente, desde la computadora de Miguel.** Crear el release y el canal `canal-morphiqpos` con
+  `MORPHIQ_FIRMA` apuntando al archivo de firma de la demo (`firma-morphiqpos.properties`), como en §11.7.
