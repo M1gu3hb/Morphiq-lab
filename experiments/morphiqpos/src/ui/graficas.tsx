@@ -373,7 +373,25 @@ export function Reparto({ partes, etiqueta, className, cargando, vacia }: { part
 
 export type BarraHora = { clave: string; valor: number; /** Lo de ayer a esa hora: una marca fina sobre la columna. */ antes?: number; pronostico?: boolean; ahora?: boolean; texto: string }
 
-export function GraficaHoras({ barras, etiqueta, alto = 168, className, cargando, vacia }: { barras: readonly BarraHora[]; etiqueta: string; alto?: number; className?: string } & EstadoGrafica) {
+export function GraficaHoras({
+  barras,
+  etiqueta,
+  alto = 168,
+  paso = 'hora por hora',
+  rotulo = 'Ahora',
+  className,
+  cargando,
+  vacia,
+}: {
+  barras: readonly BarraHora[]
+  etiqueta: string
+  alto?: number
+  /** Cómo se recorre con las flechas, para quien no ve: «hora por hora», «día por día». */
+  paso?: string
+  /** El nombre de la barra en curso bajo su marca: «Ahora», «Hoy». */
+  rotulo?: string
+  className?: string
+} & EstadoGrafica) {
   const e = useEntrada()
   // En reposo señala la hora en curso; en un día ya cerrado, la mejor hora.
   const enCurso = barras.findIndex((b) => b.ahora)
@@ -408,7 +426,7 @@ export function GraficaHoras({ barras, etiqueta, alto = 168, className, cargando
       <div
         role="group"
         tabIndex={0}
-        aria-label={`${etiqueta}. Con las flechas se recorre hora por hora.`}
+        aria-label={`${etiqueta}. Con las flechas se recorre ${paso}.`}
         onKeyDown={tecla}
         onBlur={() => {
           setActiva(null)
@@ -454,12 +472,12 @@ export function GraficaHoras({ barras, etiqueta, alto = 168, className, cargando
         </div>
         <div aria-hidden className="relative mt-2.5 flex text-[0.6875rem] text-tenue tabular-nums">
           {barras.map((b, j) => (
-            <span key={b.clave} className={cx('flex-1 text-center', j === i && 'font-semibold text-tinta', b.ahora && 'font-semibold text-tinta', j % 2 === 1 && !b.ahora && 'max-sm:invisible')}>
+            <span key={b.clave} className={cx('flex-1 text-center', j === i && 'font-semibold text-tinta', b.ahora && 'font-semibold text-tinta', n > 16 ? j % 3 !== (n - 1) % 3 && 'invisible' : j % 2 === 1 && !b.ahora && 'max-sm:invisible')}>
               {b.clave}
               {b.ahora && (
                 // La hora en curso lleva su nombre bajo la cifra: la tinta de la barra no es lo único que la distingue.
                 <span className="absolute top-full mt-1 -translate-x-1/2 text-[0.625rem] font-semibold tracking-wide uppercase" style={{ left: `${((j + 0.5) / n) * 100}%` }}>
-                  Ahora
+                  {rotulo}
                 </span>
               )}
             </span>
