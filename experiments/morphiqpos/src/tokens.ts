@@ -50,7 +50,7 @@ export const PALETAS: Record<PaletaId, { nombre: string; lema: string } & Record
   brasa: {
     nombre: 'Brasa',
     lema: 'naranja, magenta y rosa',
-    light: { malla: ['#fff4ea', '#ff9b3f', '#ff4d92', '#ffc3dc', '#ff7b5e'], papel: '#f8f4f1', acento: '#ff5a2e', acentoTinta: '#ffffff', sombra: '120 40 60' },
+    light: { malla: ['#fff4ea', '#ff9b3f', '#ff4d92', '#ffc3dc', '#ff7b5e'], papel: '#f8f4f1', acento: '#ff5a2e', acentoTinta: '#1f0c04', sombra: '120 40 60' },
     dark: { malla: ['#190f0b', '#8e3d0e', '#7c1942', '#3c1510', '#c4520f'], papel: '#170f0c', acento: NARANJA, acentoTinta: '#221005', sombra: '0 0 0' },
   },
   uva: {
@@ -62,7 +62,7 @@ export const PALETAS: Record<PaletaId, { nombre: string; lema: string } & Record
   humo: {
     nombre: 'Humo',
     lema: 'ahumado con brasa',
-    light: { malla: ['#fcf7f1', '#ffb56d', '#f26d3c', '#f4e4d4', '#ffd8a6'], papel: '#f7f4f0', acento: '#f0642f', acentoTinta: '#ffffff', sombra: '110 60 30' },
+    light: { malla: ['#fcf7f1', '#ffb56d', '#f26d3c', '#f4e4d4', '#ffd8a6'], papel: '#f7f4f0', acento: '#f0642f', acentoTinta: '#1f0c04', sombra: '110 60 30' },
     dark: { malla: ['#14100d', '#60300e', '#2c1e15', '#8e420f', '#3c2617'], papel: '#130f0d', acento: NARANJA, acentoTinta: '#221005', sombra: '0 0 0' },
   },
 }

@@ -65,6 +65,12 @@
   padding-inline: 1rem;
   font-size: 0.875rem;
 }
+/* 40 px a la vista, 44 al tacto: el área crece 2 px por lado sin mover nada (igual que .a-redondo). */
+.a-boton[data-talla='chico']::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
 .a-boton-contenido {
   display: inline-flex;
   align-items: center;
@@ -327,40 +333,36 @@
   position: relative;
   transition:
     scale 160ms var(--ease-out),
-    box-shadow 200ms var(--ease-out);
+    box-shadow 200ms var(--ease-out),
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
 }
 .a-liquido-texto {
   transition: opacity 160ms var(--ease-out);
 }
-.a-liquido:not(:disabled):not([data-cargando]):active,
+.a-liquido:not(:disabled, [aria-disabled='true']):not([data-cargando]):active,
 .a-liquido[data-forzar='presionado'] {
   scale: 0.97;
 }
 @media (hover: hover) and (pointer: fine) {
-  .a-liquido:not(:disabled):not([data-cargando]):hover {
+  .a-liquido:not(:disabled, [aria-disabled='true']):not([data-cargando]):hover {
     box-shadow: 0 10px 22px -10px rgb(var(--a-sombra) / 0.4);
   }
 }
 .a-liquido[data-forzar='encima'] {
   box-shadow: 0 10px 22px -10px rgb(var(--a-sombra) / 0.4);
 }
-.a-liquido:disabled {
+/* Apagado: un material quieto. Sin lente (el componente no la monta), sin la sombra que lo levanta y sin
+   el filo encendido: un pozo del mismo contorno con su letra en tinta suave. Vale igual con `aria-disabled`
+   (el botón que dice lo que falta conserva el foco y el clic). Al encenderse, fondo y sombra se funden. */
+.a-liquido.a-flotante:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   color: var(--a-tinta-suave);
-  opacity: 1;
-  pointer-events: none;
-}
-.a-liquido:disabled::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  border-radius: inherit;
   background: var(--a-cristal-hundido);
   box-shadow: inset 0 0 0 1px var(--a-raya);
 }
-.a-liquido:disabled .a-liquido-texto {
-  z-index: 6;
+.a-liquido:disabled {
+  pointer-events: none;
 }
 .a-liquido[data-cargando] {
   cursor: progress;
@@ -371,11 +373,17 @@
 .a-liquido .a-giro {
   z-index: 10;
 }
+[data-movimiento='calma'] .a-liquido {
+  scale: none !important;
+}
 
-/* Un segmentado deshabilitado: no recibe nada y se ve atenuado, pero se lee. */
+/* Un segmentado deshabilitado: no cambia y se ve atenuado, pero se lee y el teclado llega a él. */
 .a-inerte {
   opacity: 0.72;
   cursor: not-allowed;
+}
+.a-inerte > * {
+  pointer-events: none;
 }
 
 /* ── Píldoras ────────────────────────────────────────────────────────────── */
@@ -933,6 +941,17 @@
     transform 110ms var(--ease-out),
     box-shadow 110ms var(--ease-out),
     color 160ms var(--ease-out);
+}
+/* Dentro de una hoja oscura la tecla y la hoja son del mismo cristal y la sombra del canto no se ve: el teclado
+   quedaba dibujado en línea, distinto al de la página. Ahí la tecla sube un punto de luz y su canto se marca
+   con una sombra que sí se lee sobre la hoja (vale para el teclado de caja y el del PIN de gerencia). */
+[data-theme='dark'] dialog .a-tecla:where(:not(:disabled)) {
+  background: color-mix(in srgb, var(--a-tinta) 6%, var(--a-cristal-fuerte));
+  box-shadow:
+    inset 0 0 0 1px var(--a-filo),
+    inset 0 1.5px 0 var(--a-brillo),
+    0 3px 0 -1px rgb(0 0 0 / 0.55),
+    0 calc(9px + var(--h) * 2px) calc(14px + var(--h) * 3px) -8px rgb(0 0 0 / 0.6);
 }
 /* En tabletas bajas (1024 × 768) el teclado se aprieta para que el botón de cobrar quede a la vista. */
 @media (min-width: 1024px) and (max-height: 820px) {
@@ -1793,4 +1812,17 @@
   .a-giro {
     animation: none;
   }
+}
+
+/* ── Calma: las piezas que se arrastran ──────────────────────────────────── */
+/* Con «calma» (o con el movimiento reducido del sistema) nada se encoge ni crece al tocarlo, arrastrarlo o pasar
+   por encima: el bloque, la perilla, el dial, la regla y los días del calendario responden sólo con luz. */
+[data-movimiento='calma'] :is(.a-bloque, .a-regla-hora, .a-calendario-dia) {
+  scale: none !important;
+}
+[data-movimiento='calma'] .a-dial-anillo::before {
+  scale: none !important;
+}
+[data-movimiento='calma'] .a-perilla-cuerpo {
+  transform: none !important;
 }

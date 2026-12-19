@@ -97,7 +97,7 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
 
   return (
     <li data-e={c.id} data-comanda={c.id} tabIndex={-1} aria-label={`Comanda ${nueva ? 'nueva ' : ''}de la mesa ${c.mesa}`} className="min-w-0 rounded-ficha outline-offset-2">
-      <Tarjeta i={i} talla="ficha" silueta={false} hueco="h-full" className={cx('flex h-full flex-col p-3.5 transition-opacity duration-200 ease-out motion-reduce:transition-none [[data-movimiento=calma]_&]:transition-none', filtro !== 'todo' && completa && 'opacity-60')}>
+      <Tarjeta i={i} talla="ficha" silueta={false} hueco="h-full" className={cx('flex h-full flex-col p-3.5 transition-[background-color,box-shadow] duration-200 ease-out', filtro !== 'todo' && completa && 'a-comanda-atras')}>
         {/* Nueva: el canto de la ficha se enciende hasta que alguien la toma. */}
         <span aria-hidden className="a-ficha-luz" data-nueva={nueva ? '' : undefined} />
         <header className="flex items-start justify-between gap-3 px-1.5 pt-1.5">

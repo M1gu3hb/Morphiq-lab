@@ -5,6 +5,7 @@ import { Enlace } from '~/site/router'
 import type { RutaId } from '~/site/routes'
 
 import { cx, Ico, type IconoDe } from './base'
+import { useCalma } from './superficies-base'
 
 // Botones, píldoras y el control segmentado. El botón líquido y el segmentado son vidrio del kit
 // Liquid Glass (experimento 002), importado tal cual: aquí sólo se visten con los tokens del POS.
@@ -141,9 +142,13 @@ export function BotonLiquido({
     'a-flotante a-liquido inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-[0.9375rem] font-medium whitespace-nowrap text-tinta select-none',
     className,
   )
+  // Apagado no lleva lente: una lente quieta refracta un cuadro viejo (texto fantasma) y su filo se ve
+  // encendido. Queda el material mate del CSS, también con `aria-disabled` (el botón que dice lo que falta).
+  const apagado = !!resto.disabled || resto['aria-disabled'] === true || resto['aria-disabled'] === 'true'
+  const calma = useCalma()
   const dentro = (
     <>
-      <GlassLayer material="clear" live={vivo && !resto.disabled} blur={3} tint={0.16} />
+      {!apagado && <GlassLayer material="clear" live={vivo} blur={3} tint={0.16} swell={!calma} pull={!calma} />}
       <span className="a-liquido-texto relative z-10 inline-flex items-center gap-2">
         {children}
         {icono && <Ico icon={icono} size={18} />}
@@ -166,6 +171,8 @@ export function BotonLiquido({
 
 // ─── Control segmentado ─────────────────────────────────────────────────────
 
+const nada = () => {}
+
 /** El segmentado del kit: la selección viaja como una lente de vidrio líquido. */
 export function Segmentado<T extends string>({
   opciones,
@@ -181,7 +188,7 @@ export function Segmentado<T extends string>({
   alCambiar: (v: T) => void
   etiqueta: string
   talla?: 'sm' | 'md' | 'lg'
-  /** No recibe foco ni clics; se ve atenuado pero legible. */
+  /** No cambia, pero sigue ahí para el teclado y el lector (`aria-disabled`); se ve atenuado y legible. */
   deshabilitado?: boolean
   className?: string
 }) {
@@ -190,14 +197,14 @@ export function Segmentado<T extends string>({
       aria-label={etiqueta}
       options={opciones}
       value={valor}
-      onValueChange={alCambiar}
+      onValueChange={deshabilitado ? nada : alCambiar}
       size={talla}
       highlightClassName="bg-white shadow-[0_1px_2px_rgb(var(--a-sombra)/0.14),0_4px_10px_-4px_rgb(var(--a-sombra)/0.2)] dark:bg-[#5a473b] dark:shadow-none"
       className={cx('a-segmentado', className)}
     />
   )
   return deshabilitado ? (
-    <span inert className="a-inerte inline-flex">
+    <span role="group" aria-label={etiqueta} aria-disabled="true" className="a-inerte inline-flex">
       {tabs}
     </span>
   ) : (

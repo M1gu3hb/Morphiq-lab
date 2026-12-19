@@ -538,6 +538,17 @@ export function setTema(tema: Tema) {
   avisar()
 }
 
+// Si el sistema pide menos movimiento con la app ya abierta, la calma entra al momento; si lo suelta, vuelve
+// lo que la persona había elegido (lo guardado no se toca).
+if (typeof matchMedia === 'function')
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', (e) => {
+    const elegido = guardado(CLAVE.movimiento)
+    const efectivo: Movimiento = e.matches ? 'calma' : elegido === 'calma' || elegido === 'viva' ? elegido : 'normal'
+    raiz().setAttribute('data-movimiento', efectivo)
+    actual = { ...prefs(), movimiento: efectivo }
+    avisar()
+  })
+
 /** Con `prefers-reduced-motion` la intensidad se queda en «calma»: lo pide el sistema. */
 export const movimientoForzado = () => reducido()
 

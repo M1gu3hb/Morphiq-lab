@@ -4,13 +4,14 @@
 /* La ficha sólida: opaca, del color de la paleta. La tinta es la que pide el acento (`--a-acento-tinta`) y las
    tintas suave y tenue se acercan a ella con un poco de transparencia, que sobre el acento sigue pasando 4.5:1. */
 .a-cristal[data-ficha='solida'] {
-  /* La tinta del acento (`--a-acento-tinta`) está pensada para botones y letras grandes: en brasa claro es blanco sobre
-     #ff5a2e (3.0:1). Aquí la letra es chica, así que se elige la que pasa 4.5:1: blanco si el acento es oscuro, casi negro si no
-     (el corte, L = 0.58 en oklch, es donde ambos dan lo mismo). */
+  /* La tinta se calcula del acento, no se toma de `--a-acento-tinta`: aquí la letra es chica, así que se elige la que
+     pasa 4.5:1 con cualquier paleta: blanco si el acento es oscuro, casi negro si no (el corte, L = 0.58 en oklch,
+     es donde ambos dan lo mismo). */
   --a-ficha-tinta: oklch(from var(--a-acento) clamp(0.1, (0.58 - l) * 1000, 0.99) 0 0);
   --a-tinta: var(--a-ficha-tinta);
-  --a-tinta-suave: color-mix(in srgb, var(--a-ficha-tinta) 90%, var(--a-acento));
-  --a-tinta-tenue: color-mix(in srgb, var(--a-ficha-tinta) 80%, var(--a-acento));
+  /* 94 % y 92 %: con tinta blanca sobre el acento más difícil (eléctrico, #2f5bff) dan 4.76 y 4.62. */
+  --a-tinta-suave: color-mix(in srgb, var(--a-ficha-tinta) 94%, var(--a-acento));
+  --a-tinta-tenue: color-mix(in srgb, var(--a-ficha-tinta) 92%, var(--a-acento));
   background: linear-gradient(160deg, color-mix(in oklab, var(--a-acento) 86%, white), var(--a-acento) 70%);
   color: var(--a-ficha-tinta);
   box-shadow:

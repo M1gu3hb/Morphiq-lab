@@ -83,6 +83,10 @@
   display: block;
   animation: a-cobro-texto 260ms var(--ease-out) backwards;
 }
+/* En calma el texto no sube: aparece (también fuera de la escena, en el Corte). */
+[data-movimiento='calma'] .a-cobro-texto {
+  animation: a-aparece 160ms ease backwards;
+}
 
 /* ── El disco: terminal, pila o aro acaban siendo el mismo disco de cristal con la palomita ─────────────── */
 .a-cobro-disco {

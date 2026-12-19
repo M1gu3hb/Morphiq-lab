@@ -112,8 +112,16 @@
     rotate: 360deg;
   }
 }
+/* En calma queda quieto: un arco, sin giro (igual que .a-giro); y la píldora y sus acciones no se encogen ni suben. */
 [data-movimiento='calma'] .a-morph-gira {
-  animation-duration: 1.8s;
+  animation: none;
+  rotate: 45deg;
+}
+[data-movimiento='calma'] :is(.a-morph-pildora, .a-morph-accion) {
+  scale: none !important;
+}
+[data-movimiento='calma'] .a-morph-pildora:hover {
+  translate: none;
 }
 
 /* ── La barra ────────────────────────────────────────────────────────────── */

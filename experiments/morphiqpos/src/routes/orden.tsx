@@ -704,7 +704,8 @@ const CIERRA_TRAS_LLEGAR = 900
  */
 function ComandaPildora({ mesa, cifras, llega, alEnviar, vuelve, alAbrir }: { mesa: Mesa; cifras: Cifras; llega: boolean; alEnviar: (e: MouseEvent<HTMLElement>) => string | null; /** Sube cada vez que se cierra la hoja de un platillo que se abrió desde aquí: el menú vuelve a abrirse. */ vuelve: number; alAbrir: (abierto: boolean) => void }) {
   const s = useSesion()
-  const { tema } = usePrefs()
+  const { tema, movimiento } = usePrefs()
+  const calma = movimiento === 'calma'
   const lineas = lineasDe(s, mesa.n)
   const previo = s.previo[mesa.n] ?? 0
   const [abierto, setAbierto] = useState(false)
@@ -774,7 +775,7 @@ function ComandaPildora({ mesa, cifras, llega, alEnviar, vuelve, alAbrir }: { me
           ) : (
             // La cuenta: lo que falta por enviar; con todo servido, una palomita; mientras llega lo primero, un «+».
             <span aria-hidden data-glass-host="" className="a-carrito-cuenta">
-              <GlassLayer key={tema} material="clear" tint={0.88} blur={0} swell pull={false} pulse={porEnviar} trigger=".a-carrito-pildora" />
+              <GlassLayer key={tema} material="clear" tint={0.88} blur={0} swell={!calma} pull={false} pulse={calma ? undefined : porEnviar} trigger=".a-carrito-pildora" />
               <span key={porEnviar > 0 ? porEnviar : hay ? 'listo' : 'nuevo'} className="a-brinca relative z-10 grid place-items-center">
                 {porEnviar > 0 ? porEnviar : hay ? <Ico icon={Tick02Icon} size={15} /> : <Ico icon={Add01Icon} size={15} />}
               </span>

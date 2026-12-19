@@ -622,8 +622,9 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
     }
     // Los dos pulsos: suben en 18 % de su vida y se apagan despacio; el frente de luz viaja hacia afuera.
     const luces: [Luz, Luz] = [luz(pul[0], t), luz(pul[1], t)]
-    // Mientras cambia de paleta o se revela, la mancha se mueve más: es color en movimiento.
-    const agita = Math.max(Math.sin(Math.PI * k), viaja * tramo)
+    // Mientras cambia de paleta o se revela, la mancha se mueve más: es color en movimiento. Con el fondo quieto
+    // («calma», o el movimiento del fondo en cero) no: el color cambia en su sitio.
+    const agita = ritmo > 0 ? Math.max(Math.sin(Math.PI * k), viaja * tramo) : 0
     // El filo de luz: fuerte mientras el velo viaja; en reposo, entreabierto, queda un resplandor quieto.
     const filo = r < 0.999 ? Math.max(0.5 * (1 - r), Math.sin(Math.PI * Math.min(1, kr * 1.15)) * tramo * (rev.ms ? 1 : 0)) : 0
     if (previo) {
@@ -644,7 +645,7 @@ export function crearMalla(canvas: HTMLCanvasElement, inicial: EstiloFondo = 'fl
       const dt = pintado ? Math.min(0.1, (t - pintado) / 1000) : 0
       pintado = t
       const agita = dibujar(t)
-      tiempo += dt * FONDO.velocidad * (ritmo + agita * 3 * Math.min(1, ritmo + 0.35))
+      if (ritmo > 0) tiempo += dt * FONDO.velocidad * (ritmo + agita * 3 * Math.min(1, ritmo + 0.35))
     }
     if (activo() && document.visibilityState === 'visible') cuadro = requestAnimationFrame(paso)
     else pintado = 0

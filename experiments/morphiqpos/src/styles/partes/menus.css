@@ -29,9 +29,16 @@
   -webkit-tap-highlight-color: transparent;
 }
 .a-menu-boton[data-talla='chico'] {
+  position: relative;
   height: 40px;
   padding-inline: 1rem;
   font-size: 0.875rem;
+}
+/* 40 px a la vista, 44 al tacto (también la ficha de «quién», que en el teléfono queda en 40 × 40). */
+.a-menu-boton[data-talla='chico']::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
 }
 .a-menu-boton[data-redondo] {
   width: 48px;
@@ -53,6 +60,9 @@
 }
 .a-menu-boton:not([data-glass-ready]):not(:disabled):active {
   scale: 0.97;
+}
+[data-movimiento='calma'] .a-menu-boton {
+  scale: none !important;
 }
 /* Sin vidrio (calma, ahorro o sin WebGL2) el puntero también se nota: el cristal se vuelve sólido. */
 @media (hover: hover) and (pointer: fine) {

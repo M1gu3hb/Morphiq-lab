@@ -13,19 +13,24 @@
   flex-shrink: 0;
   border-radius: 24%;
   cursor: pointer;
-  transition: opacity 300ms var(--ease-out);
+  transition:
+    opacity 300ms var(--ease-out),
+    filter 300ms var(--ease-out);
 }
 .a-mesa::after {
   content: '';
   position: absolute;
   inset: -3px;
 }
+/* La que no recibe se apaga con menos color además de menos presencia: a 0.28 su número ya no se leía. */
 .a-mesa[data-apagada] {
-  opacity: 0.28;
+  opacity: 0.55;
+  filter: saturate(0.35);
 }
 /* Apagada pero enfocable: con el foco encima vuelve entera, para que el anillo se vea al recorrer el plano con Tab. */
 .a-mesa[data-apagada]:focus-visible {
   opacity: 1;
+  filter: none;
 }
 .a-mesa:disabled {
   cursor: not-allowed;
@@ -879,6 +884,12 @@
   filter: none;
   transition-property: opacity, rotate;
   transition-duration: 160ms;
+}
+[data-movimiento='calma'] .a-pliegue-flecha {
+  transition-property: opacity;
+}
+[data-movimiento='calma'] .a-pliegue-agarre {
+  transition-property: background-color;
 }
 @media (prefers-reduced-motion: reduce) {
   .a-pliegue-cuerpo > *,
