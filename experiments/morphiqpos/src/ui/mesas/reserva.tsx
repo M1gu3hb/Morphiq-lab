@@ -1,5 +1,5 @@
 import { Calendar03Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { AHORA } from '~/data/restaurante'
 import type { Mesa } from '~/data/salon'
@@ -45,8 +45,19 @@ export function HojaReserva({ abierta, alCerrar, mesa: sugerida, alGuardar }: { 
   const elegida = s.mesas.find((m) => m.n === mesa && cabe(m)) ?? null
   const falta = nombre.trim().length < 2 ? 'Escribe a nombre de quién' : !hora ? 'Elige la hora' : !elegida ? 'Elige una mesa donde quepan' : null
 
+  // Con algo faltante el botón no guarda: lleva al primer campo que falta.
+  const campoNombre = useRef<HTMLInputElement>(null)
+  const campoHora = useRef<HTMLDivElement>(null)
+  const campoMesa = useRef<HTMLDivElement>(null)
+  const irALoQueFalta = () => {
+    if (nombre.trim().length < 2) return campoNombre.current?.focus()
+    const caja = !hora ? campoHora.current : campoMesa.current
+    caja?.querySelector<HTMLElement>('[aria-checked="true"], [aria-pressed="true"], [tabindex="0"], button:not(:disabled)')?.focus()
+  }
+
   const guardar = () => {
-    if (falta || !elegida || !hora) return
+    if (falta) return irALoQueFalta()
+    if (!elegida || !hora) return
     const n = elegida.n
     const quien = nombre.trim()
     if (!reservarMesa(n, { hora, nombre: quien, personas: vienen })) return
@@ -77,9 +88,12 @@ export function HojaReserva({ abierta, alCerrar, mesa: sugerida, alGuardar }: { 
           <Boton tono="fantasma" onClick={alCerrar}>
             Cancelar
           </Boton>
-          <Boton icono={Calendar03Icon} disabled={falta !== null} onClick={guardar} data-sonido="ninguno">
+          <Boton icono={Calendar03Icon} aria-disabled={!!falta} onClick={guardar} data-sonido="ninguno">
             {falta ?? `Reservar la mesa ${elegida!.n}`}
           </Boton>
+          <p className="sr-only" role="status">
+            {falta ? `Falta: ${falta.charAt(0).toLowerCase()}${falta.slice(1)}.` : ''}
+          </p>
         </>
       }
     >
@@ -94,14 +108,16 @@ export function HojaReserva({ abierta, alCerrar, mesa: sugerida, alGuardar }: { 
           <label htmlFor={`${id}-n`} className="text-[0.9375rem] font-medium">
             A nombre de
           </label>
-          <input id={`${id}-n`} type="text" name="reserva" autoComplete="off" value={nombre} maxLength={40} onChange={(e) => setNombre(e.target.value)} placeholder="Familia Robles…" className={`${CAMPO} mt-2`} />
+          <input ref={campoNombre} id={`${id}-n`} type="text" name="reserva" autoComplete="off" spellCheck={false} value={nombre} maxLength={40} onChange={(e) => setNombre(e.target.value)} placeholder="Familia Robles…" className={`${CAMPO} mt-2`} />
         </div>
-        <Motivos titulo="Hora" nota={`Son las ${AHORA.texto}`} opciones={HORAS} valor={hora} alElegir={setHora} />
+        <div ref={campoHora}>
+          <Motivos titulo="Hora" nota={`Son las ${AHORA.texto}`} opciones={HORAS} valor={hora} alElegir={setHora} />
+        </div>
         <div className="flex items-center justify-between gap-4">
           <p className="text-[0.9375rem] font-medium">Cuántos vienen</p>
           <Contador etiqueta="Personas de la reserva" valor={vienen} min={1} max={12} alCambiar={setVienen} />
         </div>
-        <div>
+        <div ref={campoMesa}>
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[0.9375rem] font-medium">Mesa</p>
             <p className="a-etiqueta">{elegida ? `Mesa ${elegida.n}, para ${elegida.sillas}` : `Libres donde caben ${vienen}`}</p>

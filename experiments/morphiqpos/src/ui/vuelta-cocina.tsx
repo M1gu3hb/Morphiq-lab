@@ -56,6 +56,21 @@ export function diceCocina(c: Comanda): Dicho {
 /** Cómo lo lee un lector de pantalla en el recorrido (la línea de estado lo dice entero). */
 const leeCocina = (c: Comanda) => `Mesa ${c.mesa}, de quien la mandó a cocina y al pase: ${diceCocina(c).titulo.replace('…', '')}`
 
+/**
+ * Lo que anuncian sus regiones vivas: lo mismo, sin los minutos (cambian cada minuto y se releería todo). Así sólo
+ * suena cuando cambia la fase o cuántas van listas.
+ */
+function anuncioDe(c: Comanda) {
+  const d = diceCocina(c)
+  const fase = faseDeComanda(c)
+  if (fase === 'listo') return d.titulo
+  if (fase === 'encurso' && !(c.yaEstaba && hechasDe(c) === 0)) {
+    const hechas = hechasDe(c)
+    return `${d.titulo}. ${hechas} de ${c.piezas.length} ${hechas === 1 ? 'lista' : 'listas'}`
+  }
+  return typeof d.detalle === 'string' ? `${d.titulo}. ${d.detalle}` : d.titulo
+}
+
 export const avanceDe = (c: { hechas: number; total: number }) => (c.total ? c.hechas / c.total : 0)
 
 /**
@@ -65,10 +80,18 @@ export const avanceDe = (c: { hechas: number; total: number }) => (c.total ? c.h
 export function RondaCocina({ c, espera, talla, className }: { c: Comanda; espera?: number; talla?: 'normal' | 'chica'; className?: string }) {
   const fase = faseDeComanda(c)
   const dicho = diceCocina(c)
+  const dice = anuncioDe(c)
   return (
     <div className={cx('a-ronda-cab grid gap-2.5', className)}>
       <Recorrido fase={fase} avance={avanceDe({ hechas: hechasDe(c), total: c.piezas.length })} receptor={ICONO_COCINA} final={ICONO_PASE} dice={leeCocina(c)} ronda={c.id} espera={espera} talla={talla} />
-      <div role="status" aria-live="polite" aria-atomic="true">
+      {/* Las regiones vivas van aparte y siempre montadas; lo que no llegó es un fallo: alerta. */}
+      <p role="status" aria-atomic="true" className="sr-only">
+        {fase === 'fallo' ? '' : dice}
+      </p>
+      <p role="alert" aria-atomic="true" className="sr-only">
+        {fase === 'fallo' ? dice : ''}
+      </p>
+      <div>
         <EstadoVuelta
           dicho={dicho}
           clave={`${fase}-${c.envio?.intento ?? 0}`}

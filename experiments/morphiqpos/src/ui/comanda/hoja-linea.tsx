@@ -69,7 +69,8 @@ function PorEnviar({ l, mesa, abierta, alCerrar }: { l: Linea; mesa: number; abi
 }
 
 const QUE = [
-  { value: 'cancelar', label: 'Cancelar' },
+  // «Cancelar» a secas se leía como cerrar la hoja (junto a la X).
+  { value: 'cancelar', label: 'Cancelar platillo' },
   { value: 'cortesia', label: 'Cortesía' },
 ] as const
 
@@ -104,10 +105,12 @@ function Enviada({ l, mesa, abierta, alCerrar }: { l: Linea; mesa: number; abier
     avisar({ titulo: `Cortesía · ${p.nombre}`, detalle: `Mesa ${mesa} · −${mxn(baja)} · autorizó ${g.corto}`, icono: GiftIcon, accion: { texto: 'Deshacer', alHacer: () => ponerCortesia(mesa, l.id, null, quienFirma()) } })
   }
   const quitarCortesia = () => {
+    // Deshacer la regresa con quien la autorizó: ya tenía su PIN, no se vuelve a pedir.
+    const antes = l.cortesia
     ponerCortesia(mesa, l.id, null, quienFirma())
     momento('deshacer')
     alCerrar()
-    avisar({ titulo: `${p.nombre} vuelve a la cuenta`, detalle: `Mesa ${mesa} · ${mxn(valorDe(l))}`, icono: GiftIcon })
+    avisar({ titulo: `${p.nombre} vuelve a la cuenta`, detalle: `Mesa ${mesa} · ${mxn(valorDe(l))}`, icono: GiftIcon, accion: antes ? { texto: 'Deshacer', alHacer: () => ponerCortesia(mesa, l.id, antes, quienFirma()) } : undefined })
   }
 
   return (
@@ -156,6 +159,7 @@ function Enviada({ l, mesa, abierta, alCerrar }: { l: Linea; mesa: number; abier
               setMotivo(null)
             }}
             talla="md"
+            className="w-fit"
           />
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <p key={que} className="a-cambia min-w-0 flex-1 text-[0.9375rem] text-pretty">

@@ -193,6 +193,7 @@ export function MesaObjeto({
   elegida,
   apagada,
   deshabilitada,
+  noRecibe,
   enPlano,
   alElegir,
   className,
@@ -203,6 +204,8 @@ export function MesaObjeto({
   /** Fuera del filtro: se queda en su sitio, tenue. */
   apagada?: boolean
   deshabilitada?: boolean
+  /** En una mudanza, no puede recibirla: se queda enfocable (no se pierde en el recorrido), pero no hace nada. */
+  noRecibe?: boolean
   /** Colocada por sus coordenadas dentro del plano (si no, fluye como cualquier botón). */
   enPlano?: boolean
   alElegir?: (m: Mesa) => void
@@ -219,9 +222,11 @@ export function MesaObjeto({
       data-estado={estadoVisual(mesa)}
       data-llamando={mesa.estado === 'llamando' ? '' : undefined}
       data-forma={mesa.forma}
+      data-mesa={mesa.n}
       data-apagada={apagada ? '' : undefined}
       aria-pressed={elegida ?? undefined}
-      aria-label={dicho(mesa)}
+      aria-label={noRecibe ? `${dicho(mesa)}, no puede recibirla` : dicho(mesa)}
+      aria-disabled={noRecibe ? 'true' : undefined}
       disabled={deshabilitada}
       onClick={() => alElegir?.(mesa)}
       style={{ ...lugar, aspectRatio: `${mesa.w} / ${mesa.h}`, ...style }}
@@ -264,7 +269,8 @@ export function SelectorMesa({ mesas, valor, alElegir, puede, className }: { mes
                   <Trazo mesa={m} radio={RADIO_FICHA} />
                   <span className="a-mesa-ficha-n">{m.n}</span>
                   <span className="a-mesa-ficha-dato">{datoDe(m, true)}</span>
-                  <Marcas mesa={m} />
+                  {/* La que no se puede elegir no carga sellos: en 32 px sólo estorban. */}
+                  {ok && <Marcas mesa={m} />}
                 </button>
               )
             })}

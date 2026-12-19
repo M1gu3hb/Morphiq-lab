@@ -11,7 +11,7 @@ import { estadoVisual, type Mesa } from '~/data/salon'
 import { enCarta, useCarta } from '~/site/carta'
 import { useNav } from '~/site/nav'
 import { seMueve, useEfectivo, usePrefs } from '~/site/prefs'
-import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, porSalir, reintentarEnvio, restaurarMesa, rondaAbierta, rondasDe, useSesion } from '~/site/sesion'
+import { agregar, cambiarCantidad, consumoDe, elegirMesa, enviarACocina, lineasDe, pedirCuenta, porSalir, regresarLinea, reintentarEnvio, restaurarMesa, rondaAbierta, rondasDe, sesion, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, useMedia, vars } from '~/ui/base'
 import { Cifra } from '~/ui/cifra'
@@ -270,6 +270,23 @@ function adonde(linea: HTMLElement | null) {
   destino?.focus({ preventScroll: false })
 }
 
+/**
+ * Bajar a cero quita la línea. Si llevaba opciones o nota (trabajo que se pierde), el aviso trae «Deshacer» y la
+ * regresa tal cual, en su lugar; una línea sencilla se quita sin más, como todos los días.
+ */
+function quitarLinea(mesa: number, l: Linea) {
+  const en = lineasDe(sesion(), mesa).findIndex((x) => x.id === l.id)
+  cambiarCantidad(mesa, l.id, 0)
+  const lleva = resumenDe(l)
+  if (!lleva) return
+  avisar({ titulo: `Se quitó ${platilloDe(l.platillo).nombre}`, detalle: lleva, accion: { texto: 'Deshacer', alHacer: () => void regresarLinea(mesa, l, en) } })
+}
+
+/** Lo que «va después» no sale con el botón (si sólo queda eso, sale todo): la píldora y el botón restan lo mismo. */
+function esperanDe(nuevas: readonly Linea[]) {
+  return nuevas.length > 0 && nuevas.every((l) => l.despues) ? 0 : totalDe(nuevas.filter((l) => l.despues))
+}
+
 function LineaComanda({ l, mesa, marca, hecha }: { l: Linea; mesa: number; marca: boolean; hecha?: boolean }) {
   const p = platilloDe(l.platillo)
   const resumen = resumenDe(l)
@@ -281,6 +298,7 @@ function LineaComanda({ l, mesa, marca, hecha }: { l: Linea; mesa: number; marca
     if (n <= 0) {
       adonde(li.current)
       momento('quitar', { desde: li.current })
+      return quitarLinea(mesa, l)
     }
     cambiarCantidad(mesa, l.id, n)
   }
@@ -500,7 +518,7 @@ function Comanda({ mesa, cifras, enMenu, espera, alEnviar }: { mesa: Mesa; cifra
   // Lo que sale ahora: lo nuevo que no «va después» (si sólo queda eso, es su momento). Nada sale con un agotado.
   const salen = porSalir(lineas)
   const soloDespues = nuevas.length > 0 && nuevas.every((l) => l.despues)
-  const esperan = soloDespues ? 0 : totalDe(nuevas.filter((l) => l.despues))
+  const esperan = esperanDe(nuevas)
   const hayAgotado = salen.some((l) => platilloDe(l.platillo).agotado)
   const boton =
     nuevas.length > 0
@@ -538,6 +556,8 @@ function Comanda({ mesa, cifras, enMenu, espera, alEnviar }: { mesa: Mesa; cifra
     disabled: boton.quieto,
     onClick: boton.alHacer,
     'data-sonido': 'ninguno',
+    // La guía (data/guias.ts) señala este botón, no también «Pedir la cuenta».
+    'data-guia': 'enviar',
     className: 'w-full',
     children: (
       <span key={boton.clave} className="a-cambia">
@@ -700,6 +720,7 @@ function ComandaPildora({ mesa, cifras, llega, alEnviar, vuelve, alAbrir }: { me
   const hay = lineas.length > 0 || previo > 0 || !!mesa.cocina
   const oculta = !hay && !llega && !abierto
   const porEnviar = cifras.porEnviar
+  const nuevas = lineas.filter((l) => !l.enviada)
   // El menú abre donde está lo que falta por enviar (al final de la lista), no en lo que ya salió a cocina. Se
   // busca la lista unos cuadros: el menú se monta antes de tener su alto (y su contenido, el de la ventana superior).
   useEffect(() => {
@@ -763,7 +784,7 @@ function ComandaPildora({ mesa, cifras, llega, alEnviar, vuelve, alAbrir }: { me
             {dice}
           </span>
           {/* Con cocina a la vista el importe cede su lugar en el teléfono: lo que urge es saber en qué va. */}
-          <span className={cx('font-normal tabular-nums opacity-80', cocina && 'max-sm:hidden')}>· {mxn0(porEnviar > 0 ? cifras.totalNuevas : cifras.total)}</span>
+          <span className={cx('font-normal tabular-nums opacity-80', cocina && 'max-sm:hidden')}>· {mxn0(porEnviar > 0 ? Math.max(0, cifras.totalNuevas - esperanDe(nuevas)) : cifras.total)}</span>
           <span className="sr-only">{porEnviar > 0 ? `, ${piezas(porEnviar)} por enviar` : cocina ? `, mesa ${mesa.n}` : ''}</span>
         </DesplegableBoton>
         <DesplegableCaja sobre="edge" side="top" className="a-comanda-menu a-velo-denso" style={vars({ '--a-ancho': '26rem' })}>
@@ -818,6 +839,12 @@ export default function Orden() {
   }
   const ancho = useMedia('(min-width: 1024px)')
   const idPanel = useId()
+  // La lupa: al cerrar la búsqueda (Esc, «Ver la carta»), el foco vuelve a ella.
+  const lupa = useRef<HTMLButtonElement>(null)
+  const cerrarBusqueda = () => {
+    lupa.current?.focus()
+    setBusca(null)
+  }
   const rejilla = useRef<HTMLDivElement>(null)
   useEspacioComanda(rejilla)
   // En el teléfono, la píldora aparece en cuanto sale la primera gota (no cuando llega): la gota va hacia ella.
@@ -833,7 +860,8 @@ export default function Orden() {
     if (!ultima) return
     // Subir suena cuando la gota llega; bajar, al momento.
     momento(ultima.cantidad <= 1 ? 'quitar' : 'cantidad', { desde: origen })
-    cambiarCantidad(mesa.n, ultima.id, ultima.cantidad - 1)
+    if (ultima.cantidad <= 1) quitarLinea(mesa.n, ultima)
+    else cambiarCantidad(mesa.n, ultima.id, ultima.cantidad - 1)
   }
   // La comanda tal como quedó tras el último pintado: la gota busca ahí la línea que la recibe.
   const vigentes = useRef(lineas)
@@ -939,14 +967,18 @@ export default function Orden() {
                     enterKeyHint="search"
                     value={busca}
                     onChange={(e) => setBusca(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Escape' && setBusca(null)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Escape') return
+                      e.preventDefault()
+                      cerrarBusqueda()
+                    }}
                     aria-label="Buscar en la carta"
                     placeholder="Buscar en toda la carta…"
                     className="a-hundido a-buscar block h-11 w-full rounded-full px-5 text-[0.9375rem] outline-offset-2 placeholder:text-suave"
                   />
                 )}
               </div>
-              <button type="button" className="a-redondo shrink-0" aria-label={busca === null ? 'Buscar en la carta' : 'Cerrar la búsqueda'} aria-expanded={busca !== null} onClick={() => setBusca(busca === null ? '' : null)}>
+              <button ref={lupa} type="button" className="a-redondo shrink-0" aria-label={busca === null ? 'Buscar en la carta' : 'Cerrar la búsqueda'} aria-expanded={busca !== null} onClick={() => setBusca(busca === null ? '' : null)}>
                 <Ico icon={busca === null ? Search01Icon : Cancel01Icon} size={18} />
               </button>
             </div>
@@ -962,7 +994,7 @@ export default function Orden() {
           >
             {busca !== null && (
               <p className="a-etiqueta mb-3" role="status">
-                {!texto ? 'Escribe el nombre o un ingrediente.' : visibles.length === 0 ? '' : visibles.length === 1 ? '1 platillo' : `${visibles.length} platillos`}
+                {!texto ? 'Escribe el nombre o un ingrediente.' : visibles.length === 0 ? <span className="sr-only">Nada en la carta con «{busca?.trim()}»</span> : visibles.length === 1 ? '1 platillo' : `${visibles.length} platillos`}
               </p>
             )}
             {visibles.length > 0 && (!busca || texto) ? (
@@ -974,9 +1006,12 @@ export default function Orden() {
             ) : (
               texto && (
                 <div className="a-cambia grid place-items-center px-6 py-14 text-center">
-                  <p className="text-[1.25rem] font-light tracking-[-0.02em] text-balance">Nada en la carta con «{busca?.trim()}»</p>
+                  {/* Ya lo dijo la región viva de arriba: aquí sólo se ve. */}
+                  <p aria-hidden className="text-[1.25rem] font-light tracking-[-0.02em] text-balance">
+                    Nada en la carta con «{busca?.trim()}»
+                  </p>
                   <p className="a-etiqueta mt-2 max-w-[40ch] text-pretty">Prueba con otra palabra, o cierra la búsqueda para ver la carta por categorías.</p>
-                  <Boton tono="secundario" className="mt-5" onClick={() => setBusca(null)}>
+                  <Boton tono="secundario" className="mt-5" onClick={cerrarBusqueda}>
                     Ver la carta
                   </Boton>
                 </div>

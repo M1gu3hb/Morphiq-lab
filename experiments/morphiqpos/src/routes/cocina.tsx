@@ -8,7 +8,7 @@ import { momento } from '~/momentos'
 import { enCarta, useCarta } from '~/site/carta'
 import { usePantallaEncendida } from '~/site/despierta'
 import { usePrefs } from '~/site/prefs'
-import { alternarPieza, regresarComanda, sacarComanda, terminarPiezas, tomarComanda, useSesion } from '~/site/sesion'
+import { alternarPieza, regresarComanda, restaurarComanda, sacarComanda, terminarPiezas, tomarComanda, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
 import { cx, Ico, useMedia, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
@@ -83,8 +83,16 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
     const ficha = e.currentTarget.closest('li')
     const vecina = (ficha?.nextElementSibling ?? ficha?.previousElementSibling) as HTMLElement | null
     requestAnimationFrame(() => (vecina ?? document.getElementById('contenido'))?.focus({ preventScroll: true }))
+    // Deshacer la regresa a la tabla tal cual estaba (sus piezas sin tachar siguen sin tachar).
+    const antes = c
     sacarComanda(c.id)
-    avisar({ titulo: `Mesa ${c.mesa} sale de cocina`, detalle: `${piezasDe(total)} en ${reloj(segundos)}`, tono: urgencia === 'mal' ? 'alerta' : 'bien', icono: Tick02Icon })
+    avisar({
+      titulo: `Mesa ${c.mesa} sale de cocina`,
+      detalle: `${piezasDe(total)} en ${reloj(segundos)}`,
+      tono: urgencia === 'mal' ? 'alerta' : 'bien',
+      icono: Tick02Icon,
+      accion: { texto: 'Deshacer', alHacer: () => void restaurarComanda(antes) },
+    })
   }
 
   return (
@@ -144,7 +152,8 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
           })}
         </ul>
         <footer className="mt-auto flex items-center justify-between gap-3 px-1.5 pt-3 pb-1">
-          <span className="a-etiqueta tabular-nums" aria-live="polite">
+          {/* Sin región viva: lo tachado ya lo dice cada pieza (aria-pressed) y lo nuevo, la cabecera. */}
+          <span className="a-etiqueta tabular-nums">
             {nueva ? 'Nueva · sin empezar' : `${hechas} de ${mias.length} listas`}
           </span>
           {nueva ? (
@@ -236,7 +245,11 @@ export default function Cocina() {
         </Suelta>
         <Suelta i={0} className="min-w-0">
           {/* Lo que pide atención, como palabras en su tono; el promedio, como cifra con su rótulo. Sin fichas. */}
-          <ul className="flex flex-wrap items-baseline gap-x-5 gap-y-2 lg:justify-end" aria-live="polite">
+          {/* Lo que se anuncia es sólo el tiempo (atrasadas, por apurar): la comanda nueva ya la anuncia su llegada. */}
+          <p role="status" className="sr-only">
+            {[atrasadas > 0 && (atrasadas === 1 ? '1 atrasada' : `${atrasadas} atrasadas`), porApurar > 0 && `${porApurar} por apurar`].filter(Boolean).join(', ') || 'Todo en tiempo'}
+          </p>
+          <ul className="flex flex-wrap items-baseline gap-x-5 gap-y-2 lg:justify-end">
             {nuevas > 0 && (
               <li>
                 <Estado tono="neutro" talla="grande" vivo>
@@ -268,9 +281,9 @@ export default function Cocina() {
             <li className="text-[0.9375rem] text-suave max-sm:hidden">
               Promedio de hoy{' '}
               <span className="font-medium text-tinta tabular-nums">
-                {COCINA.minutos}:{String(COCINA.segundos).padStart(2, '0')}
+                {COCINA.minutos}&nbsp;min {COCINA.segundos}&nbsp;s
               </span>{' '}
-              · meta {COCINA.meta} min
+              · meta {COCINA.meta}&nbsp;min
             </li>
           </ul>
         </Suelta>

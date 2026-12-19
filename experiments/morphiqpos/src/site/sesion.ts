@@ -655,3 +655,22 @@ export function altaCliente(c: { nombre: string; telefono: string }) {
   poner({ ...estado, clientes: [{ id, ...c, visitas: 0, gasto: 0, ultima: 'primera vez', ultimoPedido: '' }, ...estado.clientes] })
   return id
 }
+
+// ─── Deshacer ───────────────────────────────────────────────────────────────
+
+/** Deshacer: regresa en su lugar una línea sin enviar que se quitó, si la mesa sigue con gente y no volvió ya. */
+export function regresarLinea(n: number, linea: Linea, en: number) {
+  const m = estado.mesas.find((x) => x.n === n)
+  const lineas = lineasDe(estado, n)
+  if (!m || ['libre', 'reservada', 'limpiar', 'fuera'].includes(m.estado) || lineas.some((l) => l.id === linea.id)) return false
+  poner({ ...estado, comandas: { ...estado.comandas, [n]: [...lineas.slice(0, en), linea, ...lineas.slice(en)] } })
+  return true
+}
+
+/** Deshacer «Sale»: la comanda vuelve a cocina tal como estaba, si sigue en el pase sin servir. */
+export function restaurarComanda(antes: Comanda) {
+  const ahora = estado.cocina.find((c) => c.id === antes.id)
+  if (!ahora?.salio || ahora.servida) return false
+  cambiarComanda(antes.id, () => antes)
+  return true
+}

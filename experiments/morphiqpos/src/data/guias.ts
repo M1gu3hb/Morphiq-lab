@@ -21,7 +21,7 @@ export const GUIAS: Partial<Record<RutaId, GuiaPantalla>> = {
     pasos: [
       { ancla: ['.a-platillo'], titulo: 'El + lo pone en la comanda', texto: '¿Término, sin cebolla o una nota para cocina? El botón de al lado abre sus opciones antes de agregarlo.' },
       { ancla: ['.a-comanda', '.a-carrito-pildora'], titulo: 'La comanda', texto: 'Aquí se junta lo que van pidiendo. Toca un platillo de la lista para cambiarlo, dejarlo para después o cancelarlo.' },
-      { ancla: ['.a-comanda-acciones', '.a-carrito-pildora'], titulo: 'Nada sale hasta que lo envías', texto: 'Al enviar se ve el camino completo: llegó a cocina, en preparación y listo para servir.' },
+      { ancla: ['[data-guia="enviar"]', '.a-carrito-pildora'], titulo: 'Nada sale hasta que lo envías', texto: 'Al enviar se ve el camino completo: llegó a cocina, en preparación y listo para servir.' },
     ],
   },
   cocina: {

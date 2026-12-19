@@ -39,6 +39,7 @@ type Filtro = 'todo' | Zona
 const FILTROS: readonly { value: Filtro; label: string }[] = [{ value: 'todo', label: 'Todo' }, ...(Object.keys(ZONAS) as Zona[]).map((z) => ({ value: z, label: ZONAS[z].nombre }))]
 
 const personas = (n: number) => `${n} ${n === 1 ? 'persona' : 'personas'}`
+const mesasDe = (n: number) => `${n} ${n === 1 ? 'mesa' : 'mesas'}`
 const FORMAS = { redonda: 'redonda', cuadrada: 'cuadrada', larga: 'larga', banco: 'banco de barra' } as const
 
 /** El tono de cada estado en la cabecera de su mesa (ui/estado.tsx). `vivo`: alguien espera ahora mismo. */
@@ -148,7 +149,7 @@ function Plano({ mesas, filtro, resalta, elegida, puede, alElegir }: { mesas: re
           <span aria-hidden className="a-hundido absolute top-[94.2%] left-[64.5%] h-[5%] w-[35%] rounded-full" />
           <Unidas mesas={mesas} apagadas={(resalta !== null && resalta !== 'unida') || puede !== undefined} />
           {mesas.map((m) => (
-            <MesaObjeto key={m.n} mesa={m} enPlano elegida={m.n === elegida} apagada={fuera(m)} alElegir={alElegir} />
+            <MesaObjeto key={m.n} mesa={m} enPlano elegida={m.n === elegida} apagada={fuera(m)} noRecibe={puede !== undefined && !puede(m)} alElegir={alElegir} />
           ))}
         </div>
       </div>
@@ -163,7 +164,7 @@ function Plano({ mesas, filtro, resalta, elegida, puede, alElegir }: { mesas: re
                 {mesas
                   .filter((m) => m.zona === z)
                   .map((m) => (
-                    <MesaObjeto key={m.n} mesa={m} elegida={m.n === elegida} apagada={tenue(m)} alElegir={alElegir} />
+                    <MesaObjeto key={m.n} mesa={m} elegida={m.n === elegida} apagada={tenue(m)} noRecibe={puede !== undefined && !puede(m)} alElegir={alElegir} />
                   ))}
               </div>
             </div>
@@ -213,8 +214,9 @@ const resumen = (mesas: readonly Mesa[], e: EstadoMesa) => `${ESTADOS[e].nombre}
  */
 function LeyendaMenu({ mesas, resalta, alResaltar }: PropsLeyenda) {
   const [abierta, setAbierta] = useState(false)
+  const caja = useRef<HTMLDivElement>(null)
   return (
-    <div className="g-estados flex items-center gap-1.5">
+    <div ref={caja} className="g-estados flex items-center gap-1.5">
       <Desplegable open={abierta} onOpenChange={setAbierta} desde="top">
         <DesplegableBoton flecha aria-label={resalta ? `Estados de las mesas: se resaltan ${ESTADOS[resalta].plural}, ${cuantas(mesas, resalta)}` : 'Estados de las mesas'}>
           {resalta ? resumen(mesas, resalta) : 'Estados'}
@@ -238,7 +240,16 @@ function LeyendaMenu({ mesas, resalta, alResaltar }: PropsLeyenda) {
         </DesplegableCaja>
       </Desplegable>
       {resalta && (
-        <button type="button" className="a-redondo a-leyenda-quitar" aria-label="Dejar de resaltar" onClick={() => alResaltar(null)}>
+        <button
+          type="button"
+          className="a-redondo a-leyenda-quitar"
+          aria-label="Dejar de resaltar"
+          onClick={() => {
+            // La equis se va con lo resaltado: el foco pasa antes al botón «Estados».
+            caja.current?.querySelector<HTMLElement>('button')?.focus()
+            alResaltar(null)
+          }}
+        >
           <Ico icon={Cancel01Icon} size={16} />
         </button>
       )}
@@ -257,6 +268,7 @@ const TIRON = 0.11
 function LeyendaPlegable({ mesas, resalta, alResaltar }: PropsLeyenda) {
   const [abierta, setAbierta] = useState(false)
   const caja = useRef<HTMLDivElement>(null)
+  const asa = useRef<HTMLButtonElement>(null)
   const id = useId()
   const gesto = useRef<{ y: number; h0: number; total: number; mueve: boolean; huella: { y: number; t: number }[] } | null>(null)
   const sinClic = useRef(false)
@@ -327,6 +339,7 @@ function LeyendaPlegable({ mesas, resalta, alResaltar }: PropsLeyenda) {
       </div>
       <div className="flex items-center gap-2">
         <button
+          ref={asa}
           type="button"
           className="a-pliegue-asa"
           aria-expanded={abierta}
@@ -346,7 +359,15 @@ function LeyendaPlegable({ mesas, resalta, alResaltar }: PropsLeyenda) {
           <Ico icon={ArrowDown01Icon} size={16} className="a-pliegue-flecha ml-auto" />
         </button>
         {resalta && (
-          <button type="button" className="a-redondo a-leyenda-quitar" aria-label="Dejar de resaltar" onClick={() => alResaltar(null)}>
+          <button
+            type="button"
+            className="a-redondo a-leyenda-quitar"
+            aria-label="Dejar de resaltar"
+            onClick={() => {
+              asa.current?.focus()
+              alResaltar(null)
+            }}
+          >
             <Ico icon={Cancel01Icon} size={16} />
           </button>
         )}
@@ -573,7 +594,7 @@ function MasAcciones({ mesa, s, alMudar, alTerminar }: { mesa: Mesa; s: Sesion; 
                     }}
                   >
                     {m.corto}
-                    <span className="ml-auto pl-6 text-[0.8125rem] font-normal text-suave tabular-nums">{s.mesas.filter((x) => enServicio(x.estado) && x.mesero === i).length} mesas</span>
+                    <span className="ml-auto pl-6 text-[0.8125rem] font-normal text-suave tabular-nums">{mesasDe(s.mesas.filter((x) => enServicio(x.estado) && x.mesero === i).length)}</span>
                   </MenuOpcion>
                 ),
               )}
@@ -617,9 +638,16 @@ function MasAcciones({ mesa, s, alMudar, alTerminar }: { mesa: Mesa; s: Sesion; 
           <MenuOpcion
             icono={Link01Icon}
             onSelect={() => {
+              // Para deshacer se vuelven a unir en el mismo sentido: la que trae la cuenta, con la que se le sumó.
+              const [cuenta, sumada] = mesa.antes === 'libre' ? [mesa.unidaCon!, mesa.n] : [mesa.n, mesa.unidaCon!]
               separarMesas(mesa.n)
+              alTerminar?.()
               momento('separar')
-              avisar({ titulo: `Mesas ${mesa.n} y ${mesa.unidaCon} separadas`, icono: Link01Icon })
+              avisar({
+                titulo: `Mesas ${mesa.n} y ${mesa.unidaCon} separadas`,
+                icono: Link01Icon,
+                accion: { texto: 'Deshacer', alHacer: () => sesion().mesas.find((x) => x.n === sumada)?.estado === 'libre' && unirMesas(cuenta, sumada) },
+              })
             }}
           >
             Separar de la mesa {mesa.unidaCon}
@@ -1106,29 +1134,37 @@ function BandaMudanza({ mudanza, mesas, caben, destinos, alElegir, alCancelar }:
   const m = dice ?? ultima.current
   useEffect(() => {
     if (!mudanza) return
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && alCancelar()
+    // Esc lo comparten la guía y el panel: el primero que lo atiende lo marca y los demás lo dejan pasar.
+    const tecla = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.key !== 'Escape') return
+      e.preventDefault()
+      alCancelar()
+    }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
   }, [mudanza, alCancelar])
   return (
     <div data-abierto={mudanza ? '' : undefined}>
+      {/* La región viva, fuera de lo inerte y siempre montada: lo que cambia es su texto. */}
+      <p role="status" className="sr-only">
+        {dice ? `${dice.quien} ${dice.que}` : ''}
+      </p>
       <div className="a-dobla" inert={!mudanza}>
         <div>
           <div className="a-mudanza mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-control bg-hundido py-3 pr-3 pl-4">
             <Ico icon={m?.icono ?? ArrowDataTransferHorizontalIcon} size={20} className="shrink-0 text-suave" />
-            <p role="status" className="min-w-0 flex-1 basis-[14rem] text-[0.9375rem] text-pretty">
+            <p aria-hidden className="min-w-0 flex-1 basis-[14rem] text-[0.9375rem] text-pretty">
               {m && (
                 <>
                   <span className="font-medium">{m.quien}</span> <span className="text-suave">{m.que}</span>
                 </>
               )}
             </p>
-            <Boton tono="fantasma" talla="chico" className="max-sm:order-last" onClick={alCancelar}>
-              Cancelar
-            </Boton>
-            {/* Las que la reciben, a la mano: en el teléfono el plano es largo y la mesa libre puede quedar lejos. */}
+            {/* Las que la reciben, a la mano: en el teléfono el plano es largo y la mesa libre puede quedar lejos.
+                En el teléfono «Cancelar» va después de ellas; de ahí para arriba la lista baja a su renglón y
+                «Cancelar» se queda junto al texto. */}
             {hay > 0 && hay <= DESTINOS_A_LA_MANO && (
-              <ul className="flex w-full flex-wrap gap-2" aria-label="Mesas que la reciben">
+              <ul className="flex w-full flex-wrap gap-2 sm:order-last" aria-label="Mesas que la reciben">
                 {destinos.map((d) => (
                   <li key={d.n}>
                     <Boton tono="secundario" talla="chico" data-sonido="ninguno" onClick={() => alElegir(d)}>
@@ -1138,6 +1174,9 @@ function BandaMudanza({ mudanza, mesas, caben, destinos, alElegir, alCancelar }:
                 ))}
               </ul>
             )}
+            <Boton tono="fantasma" talla="chico" onClick={alCancelar}>
+              Cancelar
+            </Boton>
           </div>
         </div>
       </div>
@@ -1221,6 +1260,30 @@ export default function Mesas() {
   }
   const alElegir = (m: Mesa) => (mudanza ? mudar(m) : setElegida((n) => (n === m.n ? null : m.n)))
 
+  // Al cerrar el detalle, el foco vuelve a su mesa en el plano (la que se ve: el plano o las filas del teléfono).
+  const volverALaMesa = (n: number) =>
+    Array.from(plano.current?.querySelectorAll<HTMLElement>(`[data-mesa="${n}"]`) ?? [])
+      .find((b) => b.getClientRects().length > 0)
+      ?.focus()
+
+  // Abrir la mesa, sentar la reserva o ir a la otra mesa rehacen el panel (su `key`) y el botón tocado desaparece:
+  // si el foco se quedó sin dónde estar, va al título del panel.
+  const tituloPanel = useRef<HTMLHeadingElement>(null)
+  const cuerpoHoja = useRef<HTMLDivElement>(null)
+  const clavePanel = mesa ? `${mesa.n}-${claveDe(mesa)}` : null
+  const claveVista = useRef(clavePanel)
+  useEffect(() => {
+    const habia = claveVista.current
+    claveVista.current = clavePanel
+    if (!habia || !clavePanel || habia === clavePanel) return
+    const a = document.activeElement
+    if (a && a !== document.body && a.isConnected) return
+    const t = ancha ? tituloPanel.current : cuerpoHoja.current?.closest('dialog')?.querySelector('h2')
+    if (!t) return
+    if (!t.hasAttribute('tabindex')) t.tabIndex = -1
+    t.focus({ preventScroll: true })
+  }, [clavePanel, ancha])
+
   // Reservar: desde una mesa libre (ya puesta) o desde «Nueva», eligiéndola en la hoja.
   const [reservando, setReservando] = useState<{ mesa: number | null } | null>(null)
   const mesaReserva = useRef<number | null>(null)
@@ -1287,10 +1350,20 @@ export default function Mesas() {
             <Tarjeta key={mesa.n} i={1} silueta={false} className="p-6 sm:p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-[2rem] leading-none font-light tracking-[-0.035em]">Mesa {mesa.n}</h2>
+                  <h2 ref={tituloPanel} tabIndex={-1} className="text-[2rem] leading-none font-light tracking-[-0.035em] rounded-control outline-offset-4">
+                    Mesa {mesa.n}
+                  </h2>
                   <p className="a-etiqueta mt-2">{subtitulo(mesa)}</p>
                 </div>
-                <button type="button" className="a-redondo" aria-label="Cerrar el detalle de la mesa" onClick={() => setElegida(null)}>
+                <button
+                  type="button"
+                  className="a-redondo"
+                  aria-label="Cerrar el detalle de la mesa"
+                  onClick={() => {
+                    volverALaMesa(mesa.n)
+                    setElegida(null)
+                  }}
+                >
                   <Ico icon={Cancel01Icon} size={18} />
                 </button>
               </div>
@@ -1306,7 +1379,10 @@ export default function Mesas() {
 
       {!ancha && (
         <Hoja abierta={mesa !== null} alCerrar={() => setElegida(null)} lado="derecha" titulo={enHoja ? `Mesa ${enHoja.n}` : 'Mesa'} nota={enHoja ? subtitulo(enHoja) : undefined}>
-          {enHoja && <Detalle key={`${enHoja.n}-${claveDe(enHoja)}`} mesa={enHoja} s={s} alTerminar={() => setElegida(null)} irA={setElegida} alMudar={empezarMudanza} alReservar={(n) => setReservando({ mesa: n })} />}
+          {/* `contents`: no cambia el acomodo; sólo da con qué encontrar el título de la hoja. */}
+          <div ref={cuerpoHoja} className="contents">
+            {enHoja && <Detalle key={`${enHoja.n}-${claveDe(enHoja)}`} mesa={enHoja} s={s} alTerminar={() => setElegida(null)} irA={setElegida} alMudar={empezarMudanza} alReservar={(n) => setReservando({ mesa: n })} />}
+          </div>
         </Hoja>
       )}
       {/* Al guardar desde una hoja, la del detalle también se cierra: el aviso trae «Deshacer» y tiene que responder. */}

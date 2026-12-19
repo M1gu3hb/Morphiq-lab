@@ -70,24 +70,27 @@ export function BotonEnvio({
 
   const fase = envio.fase
   return (
-    <Boton
-      {...resto}
-      antes={fase === 'listo' ? Tick02Icon : fase === 'fallo' ? Refresh01Icon : icono}
-      cargando={fase === 'enviando'}
-      disabled={disabled}
-      onClick={(e) => {
-        boton.current = e.currentTarget
-        if (fase === 'listo') return
-        if (fase === 'fallo') envio.reintentar()
-        else envio.mandar({ id: idDeTrabajo(clase) })
-      }}
-    >
-      <span key={fase === 'listo' ? 'listo' : fase === 'fallo' ? 'fallo' : 'reposo'} className="a-cambia">
-        {fase === 'listo' ? 'Enviado' : fase === 'fallo' ? 'Reintentar envío' : children}
-      </span>
+    <>
+      <Boton
+        {...resto}
+        antes={fase === 'listo' ? Tick02Icon : fase === 'fallo' ? Refresh01Icon : icono}
+        cargando={fase === 'enviando'}
+        disabled={disabled}
+        onClick={(e) => {
+          boton.current = e.currentTarget
+          if (fase === 'listo') return
+          if (fase === 'fallo') envio.reintentar()
+          else envio.mandar({ id: idDeTrabajo(clase) })
+        }}
+      >
+        <span key={fase === 'listo' ? 'listo' : fase === 'fallo' ? 'fallo' : 'reposo'} className="a-cambia">
+          {fase === 'listo' ? 'Enviado' : fase === 'fallo' ? 'Reintentar envío' : children}
+        </span>
+      </Boton>
+      {/* Fuera del botón (dentro se sumaba a su nombre). El fallo no se repite aquí: ya lo dice su aviso. */}
       <span role="status" className="sr-only">
-        {fase === 'enviando' ? 'Enviando…' : fase === 'listo' ? 'Enviado' : fase === 'fallo' ? 'No se envió: sin conexión' : ''}
+        {fase === 'enviando' ? 'Enviando…' : fase === 'listo' ? 'Enviado' : ''}
       </span>
-    </Boton>
+    </>
   )
 }
