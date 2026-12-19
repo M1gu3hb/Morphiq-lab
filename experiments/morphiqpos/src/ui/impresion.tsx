@@ -1,5 +1,5 @@
 import { AlertCircleIcon, PrinterCheckIcon, PrinterIcon, PrinterOffIcon, WifiDisconnected01Icon } from '@hugeicons/core-free-icons'
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 
 import { momento } from '~/momentos'
 import { seMueve, usePrefs } from '~/site/prefs'
@@ -39,6 +39,9 @@ const FALLOS: Record<FalloImpresora, { titulo: string; detalle: string; icono: t
 
 const ty = (y: number) => `translateY(${y}px)`
 
+/** El aire (px) que queda sobre el `tope` de la impresión cuando la página lo sube hasta el borde. */
+const AIRE_TOPE = 16
+
 export function Impresion({
   control,
   papel,
@@ -46,6 +49,7 @@ export function Impresion({
   reposo = 'nada',
   nombre = 'Impresora de la barra',
   impreso = 'Ticket impreso',
+  tope,
   className,
 }: {
   control: ControlImpresora
@@ -58,6 +62,8 @@ export function Impresion({
   nombre?: string
   /** El aviso al terminar, con lo que salió: «Ticket impreso», «Corte impreso». */
   impreso?: string
+  /** Lo que no debe salirse por arriba cuando la página baja a seguir el papel (p. ej. la acción que sigue). */
+  tope?: RefObject<HTMLElement | null>
   className?: string
 }) {
   const { fase, fallo, trabajo, intento, vistaLista } = control
@@ -138,7 +144,16 @@ export function Impresion({
     const c = caja.current
     if (!c) return
     if (crece > 0) c.style.minHeight = `${c.getBoundingClientRect().height + crece}px`
-    c.scrollIntoView({ block: 'nearest', behavior: seMueve() ? 'smooth' : 'auto' })
+    const behavior = seMueve() ? 'smooth' : 'auto'
+    const t = tope?.current
+    if (!t) return c.scrollIntoView({ block: 'nearest', behavior })
+    // Con `tope`, la página baja lo que bajaría sola, pero sin pasar de donde `tope` toca el borde de arriba.
+    const y0 = window.scrollY
+    c.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    const y1 = window.scrollY
+    window.scrollTo({ top: y0, behavior: 'instant' })
+    const limite = y0 + t.getBoundingClientRect().top - AIRE_TOPE
+    window.scrollTo({ top: y1 > y0 ? Math.max(y0, Math.min(y1, limite)) : y1, behavior })
   }
 
   /** La impresora mueve papel: se abre la ventana (y se va el ticket anterior) y el papel sale a paso constante. */

@@ -338,11 +338,20 @@
     color 200ms var(--ease-out);
 }
 .a-liquido-texto {
-  transition: opacity 160ms var(--ease-out);
+  transition:
+    opacity 160ms var(--ease-out),
+    color 100ms var(--ease-out);
 }
 .a-liquido:not(:disabled, [aria-disabled='true']):not([data-cargando]):active,
 .a-liquido[data-forzar='presionado'] {
   scale: 0.97;
+}
+/* En oscuro la luz de la presión (kit) aclara la lente hasta el coral y la letra crema se pierde (1.9:1): mientras
+   está apretado la letra pasa a la tinta que se lee sobre el acento claro (`--a-acento-tinta`). En calma la lente
+   no se enciende (el componente no la hincha), así que la letra se queda crema. */
+[data-theme='dark']:not([data-movimiento='calma']) .a-liquido:not(:disabled, [aria-disabled='true']):not([data-cargando]):active .a-liquido-texto,
+[data-theme='dark']:not([data-movimiento='calma']) .a-liquido[data-forzar='presionado'] .a-liquido-texto {
+  color: var(--a-acento-tinta);
 }
 @media (hover: hover) and (pointer: fine) {
   .a-liquido:not(:disabled, [aria-disabled='true']):not([data-cargando]):hover {
@@ -357,7 +366,9 @@
    (el botón que dice lo que falta conserva el foco y el clic). Al encenderse, fondo y sombra se funden. */
 .a-liquido.a-flotante:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
-  color: var(--a-tinta-suave);
+  /* La letra apagada es la tinta a tres cuartos (no `--a-tinta-suave`): sobre el naranja de la barra de Brasa y
+     Eléctrico claros la suave se quedaba en 3.9:1. Sigue viéndose apagado: el pozo quieto ya lo dice. */
+  color: color-mix(in srgb, var(--a-tinta) 78%, transparent);
   background: var(--a-cristal-hundido);
   box-shadow: inset 0 0 0 1px var(--a-raya);
 }

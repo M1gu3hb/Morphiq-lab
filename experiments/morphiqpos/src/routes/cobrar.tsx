@@ -372,6 +372,8 @@ function Exito({ recibo }: { recibo: Recibo }) {
   const impresora = useImpresora()
   const imprimiendo = impresora.ocupada
   const marca = useRef<HTMLSpanElement>(null)
+  // La fila de acciones («Volver al mapa»): al seguir el ticket que sale, la página no la sube más allá del borde.
+  const acciones = useRef<HTMLDivElement>(null)
   const viene = Boolean(recibo.desde)
   // Llega de la escena del cobro: la palomita sigue donde estaba y sube a su lugar con un resorte (FLIP).
   useLayoutEffect(() => {
@@ -446,7 +448,7 @@ function Exito({ recibo }: { recibo: Recibo }) {
             <dd className="mt-1 text-[0.9375rem] font-medium">Por limpiar</dd>
           </div>
         </dl>
-        <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-raya pt-6">
+        <div ref={acciones} className="mt-7 flex flex-wrap items-center gap-3 border-t border-raya pt-6">
           <BotonEnlace a="mesas" icono={ArrowRight01Icon}>
             Volver al mapa
           </BotonEnlace>
@@ -470,7 +472,7 @@ function Exito({ recibo }: { recibo: Recibo }) {
           )}
         </div>
       </Tarjeta>
-      {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Ticket ${recibo.folio}`} papel={<PapelTicket t={recibo.ticket} />} className="mt-8" />}
+      {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Ticket ${recibo.folio}`} papel={<PapelTicket t={recibo.ticket} />} tope={acciones} className="mt-8" />}
     </div>
   )
 }
@@ -715,6 +717,8 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
     return () => ve.disconnect()
   }, [])
   const exacto = useRef(false)
+  // «Faltan $X» al tocarlo: el foco va a las teclas del monto recibido (ahí se resuelve) y no se cobra nada.
+  const irAlMonto = () => zonaCobro.current?.querySelector<HTMLElement>('.a-teclado .a-tecla')?.focus()
   const cobrarAMano = () => {
     zonaCobro.current?.closest('.a-cobro-pago')?.scrollIntoView({ block: 'end', behavior: seMueve() ? 'smooth' : 'auto' })
     if (metodo !== 'efectivo') return alCobrar()
@@ -888,11 +892,28 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
             {metodo === 'tarjeta' && <EscenaTarjeta fase={fase} discoRef={discoRef} vuelta={terminal.fase === 'quieta' || terminal.fase === 'fallo' ? undefined : terminal.fase} texto={diceTerminal(terminal).titulo} />}
             {metodo === 'transferencia' && <EscenaTransferencia fase={fase} discoRef={discoRef} />}
           </div>
-          <BotonLiquido icono={reintenta ? Refresh01Icon : ArrowRight01Icon} disabled={!alcanza || ocupado} onClick={alCobrar} className="mt-4 w-full">
-            <span key={ocupado ? 'va' : reintenta ? 're' : metodo === 'transferencia' ? 'confirma' : 'cobra'} className="a-cambia">
-              {ocupado ? 'Cobrando…' : reintenta ? 'Reintentar cobro' : metodo === 'transferencia' ? 'Confirmar' : 'Cobrar'}
-            </span>{' '}
-            <span className="font-normal tabular-nums opacity-80">· {mxn(aPagar)}</span>
+          {/* Sin alcanzar no se cobra, pero el botón sigue ahí (`aria-disabled`: con foco) y dice cuánto falta; tocarlo lleva al teclado. Cobrando sí se apaga del todo. */}
+          <BotonLiquido
+            icono={reintenta ? Refresh01Icon : ArrowRight01Icon}
+            disabled={ocupado}
+            aria-disabled={!alcanza && !ocupado ? true : undefined}
+            data-sonido={!alcanza ? 'ninguno' : undefined}
+            onClick={alcanza ? alCobrar : irAlMonto}
+            className="mt-4 w-full"
+          >
+            <span key={ocupado ? 'va' : !alcanza ? 'falta' : reintenta ? 're' : metodo === 'transferencia' ? 'confirma' : 'cobra'} className="a-cambia">
+              {ocupado ? 'Cobrando…' : !alcanza ? (
+                <>
+                  <span className="sr-only">Cobrar: </span>Faltan {mxn(aPagar - recibido)}
+                </>
+              ) : reintenta ? 'Reintentar cobro' : metodo === 'transferencia' ? 'Confirmar' : 'Cobrar'}
+            </span>
+            {alcanza && (
+              <>
+                {' '}
+                <span className="font-normal tabular-nums opacity-80">· {mxn(aPagar)}</span>
+              </>
+            )}
           </BotonLiquido>
         </Tarjeta>
       </div>
