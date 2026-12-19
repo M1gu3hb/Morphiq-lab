@@ -1,16 +1,18 @@
-import { FilterHorizontalIcon, PlayIcon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
+import { Alert02Icon, FilterHorizontalIcon, PlayIcon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 
 import { enCocina, ESTACIONES, estacionDe, reloj, RITMO, urgenciaDe, type Comanda, type Estacion, type Urgencia } from '~/data/cocina'
 import { platillo } from '~/data/menu'
 import { COCINA, MESEROS } from '~/data/restaurante'
 import { momento } from '~/momentos'
+import { enCarta, useCarta } from '~/site/carta'
 import { usePantallaEncendida } from '~/site/despierta'
 import { usePrefs } from '~/site/prefs'
 import { alternarPieza, regresarComanda, sacarComanda, terminarPiezas, tomarComanda, useSesion } from '~/site/sesion'
 import { avisar } from '~/ui/aviso'
-import { cx, Ico, vars } from '~/ui/base'
+import { cx, Ico, useMedia, vars } from '~/ui/base'
 import { Cifra, Matriz } from '~/ui/cifra'
+import { HojaAgotados } from '~/ui/cocina/agotados'
 import { Boton, Segmentado } from '~/ui/controles'
 import { Estado } from '~/ui/estado'
 import { useEstirar } from '~/ui/estirar'
@@ -61,6 +63,8 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
   const hechas = mias.filter((p) => p.hecha).length
   const completa = hechas === mias.length
   const total = mias.reduce((s, p) => s + p.cantidad, 0)
+  // Las alergias van arriba, en grande: se leen a dos metros antes que cualquier platillo.
+  const alergias = [...new Set(mias.filter((p) => p.cantidad > 0 && /alergi/i.test(p.detalle)).map((p) => p.detalle))]
   /** Llegó y nadie la ha tomado. */
   const nueva = !c.vista
 
@@ -105,12 +109,20 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
         <div className="a-tiempo mx-1.5 mt-3" data-urgencia={urgencia} aria-hidden>
           <span style={vars({ '--p': Math.min(1, segundos / (RITMO.meta * 60)) })} />
         </div>
+        {alergias.map((a) => (
+          <p key={a} className="a-ficha-alergia mx-1.5 mt-2.5">
+            <Ico icon={Alert02Icon} size={18} stroke={2} />
+            <span className="min-w-0 text-pretty">{a}</span>
+          </p>
+        ))}
         <ul ref={piezasUl} {...estiraPiezas} className="mt-2 grid gap-0.5">
           {mias.map((p) => {
             const alergia = /alergi/i.test(p.detalle)
+            // El mesero la canceló entera: se queda a la vista, tachada y sin toque, para que nadie la cocine.
+            const cancelada = p.cantidad === 0 && !!p.canceladas
             return (
               <li key={p.id} data-e={p.id}>
-                <button type="button" className="a-pieza" aria-pressed={p.hecha} onClick={(e) => {
+                <button type="button" className="a-pieza" data-cancelada={cancelada ? '' : undefined} aria-pressed={p.hecha} disabled={cancelada} onClick={(e) => {
                     if (!p.hecha) momento('tachar', { desde: e.currentTarget })
                     alternarPieza(c.id, p.id)
                   }}>
@@ -119,10 +131,11 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
                       <path d="m4 8.4 2.6 2.6L12 5.4" />
                     </svg>
                   </span>
-                  <span className="w-7 shrink-0 text-[1.0625rem] font-medium tabular-nums">{p.cantidad}</span>
+                  <span className="w-7 shrink-0 text-[1.0625rem] font-medium tabular-nums">{cancelada ? p.canceladas : p.cantidad}</span>
                   <span className="min-w-0 flex-1">
                     <span className="a-pieza-nombre block text-[0.9375rem] leading-snug font-medium text-pretty">{platillo(p.platillo).nombre}</span>
                     {p.detalle && <span className={cx('mt-0.5 block text-[0.8125rem] leading-snug text-pretty', alergia ? 'font-medium text-mal' : 'text-suave')}>{p.detalle}</span>}
+                    {!!p.canceladas && <span className="a-cambia mt-0.5 block text-[0.8125rem] leading-snug font-medium text-mal">{cancelada ? 'Cancelado: no se prepara' : `Cancelaron ${p.canceladas}: ${p.cantidad === 1 ? 'queda 1' : `quedan ${p.cantidad}`}`}</span>}
                   </span>
                   {filtro === 'todo' && <span className="shrink-0 pt-0.5 text-[0.6875rem] text-tenue">{ESTACIONES[estacionDe(p.platillo)].nombre}</span>}
                 </button>
@@ -164,7 +177,12 @@ export default function Cocina() {
   const [filtro, setFiltro] = useState<Filtro>('todo')
   const [orden, setOrden] = useState<Orden>('viejas')
   const [verSalidas, setVerSalidas] = useState(true)
-  const { filtroCocina, pantallaEncendida } = usePrefs()
+  const { filtroCocina: filtroPref, pantallaEncendida } = usePrefs()
+  // En el teléfono la estación va en el mismo botón que el orden: la cabecera cabe en un tercio de pantalla.
+  const telefono = useMedia('(max-width: 639.98px)')
+  const filtroCocina = telefono ? 'menu' : filtroPref
+  const [verAgotados, setVerAgotados] = useState(false)
+  const agotados = enCarta(useCarta()).filter((p) => p.agotado).length
   // La tableta de cocina no se apaga mientras esta pantalla está abierta (con «Todo el turno», la pide el marco).
   usePantallaEncendida(pantallaEncendida === 'cocina')
   const lista = useRef<HTMLUListElement>(null)
@@ -204,16 +222,15 @@ export default function Cocina() {
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-4 pb-6 sm:pt-8">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2 pt-4 pb-4 sm:gap-y-5 sm:pt-8 sm:pb-6">
         <Suelta i={0} className="min-w-0">
           <p className="a-etiqueta">Cocina</p>
           <h1 className="sr-only">Comandas en curso</h1>
-          <div className="mt-1 flex items-end gap-4">
-            <Cifra valor={enCurso.length} lectura={`${enCurso.length} comandas en curso`} className="-my-[0.07em] text-[clamp(4rem,8vw,6.5rem)]" />
-            <p className="pb-[0.7em] text-[1.0625rem] leading-tight text-suave">
+          <div className="mt-1 flex items-end gap-3 sm:gap-4">
+            <Cifra valor={enCurso.length} lectura={`${enCurso.length} comandas en curso`} ya className="-my-[0.07em] text-[3rem] sm:text-[clamp(4rem,8vw,6.5rem)]" />
+            <p className="pb-[0.5em] text-[0.9375rem] leading-tight text-suave sm:pb-[0.7em] sm:text-[1.0625rem]">
               comandas
-              <br />
-              en curso
+              <br className="max-sm:hidden" /> en curso
             </p>
           </div>
         </Suelta>
@@ -248,7 +265,7 @@ export default function Cocina() {
                 </Estado>
               </li>
             )}
-            <li className="text-[0.9375rem] text-suave">
+            <li className="text-[0.9375rem] text-suave max-sm:hidden">
               Promedio de hoy{' '}
               <span className="font-medium text-tinta tabular-nums">
                 {COCINA.minutos}:{String(COCINA.segundos).padStart(2, '0')}
@@ -307,6 +324,15 @@ export default function Cocina() {
             </MenuLista>
           </Menu>
         </div>
+        {/* Lo que se acabó: se marca aquí y la carta de los meseros lo sabe al momento. */}
+        <Boton tono="secundario" talla="chico" antes={Alert02Icon} aria-haspopup="dialog" onClick={() => setVerAgotados(true)}>
+          Agotados
+          {agotados > 0 && (
+            <span key={agotados} className="a-brinca inline-block font-normal text-suave tabular-nums">
+              {agotados}
+            </span>
+          )}
+        </Boton>
       </Suelta>
 
       {/* La rejilla siempre está: al salir la última ficha se pliega en su sitio y entonces aparece el aviso. */}
@@ -324,6 +350,7 @@ export default function Cocina() {
           <p className="a-etiqueta mt-2 max-w-[40ch] text-pretty">Las comandas nuevas aparecen aquí en cuanto el mesero las envía desde Tomar orden.</p>
         </Tarjeta>
       )}
+      <HojaAgotados abierta={verAgotados} alCerrar={() => setVerAgotados(false)} />
 
       {verSalidas && salieron.length > 0 && (
         <Suelta i={4} className="pt-8">
