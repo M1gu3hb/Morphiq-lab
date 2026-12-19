@@ -266,10 +266,10 @@ export function SelectorMesa({ mesas, valor, alElegir, puede, className }: { mes
               return (
                 <button key={m.n} type="button" aria-pressed={elegida} aria-label={dicho(m)} disabled={!ok} className="a-mesa-ficha" data-estado={estadoVisual(m)} data-llamando={m.estado === 'llamando' ? '' : undefined} onClick={() => alElegir(m.n)}>
                   <Capas />
-                  <Trazo mesa={m} radio={RADIO_FICHA} />
+                  {/* La que no se puede elegir queda en su número, apagada: el trazo, el dato y los sellos a este tamaño sólo estorban. */}
+                  {ok && <Trazo mesa={m} radio={RADIO_FICHA} />}
                   <span className="a-mesa-ficha-n">{m.n}</span>
-                  <span className="a-mesa-ficha-dato">{datoDe(m, true)}</span>
-                  {/* La que no se puede elegir no carga sellos: en 32 px sólo estorban. */}
+                  {ok && <span className="a-mesa-ficha-dato">{datoDe(m, true)}</span>}
                   {ok && <Marcas mesa={m} />}
                 </button>
               )

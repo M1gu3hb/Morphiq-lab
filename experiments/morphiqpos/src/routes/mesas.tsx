@@ -143,7 +143,8 @@ function Plano({ mesas, filtro, resalta, elegida, puede, alElegir }: { mesas: re
         </p>
         <div className="a-plano">
           <span aria-hidden className="absolute top-[2%] left-[61%] h-[72%] w-px bg-raya" />
-          <span aria-hidden className="a-etiqueta absolute top-[88.7%] left-[57%] -translate-y-1/2">
+          {/* Su rótulo va en el eje de la barra, pegado a su arranque: nombra el mueble, no la fila de bancos. */}
+          <span aria-hidden className="a-etiqueta absolute top-[96.4%] right-[36.75%] -translate-y-1/2">
             Barra
           </span>
           <span aria-hidden className="a-hundido absolute top-[94.2%] left-[64.5%] h-[5%] w-[35%] rounded-full" />
