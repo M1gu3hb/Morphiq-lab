@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { probarVibracion } from '~/sonido/tacto'
 import { avisar } from '~/ui/aviso'
-import { Boton, Segmentado } from '~/ui/controles'
+import { Boton, BotonFuera, Segmentado } from '~/ui/controles'
 import { FilaInterruptor } from '~/ui/entradas'
 import { hojaDePrueba } from '~/ui/escpos'
 import { documentoPara, opcionesDe } from '~/ui/impresora'
@@ -17,11 +17,13 @@ import { usePantallaSostenida } from '../despierta'
 import { setPersonal, usePrefs, type PantallaEncendida } from '../prefs'
 import { mensajeDe, puente, type Ajustes, type Plataforma } from '../puente'
 import { instalar, useApp } from '../pwa'
+import { ANDROID_MINIMO, avisarDescarga, pesoDe, useApk } from '../apk'
 import { Campo, Seccion } from './piezas'
 
 // «Este aparato»: lo que este teléfono, tableta o computadora sabe hacer, con un «Probar» por función para las pruebas
-// en aparatos reales (PLAN-APP.md, paso 2), y lo que se elige para él: instalar la app, la pantalla encendida y los
-// avisos en segundo plano. «Copiar el informe» junta todo en un texto para pegarlo donde se anotan las pruebas.
+// en aparatos reales (PLAN-APP.md, paso 2), y lo que se elige para él: instalar la app (en Android, la APK del canal
+// con su versión y su tamaño y, debajo, la web app; dentro de la app, la versión instalada), la pantalla encendida y
+// los avisos en segundo plano. «Copiar el informe» junta todo en un texto para pegarlo donde se anotan las pruebas.
 
 type Dicho = { texto: string; tono?: 'alerta' }
 
@@ -43,6 +45,7 @@ const nombreDeError = (e: unknown) => (e && typeof e === 'object' && 'name' in e
 
 export function Aparato() {
   const app = useApp()
+  const apk = useApk()
   const p = usePrefs()
   const permiso = usePermisoAvisos()
   const sostenida = usePantallaSostenida()
@@ -73,6 +76,7 @@ export function Aparato() {
       : app.instalada
         ? 'Abierta como app, en su propia ventana.'
         : 'Abierta en el navegador.'
+  const conApk = apk !== null && !app.enPuente
   const notaApp = `${estadoApp}${app.cuidada && !app.enPuente ? ' Lo que ya está abierto sigue funcionando sin internet.' : ''}`
 
   const pruebas = {
@@ -205,10 +209,29 @@ export function Aparato() {
   return (
     <Seccion id="aparato" titulo="Este aparato" nota="Lo que este teléfono, tableta o computadora sabe hacer, con su prueba. Lo que eliges aquí se queda sólo en él.">
       <Campo nombre="La app" nota={notaApp}>
-        {app.puedeInstalar && (
-          <Boton tono="primario" antes={Download04Icon} onClick={() => void instalar()}>
-            Instalar app
-          </Boton>
+        {conApk ? (
+          // Android: la app de verdad, con su versión y su tamaño; debajo, y con voz más baja, la web app.
+          <div className="a-apk">
+            <BotonFuera href={apk.url} tono="primario" antes={Download04Icon} onClick={() => avisarDescarga(apk)}>
+              Descargar app (APK)
+            </BotonFuera>
+            <p className="a-etiqueta tabular-nums">
+              Versión {apk.version} · {pesoDe(apk.bytes)} · {ANDROID_MINIMO}
+            </p>
+            {app.puedeInstalar ? (
+              <button type="button" className="a-apk-otra" onClick={() => void instalar()}>
+                o instalar como web app
+              </button>
+            ) : (
+              !app.instalada && <p className="a-etiqueta text-pretty">O instálala como web app: «Instalar app» o «Agregar a la pantalla de inicio», en el menú del navegador.</p>
+            )}
+          </div>
+        ) : (
+          app.puedeInstalar && (
+            <Boton tono="primario" antes={Download04Icon} onClick={() => void instalar()}>
+              Instalar app
+            </Boton>
+          )
         )}
         {app.instalarAMano && (
           <ol className="a-pasos">
@@ -217,7 +240,7 @@ export function Aparato() {
             <li>Deja prendido «Abrir como app web» y toca «Agregar».</li>
           </ol>
         )}
-        {!app.instalada && !app.enPuente && !app.puedeInstalar && !app.instalarAMano && <p className="a-etiqueta text-pretty">Para instalarla, usa «Instalar» o «Agregar a la pantalla de inicio» en el menú del navegador.</p>}
+        {!conApk && !app.instalada && !app.enPuente && !app.puedeInstalar && !app.instalarAMano && <p className="a-etiqueta text-pretty">Para instalarla, usa «Instalar» o «Agregar a la pantalla de inicio» en el menú del navegador.</p>}
       </Campo>
 
       <Campo nombre="Pantalla encendida" nota={c.pantalla ? NOTA_PANTALLA[p.pantallaEncendida] : 'Este navegador no deja mantenerla encendida.'} extra={sostenida ? <output className="a-panel-valor">Encendida ahora</output> : undefined}>

@@ -153,6 +153,45 @@
 }
 
 /* Instalar en el iPhone: los pasos, numerados, con el símbolo de compartir como en Safari. */
+/* La app de Android: el botón, su dato (versión, tamaño) y, debajo y con voz más baja, la otra manera de instalar. */
+.a-apk {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+/* Un enlace en la voz de las notas, que se toca como botón: 44 px de alto aunque el texto sea chico. */
+.a-apk-otra {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--a-tinta);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    text-decoration-color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+.a-apk-otra:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .a-apk-otra:hover {
+    text-decoration-color: currentColor;
+  }
+}
+[data-movimiento='calma'] .a-apk-otra {
+  transition-property: text-decoration-color;
+}
+[data-movimiento='calma'] .a-apk-otra:active {
+  transform: none;
+}
 .a-pasos {
   display: grid;
   gap: 6px;

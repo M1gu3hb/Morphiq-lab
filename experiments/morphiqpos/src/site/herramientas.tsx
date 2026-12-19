@@ -7,6 +7,7 @@ import { Ico } from '~/ui/base'
 import { Menu, MenuBoton, MenuCasilla, MenuGrupo, MenuGrupoRadio, MenuLista, MenuOpcion, MenuRadio, MenuRaya, MenuRotulo } from '~/ui/menus'
 import { MOVIMIENTOS, type Movimiento } from '~/tokens'
 
+import { bajarApk, nombreDeApp, pesoDe, useApk, useAppNativa } from './apk'
 import { capacidades } from './capacidades'
 import { verGuia } from './guias'
 import { abrirPanel, alternarPanel, cerrarPanel, usePanelAbierto } from './panel/estado'
@@ -28,7 +29,8 @@ const ORDEN_MOVIMIENTO: Movimiento[] = ['calma', 'normal', 'viva']
 
 /**
  * Ajustes rápidos (3.4): el engrane es un menú líquido que crece desde él, con lo que se cambia a media
- * jornada (movimiento, pantalla completa y vibración), «Instalar app» cuando se puede, y la entrada al panel.
+ * jornada (movimiento, pantalla completa y vibración), la app para instalar (en Android, la APK con su versión y,
+ * debajo, la web app; dentro de la app, sólo la versión instalada), y la entrada al panel.
  * El tema se queda en su botón: es lo que más se toca y su giro sale de ahí.
  */
 function AjustesRapidos({ deLado }: { deLado?: boolean }) {
@@ -37,6 +39,10 @@ function AjustesRapidos({ deLado }: { deLado?: boolean }) {
   const pantalla = usePantallaCompleta()
   const forzado = movimientoForzado()
   const app = useApp()
+  const apk = useApk()
+  const nativa = useAppNativa()
+  // En Android se ofrece la app de verdad y, debajo y con voz más baja, la web app. Dentro de la app, nada de esto.
+  const conApk = apk !== null && !app.enPuente
   const ruta = useRuta()
   // Vibración: marcada si este aparato vibra ahora con lo elegido; al marcarla con el sonido apagado, vibra siempre.
   const c = capacidades()
@@ -73,7 +79,25 @@ function AjustesRapidos({ deLado }: { deLado?: boolean }) {
             Vibración
           </MenuCasilla>
         )}
-        {app.puedeInstalar && (
+        {conApk && (
+          <>
+            <MenuRaya />
+            <MenuOpcion icono={Download04Icon} className="a-menu-fila-doble" onSelect={() => bajarApk(apk)}>
+              <span>
+                Descargar app (APK)
+                <small className="tabular-nums">
+                  Versión {apk.version} · {pesoDe(apk.bytes)}
+                </small>
+              </span>
+            </MenuOpcion>
+            {app.puedeInstalar && (
+              <MenuOpcion className="a-menu-fila-menor" onSelect={() => void instalar()}>
+                o instalar como web app
+              </MenuOpcion>
+            )}
+          </>
+        )}
+        {!conApk && app.puedeInstalar && (
           <>
             <MenuRaya />
             <MenuOpcion icono={Download04Icon} onSelect={() => void instalar()}>
@@ -98,6 +122,15 @@ function AjustesRapidos({ deLado }: { deLado?: boolean }) {
         <MenuOpcion icono={PreferenceHorizontalIcon} onSelect={() => (abierto ? cerrarPanel() : abrirPanel())}>
           {abierto ? 'Cerrar personalización' : 'Personalización…'}
         </MenuOpcion>
+        {nativa && (
+          <>
+            <MenuRaya />
+            {/* No es una opción: es el pie del menú (lo mismo, con más detalle, dice «Este aparato»). */}
+            <p role="presentation" className="a-menu-rotulo a-menu-pie tabular-nums">
+              App de {nombreDeApp(nativa.plataforma)} · versión {nativa.version}
+            </p>
+          </>
+        )}
       </MenuLista>
     </Menu>
   )

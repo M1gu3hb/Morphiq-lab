@@ -137,6 +137,33 @@
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+/* Una fila con su dato debajo (la app para bajar, con versión y tamaño): crece lo que pida, nunca menos de 44 px. */
+.a-menu-fila-doble {
+  padding-block: 0.5rem;
+}
+.a-menu-fila-doble > span {
+  display: grid;
+  gap: 1px;
+  line-height: 1.25;
+}
+.a-menu-fila-doble small {
+  font-size: 0.75rem;
+  font-weight: 450;
+  color: var(--a-tinta-suave);
+}
+/* La alternativa de la fila de arriba: se toca igual (44 px), dice menos. Su texto cae bajo el de arriba, no bajo
+   el ícono (16 px del ícono + 10 px de separación). */
+.a-menu-fila-menor {
+  padding-left: calc(0.875rem + 16px + 0.625rem);
+  font-size: 0.8125rem;
+  font-weight: 450;
+  color: var(--a-tinta-suave);
+}
+/* El pie del menú: un dato, no una opción. */
+.a-menu-pie {
+  padding-bottom: 0.5rem;
+  white-space: nowrap;
+}
 .a-menu-rotulo {
   padding: 0.625rem 0.875rem 0.25rem;
   font-size: 0.75rem;

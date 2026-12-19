@@ -36,6 +36,9 @@ const hay = (o: object | undefined, k: string) => o !== undefined && k in o
 export const esIos = () =>
   typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
 
+/** Un teléfono o una tableta con Android (lo dice el navegador; en «vista de escritorio» se presenta como Linux). */
+export const esAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+
 let qrDelSistema: boolean | null = null
 
 /** ¿El `BarcodeDetector` de este navegador lee QR? (Existe en Android y Mac; en otros no está o no trae QR.) */

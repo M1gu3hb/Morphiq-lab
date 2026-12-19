@@ -99,6 +99,19 @@ export function BotonEnlace({ a, tono = 'primario', talla, icono, antes, cargand
   )
 }
 
+/** El mismo botón cuando lo que hace es bajar un archivo de fuera del POS (la app de Android): un enlace de verdad. */
+export function BotonFuera({ href, tono = 'primario', talla, icono, antes, className, children, onClick }: Vestido & { href: string; className?: string; children: ReactNode; onClick?: () => void }) {
+  return (
+    <a href={href} rel="noopener" className={cx('a-boton group', icono && 'pr-1.5!', className)} data-tono={tono} data-talla={talla} onClick={onClick}>
+      <span className="a-boton-contenido">
+        <Relleno tono={tono} talla={talla} icono={icono} antes={antes}>
+          {children}
+        </Relleno>
+      </span>
+    </a>
+  )
+}
+
 /**
  * El botón de vidrio líquido sobre el gradiente vivo. Es `GlassLayer` del kit con `live`: el vidrio vuelve
  * a mirar la página en cada cuadro, así que refracta la malla mientras respira y lo que pase por detrás.

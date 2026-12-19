@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import { ARCHIVOS_DE_SONIDO } from '~/sonido/biblioteca'
 
+import { buscarApk, mirarNativa } from './apk'
 import { esIos } from './capacidades'
 import { puente } from './puente'
 import { mesaDelCodigo, pedirMesa } from './qr'
@@ -20,6 +21,7 @@ import { RUTAS, type RutaId } from './routes'
 //   pantalla, no sólo a las ya vistas, y todo sigue sonando.
 // · Lo que bajó antes de que el service worker la cuidara (la primera visita) se lo pasa para que lo guarde.
 // · Un aviso del sistema que se toca (site/avisos-fuera.ts) trae el POS al frente y aquí se va a su pantalla.
+// · En Android hay además una app de verdad (.apk): cuál se ofrece y qué versión corre lo lleva site/apk.ts.
 
 export type EstadoApp = {
   /** Abierta como app (desde la pantalla de inicio o en su propia ventana): sin barra del navegador. */
@@ -201,11 +203,17 @@ export function iniciarApp() {
   for (const ms of [300, 1200, 4000])
     window.setTimeout(() => {
       actualizar()
+      mirarNativa()
       if (puente()) void quitarRegistros()
     }, ms)
+  mirarNativa()
   // Después de cargar y con un respiro: el puente del .apk puede llegar al terminar la página (su plan B), y el
-  // service worker no compite con lo que se pinta primero.
-  const luego = () => window.setTimeout(() => void registrar(), 1500)
+  // service worker no compite con lo que se pinta primero. Ahí también se mira si hay una app de Android para bajar.
+  const luego = () =>
+    window.setTimeout(() => {
+      void registrar()
+      void buscarApk()
+    }, 1500)
   if (document.readyState === 'complete') luego()
   else window.addEventListener('load', luego, { once: true })
 }
