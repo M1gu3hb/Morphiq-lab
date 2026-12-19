@@ -8,14 +8,17 @@ import { puente, type Plataforma } from './puente'
 
 // LA APP DE ANDROID (.apk) DE MORPHIQ POS: cuál es la más nueva y de dónde se baja.
 //
-// La APK vive en el canal de actualización del repositorio de las apps (morphiq-pos-apps → GitHub Releases, etiqueta
-// `canal-morphiqpos`): el mismo lugar del que las apps ya instaladas se actualizan solas. Aquí se le pregunta a la
-// API pública de GitHub qué `.apk` de ese canal es el más nuevo, para ofrecerlo con su versión y su tamaño. Así el
-// enlace no envejece: cuando sale una versión, el POS la ofrece sin volver a publicarse.
+// Hay dos orígenes y gana la versión más alta:
+// · El canal de actualización del repositorio de las apps (morphiq-pos-apps → GitHub Releases, etiqueta
+//   `canal-morphiqpos`): el mismo lugar del que las apps ya instaladas se actualizan solas. Se le pregunta a la API
+//   pública de GitHub qué `.apk` es el más nuevo, para ofrecerlo con su versión y su tamaño.
+// · Mientras el canal no exista (o no tenga una versión más alta), la APK firmada que vive en el Lab
+//   (assets/app/), tras el mismo candado que la de /pet. Así el botón siempre baja algo que sí existe.
 //
-// · Sólo pregunta un Android que NO corre ya dentro de la app, una vez por visita, y recuerda la respuesta seis horas.
-// · Sin canal todavía (404) no se ofrece nada. Sin respuesta, lo último que supo. Nunca un enlace que no baja.
-// · La dirección de descarga sólo se acepta si es de ese canal de ese repositorio.
+// · Sólo un Android que NO corre ya dentro de la app: la del Lab se ofrece de inmediato, sin esperar a la red; el canal
+//   se pregunta una vez por visita y se recuerda la respuesta seis horas.
+// · Canal sin versión más alta (404, sin respuesta o sin `.apk`): se queda la del Lab. Nunca se ofrece nada que no baja.
+// · La dirección de descarga sólo se acepta si es la del Lab o de ese canal de ese repositorio.
 // · Dentro del .apk o del .exe no se ofrece nada: se dice la versión instalada (`useAppNativa`).
 //
 // La CSP de /morphiqpos deja hablar con api.github.com sólo para esto (vercel.json).
@@ -24,6 +27,8 @@ const REPO = 'M1gu3hb/morphiq-pos-apps'
 const CANAL = 'canal-morphiqpos'
 const API = `https://api.github.com/repos/${REPO}/releases/tags/${CANAL}`
 const DESCARGA = `https://github.com/${REPO}/releases/download/${CANAL}/`
+/** La APK firmada que se sirve desde el Lab (experiments/morphiqpos/assets/app/). */
+const DEL_LAB: Apk = { version: '1.0.2', bytes: 3504412, url: '/morphiqpos/assets/app/Morphiq-POS-1.0.2.apk' }
 /** `Morphiq-POS-1.0.2.apk`: la versión va justo antes de `.apk` (la de depuración termina en `-depuracion.apk`). */
 const CON_VERSION = /-(\d+)\.(\d+)\.(\d+)\.apk$/
 const CLAVE = 'morphiqpos:apk'
@@ -49,7 +54,7 @@ const suscribir = (cb: () => void) => {
 
 const esApk = (v: unknown): v is Apk => {
   const a = v as Apk | null
-  return !!a && typeof a.version === 'string' && typeof a.bytes === 'number' && typeof a.url === 'string' && a.url.startsWith(DESCARGA)
+  return !!a && typeof a.version === 'string' && typeof a.bytes === 'number' && typeof a.url === 'string' && (a.url === DEL_LAB.url || a.url.startsWith(DESCARGA))
 }
 
 function guardado(): Guardado | null {
@@ -80,6 +85,9 @@ const masAlta = (a: number[], b: number[]) => {
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]
   return false
 }
+const orden = (v: string) => v.split('.').map(Number)
+/** Entre lo del canal y la del Lab, la de versión más alta (a igual versión, la del Lab). */
+const elegir = (canal: Apk | null): Apk => (canal && masAlta(orden(canal.version), orden(DEL_LAB.version)) ? canal : DEL_LAB)
 
 /** El `.apk` con la versión más alta entre los archivos del canal. */
 export function laMasNueva(archivos: unknown): Apk | null {
@@ -100,20 +108,21 @@ export function laMasNueva(archivos: unknown): Apk | null {
 export async function buscarApk() {
   if (preguntada || typeof window === 'undefined' || !esAndroid() || puente()) return
   preguntada = true
+  poner(DEL_LAB)
   const g = guardado()
-  if (g) poner(g.apk)
+  if (g) poner(elegir(g.apk))
   if (g && Date.now() - g.vista < VIGENCIA) return
   try {
     const r = await fetch(API, { headers: { Accept: 'application/vnd.github+json' } })
     if (r.status === 404) {
-      // El canal todavía no existe (o ya no): no hay nada que ofrecer.
+      // El canal todavía no existe (o ya no): se queda la del Lab.
       recordar(null)
-      return poner(null)
+      return poner(DEL_LAB)
     }
     if (!r.ok) return
     const nueva = laMasNueva(((await r.json()) as { assets?: unknown }).assets)
     recordar(nueva)
-    poner(nueva)
+    poner(elegir(nueva))
   } catch {
     // Sin red o sin permiso de la página: se queda lo último que supo.
   }
@@ -133,7 +142,7 @@ export function mirarNativa() {
     .finally(() => (mirando = false))
 }
 
-/** La APK que se puede bajar ahora, o `null` (no es Android, ya corre dentro de la app o el canal no tiene ninguna). */
+/** La APK que se puede bajar ahora, o `null` (no es Android o ya corre dentro de la app). */
 export const useApk = () => useSyncExternalStore(suscribir, () => apk, () => null)
 /** La app en la que corre la página, con su versión; `null` en el navegador. */
 export const useAppNativa = () => useSyncExternalStore(suscribir, () => nativa, () => null)
@@ -147,8 +156,18 @@ export function avisarDescarga(a: Apk) {
   avisar({ titulo: `Bajando Morphiq POS ${a.version}`, detalle: 'Al terminar, ábrela desde el aviso de descargas. Android te pedirá permiso para instalarla.', icono: Download04Icon })
 }
 
+/** `Morphiq-POS-1.0.2.apk`: el nombre con el que se guarda el archivo. */
+export const nombreDelArchivo = (a: Apk) => decodeURIComponent(a.url.slice(a.url.lastIndexOf('/') + 1))
+
 /** Baja la APK desde un menú (donde no hay enlace que tocar). */
 export function bajarApk(a: Apk) {
   avisarDescarga(a)
-  window.location.assign(a.url)
+  // `download` con el nombre del archivo: en el mismo origen baja sin salir de la página.
+  const enlace = document.createElement('a')
+  enlace.href = a.url
+  enlace.download = nombreDelArchivo(a)
+  enlace.rel = 'noopener'
+  document.body.appendChild(enlace)
+  enlace.click()
+  enlace.remove()
 }

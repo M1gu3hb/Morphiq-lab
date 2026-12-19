@@ -18,6 +18,9 @@ export const config = {
     '/liquid', '/liquid/', '/liquid/index', '/liquid/index.html', '/liquid/:page',
     // Morphiq POS: igual que Liquid, una sola página que sirve también /morphiqpos/<sección>.
     '/morphiqpos', '/morphiqpos/', '/morphiqpos/index', '/morphiqpos/index.html', '/morphiqpos/:page',
+    // La APK firmada de Morphiq POS: igual que la de /pet, sólo con acceso. Ruta exacta (sin patrón): una versión
+    // nueva se agrega aquí junto con su archivo en assets/app/.
+    '/morphiqpos/assets/app/Morphiq-POS-1.0.2.apk',
     // El nombre de antes (/aura): vercel.json lo redirige a /morphiqpos; si una petición llega aquí, pasa por el
     // mismo candado y sólo con acceso se redirige (ver abajo).
     '/aura', '/aura/', '/aura/index', '/aura/index.html', '/aura/:page',

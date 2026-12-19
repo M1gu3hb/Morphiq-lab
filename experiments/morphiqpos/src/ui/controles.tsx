@@ -101,9 +101,9 @@ export function BotonEnlace({ a, tono = 'primario', talla, icono, antes, cargand
 }
 
 /** El mismo botón cuando lo que hace es bajar un archivo de fuera del POS (la app de Android): un enlace de verdad. */
-export function BotonFuera({ href, tono = 'primario', talla, icono, antes, className, children, onClick }: Vestido & { href: string; className?: string; children: ReactNode; onClick?: () => void }) {
+export function BotonFuera({ href, descargar, tono = 'primario', talla, icono, antes, className, children, onClick }: Vestido & { href: string; descargar?: string; className?: string; children: ReactNode; onClick?: () => void }) {
   return (
-    <a href={href} rel="noopener" className={cx('a-boton group', icono && 'pr-1.5!', className)} data-tono={tono} data-talla={talla} onClick={onClick}>
+    <a href={href} download={descargar} rel="noopener" className={cx('a-boton group', icono && 'pr-1.5!', className)} data-tono={tono} data-talla={talla} onClick={onClick}>
       <span className="a-boton-contenido">
         <Relleno tono={tono} talla={talla} icono={icono} antes={antes}>
           {children}

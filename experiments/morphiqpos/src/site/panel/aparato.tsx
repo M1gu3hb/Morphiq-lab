@@ -17,7 +17,7 @@ import { usePantallaSostenida } from '../despierta'
 import { setPersonal, usePrefs, type PantallaEncendida } from '../prefs'
 import { mensajeDe, puente, type Ajustes, type Plataforma } from '../puente'
 import { instalar, useApp } from '../pwa'
-import { ANDROID_MINIMO, avisarDescarga, pesoDe, useApk } from '../apk'
+import { ANDROID_MINIMO, avisarDescarga, nombreDelArchivo, pesoDe, useApk } from '../apk'
 import { Campo, Seccion } from './piezas'
 
 // «Este aparato»: lo que este teléfono, tableta o computadora sabe hacer, con un «Probar» por función para las pruebas
@@ -212,7 +212,7 @@ export function Aparato() {
         {conApk ? (
           // Android: la app de verdad, con su versión y su tamaño; debajo, y con voz más baja, la web app.
           <div className="a-apk">
-            <BotonFuera href={apk.url} tono="primario" antes={Download04Icon} onClick={() => avisarDescarga(apk)}>
+            <BotonFuera href={apk.url} descargar={nombreDelArchivo(apk)} tono="primario" antes={Download04Icon} onClick={() => avisarDescarga(apk)}>
               Descargar app (APK)
             </BotonFuera>
             <p className="a-etiqueta tabular-nums">
