@@ -11,6 +11,9 @@ import { cx, Ico, vars } from './base'
 
 const GIRO = { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
 
+/** Un campo de texto del POS: hundido, de la altura de un botón, con su foco de siempre. */
+export const CAMPO = 'a-hundido block h-11 w-full rounded-control px-4 text-[0.9375rem] outline-offset-2 placeholder:text-suave'
+
 /**
  * Contador de cantidad: menos, número y más dentro de un carril. El número rueda al cambiar.
  * Con `quita`, en la última pieza el menos se vuelve «quitar» (bote de basura).

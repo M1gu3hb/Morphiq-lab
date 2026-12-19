@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 
 import { NEGOCIO } from '~/data/restaurante'
+import { Autorizacion } from '~/ui/autorizar'
 import { Avisos } from '~/ui/aviso'
 import { LogoMorphiq } from '~/ui/logo'
 import { SinRed } from '~/ui/sin-red'
@@ -82,6 +83,7 @@ export function Marco({ children }: { children: ReactNode }) {
       <MedidorCosto />
       <PanelPersonalizacion id={ID_PANEL} />
       <Avisos />
+      <Autorizacion />
       <SinRed />
     </div>
   )
