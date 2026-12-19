@@ -180,7 +180,9 @@ export function navegar(k: RutaId, desde?: Element | null) {
   hoja?.close()
   // El giro líquido del kit se dibuja debajo de la capa superior del navegador, que es donde vive una
   // hoja modal: si el control estaba en una, el giro nace de la parada de la pantalla destino en la barra.
-  const origen = hoja ? document.querySelector(`[data-nav] a[href="${hrefDe(k)}"]`) : desde
+  // La puerta de una pantalla (una tarjeta de Inicio, `data-abre`): la transición nace de la tarjeta entera.
+  const puerta = desde?.hasAttribute('data-abre') ? (desde.closest('.a-hueco')?.querySelector<HTMLElement>(':scope > .a-cristal') ?? null) : null
+  const origen = hoja ? document.querySelector(`[data-nav] a[href="${hrefDe(k)}"]`) : (puerta ?? desde)
   const codigo = precargar(k)
   const empujar = () => {
     if (urlEnVuelo) history.replaceState(null, '', hrefDe(k))
@@ -236,6 +238,13 @@ export function navegar(k: RutaId, desde?: Element | null) {
     return
   }
   // Gradiente: el fondo empieza a fundirse ya; las tarjetas salen y, con el código listo, entra la pantalla nueva.
+  // La puerta que se tocó no se va con las demás: se abre, un paso hacia el centro (app.css, `a-se-abre`).
+  if (puerta) {
+    const r = puerta.getBoundingClientRect()
+    puerta.style.setProperty('--a-abre-x', `${((window.innerWidth / 2 - (r.left + r.width / 2)) * 0.14).toFixed(1)}px`)
+    puerta.style.setProperty('--a-abre-y', `${((window.innerHeight / 2 - (r.top + r.height / 2)) * 0.14).toFixed(1)}px`)
+    puerta.setAttribute('data-se-abre', '')
+  }
   document.documentElement.setAttribute('data-saliendo', '')
   paletaPantalla = RUTAS[k].paleta
   avisar()

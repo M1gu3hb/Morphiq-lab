@@ -1,13 +1,8 @@
 import { mallaCss } from '~/fondo/malla'
 import { PALETA_IDS, PALETAS, type PaletaId, type Tema } from '~/tokens'
 import { cx, teclasRadio } from '~/ui/base'
-import { Boton } from '~/ui/controles'
 
-import { abrirPanel } from './panel/estado'
-import { usePrefs } from './prefs'
-
-// Piezas de la personalización que se usan fuera del panel: la muestra de paleta y la tarjeta resumen del
-// índice. El panel en sí vive en site/panel/ y lo abre el engrane de la cabecera.
+// La muestra de paleta, que se usa dentro y fuera del panel. El panel en sí vive en site/panel/ y lo abre el engrane.
 
 /** Un botón redondo con la malla de una paleta. */
 export function Muestra({ id, tema, elegida, alElegir, grande }: { id: PaletaId | null; tema: Tema; elegida: boolean; alElegir: () => void; grande?: boolean }) {
@@ -35,34 +30,5 @@ export function Muestra({ id, tema, elegida, alElegir, grande }: { id: PaletaId 
         <span aria-hidden className="absolute inset-[30%] rounded-full bg-solido" />
       )}
     </button>
-  )
-}
-
-const ALCANCE_TEXTO = { no: 'sin bordes', destacadas: 'bordes en las destacadas', todas: 'bordes en todas' } as const
-
-/** Lo elegido, en pocas palabras, y el botón que abre el panel (en el índice). */
-export function ResumenPersonalizacion({ className }: { className?: string }) {
-  const p = usePrefs()
-  const datos = [
-    p.tema === 'dark' ? 'Tema oscuro cálido' : 'Tema claro',
-    p.paleta ? `Paleta ${PALETAS[p.paleta].nombre}` : 'Paleta de cada pantalla',
-    `Transparencia ${Math.round(p.transparencia * 100)}\u00a0%`,
-    ALCANCE_TEXTO[p.bordes][0].toUpperCase() + ALCANCE_TEXTO[p.bordes].slice(1),
-    p.colorCategoria ? 'Color por categoría' : 'Sin color por categoría',
-    `Movimiento ${p.movimiento}`,
-  ]
-  return (
-    <div className={cx('flex flex-wrap items-end justify-between gap-x-8 gap-y-5', className)}>
-      <ul className="flex max-w-[56ch] flex-wrap gap-1.5">
-        {datos.map((d) => (
-          <li key={d} className="a-pildora" data-tono="cristal">
-            {d}
-          </li>
-        ))}
-      </ul>
-      <Boton tono="primario" onClick={() => abrirPanel()}>
-        Abrir personalización
-      </Boton>
-    </div>
   )
 }

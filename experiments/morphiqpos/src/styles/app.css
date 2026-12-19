@@ -415,6 +415,20 @@ html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
   animation: a-sale var(--a-t-salida) var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 10ms);
 }
+/* La tarjeta que se tocó para entrar a su pantalla (las puertas de Inicio, `data-abre` en site/router.tsx) no se va
+   con las demás: se abre hacia ella. Las otras se alejan; ésta viene. */
+[data-saliendo] .a-entra[data-se-abre] {
+  position: relative;
+  z-index: 1;
+  animation: a-se-abre var(--a-t-salida) var(--ease-out) both;
+  animation-delay: 0ms;
+}
+@keyframes a-se-abre {
+  to {
+    opacity: 0;
+    transform: translate3d(var(--a-abre-x, 0), var(--a-abre-y, 0), 0) scale(1.06);
+  }
+}
 [data-movimiento='calma'] .a-entra {
   animation: a-aparece 220ms ease backwards;
   animation-delay: 0ms;
@@ -622,15 +636,6 @@ html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
   transform: none;
   filter: none;
   transition: opacity 200ms ease;
-}
-
-/* Detalle numérico (01, 02…): estructura de fondo, en mono y tinta tenue; nunca compite con el título. */
-.a-numero-detalle {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-  color: var(--a-tinta-tenue);
 }
 
 /* ── Lo que flota: la hoja de ajustes, las muestras ──────────────────────── */

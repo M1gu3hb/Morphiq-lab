@@ -13,6 +13,7 @@ export type Ruta = {
   titulo: string
   /** El nombre en la navegación. */
   corto: string
+  /** Para qué sirve, con palabras de restaurante (se lee en Inicio). */
   resumen: string
   paleta: PaletaId
   icono: Icono
@@ -46,7 +47,7 @@ export const RUTAS = {
   dashboard: {
     titulo: 'El día',
     corto: 'Día',
-    resumen: 'La venta de hoy para el dueño: total, ticket promedio, horas pico, mesas, platillos y propinas.',
+    resumen: 'Cómo va la venta de hoy, hora por hora.',
     paleta: 'lima',
     icono: ChartHistogramIcon,
     grupo: 'admin',
@@ -56,7 +57,7 @@ export const RUTAS = {
   mesas: {
     titulo: 'Mapa de mesas',
     corto: 'Mesas',
-    resumen: 'El salón con sus mesas como objetos y once estados, de libre a por limpiar, cada uno con su forma, su tiempo y su cuenta.',
+    resumen: 'Qué mesa está libre, cuál espera su comida y cuál pide la cuenta.',
     paleta: 'electrico',
     icono: Table01Icon,
     grupo: 'servicio',
@@ -66,7 +67,7 @@ export const RUTAS = {
   orden: {
     titulo: 'Tomar orden',
     corto: 'Orden',
-    resumen: 'La carta por categorías, personalizar un platillo y la comanda que crece hasta mandarla a cocina; en el teléfono sale de su píldora.',
+    resumen: 'La carta, cada platillo a su gusto y la comanda a cocina.',
     paleta: 'cielo',
     icono: NoteEditIcon,
     grupo: 'servicio',
@@ -76,7 +77,7 @@ export const RUTAS = {
   cobrar: {
     titulo: 'Cobrar',
     corto: 'Cobrar',
-    resumen: 'El total enorme sobre el gradiente, propina rápida o propia, la cuenta en su menú, tres formas de pago y el momento de éxito, todo en una pantalla.',
+    resumen: 'Lo que falta por cobrar y cómo pagan.',
     paleta: 'brasa',
     icono: CreditCardIcon,
     grupo: 'caja',
@@ -86,7 +87,7 @@ export const RUTAS = {
   cocina: {
     titulo: 'Cocina',
     corto: 'Cocina',
-    resumen: 'Las comandas en curso con su reloj de puntos: del verde al rojo según la meta, piezas que se tachan y un filtro por estación.',
+    resumen: 'Las comandas en curso y cuánto llevan esperando.',
     paleta: 'humo',
     icono: ChefHatIcon,
     grupo: 'servicio',
@@ -96,7 +97,7 @@ export const RUTAS = {
   corte: {
     titulo: 'Corte de caja',
     corto: 'Corte',
-    resumen: 'La venta del turno, cuánto se contó contra lo que debe haber, el fondo de mañana, la propina de cocina y el cierre en una sola secuencia.',
+    resumen: 'Lo vendido en el turno y lo que debe haber en el cajón.',
     paleta: 'uva',
     icono: Invoice01Icon,
     grupo: 'caja',
@@ -106,7 +107,7 @@ export const RUTAS = {
   negocio: {
     titulo: 'Negocio',
     corto: 'Negocio',
-    resumen: 'Lo que la dueña administra: reportes de la semana y del mes, la carta con sus precios y agotados, el equipo con sus PIN y los clientes frecuentes.',
+    resumen: 'Reportes, carta, equipo y clientes frecuentes.',
     paleta: 'lima',
     icono: Store01Icon,
     grupo: 'admin',
@@ -114,10 +115,10 @@ export const RUTAS = {
     carga: () => import('~/routes/negocio'),
   },
   componentes: {
-    titulo: 'Componentes',
-    // («Piezas» se confundía con las «18 piezas» de la comanda.)
+    // («Piezas» se confundía con las «18 piezas» de la comanda, y «Componentes» no es palabra de restaurante.)
+    titulo: 'Vitrina',
     corto: 'Vitrina',
-    resumen: 'Cada pieza aislada con sus estados, y la galería de fondos.',
+    resumen: 'Cada pieza del POS por separado, con sus estados.',
     paleta: 'cielo',
     icono: GeometricShapes01Icon,
     grupo: 'muestra',
