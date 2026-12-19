@@ -52,7 +52,7 @@ POS completo, no rehacer lo que ya se siente bien.
 | # | Hallazgo | Persona | Prioridad | Origen | Estado |
 |---|----------|---------|-----------|--------|--------|
 | N1 | En escritorio la cápsula flota sobre el contenido y lo tapa; no hay barra lateral | caja, dueña | P1 | tuyo (T2) | ✔ B3 (barra de lado en escritorio y tableta acostada) |
-| N2 | En el teléfono son ocho íconos sin nombre; **Día y Piezas usan el mismo ícono** (cuatro cuadros) | mesero | P1 | mío | ✔ B3 (íconos distintos; con hasta cinco paradas la elegida lleva nombre). Queda: la dueña en teléfono ve nueve íconos sin nombre (con «Negocio») → ○ B8 |
+| N2 | En el teléfono son ocho íconos sin nombre; **Día y Piezas usan el mismo ícono** (cuatro cuadros) | mesero | P1 | mío | ✔ B3 (íconos distintos; con hasta cinco paradas la elegida lleva nombre). ✔ B8 (la dueña en teléfono ve el servicio, su casa y «Más», con las demás por nombre: `site/navegacion.tsx`) |
 | N3 | Nada avisa desde la navegación: si entra una comanda o una mesa llama mientras estoy en otra pantalla, sólo lo dice un aviso que se va | mesero, cocina | P2 | tuyo (pendientes en la barra) | ✔ B3 (cifra en la parada) · ✔ B4 (Cocina cuenta sólo las nuevas; Mesas suma lo listo para servir y lo que no llegó) |
 | N4 | El nombre de la sucursal vive arriba, pero no quién está dentro ni cómo salir | todas | P1 | mío | ✔ B2 (ficha con nombre, puesto y salida) · ✔ B3 (al pie de la barra lateral) |
 | N5 | Con ocho paradas, el orden no sigue el turno (Inicio · Día · Mesas · Orden · Cobrar · Cocina · Corte · Piezas): servicio, caja y administración van revueltos | todas | P2 | mío | ✔ B2·B3 (orden del turno y grupos) |
@@ -133,8 +133,8 @@ POS completo, no rehacer lo que ya se siente bien.
 | G2 | **Sin conexión**: el service worker sirve la app, pero ninguna pantalla dice «sin conexión» ni qué se queda en cola | P2 | mío | ✔ B4 (aviso fijo «Sin conexión» y cola de comandas) |
 | G3 | **Deshacer** es desigual: Cocina y la comanda lo tienen; abrir mesa, pedir la cuenta, unir y poner fuera de servicio no lo ofrecen en su aviso | P2 | mío | ✔ B5 (abrir, pedir la cuenta, unir, fuera de servicio, mudar, pasar y reservar) |
 | G4 | **Ayuda**: ninguna guía de primera vez; los vacíos no traen la acción que los llena | P2 | tuyo (T5) | ✔ B5 (guías de primera vez en siete pantallas; vacíos con su acción) |
-| G5 | **Cortes secos** encontrados: el paso Inicio → cualquier pantalla (la portada no se convierte en nada); las cifras grandes ruedan desde cero cada vez que se entra a Orden, Cobrar y Cocina (en un equipo lento se lee una cifra a medias uno o dos segundos junto a un subtotal ya lleno); la cabecera de Cocina en teléfono | P2 | mío | ✔ B5 (las cifras de Orden, Cobrar y Cocina ya no cuentan desde cero; cabecera de Cocina). Queda: Inicio → pantalla → ○ B8 |
-| G6 | Logo: cuatro 404 por pantalla buscando `/brand/logo/*.svg` (ver T7). No rompe nada, ensucia la consola y el caché | P3 | tuyo | ○ B8 |
+| G5 | **Cortes secos** encontrados: el paso Inicio → cualquier pantalla (la portada no se convierte en nada); las cifras grandes ruedan desde cero cada vez que se entra a Orden, Cobrar y Cocina (en un equipo lento se lee una cifra a medias uno o dos segundos junto a un subtotal ya lleno); la cabecera de Cocina en teléfono | P2 | mío | ✔ B5 (las cifras de Orden, Cobrar y Cocina ya no cuentan desde cero; cabecera de Cocina). ✔ B8 (la tarjeta tocada «se abre» hacia la pantalla: `data-se-abre`, `site/router.tsx`) |
+| G6 | Logo: cuatro 404 por pantalla buscando `/brand/logo/*.svg` (ver T7). No rompe nada, ensucia la consola y el caché | P3 | tuyo | ✔ B8 (cero 404: `scripts/build.mjs` y `ui/logo.tsx`; faltan los vectores, §5) |
 | G7 | Palabras: «Dashboard del día» en Inicio (anglicismo; la barra dice «Día»); «Piezas» como parada del POS confunde con «18 piezas» de la comanda | P3 | mío | ✔ B3 («El día», «Vitrina») |
 
 ---
@@ -176,8 +176,86 @@ Comparado con lo que trae un POS de restaurante completo. **Lo de todos los día
 3. **P3** — textos, la frase del día, el interruptor de demo al panel, los 404 del logo, búsqueda en
    la carta.
 
-Lo que quede de pulido al cierre de la ronda se lista en la sección 5.
+Lo que quedó de pulido al cierre de la ronda se lista en la sección 5.
+
+### 2.10 Pasada final (bloque 8)
+
+Tres auditorías sobre todo el POS (diseño «slop», pautas de interfaz y accesibilidad WCAG 2.1 AA) y el
+turno completo por papel desde el PIN: 27 turnos (cuatro papeles a 390, 1024 y 1440 px, claro y
+oscuro; 23 en normal y 4 en calma). Sin errores de página ni de consola, sin desborde horizontal, sin
+respuestas ≥ 400. Todo lo que salió se arregló, salvo lo de §5.
+
+**Material y contraste**
+- ✔ B8 · Botón líquido apagado quieto, sin lente congelada ni aro; tinta al 78 % (mínimo 5.51:1, antes 3.86:1) · `ui/controles.tsx`, `styles/partes/piezas-controles.css`
+- ✔ B8 · Botón líquido apretado en oscuro: la letra pasa a la tinta del acento (7.1–9.2:1, antes 1.8–2.0:1) · `styles/partes/piezas-controles.css`
+- ✔ B8 · `Segmentado` apagado con `aria-disabled` · `ui/controles.tsx`; tinta sobre el acento de Brasa y Humo ≥ 4.5:1 · `tokens.ts` (`acentoTinta`)
+- ✔ B8 · Ficha sólida, aro vacío del PIN, pieza tachada y mesa apagada con contraste · `styles/partes/entrada.css`, `mesas.css`, `fichas.css`
+- ✔ B8 · «Agotado» a plena tinta (8.4:1 en oscuro, 13.4:1 en claro) · `styles/partes/fichas.css`
+**Blancos de 44 px** (la pieza no cambia; el blanco crece con un pseudo-elemento)
+- ✔ B8 · Botones `talla="chico"`, `.a-quien-boton`, pestaña chica y botones de menú · `ui/controles.tsx`, `styles/partes/menus.css`
+- ✔ B8 · Pestañas del segmentado, renglones de comanda, logo, pestañas de zona de Mesas · `.a-segmentado button::before`, `.a-linea-abre::after`, `.a-nav-logo::after`
+- ✔ B8 · Pestañas del panel y muestras de paleta · `.a-panel-nav button::before`, `.a-muestra-paleta::after`
+- ✔ B8 · Motivos en talla chica: dos por renglón en el teléfono · `ui/motivos.tsx`
+- ✔ B8 · «Deshacer» del aviso en el estilo «Llegar» · `ui/aviso.tsx`, `styles/app.css`
+**Calma**
+- ✔ B8 · «Calma» completa y oyente de `prefers-reduced-motion` · `site/prefs.ts`, `styles/app.css`
+- ✔ B8 · La guía y el aviso del kit se funden (120 y 150 ms) en vez de crecer · `styles/partes/guia.css`, `styles/app.css`
+- ✔ B8 · El cierre del turno se funde en vez de cortar · `routes/corte.tsx`, `styles/partes/cobro.css`
+**Guía**
+- ✔ B8 · Un solo latido del halo; Esc coordinado (hoja → panel → guía → mudanza); «Atrás» con `aria-disabled` · `ui/guia.tsx`
+- ✔ B8 · La guía va en la página: la tarjeta empuja en vez de tapar y se pliega o se oculta según la fase · `ui/guia.tsx`, `styles/partes/guia.css`, `site/marco.tsx`
+**Panel y gerencia**
+- ✔ B8 · «Pantalla completa» como interruptor en «Este aparato»; tira de secciones con desvanecido · `site/panel/panel.tsx`
+- ✔ B8 · «Deshacer» en «Pegar configuración» y «La caja al empezar»; el error al pegar dice qué hacer · `site/panel/secciones.tsx`, `site/sesion.ts`, `site/prefs.ts`
+- ✔ B8 · `pedirAutorizacion` separa qué se autoriza, la cifra y el motivo · `ui/autorizar.tsx`
+**Navegación**
+- ✔ B8 · La barra lateral desplaza dentro de sí, cabe a 900 px y mantiene la parada elegida a la vista · `site/navegacion.tsx`, `styles/partes/nav.css`
+- ✔ B8 · Con lente, la pista ya no deja un tramo vacío ni recorta el anillo de foco · `styles/partes/nav.css`
+**Mesas y Vitrina**
+- ✔ B8 · La mesa no repite su estado; el rótulo «Barra» va en el eje de la barra · `routes/mesas.tsx`
+- ✔ B8 · En el selector de mesa, lo que no se puede elegir muestra sólo su número, apagado · `ui/mesa.tsx`
+- ✔ B8 · En la Vitrina, desde 1024 px el título acompaña a su muestra · `routes/piezas/marco.tsx`
+**Avisos y lector de pantalla**
+- ✔ B8 · «Cobrar» apagado dice «Faltan $X» y lleva al monto recibido · `routes/cobrar.tsx`
+- ✔ B8 · «Cerrar turno» apagado dice lo que falta y se alcanza con Tab · `ui/barra-accion.tsx`, `routes/corte.tsx`
+- ✔ B8 · El platillo agotado explica por qué no se puede pedir · `routes/orden.tsx`
+- ✔ B8 · «Enviar a cocina» apagado dice lo que falta (`aria-disabled`): lleva a la línea agotada o al primer platillo que se puede agregar · `routes/orden.tsx`
+- ✔ B8 · «Volver al mapa» sigue a la vista tras imprimir · `ui/impresion.tsx`; la comanda que regresa del pase vuelve de inmediato · `routes/cocina.tsx`
+- ✔ B8 · Avisos con «Deshacer», regiones vivas montadas de antemano y F6 al aviso · `ui/aviso.tsx`, `routes/mesas.tsx`
+- ✔ B8 · En el teléfono los avisos suben por encima de la píldora de la comanda (antes uno quedaba ~7 s encima de «Ver comanda» y se llevaba el toque) · `ui/aviso.tsx` (`useSuelo`)
+**Red (cero 404)**
+- ✔ B8 · El logo que falta no se pide: la lista de vectores se arma al construir · `scripts/build.mjs`, `ui/logo.tsx`. La hora de la puerta es la del turno · `site/entrada.tsx`
 
 ## 5. Pulido que queda
 
-_(Se llena en la pasada final, bloque 8.)_
+Severidad: **confunde** (la persona duda o se equivoca) · **pulido** (se nota, no estorba).
+
+**En el código**
+- pulido · El logo es el nombre en letra hasta que se suban los vectores a `site/brand/logo/` · `ui/logo.tsx` (`ARCHIVOS_LOGO`)
+- pulido · Teclas del teclado numérico dentro de una hoja a 1024 px: 40 px de alto; «Restablecer» del panel: 36 px · `.a-tecla`
+- pulido · El blanco de las pestañas del panel mide 44 px pero asimétrico (18 arriba, 26 abajo); simetrizarlo pide 4 px más de aire arriba · `.a-panel-nav`
+- pulido · La pastilla de la barra queda a 3.4 px del marco del plano a 1440 px, y a 1280 px el rótulo «Barra» a 4.5 px · `routes/mesas.tsx`
+- pulido · Cuando una mesa pasa su meta de espera se pone ámbar pero no se anuncia al lector de pantalla · `ui/mesa.tsx`
+- confunde · En el teléfono el panel de personalización no vuelve inerte lo de atrás: el foco puede salirse · `site/panel/panel.tsx`
+- pulido · La hoja de cancelar un platillo ya enviado no se midió a 390 px · `ui/comanda/hoja-linea.tsx`
+- pulido · El aviso a la vista cambia de sitio de golpe cuando la píldora de la comanda aparece o se va (la pila no anima su posición) · `ui/aviso.tsx`
+- pulido · Con la comanda del teléfono abierta, el aviso queda debajo de ella y su «Deshacer» no se alcanza hasta cerrarla · `ui/aviso.tsx`
+- pulido · Al tocar «Enviar a cocina» sin nada que enviar, el foco va a la primera ficha visible de la carta aunque haya un filtro o una búsqueda puesta · `routes/orden.tsx`
+- pulido · En el teléfono no se comprobó adónde vuelve el foco cuando la comanda se cierra desde «Enviar a cocina» · `routes/orden.tsx`
+- pulido · En calma, al plegarse la guía la página de abajo sube de golpe (calma no permite desplazar) · `styles/partes/guia.css`
+- pulido · La entrada de `Tarjeta` enseña el contorno ~250 ms antes que el contenido · `ui/tarjeta.tsx`
+- pulido · En calma, el aviso con «Deshacer» del estilo «Llegar» se va a los ~4 s en vez de 7 s; la duración que se le pasa es la misma, la causa parece estar en el kit · `ui/aviso.tsx`
+- pulido · «Cerrar turno» apagado lleva su anillo de foco también al 50 % de opacidad · `styles/partes/morph.css`
+- pulido · Al apretar el botón líquido en oscuro, la letra se oscurece ~100 ms antes de que la luz de la lente termine de subir · `styles/partes/piezas-controles.css`
+- pulido · A 390 y 1024 px el ticket impreso (703 px) no cabe junto a «Volver al mapa»: el final pide desplazar · `ui/impresion.tsx`
+
+**Por comprobar en un aparato de verdad**
+- pulido · Sonido de oído: nada se oyó, los sonidos se nivelaron midiendo los archivos · `src/sonido/mapa.ts`
+- confunde · La APK instalada: ícono, pantalla completa y actualización por su canal; no se abrió en ningún Android
+- confunde · Safari de iPhone: todo se midió en Chromium
+- pulido · Con el lente, el texto de la parada elegida usa la tinta clara mientras viaja; sin GPU el viaje dura ~2 s · `site/navegacion.tsx`
+- pulido · El panel de personalización tarda en abrir con el fondo WebGL en el entorno de prueba (sin GPU) · `site/panel/panel.tsx`
+
+**Fuera del código**
+- confunde · El comando de la APK firmada (`NOTAS.md` §11.7): hasta correrlo el POS no ofrece la descarga
+- confunde · Decidir el nombre de la app antes de publicar: hay un PR abierto en `morphiq-pos-apps` con otro nombre

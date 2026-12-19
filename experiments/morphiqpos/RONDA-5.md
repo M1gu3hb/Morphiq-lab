@@ -19,7 +19,7 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 | 5 | UX de todo el flujo y lo que falta (según la auditoría) + ayuda | **hecho** |
 | 6 | Sonido nuevo (bibliotecas con licencia, dos familias) | **hecho** |
 | 7 | APK Android (`morphiq-pos-apps`, cliente `morphiqpos`) | **hecho; falta un comando** (la firma) |
-| 8 | Pasada final (slop, guías web, accesibilidad, turno completo por rol) | **en curso** (lista abajo) |
+| 8 | Pasada final (slop, guías web, accesibilidad, turno completo por rol) | **hecho** |
 
 ## Bloque 1 · hecho
 
@@ -116,8 +116,9 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
       Notas en `NOTAS.md` §11.5; la auditoría quedó al día.
 - [x] Para el bloque 6: los momentos `autorizado`, `cancelado`, `reserva`, `mudanza`, `agotado`,
       `descuento`, `turnoAbierto` y `movimiento` ya tienen sonido en las tres familias.
-- [ ] Para el bloque 8: la dueña en teléfono ve nueve íconos sin nombre en la cápsula; el paso de
-      Inicio a una pantalla no convierte la tarjeta tocada en la pantalla; los 404 del logo.
+- [x] Para el bloque 8: la dueña en teléfono ve nueve íconos sin nombre en la cápsula; el paso de
+      Inicio a una pantalla no convierte la tarjeta tocada en la pantalla; los 404 del logo. Los tres
+      quedaron en el bloque 8.
 
 ## Bloque 6 · hecho
 
@@ -160,14 +161,16 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - [ ] Otro «Morphiq POS» viene en la rama `par2/cliente-morphiq` (PR 4): decidir el nombre antes de
       publicar. Ver `NOTAS.md` §11.7.
 
-## Bloque 8 · en curso
+## Bloque 8 · hecho
 
-Las tres auditorías (diseño «slop», pautas de interfaz y accesibilidad WCAG 2.1 AA) ya se hicieron
-sobre todo el POS; lo que sigue son sus arreglos y el turno completo por papel.
+Las tres auditorías (diseño «slop», pautas de interfaz y accesibilidad WCAG 2.1 AA) se hicieron
+sobre todo el POS; abajo van sus arreglos y el turno completo por papel.
 
 - [x] **Mesas, Orden y Cocina**: «Deshacer» en lo que quita (separar mesas, quitar una línea, quitar
       cortesía, «Sale»), regiones vivas montadas de antemano, foco que vuelve a quien abrió, «Cancelar»
-      después de las mesas destino en la mudanza, «11 min 40 s · meta 14 min».
+      después de las mesas destino en la mudanza, «11 min 40 s · meta 14 min». «Enviar a cocina» apagado
+      dice lo que falta: con algo agotado o sin nada nuevo que mandar recibe foco y, al tocarlo, lleva
+      a la línea agotada o al primer platillo que se puede agregar; no envía nada.
 - [x] **Cobrar, Corte, Día y Negocio**: las cifras de cada persona cuadran con «Faltan» (con
       centavos), la leyenda de puntitos fuera, métricas bien rotuladas, tarjeta rechazada y fallo de
       impresión como alerta, la cifra tecleada se oye, el teclado físico escribe en las hojas.
@@ -180,22 +183,34 @@ sobre todo el POS; lo que sigue son sus arreglos y el turno completo por papel.
 - [x] **Teléfono, dueña**: la cápsula muestra el servicio, su casa y «Más» (`site/navegacion.tsx`;
       `Menu sencillo` en `ui/menus.tsx`).
 - [x] **Avisos**: el que sale queda debajo del que pasa al frente (sin isla vacía), se oyen dentro de
-      una hoja abierta y F6 lleva el foco al aviso (`ui/aviso.tsx`).
-- [ ] **Material**: botón líquido apagado sin lente congelada ni aro rosa (`ui/controles.tsx`);
-      `Segmentado` apagado con `aria-disabled`; contraste (tinta sobre el acento en Brasa y Humo
-      claros, ficha sólida en Eléctrico y Uva, aro vacío del PIN, pieza tachada, mesa apagada,
-      «Agotado»); blancos de 44 px en `talla="chico"`, `.a-quien-boton` y pestaña chica; «calma»
-      completa (lista en la auditoría de accesibilidad §3) y oyente de `prefers-reduced-motion`.
-- [ ] **Guía, panel y gerencia**: un solo latido del halo y ~10 px de aire; la tarjeta no tapa; Esc
-      coordinado (hoja → panel → guía → mudanza); «Atrás» con `aria-disabled`; tira de secciones del
-      panel con desvanecido; «Pantalla completa» como interruptor en su grupo; «Deshacer» en «Pegar
-      configuración» y «La caja al empezar»; `pedirAutorizacion` con qué · cifra · motivo separados.
-- [ ] **Sueltos**: logo sin 404 (`/brand/logo/*.svg` no existe; en `site/brand/` hay `mh-mark.png` y
-      `morphiq-logo*.webp`), Vitrina con jerarquía, rótulo «Barra» sobre la barra, la hora de la puerta
+      una hoja abierta y F6 lleva el foco al aviso (`ui/aviso.tsx`). En el teléfono los avisos suben por encima de la píldora
+      «Ver comanda» (`useSuelo`): antes uno se quedaba ~7 s encima y se llevaba el toque.
+- [x] **Material y contraste**: el botón líquido apagado es un material quieto, sin lente ni aro
+      (`ui/controles.tsx`, `styles/partes/piezas-controles.css`), con tinta al 78 % (mínimo 5.51:1,
+      antes 3.86:1); apretado en oscuro, 7.1–9.2:1 (antes 1.8–2.0:1). `Segmentado` apagado con
+      `aria-disabled`. Tinta sobre el acento de Brasa y Humo ≥ 4.5:1 (`tokens.ts`); «calma» completa y
+      oyente de `prefers-reduced-motion` (`site/prefs.ts`).
+- [x] **Blancos de 44 px** sin cambiar el dibujo (pseudo-elemento): `talla="chico"`, `.a-quien-boton`,
+      segmentado, renglones de comanda, logo, zonas de Mesas, pestañas del panel, muestras de paleta
+      y «Deshacer» del aviso en sus dos estilos.
+- [x] **Guía de primera vez**: un latido; Esc coordinado (hoja → panel → guía → mudanza); «Atrás» con
+      `aria-disabled`. Va en el flujo de la página (`ui/guia.tsx`, `site/marco.tsx`): la tarjeta es
+      `sticky` y empuja en vez de tapar. En calma se funde en 120 ms.
+- [x] **Panel y gerencia**: «Pantalla completa» como interruptor; «Deshacer» en «Pegar configuración» y
+      «La caja al empezar»; `pedirAutorizacion` separa qué · cifra · motivo (`ui/autorizar.tsx`).
+- [x] **Cobrar, Corte, Orden y Cocina**: «Cobrar» y «Cerrar turno» apagados dicen lo que falta
+      (`routes/cobrar.tsx`, `ui/barra-accion.tsx`); tras imprimir, «Volver al mapa» sigue a la vista
+      (`ui/impresion.tsx`); el platillo agotado dice «Agotado» y por qué (`routes/orden.tsx`); la
+      comanda que regresa del pase vuelve de inmediato (`routes/cocina.tsx`).
+- [x] **Sueltos**: logo sin 404 (`scripts/build.mjs`; sin vectores, el nombre en letra), barra lateral
+      que cabe a 900 px, Vitrina con título pegado, rótulo «Barra» en su eje, la hora de la puerta
       igual que adentro, columna de importes en «Tickets del turno».
-- [ ] **Turno completo por papel** desde el PIN (1111 · 2222 · 3333 · 4444), con sonido y fondo
-      WebGL, a 390, 1024 y 1440, en claro y oscuro, más una corrida en «calma»; arreglar lo que salga.
-- [ ] Actualizar `AUDITORIA-UX.md` (lo resuelto y lo que queda de pulido) y `NOTAS.md` §11.8.
+- [x] **Turno completo por papel** desde el PIN (1111 · 2222 · 3333 · 4444), con sonido y fondo
+      WebGL: 27 turnos (cuatro papeles a 390, 1024 y 1440 px, claro y oscuro; 23 en normal, 4 en
+      calma). Sin errores de página ni de consola, sin desborde horizontal, sin respuestas ≥ 400.
+- [x] `AUDITORIA-UX.md` (§2.10 y §5) y `NOTAS.md` §11.8 al día.
+- [ ] **Lo que queda**: pulido y lo que pide un aparato de verdad, en `AUDITORIA-UX.md` §5. Nada se
+      oyó, la APK no se abrió en un Android y Safari/iOS no se probó.
 
 ## Decisiones que valen para toda la ronda
 
@@ -224,5 +239,5 @@ sobre todo el POS; lo que sigue son sus arreglos y el turno completo por papel.
 
 ## Para retomar
 
-Estado al cerrar cada bloque: se actualiza la tabla de arriba y se agrega su lista. Lo que quede a
-medias se anota aquí con el archivo y el paso exacto.
+La ronda quedó cerrada. Lo único pendiente fuera del código es el comando de la APK firmada (ver
+«Bloque 7») y subir los vectores del logo a `site/brand/logo/` con los nombres de `ARCHIVOS_LOGO`.

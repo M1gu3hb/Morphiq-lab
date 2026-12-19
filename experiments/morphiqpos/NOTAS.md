@@ -2910,3 +2910,123 @@ aparato (Android en navegador, dentro de la APK, iPhone o computadora).
 - La respuesta de verdad de GitHub (el canal todavía no existe) y la publicación completa con una APK
   firmada: el guion se probó con un GitHub de mentiras.
 - Chrome de Android de verdad: cómo muestra la descarga y el permiso de «instalar apps desconocidas».
+
+### 11.8 Bloque 8 · Pasada final
+
+**Qué hay.** Tres auditorías sobre todo el POS (diseño «slop», pautas de interfaz y accesibilidad
+WCAG 2.1 AA) y, con sus arreglos, el turno completo de cada papel desde el PIN. Lo que salió está en
+`AUDITORIA-UX.md` §2.10; lo que no se resolvió, en su §5. No hay pantallas ni opciones nuevas.
+
+**Material y contraste**
+- El botón líquido apagado es un material quieto: sin lente congelada ni aro (`ui/controles.tsx`,
+  `styles/partes/piezas-controles.css`). Su tinta sube al 78 %; el mínimo medido pasa de 3.86:1 a
+  5.51:1 en 72 medidas, y lo hereda «Abrir caja».
+- Apretado en oscuro, la luz del kit aclaraba la lente y la letra crema quedaba a 1.8–2.0:1. Ahora,
+  mientras se aprieta, la letra pasa a la tinta del acento (`--a-acento-tinta`): 7.1–9.2:1 (medido en
+  «Abrir mesa» y «Cobrar», con Lima, Brasa, Humo y Eléctrico). En claro y en calma no cambia.
+- `Segmentado` apagado usa `aria-disabled`. Contraste ≥ 4.5:1 en la tinta sobre el acento de Brasa y
+  Humo (`tokens.ts`, `acentoTinta`), la ficha sólida, el aro del PIN, la pieza tachada, la mesa apagada
+  y «Agotado» (8.4:1 en oscuro, 13.4:1 en claro).
+- «Calma» completa y un oyente de `prefers-reduced-motion` (`site/prefs.ts`). En calma la guía, el
+  aviso del kit y el cierre del corte se funden (120, 150 ms) en vez de crecer o cortar
+  (`styles/partes/guia.css`, `styles/app.css`, `routes/corte.tsx`, `styles/partes/cobro.css`).
+
+**Blancos de 44 px.** La pieza no cambia de dibujo; el blanco crece con un pseudo-elemento. Botones
+`talla="chico"`, `.a-quien-boton`, pestaña chica, botones de menú, segmentado
+(`.a-segmentado button::before`), renglones de comanda (`.a-linea-abre::after`), logo
+(`.a-nav-logo::after`), zonas de Mesas, pestañas del panel (`.a-panel-nav button::before`), muestras
+de paleta (`.a-muestra-paleta::after`) y «Deshacer» del aviso «Llegar» (`a-aviso-accion-kit`). Las
+pestañas de motivo usan la talla chica (40 px a la vista, 44 al tacto): caben dos por renglón en el
+teléfono (`ui/motivos.tsx`).
+
+**Guía de primera vez** (`ui/guia.tsx`, `styles/partes/guia.css`, `site/marco.tsx`). Un solo latido
+del halo, Esc coordinado (hoja → panel → guía → mudanza) y «Atrás» con `aria-disabled`. Va **en el
+flujo de la página**, dentro de `<main>`: la tarjeta es `position: sticky` y empuja el contenido en
+vez de taparlo. El halo flota en un portal y se esconde bajo hojas, panel y comanda; la tarjeta se
+pliega si la pantalla está en otra fase (cobrado, ticket) y se oculta con la comanda del teléfono
+abierta. Llega con la página, sin desplazarla.
+
+**Panel y gerencia**
+- «Este aparato» con «Pantalla completa» como interruptor; tira de secciones con desvanecido; la
+  región de «Rendimiento» ya está montada (`site/panel/panel.tsx`, `site/panel/secciones.tsx`).
+- «Deshacer» en «Pegar configuración» y «La caja al empezar» (`ponerCajaDeEjemplo` devuelve cómo
+  deshacerse, `site/sesion.ts`); el error al pegar dice qué hacer (`site/prefs.ts`).
+  `pedirAutorizacion` separa qué se autoriza, la cifra y el motivo (`ui/autorizar.tsx`, `Asunto`).
+
+**Cobrar y Corte.** «Cobrar» apagado dice «Faltan $X», lleva `aria-disabled` y al tocarlo manda al
+teclado del monto recibido sin cobrar (`routes/cobrar.tsx`). «Cerrar turno» apagado ata la nota
+«Cuenta el cajón para poder cerrar.» con `aria-describedby` y, al tocarlo, lleva el foco a la primera
+tecla del conteo: `BarraAccion` gana `descripcion` y `alFaltar` (`ui/barra-accion.tsx`,
+`routes/corte.tsx`). Tras imprimir, «Volver al mapa» sigue a la vista: `Impresion` acepta `tope`
+(`ui/impresion.tsx`); antes quedaba a −20 px (1440), −108 (1024) y −224 (390), ahora a 41 px del borde.
+
+**Orden y Cocina.** El platillo agotado pone «Agotado» a plena tinta donde estaba el «+»; nombre y
+precio quedan atenuados pero legibles (≥ 5:1) y el botón, `aria-disabled`, dice por qué: «Agotado: no
+se puede pedir hasta que cocina lo reponga» (`routes/orden.tsx`, `styles/partes/fichas.css`). La
+comanda que regresa del pase vuelve de inmediato, sin hacer fila en la entrada (`routes/cocina.tsx`).
+«Enviar a cocina» apagado dice lo que falta (`routes/orden.tsx`): con algo agotado en la comanda («Quita
+lo agotado para enviar») o sin nada nuevo que mandar, el botón va con `aria-disabled` en vez de
+`disabled`, recibe foco y, al tocarlo, lleva a la línea agotada (a su botón de quitar, traída a la
+vista) o al primer platillo de la carta que se puede agregar; no envía nada. «Llegó a cocina» y el
+envío en curso no cambian. En el teléfono los avisos suben por encima de la píldora de la comanda
+(`ui/aviso.tsx`, `useSuelo`): antes un aviso («Mesa 10 · lista para servir») quedaba ~7 s encima de
+«Ver comanda» y se llevaba el toque. Ahora el suelo de los avisos es el borde de arriba de la píldora
+mientras está a la vista (12 px de separación a 390 px); sin píldora quedan donde estaban. Salió del
+turno completo de la mesera en el teléfono.
+
+**Barra lateral** (`site/navegacion.tsx`, `styles/partes/nav.css`). La lista desplaza dentro de
+`.a-nav-desliza` (antes desplazaba la pista y descolocaba la marca de la parada elegida), cabe entera
+a 900 px de alto y mantiene a la vista la elegida. Con el lente, el lienzo del kit añadía un tramo
+vacío desplazable bajo la última parada: la pista recorta su desborde (`overflow: clip`,
+`overflow-clip-margin: 5px`) y `.a-nav-desliza` lleva 5 px de aire para el anillo de foco. La marca
+coincide con la parada (0 px) en los tres estilos de marca, plegada y desplegada.
+
+**Mesas, Vitrina y sueltos**
+- La mesa no repite su estado («Todavía no piden nada» salía dos veces); el rótulo «Barra» va en el eje
+  de la barra, pegado a su arranque (`routes/mesas.tsx`). En el selector de mesa de la reserva, las
+  que no se pueden elegir muestran sólo su número, apagado, sin sellos, datos ni trazo (`ui/mesa.tsx`).
+- Vitrina: desde 1024 px el título de cada sección se queda pegado arriba mientras pasa su muestra
+  (`routes/piezas/marco.tsx`). La hora de la puerta es la del turno, la misma que adentro.
+- Logo sin 404: `scripts/build.mjs` (compartido por todos los experimentos) lee `site/brand/logo/` al
+  construir, define `__LOGOS__` y quita del HTML las etiquetas de un vector que no existe;
+  `ui/logo.tsx` pinta el nombre en letra si falta el archivo. Al dejar los vectores en
+  `site/brand/logo/` (nombres de `ARCHIVOS_LOGO`) aparecen solos. Los PNG y WebP de `site/brand/` son
+  el logo cromado en 3D y no se usaron: la «M» negra desaparece en oscuro y choca con el cristal.
+
+**Dónde más se aplicó cada patrón**
+- **«El botón que dice lo que falta»** (`aria-disabled` en vez de `disabled`): además de los botones
+  de acción, el botón líquido, el `Segmentado` apagado, «Atrás» de la guía, «Cerrar turno», «Cobrar»,
+  «Enviar a cocina» y el platillo agotado.
+- **«Deshacer» en el aviso** (`avisar({ accion })`): separar mesas, quitar una línea, quitar
+  cortesía, «Sale» en cocina, la caja de ejemplo, pegar configuración y restablecer.
+- **El blanco de 44 px por pseudo-elemento**: la lista de arriba. **«Más»** en la cápsula del teléfono
+  para la dueña.
+- **La región viva montada de antemano** (se llena después; así el lector la anuncia): mudanza,
+  corte, rendimiento del panel y «Entró X» de la puerta (fuera de `<main>`); los avisos se dicen
+  también dentro de la hoja abierta.
+- **Calma manda**: un bloque `[data-movimiento='calma']` por cada animación nueva. **Lo que falta no
+  se pide** (`__LOGOS__`): la lista se arma al construir.
+
+**Opciones nuevas en el panel.** Ninguna; sólo «Deshacer» en dos que ya existían.
+
+**Cómo se comprobó**
+- `npm run build`, `npm run typecheck` y `npm test`. Turnos completos con Playwright (Chromium, fondo
+  WebGL por software), midiendo por paso: 27 turnos desde el PIN, los cuatro papeles a 390, 1024 y
+  1440 px, en claro y en oscuro (23 en normal, 4 en calma). En todos: ningún error de página ni de
+  consola, ningún desborde horizontal, momento y sonido en cada paso, ninguna respuesta ≥ 400 y, en
+  calma, ninguna animación de transformación. Los pasos que el guion no pudo dar eran del guion, no
+  del POS: se dieron a mano.
+- Pruebas de toque a ±21 px en el teléfono; contraste calculado; fotos a 1440, 1024 y 390 px en claro
+  y oscuro, normal y calma. Brasa y Humo: la tinta sobre el acento pasa sin cambios (5.9–9.1:1).
+- Guía: llega sin desplazar la página (12 combinaciones de persona, tamaño y tema con desplazamiento
+  0); pedida desde el engrane recibe el foco y Esc lo devuelve al contenido.
+- «Cerrar turno»: Tab llega al botón; Enter o un toque no cierran y llevan al conteo. Regresar una
+  comanda del pase (36 px) responde en 44×44. Los menús líquidos («Más acciones», engrane, persona,
+  «Más pantallas») caben enteros a 390 y 1024 px, con opciones de 44 px.
+
+**Lo que no se pudo comprobar**
+- Nada se oyó: los sonidos se eligieron y nivelaron midiendo los archivos, no de oído.
+- La APK no se abrió en un Android y la versión firmada no está publicada (falta el comando de §11.7).
+- Safari/iOS y un teléfono de verdad: todo se midió en Chromium. Falta ver con GPU el viaje del lente
+  de la barra (~2 s sin ella) y la apertura del panel con el fondo WebGL. El pulido que queda, con
+  su archivo, está en `AUDITORIA-UX.md` §5.
