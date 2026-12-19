@@ -10,7 +10,7 @@ import { Suelta } from '~/ui/tarjeta'
 export function Seccion({ i, titulo, nota, children }: { i: number; titulo: string; nota: string; children: ReactNode }) {
   return (
     <section className="grid gap-x-10 gap-y-5 border-t border-raya py-10 lg:grid-cols-[17rem_1fr] lg:py-12">
-      <Suelta i={i}>
+      <Suelta i={i} className="lg:sticky lg:top-8 lg:self-start">
         <h2 className="text-[1.5rem] leading-tight font-light tracking-[-0.03em]">{titulo}</h2>
         <p className="a-etiqueta mt-2 max-w-[40ch] text-pretty">{nota}</p>
       </Suelta>
