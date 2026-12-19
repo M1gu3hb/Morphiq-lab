@@ -780,8 +780,21 @@ function CajaYGerencia() {
           opciones={CAJAS}
           valor={p.cajaAlEmpezar}
           alCambiar={(v) => {
+            const antes = p.cajaAlEmpezar
             setPersonal('cajaAlEmpezar', v)
-            ponerCajaDeEjemplo(v === 'abierta')
+            // Cambia la caja que ya estaba en marcha por la de ejemplo: se dice y se puede deshacer.
+            const deshacer = ponerCajaDeEjemplo(v === 'abierta')
+            avisar({
+              titulo: v === 'abierta' ? 'La caja quedó abierta' : 'La caja quedó cerrada',
+              detalle: v === 'abierta' ? 'Con el turno de ejemplo, en lugar del que llevabas.' : 'El turno que llevabas se quitó; Cobrar y Corte piden abrir uno.',
+              accion: {
+                texto: 'Deshacer',
+                alHacer: () => {
+                  setPersonal('cajaAlEmpezar', antes)
+                  deshacer()
+                },
+              },
+            })
           }}
           talla="md"
         />
@@ -926,17 +939,20 @@ function Rendimiento() {
         />
         <Costo nivel={COSTO_FONDO[fondo]} clave="fondo" className="mt-2" />
       </Campo>
-      {fondo === 'auto' && (
-        <div className="a-panel-campo" role="status">
-          <p className="text-[0.9375rem] font-medium">Ahorro automático</p>
-          <p className="a-etiqueta mt-0.5 text-pretty">{PASOS_AHORRO[nivel]}</p>
-          {nivel > 0 && (
-            <Boton tono="secundario" talla="chico" className="mt-2.5" onClick={() => setAhorro(0)}>
-              Volver a intentar al máximo
-            </Boton>
-          )}
-        </div>
-      )}
+      {/* La región de estado vive siempre: si se montara con su texto, el lector no lo anunciaría. */}
+      <div role="status" className={fondo === 'auto' ? 'a-panel-campo' : undefined}>
+        {fondo === 'auto' && (
+          <>
+            <p className="text-[0.9375rem] font-medium">Ahorro automático</p>
+            <p className="a-etiqueta mt-0.5 text-pretty">{PASOS_AHORRO[nivel]}</p>
+            {nivel > 0 && (
+              <Boton tono="secundario" talla="chico" className="mt-2.5" onClick={() => setAhorro(0)}>
+                Volver a intentar al máximo
+              </Boton>
+            )}
+          </>
+        )}
+      </div>
       <Campo nombre="Barra flotante" nota="Vivo: vidrio líquido que mira la página en cada cuadro. Quieto: sólo al moverse. Cristal: lechoso de CSS, sin WebGL.">
         <Segmentado
           etiqueta="Vidrio de la barra flotante"

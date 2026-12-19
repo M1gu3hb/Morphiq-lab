@@ -178,6 +178,7 @@ function Pie() {
   }
 
   const aplicar = (texto: string, manual = false) => {
+    const antes = exportarPrefs()
     const r = importarPrefs(texto)
     if (!r.ok) {
       setZona({ tipo: 'pegar', texto, mensaje: { tono: 'mal', texto: r.error } })
@@ -186,7 +187,17 @@ function Pie() {
     const ign = r.ignorados.length ? `No se reconoció: ${r.ignorados.join(', ')}.` : undefined
     // Pegado a mano: el resultado se queda junto al texto; con el portapapeles basta el aviso.
     setZona(manual && ign ? { tipo: 'pegar', texto, mensaje: { tono: 'bien', texto: `Configuración aplicada. ${ign}` } } : null)
-    avisar({ titulo: 'Configuración aplicada', detalle: ign, tono: ign ? 'alerta' : 'bien' })
+    avisar({
+      titulo: 'Configuración aplicada',
+      detalle: ign,
+      tono: ign ? 'alerta' : 'bien',
+      accion: {
+        texto: 'Deshacer',
+        alHacer: () => {
+          importarPrefs(antes)
+        },
+      },
+    })
   }
 
   const pegar = async () => {

@@ -501,9 +501,11 @@ export function reabrirTurno() {
   poner({ ...estado, turno: estado.turnoPrevio, turnoPrevio: null })
 }
 
-/** Para el panel: la caja como al abrir la página, abierta con el turno de ejemplo o cerrada. */
+/** Para el panel: la caja como al abrir la página, abierta con el turno de ejemplo o cerrada. Devuelve cómo deshacerlo. */
 export function ponerCajaDeEjemplo(abierta: boolean) {
+  const { turno, turnoPrevio, fondoDejado, movimientos } = estado
   poner({ ...estado, turno: abierta ? TURNO_EJEMPLO : null, turnoPrevio: null, fondoDejado: FONDO_EJEMPLO, movimientos: abierta ? MOVIMIENTOS_EJEMPLO : [] })
+  return () => poner({ ...estado, turno, turnoPrevio, fondoDejado, movimientos })
 }
 
 let folioMov = 0

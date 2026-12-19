@@ -770,9 +770,9 @@ export function importarPrefs(texto: string): { ok: true; ignorados: string[] } 
   try {
     o = JSON.parse(texto)
   } catch {
-    return { ok: false, error: 'No es una configuración de Morphiq\u00a0POS válida (JSON).' }
+    return { ok: false, error: 'Este texto no es una configuración de Morphiq\u00a0POS. Cópiala otra vez con «Copiar configuración» y pégala completa, de la primera llave a la última.' }
   }
-  if (typeof o !== 'object' || o === null || Array.isArray(o)) return { ok: false, error: 'No es una configuración de Morphiq\u00a0POS válida (se esperaba un objeto).' }
+  if (typeof o !== 'object' || o === null || Array.isArray(o)) return { ok: false, error: 'Este texto no es una configuración de Morphiq\u00a0POS. Cópiala otra vez con «Copiar configuración» y pégala completa.' }
   const r = o as Record<string, unknown>
   const ignorados: string[] = []
   enLote(() => {
