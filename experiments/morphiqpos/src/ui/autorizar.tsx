@@ -2,6 +2,7 @@ import { SquareLock02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { equipo, gerenteDelPin as gerente, LARGO_PIN, type Persona } from '~/data/personal'
+import { mxn } from '~/data/restaurante'
 import { momento } from '~/momentos'
 import { personaActual } from '~/site/persona'
 
@@ -15,7 +16,9 @@ import { Hoja } from './hoja'
 // hoja se monta una sola vez en el marco. La dueña no se pide permiso a sí misma: con ella contesta de inmediato.
 // Es interfaz, como el PIN de entrada: no es seguridad.
 
-type Pedido = { que: string; detalle?: string; resolver: (p: Persona | null) => void }
+/** Lo que se pide autorizar, por partes: qué, la cifra que mueve (negativa si baja la cuenta) y el motivo. */
+type Asunto = { que: string; detalle?: string; cifra?: number; motivo?: string }
+type Pedido = Asunto & { resolver: (p: Persona | null) => void }
 
 let pedido: Pedido | null = null
 const oyentes = new Set<() => void>()
@@ -32,7 +35,7 @@ function poner(p: Pedido | null) {
  * Pide el PIN de gerencia para `que` («Descuento de 20 % · mesa 5»). Devuelve quién autorizó, o `null`.
  * `siempre`: la hoja sale aunque quien pide sea la dueña (la muestra de la vitrina).
  */
-export function pedirAutorizacion({ siempre, ...p }: { que: string; detalle?: string; siempre?: boolean }): Promise<Persona | null> {
+export function pedirAutorizacion({ siempre, ...p }: Asunto & { siempre?: boolean }): Promise<Persona | null> {
   const yo = personaActual()
   if (yo?.rol === 'duena' && !siempre) return Promise.resolve(yo)
   pedido?.resolver(null)
@@ -149,7 +152,7 @@ export function Autorizacion() {
   }
 
   return (
-    <Hoja abierta={!!p} alCerrar={() => cerrar(null)} titulo="Lo autoriza gerencia" nota={visto ? [visto.que, visto.detalle].filter(Boolean).join(' · ') : undefined} className="a-autoriza">
+    <Hoja abierta={!!p} alCerrar={() => cerrar(null)} titulo="Lo autoriza gerencia" nota={visto ? <LoQueSeAutoriza de={visto} /> : undefined} className="a-autoriza">
       <div data-estado={estado} className="a-autoriza-cuerpo grid justify-items-center">
         <div className="relative grid w-full justify-items-center">
           <div ref={cuentas} className="a-cuentas" role="img" aria-label={`${pin.length} de ${LARGO_PIN} dígitos escritos`}>
@@ -191,5 +194,22 @@ export function Autorizacion() {
         </button>
       </div>
     </Hoja>
+  )
+}
+
+/** Qué se autoriza, de un vistazo: la acción en un renglón, la cifra sola y el motivo debajo, callado. */
+function LoQueSeAutoriza({ de }: { de: Asunto }) {
+  const pie = [de.motivo, de.detalle].filter(Boolean).join(' · ')
+  return (
+    <>
+      <span className="block text-[0.9375rem] text-tinta">{de.que}</span>
+      {de.cifra !== undefined && (
+        <span className="a-cifra mt-2 block text-[1.75rem] text-tinta">
+          {de.cifra < 0 ? '−' : ''}
+          {mxn(Math.abs(de.cifra))}
+        </span>
+      )}
+      {pie && <span className="mt-1 block">{pie}</span>}
+    </>
   )
 }

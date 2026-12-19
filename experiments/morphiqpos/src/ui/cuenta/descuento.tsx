@@ -62,7 +62,7 @@ export function HojaDescuento({ abierta, alCerrar, mesa }: { abierta: boolean; a
     if (!lista || !motivo) return
     let autorizo: string | undefined
     if (pideGerencia) {
-      const g = await pedirAutorizacion({ que: `Descuento de ${pctTexto(pct)} a la mesa ${mesa}`, detalle: `−${mxn(monto)}` })
+      const g = await pedirAutorizacion({ que: `Descuento de ${pctTexto(pct)} a la mesa ${mesa}`, cifra: -monto, motivo: motivo || undefined })
       if (!g) return
       autorizo = g.corto
     }

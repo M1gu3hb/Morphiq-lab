@@ -41,7 +41,7 @@ export function CajaCerrada({ donde }: { donde: 'cobrar' | 'corte' }) {
   const quien = persona?.nombre ?? TURNO.cajera
 
   const abrir = async (boton: HTMLElement) => {
-    if (!puede && !(await pedirAutorizacion({ que: 'Abrir la caja', detalle: `fondo ${mxn(fondo)}` }))) return
+    if (!puede && !(await pedirAutorizacion({ que: 'Abrir la caja', cifra: fondo, detalle: 'Fondo con el que empieza el turno' }))) return
     momento('turnoAbierto', { desde: boton })
     abrirTurno(fondo, quien)
     avisar({ titulo: 'Caja abierta', detalle: `Fondo ${mxn(fondo)} · ${persona?.corto ?? 'Caja'} · ${horaDelTurno()}`, icono: SquareUnlock02Icon })
@@ -200,7 +200,7 @@ function FilaTicket({ t, abierto, alAbrir }: { t: Ticket; abierto: boolean; alAb
   const efectivo = centavos(t.pagos.reduce((s, p) => s + (p.metodo === 'efectivo' ? p.total + p.propina : 0), 0))
   const cancelar = async (boton: HTMLElement) => {
     if (!motivo) return
-    const g = await pedirAutorizacion({ que: `Cancelar el ticket ${t.folio}`, detalle: `mesa ${t.mesa} · ${mxn(total)}` })
+    const g = await pedirAutorizacion({ que: `Cancelar el ticket ${t.folio}, mesa ${t.mesa}`, cifra: -total, motivo })
     if (!g) return
     cancelarTicket(t.folio, { motivo, quien: quienFirma(), autorizo: g.corto })
     momento('cancelado', { desde: boton })
@@ -226,11 +226,15 @@ function FilaTicket({ t, abierto, alAbrir }: { t: Ticket; abierto: boolean; alAb
             </Estado>
           )}
         </div>
-        {!t.cancelado && (
-          <Boton tono="fantasma" talla="chico" aria-expanded={abierto} onClick={() => alAbrir(abierto ? null : t.folio)}>
-            {abierto ? 'No cancelar' : 'Cancelar ticket'}
-          </Boton>
-        )}
+        {/* El hueco del botón mide lo mismo en todas las filas (también en las ya canceladas): así los importes
+            caen en una sola columna. */}
+        <span className="grid w-[8.75rem] flex-none justify-items-end">
+          {!t.cancelado && (
+            <Boton tono="fantasma" talla="chico" aria-expanded={abierto} onClick={() => alAbrir(abierto ? null : t.folio)}>
+              {abierto ? 'No cancelar' : 'Cancelar ticket'}
+            </Boton>
+          )}
+        </span>
       </div>
       {/* Cancelar se abre en la misma fila: el ticket no se pierde de vista mientras se dice por qué. */}
       <div className="a-dobla" inert={!abierto}>

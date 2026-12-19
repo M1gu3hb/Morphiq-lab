@@ -86,6 +86,8 @@ function Cuerpo({ id, visible }: { id: string; visible: boolean }) {
       // aparato»), de la hoja: el <dialog> se cierra solo después de que el Esc pasa por aquí.
       if (document.documentElement.hasAttribute('data-heroe')) return
       if (e.target instanceof Element && e.target.closest('dialog[open]')) return
+      // Lo marca como atendido: la guía y la mudanza de Mesas, que también oyen Esc, lo dejan pasar.
+      e.preventDefault()
       cerrarPanel()
     }
     window.addEventListener('keydown', tecla)

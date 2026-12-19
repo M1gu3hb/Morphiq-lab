@@ -61,23 +61,35 @@ function AjustesRapidos({ deLado }: { deLado?: boolean }) {
             ))}
           </MenuGrupoRadio>
         </MenuGrupo>
-        {(pantalla.disponible || c.vibrar || c.tactoIos) && <MenuRaya />}
-        {pantalla.disponible && (
-          <MenuCasilla value="pantalla" checked={pantalla.activa} disabled={pantalla.porF11} closeOnSelect onCheckedChange={() => pantalla.alternar()}>
-            {pantalla.porF11 ? 'Pantalla completa · sal con F11' : 'Pantalla completa'}
-          </MenuCasilla>
-        )}
-        {(c.vibrar || c.tactoIos) && (
-          <MenuCasilla
-            value="vibracion"
-            checked={vibra}
-            onCheckedChange={(v) => {
-              setPersonal('vibracion', v ? (ganancia() > 0 ? 'conSonido' : 'siempre') : 'apagada')
-              if (v) probarVibracion(2)
-            }}
-          >
-            Vibración
-          </MenuCasilla>
+        {/* Lo que se prende o se apaga en este aparato va en su propio grupo, con su rótulo: pegado a «Movimiento»
+            se leía como una opción más de esa lista. */}
+        {(pantalla.disponible || c.vibrar || c.tactoIos) && (
+          <>
+            <MenuRaya />
+            <MenuGrupo>
+              <MenuRotulo>Este aparato</MenuRotulo>
+              {pantalla.disponible && (
+                <MenuCasilla value="pantalla" checked={pantalla.activa} disabled={pantalla.porF11} closeOnSelect className="a-menu-fila-doble" onCheckedChange={() => pantalla.alternar()}>
+                  <span>
+                    Pantalla completa
+                    {pantalla.porF11 && <small>Se sale con F11</small>}
+                  </span>
+                </MenuCasilla>
+              )}
+              {(c.vibrar || c.tactoIos) && (
+                <MenuCasilla
+                  value="vibracion"
+                  checked={vibra}
+                  onCheckedChange={(v) => {
+                    setPersonal('vibracion', v ? (ganancia() > 0 ? 'conSonido' : 'siempre') : 'apagada')
+                    if (v) probarVibracion(2)
+                  }}
+                >
+                  Vibración
+                </MenuCasilla>
+              )}
+            </MenuGrupo>
+          </>
         )}
         {conApk && (
           <>

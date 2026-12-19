@@ -88,7 +88,7 @@ function Enviada({ l, mesa, abierta, alCerrar }: { l: Linea; mesa: number; abier
   const cancelar = async (boton: HTMLElement) => {
     if (!motivo) return
     const k = Math.min(cuantas, l.cantidad)
-    const g = await pedirAutorizacion({ que: `Cancelar ${k} × ${p.nombre} de la mesa ${mesa}`, detalle: `−${mxn(baja)} · ${motivo}` })
+    const g = await pedirAutorizacion({ que: `Cancelar ${k} × ${p.nombre} de la mesa ${mesa}`, cifra: -baja, motivo })
     if (!g) return
     cancelarLinea(mesa, l.id, k, { motivo, quien: quienFirma(), autorizo: g.corto })
     momento('cancelado', { desde: boton })
@@ -97,7 +97,7 @@ function Enviada({ l, mesa, abierta, alCerrar }: { l: Linea; mesa: number; abier
   }
   const cortesia = async (boton: HTMLElement) => {
     if (!motivo) return
-    const g = await pedirAutorizacion({ que: `Cortesía: ${l.cantidad} × ${p.nombre}, mesa ${mesa}`, detalle: `−${mxn(baja)} · ${motivo}` })
+    const g = await pedirAutorizacion({ que: `Cortesía: ${l.cantidad} × ${p.nombre}, mesa ${mesa}`, cifra: -baja, motivo })
     if (!g) return
     ponerCortesia(mesa, l.id, { motivo, autorizo: g.corto }, quienFirma())
     momento('descuento', { desde: boton })

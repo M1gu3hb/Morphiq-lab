@@ -35,12 +35,24 @@
     height 520ms var(--ease-in-out),
     border-radius 520ms var(--ease-in-out),
     opacity 200ms var(--ease-out);
-  animation: a-guia-late 2.6s ease-in-out infinite;
+  /* Un solo latido al llegar a cada paso (después del viaje) y se queda quieto: no late para siempre. Los dos
+     nombres son el mismo latido: cambiar de uno a otro es lo que lo vuelve a tocar en el paso siguiente. */
+  animation: a-guia-late 1.5s ease-in-out 560ms 1;
+}
+.a-guia-halo[data-late='1'] {
+  animation-name: a-guia-late-otra;
 }
 .a-guia-halo[data-oculto] {
   opacity: 0;
 }
 @keyframes a-guia-late {
+  50% {
+    box-shadow:
+      0 0 0 1.5px var(--a-tinta),
+      0 0 0 11px color-mix(in srgb, var(--a-tinta) 4%, transparent);
+  }
+}
+@keyframes a-guia-late-otra {
   50% {
     box-shadow:
       0 0 0 1.5px var(--a-tinta),

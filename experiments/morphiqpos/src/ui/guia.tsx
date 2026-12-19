@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { GUIAS, type GuiaPantalla, type PasoGuia } from '~/data/guias'
 import { guiaVista, useGuias } from '~/site/guias'
 import { formaNav } from '~/site/nav'
+import { panelAbierto } from '~/site/panel/estado'
 import { usePuerta } from '~/site/persona'
 import { seMueve, usePrefs } from '~/site/prefs'
 import { useRuta } from '~/site/router'
@@ -16,7 +17,7 @@ import { Boton } from './controles'
 // pieza a la otra: es una sola cosa que se mueve, no burbujas que aparecen y desaparecen.
 
 /** Aire entre la pieza y su halo, y entre el halo y la tarjeta. */
-const HOLGURA = 6
+const HOLGURA = 10
 const HUECO = 12
 const MARGEN = 12
 /** Lo que ocupa la cápsula flotante de abajo (y la píldora que flota sobre ella). */
@@ -43,7 +44,7 @@ function desplazador(el: HTMLElement): HTMLElement {
   return (document.scrollingElement as HTMLElement | null) ?? document.documentElement
 }
 
-function Abierta({ guia, paso, alPaso, alCerrar }: { guia: GuiaPantalla; paso: number; alPaso: (n: number) => void; alCerrar: () => void }) {
+function Abierta({ guia, paso, alPaso, alCerrar, enfoca }: { guia: GuiaPantalla; paso: number; alPaso: (n: number) => void; alCerrar: () => void; enfoca?: boolean }) {
   const capa = useRef<HTMLDivElement>(null)
   const caja = useRef<HTMLElement>(null)
   const halo = useRef<HTMLDivElement>(null)
@@ -51,6 +52,11 @@ function Abierta({ guia, paso, alPaso, alCerrar }: { guia: GuiaPantalla; paso: n
   const puesta = useRef(false)
   const p = guia.pasos[paso]
   const ultimo = paso === guia.pasos.length - 1
+  // Pedida desde «Ayuda», el foco entra a la tarjeta (quien la pidió con teclado sigue ahí); la de primera vez no
+  // roba el foco: se anuncia y espera.
+  useEffect(() => {
+    if (enfoca) caja.current?.focus({ preventScroll: true })
+  }, [enfoca])
 
   useEffect(() => {
     const raiz = capa.current
@@ -156,6 +162,8 @@ function Abierta({ guia, paso, alPaso, alCerrar }: { guia: GuiaPantalla; paso: n
   const cerrar = () => {
     if (yendose.current) return
     yendose.current = true
+    // El foco no se queda en un botón que va a desaparecer: pasa al contenido de la pantalla.
+    if (capa.current?.contains(document.activeElement)) document.getElementById('contenido')?.focus({ preventScroll: true })
     if (!seMueve() || !capa.current) return alCerrar()
     capa.current.setAttribute('data-sale', '')
     window.setTimeout(alCerrar, 180)
@@ -165,7 +173,10 @@ function Abierta({ guia, paso, alPaso, alCerrar }: { guia: GuiaPantalla; paso: n
   alEsc.current = cerrar
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) alEsc.current()
+      // El Esc es de uno solo: primero la hoja, luego el panel, luego la guía; quien lo atiende lo marca.
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]') || panelAbierto()) return
+      e.preventDefault()
+      alEsc.current()
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
@@ -173,8 +184,8 @@ function Abierta({ guia, paso, alPaso, alCerrar }: { guia: GuiaPantalla; paso: n
 
   return (
     <div ref={capa} className="a-guia-capa">
-      <div ref={halo} className="a-guia-halo" data-oculto="" aria-hidden />
-      <section ref={caja} className="a-guia" aria-label={`Guía de ${guia.nombre}`}>
+      <div ref={halo} className="a-guia-halo" data-late={paso % 2} data-oculto="" aria-hidden />
+      <section ref={caja} className="a-guia" tabIndex={-1} aria-label={`Guía de ${guia.nombre}`}>
         <div className="a-guia-caja a-flotante">
           <div className="flex items-center justify-between gap-3">
             <p className="a-etiqueta">
@@ -197,11 +208,10 @@ function Abierta({ guia, paso, alPaso, alCerrar }: { guia: GuiaPantalla; paso: n
               ))}
             </span>
             <span className="flex items-center gap-1.5">
-              {paso > 0 && (
-                <Boton tono="fantasma" talla="chico" onClick={() => alPaso(paso - 1)}>
-                  Atrás
-                </Boton>
-              )}
+              {/* En el primer paso se apaga, no se quita: los botones no saltan de lugar ni se pierde el foco. */}
+              <Boton tono="fantasma" talla="chico" aria-disabled={paso === 0 || undefined} onClick={() => paso > 0 && alPaso(paso - 1)}>
+                Atrás
+              </Boton>
               <Boton tono="primario" talla="chico" onClick={ultimo ? cerrar : () => alPaso(paso + 1)}>
                 {ultimo ? 'Entendido' : 'Siguiente'}
               </Boton>
@@ -248,5 +258,5 @@ export function Guia() {
   }, [toca, ruta, pedida])
 
   if (!guia || paso === null) return null
-  return <Abierta guia={guia} paso={paso} alPaso={setPaso} alCerrar={() => guiaVista(ruta)} />
+  return <Abierta guia={guia} paso={paso} alPaso={setPaso} alCerrar={() => guiaVista(ruta)} enfoca={pedida} />
 }
