@@ -40,7 +40,7 @@ function Venta({ dia }: { dia: Dia }) {
   const cambio = dia.venta / dia.referencia.venta - 1
   const mejor = dia.horas.filter((h) => !h.pronostico).reduce((a, b) => (b.venta > a.venta ? b : a))
   return (
-    <Tarjeta i={1} hueco="lg:col-span-7 lg:row-span-2" className="flex flex-col p-6 sm:p-8" despega="venta" nombre="la venta del día">
+    <Tarjeta i={1} hueco="g-venta lg:col-span-7 lg:row-span-2" className="flex flex-col p-6 sm:p-8" despega="venta" nombre="la venta del día">
       <h2 className="a-etiqueta">{hoy ? 'Venta de hoy' : 'Venta de ayer'}</h2>
       <Cifra valor={dia.venta} decimales={2} prefijo="$" lectura={mxn(dia.venta)} className="mt-2 text-[clamp(3.25rem,8.4vw,6.75rem)]" />
       {/* Debajo de la cifra, sin fichas: la comparación como frase y la cifra de apoyo con su rótulo. */}

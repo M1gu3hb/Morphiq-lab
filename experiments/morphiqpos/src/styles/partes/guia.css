@@ -1,0 +1,110 @@
+/* ── Guía de primera vez (ui/guia.tsx) ────────────────────────────────────────
+   Una tarjeta de cristal y un halo sobre la pieza de la que habla. La capa no recibe toques (se sigue trabajando
+   debajo); sólo la tarjeta. Entre pasos, tarjeta y halo viajan: `transform` (y el tamaño del halo) con la curva de
+   lo que se mueve en pantalla. Con «calma» o movimiento reducido cambian de sitio sin viajar. */
+.a-guia-capa {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+.a-guia-capa[data-lista] {
+  opacity: 1;
+}
+.a-guia-capa:is([data-tapada], [data-sale]) {
+  opacity: 0;
+  transition-duration: 160ms;
+}
+.a-guia-capa[data-tapada] {
+  visibility: hidden;
+}
+
+.a-guia-halo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 1.5px var(--a-tinta),
+    0 0 0 7px color-mix(in srgb, var(--a-tinta) 9%, transparent);
+  transition:
+    transform 520ms var(--ease-in-out),
+    width 520ms var(--ease-in-out),
+    height 520ms var(--ease-in-out),
+    border-radius 520ms var(--ease-in-out),
+    opacity 200ms var(--ease-out);
+  animation: a-guia-late 2.6s ease-in-out infinite;
+}
+.a-guia-halo[data-oculto] {
+  opacity: 0;
+}
+@keyframes a-guia-late {
+  50% {
+    box-shadow:
+      0 0 0 1.5px var(--a-tinta),
+      0 0 0 11px color-mix(in srgb, var(--a-tinta) 4%, transparent);
+  }
+}
+
+.a-guia {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(21.5rem, calc(100vw - 24px));
+  pointer-events: auto;
+  transition: transform 520ms var(--ease-in-out);
+}
+.a-guia-capa[data-quieta] :is(.a-guia, .a-guia-halo) {
+  transition-property: opacity;
+}
+.a-guia-caja {
+  padding: 16px 16px 14px 18px;
+  border-radius: 24px;
+  transform-origin: 50% 0;
+  transition: transform 260ms var(--ease-out);
+}
+/* Llega asentándose en su sitio (nunca desde la nada: 0.96 y un paso corto). */
+.a-guia-capa:not([data-lista]) .a-guia-caja {
+  transform: translateY(8px) scale(0.96);
+}
+.a-guia-capa[data-sale] .a-guia-caja {
+  transform: scale(0.98);
+  transition-duration: 160ms;
+}
+
+/* Por dónde va: tramos, no puntos. */
+.a-guia-pasos {
+  display: flex;
+  gap: 4px;
+}
+.a-guia-pasos i {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--a-raya);
+  transition: background-color 240ms var(--ease-out);
+}
+.a-guia-pasos i[data-ya] {
+  background: var(--a-tinta);
+}
+
+[data-movimiento='calma'] :is(.a-guia, .a-guia-halo) {
+  transition-property: opacity;
+  animation: none;
+}
+[data-movimiento='calma'] .a-guia-caja {
+  transform: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.a-guia, .a-guia-halo) {
+    transition-property: opacity;
+    animation: none;
+  }
+  .a-guia-caja {
+    transform: none;
+    transition: none;
+  }
+}

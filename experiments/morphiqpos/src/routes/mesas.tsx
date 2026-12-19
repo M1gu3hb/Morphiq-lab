@@ -214,7 +214,7 @@ const resumen = (mesas: readonly Mesa[], e: EstadoMesa) => `${ESTADOS[e].nombre}
 function LeyendaMenu({ mesas, resalta, alResaltar }: PropsLeyenda) {
   const [abierta, setAbierta] = useState(false)
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="g-estados flex items-center gap-1.5">
       <Desplegable open={abierta} onOpenChange={setAbierta} desde="top">
         <DesplegableBoton flecha aria-label={resalta ? `Estados de las mesas: se resaltan ${ESTADOS[resalta].plural}, ${cuantas(mesas, resalta)}` : 'Estados de las mesas'}>
           {resalta ? resumen(mesas, resalta) : 'Estados'}
@@ -319,7 +319,7 @@ function LeyendaPlegable({ mesas, resalta, alResaltar }: PropsLeyenda) {
   }
 
   return (
-    <section aria-label="Leyenda de estados" className="a-pliegue mt-5 border-t border-raya" data-abierta={abierta ? '' : undefined}>
+    <section aria-label="Leyenda de estados" className="g-estados a-pliegue mt-5 border-t border-raya" data-abierta={abierta ? '' : undefined}>
       <div id={id} ref={caja} className="a-pliegue-cuerpo" style={{ height: 0 }} inert={!abierta}>
         <div className="pt-5 pb-3">
           <ListaEstados mesas={mesas} resalta={resalta} alResaltar={alResaltar} />
@@ -999,7 +999,7 @@ function Resumen({ s, alElegir, alReservar }: { s: Sesion; alElegir: (m: Mesa) =
   const libres = s.mesas.filter((m) => m.estado === 'libre').length
   return (
     <>
-      <Tarjeta i={2} className="p-6 sm:p-7">
+      <Tarjeta i={2} hueco="g-sigue" className="p-6 sm:p-7">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="a-etiqueta">Qué sigue</h2>
           {pendientes.length > 0 && <p className="a-etiqueta tabular-nums">{pendientes.length === 1 ? '1 mesa' : `${pendientes.length} mesas`}</p>}
@@ -1275,7 +1275,7 @@ export default function Mesas() {
 
       <div className="grid items-start gap-4 xl:grid-cols-12">
         <Tarjeta i={0} hueco="xl:col-span-8" className="p-5 sm:p-7">
-          <div ref={plano} className="scroll-mt-24">
+          <div ref={plano} className="g-plano scroll-mt-24">
             <BandaMudanza mudanza={mudanza} mesas={s.mesas} caben={caben} destinos={mudanza ? s.mesas.filter((m) => m.n !== mudanza.de && recibe(m)) : SIN_DESTINOS} alElegir={mudar} alCancelar={cancelarMudanza} />
             <Plano mesas={s.mesas} filtro={filtro} resalta={resalta} elegida={mudanza ? mudanza.de : elegida} puede={mudanza ? (m) => m.n === mudanza.de || recibe(m) : undefined} alElegir={alElegir} />
           </div>

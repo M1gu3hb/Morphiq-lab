@@ -58,10 +58,10 @@ export default function Negocio() {
           </p>
           <h1 className="mt-1.5 text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-light tracking-[-0.035em]">Negocio</h1>
         </div>
-        <Segmentado etiqueta="Qué se administra" opciones={VISTAS} valor={vista} alCambiar={cambiar} talla="md" className="max-sm:w-full max-sm:[&_[role=radio]]:flex-1 max-sm:[&_[role=radio]]:px-2" />
+        <Segmentado etiqueta="Qué se administra" opciones={VISTAS} valor={vista} alCambiar={cambiar} talla="md" className="g-vistas max-sm:w-full max-sm:[&_[role=radio]]:flex-1 max-sm:[&_[role=radio]]:px-2" />
       </Suelta>
       {/* Cada vista entra con su propio orden de llegada: al cambiar de pestaña se vuelve a armar. */}
-      <div key={vista}>{vista === 'reportes' ? <Reportes /> : vista === 'carta' ? <Carta /> : vista === 'equipo' ? <Equipo /> : <Clientes />}</div>
+      <div key={vista} className="g-contenido">{vista === 'reportes' ? <Reportes /> : vista === 'carta' ? <Carta /> : vista === 'equipo' ? <Equipo /> : <Clientes />}</div>
     </>
   )
 }

@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import { NEGOCIO } from '~/data/restaurante'
 import { Autorizacion } from '~/ui/autorizar'
 import { Avisos } from '~/ui/aviso'
+import { Guia } from '~/ui/guia'
 import { LogoMorphiq } from '~/ui/logo'
 import { SinRed } from '~/ui/sin-red'
 
@@ -82,6 +83,7 @@ export function Marco({ children }: { children: ReactNode }) {
       {/* El panel y el medidor de costo van aquí, no junto al engrane: el engrane cambia de sitio con la navegación. */}
       <MedidorCosto />
       <PanelPersonalizacion id={ID_PANEL} />
+      <Guia />
       <Avisos />
       <Autorizacion />
       <SinRed />

@@ -161,7 +161,7 @@ function Ficha({ c, ahora, filtro, i }: { c: Comanda; ahora: number; filtro: Fil
               Empezar
             </Boton>
           ) : (
-            <Boton talla="chico" tono={completa && filtro === 'todo' ? 'primario' : 'secundario'} antes={Tick02Icon} disabled={filtro !== 'todo' && completa} onClick={sale}>
+            <Boton talla="chico" className="g-sale" tono={completa && filtro === 'todo' ? 'primario' : 'secundario'} antes={Tick02Icon} disabled={filtro !== 'todo' && completa} onClick={sale}>
               {filtro === 'todo' ? 'Sale' : completa ? `${ESTACIONES[filtro].nombre} lista` : 'Todo listo'}
             </Boton>
           )}
@@ -325,7 +325,7 @@ export default function Cocina() {
           </Menu>
         </div>
         {/* Lo que se acabó: se marca aquí y la carta de los meseros lo sabe al momento. */}
-        <Boton tono="secundario" talla="chico" antes={Alert02Icon} aria-haspopup="dialog" onClick={() => setVerAgotados(true)}>
+        <Boton tono="secundario" talla="chico" className="g-agotados" antes={Alert02Icon} aria-haspopup="dialog" onClick={() => setVerAgotados(true)}>
           Agotados
           {agotados > 0 && (
             <span key={agotados} className="a-brinca inline-block font-normal text-suave tabular-nums">

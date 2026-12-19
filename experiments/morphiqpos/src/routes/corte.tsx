@@ -594,7 +594,7 @@ function CorteDe({ turno }: { turno: Turno | null }) {
           </dl>
         </Suelta>
 
-        <Tarjeta i={1} hueco="a-corte-bloque lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1" className="p-6 sm:p-7">
+        <Tarjeta i={1} hueco="a-corte-bloque g-cajon lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1" className="p-6 sm:p-7">
           <h2 className="text-[1.375rem] font-light tracking-[-0.025em]">Efectivo en el cajón</h2>
           <p className="a-etiqueta mt-1">Lo que entró y salió además de las ventas.</p>
           <dl className="mt-5 grid gap-2.5">
@@ -631,7 +631,7 @@ function CorteDe({ turno }: { turno: Turno | null }) {
           </div>
         </Tarjeta>
 
-        <Tarjeta i={2} hueco="a-corte-bloque lg:col-span-7 lg:col-start-1 lg:row-start-3" className="p-6 sm:p-7">
+        <Tarjeta i={2} hueco="a-corte-bloque g-conteo lg:col-span-7 lg:col-start-1 lg:row-start-3" className="p-6 sm:p-7">
           <ConteoCajon
             esperado={esperado}
             escrito={escrito}
