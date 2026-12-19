@@ -53,6 +53,7 @@ export function HojaRepartir({
   personas,
   reparto,
   alRepartir,
+  paga,
 }: {
   abierta: boolean
   alCerrar: () => void
@@ -61,11 +62,15 @@ export function HojaRepartir({
   personas: number
   reparto: Reparto
   alRepartir: (r: Reparto) => void
+  /** Lo que paga cada quien, con su parte del descuento y de la propina (lo de la tarjeta de Cobrar). Sin esto, el consumo. */
+  paga?: readonly number[]
 }) {
   const [quien, setQuien] = useState(0)
   const yo = Math.min(quien, personas - 1)
   const unidades = unidadesDe(lineas)
-  const consumos = consumoPorPersona(lineas, previo, reparto, personas)
+  const consumos = paga?.length === personas ? paga : consumoPorPersona(lineas, previo, reparto, personas)
+  // Una fila con todas las personas (hasta 4); de 5 en adelante, dos filas parejas.
+  const columnas = personas <= 4 ? personas : Math.ceil(personas / 2)
   const comun = centavos(previo + unidades.reduce((t, u) => t + (reparto[u.clave] === undefined || reparto[u.clave] >= personas ? u.importe : 0), 0))
   const tocar = (u: Unidad) => {
     const { [u.clave]: de, ...resto } = reparto
@@ -87,7 +92,7 @@ export function HojaRepartir({
       }
     >
       <div className="grid gap-5">
-        <div role="radiogroup" aria-label="Persona que recibe lo que se toque" className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-label="Persona que recibe lo que se toque" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))` }}>
           {consumos.map((c, i) => (
             <button key={i} type="button" role="radio" aria-checked={i === yo} tabIndex={i === yo ? 0 : -1} onKeyDown={teclasRadio} onClick={() => setQuien(i)} className={cx('a-pestana', i !== yo && 'a-hundido')}>
               Persona {i + 1}

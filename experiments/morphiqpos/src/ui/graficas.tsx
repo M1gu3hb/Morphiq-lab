@@ -171,6 +171,7 @@ export function Barras({
   resalta = datos.length - 1,
   alto = 56,
   grosor = 6,
+  base = 0,
   etiqueta,
   className,
   cargando,
@@ -179,6 +180,8 @@ export function Barras({
   datos: readonly number[]
   /** La barra que lleva la tinta (por defecto, la última). */
   resalta?: number
+  /** Desde dónde se dibujan las barras (por defecto, desde cero): para que se vea la diferencia entre valores parecidos. */
+  base?: number
   alto?: number
   grosor?: number
   etiqueta: string
@@ -191,7 +194,7 @@ export function Barras({
   return (
     <div ref={e.ref} {...e.attrs} role="img" aria-label={etiqueta} className={cx('flex items-end justify-between', className)} style={{ height: alto }}>
       {datos.map((v, j) => (
-        <span key={j} className="g-col" style={{ width: grosor, ...vars({ '--g-v': Math.max(0.1, v / max), '--g-c': j === resalta ? 'var(--a-tinta)' : 'var(--g-tenue)', '--j': j }) }} />
+        <span key={j} className="g-col" style={{ width: grosor, ...vars({ '--g-v': Math.max(0.1, (v - base) / Math.max(max - base, 1)), '--g-c': j === resalta ? 'var(--a-tinta)' : 'var(--g-tenue)', '--j': j }) }} />
       ))}
     </div>
   )
@@ -346,7 +349,8 @@ export function AnilloMesas({
 
 const TONOS_PARTE = ['var(--a-tinta)', 'color-mix(in srgb, var(--a-tinta) 70%, transparent)', 'color-mix(in srgb, var(--a-tinta) 48%, transparent)']
 
-export function Reparto({ partes, etiqueta, className, cargando, vacia }: { partes: readonly { nombre: string; parte: number }[]; etiqueta: string; className?: string } & EstadoGrafica) {
+/** `leyenda={false}`: sólo la barra, para cuando las mismas partes ya van escritas debajo con su cifra. */
+export function Reparto({ partes, etiqueta, className, cargando, vacia, leyenda = true }: { partes: readonly { nombre: string; parte: number }[]; etiqueta: string; className?: string; leyenda?: boolean } & EstadoGrafica) {
   const e = useEntrada()
   const estado = estadoDe({ cargando, vacia, forma: 'horizontales', alto: 56, className }, partes.length > 0)
   if (estado) return estado
@@ -357,14 +361,16 @@ export function Reparto({ partes, etiqueta, className, cargando, vacia }: { part
           <span key={p.nombre} className="g-parte rounded-full" style={{ flexGrow: p.parte, flexBasis: 0, background: TONOS_PARTE[j % 3] }} />
         ))}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-        {partes.map((p, j) => (
-          <li key={p.nombre} className="g-aparece flex items-center gap-1.5 text-[0.75rem] text-suave" style={vars({ '--j': j })}>
-            <span aria-hidden className="size-2 rounded-full" style={{ background: TONOS_PARTE[j % 3] }} />
-            {p.nombre} <span className="font-medium text-tinta tabular-nums">{Math.round(p.parte * 100)}&nbsp;%</span>
-          </li>
-        ))}
-      </ul>
+      {leyenda && (
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+          {partes.map((p, j) => (
+            <li key={p.nombre} className="g-aparece flex items-center gap-1.5 text-[0.75rem] text-suave" style={vars({ '--j': j })}>
+              <span aria-hidden className="size-2 rounded-full" style={{ background: TONOS_PARTE[j % 3] }} />
+              {p.nombre} <span className="font-medium text-tinta tabular-nums">{Math.round(p.parte * 100)}&nbsp;%</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

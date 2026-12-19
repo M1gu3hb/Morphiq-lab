@@ -118,13 +118,13 @@ export function Calendario({
   return (
     <div className={cx('a-calendario', className)} data-forzar={forzar} data-deshabilitado={deshabilitado ? '' : undefined}>
       <div className="a-calendario-cabeza">
-        <button type="button" className="a-redondo" aria-label="Mes anterior" disabled={deshabilitado || sinAtras} onClick={() => mes(-1)}>
+        <button type="button" className="a-redondo" aria-label="Mes anterior" disabled={deshabilitado} aria-disabled={sinAtras || undefined} onClick={() => !sinAtras && mes(-1)}>
           <Ico icon={ArrowLeft01Icon} size={18} />
         </button>
         <h3 className="a-calendario-mes" aria-live="polite">
           {mayus(MES.format(primero))}
         </h3>
-        <button type="button" className="a-redondo" aria-label="Mes siguiente" disabled={deshabilitado || sinAdelante} onClick={() => mes(1)}>
+        <button type="button" className="a-redondo" aria-label="Mes siguiente" disabled={deshabilitado} aria-disabled={sinAdelante || undefined} onClick={() => !sinAdelante && mes(1)}>
           <Ico icon={ArrowRight01Icon} size={18} />
         </button>
       </div>

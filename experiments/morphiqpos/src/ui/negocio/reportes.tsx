@@ -54,7 +54,8 @@ function Rebajas({ periodo }: { periodo: Periodo }) {
             <h3 className="text-[0.9375rem] font-medium">{CLASES[clase].plural}</h3>
             <Cifra valor={monto} prefijo="$" lectura={mxn0(monto)} className="mt-1 text-[2.25rem]" />
             <p className="a-etiqueta mt-0.5 tabular-nums">
-              {veces} veces · {mxn0(monto / veces)} cada una
+              {veces === 1 ? '1 vez' : `${veces} veces`}
+              {veces > 1 && ` · ${mxn0(monto / veces)} cada una`}
             </p>
             <GrupoGrafica as="ul" etiqueta={`${CLASES[clase].plural} por motivo`} className="mt-4 grid gap-3">
               {suyos.map((m, j) => (
@@ -141,12 +142,15 @@ export function Reportes() {
 
       <Tarjeta i={2} hueco="lg:col-span-4" className="p-6 sm:p-7">
         <h2 className="a-etiqueta">Cómo se pagó</h2>
-        <Reparto className="mt-4" partes={r.metodos.map((m) => ({ nombre: m.metodo, parte: m.parte }))} etiqueta={`Formas de pago de ${r.nombre.toLowerCase()}: ${r.metodos.map((m) => `${m.metodo.toLowerCase()} ${Math.round(m.parte * 100)} por ciento`).join(', ')}`} />
+        {/* Sin leyenda: las filas de abajo ya dicen cada forma de pago, con su parte junto a la cifra. */}
+        <Reparto className="mt-4" leyenda={false} partes={r.metodos.map((m) => ({ nombre: m.metodo, parte: m.parte }))} etiqueta={`Formas de pago de ${r.nombre.toLowerCase()}: ${r.metodos.map((m) => `${m.metodo.toLowerCase()} ${Math.round(m.parte * 100)} por ciento`).join(', ')}`} />
         <dl className="mt-5 divide-y divide-raya">
           {r.metodos.map((m) => (
             <div key={m.metodo} className="flex items-baseline justify-between gap-3 py-2.5 text-[0.9375rem]">
               <dt>{m.metodo}</dt>
-              <dd className="font-medium tabular-nums">{mxn0(m.monto)}</dd>
+              <dd className="tabular-nums">
+                <span className="text-suave">{Math.round(m.parte * 100)}{'\u00a0'}%</span> <span className="font-medium">{mxn0(m.monto)}</span>
+              </dd>
             </div>
           ))}
         </dl>
@@ -170,7 +174,7 @@ export function Reportes() {
         </dl>
       </Tarjeta>
 
-      <Tarjeta i={3} hueco="lg:col-span-6" className="p-6 sm:p-7">
+      <Tarjeta i={3} hueco="lg:col-span-6 self-start" className="p-6 sm:p-7">
         <h2 className="a-etiqueta">Por mesero</h2>
         <GrupoGrafica as="ol" etiqueta={`Venta por mesero de ${r.nombre.toLowerCase()}`} className="mt-4 grid gap-4">
           {r.meseros.map((m, j) => (
@@ -181,8 +185,11 @@ export function Reportes() {
               <span className="min-w-0">
                 <span className="block truncate text-[0.9375rem] font-medium">{m.nombre}</span>
                 <BarraFila className="mt-1.5" valor={m.venta / maxMesero} j={j * 2} resalta={j === 0} />
+                {/* Cada fragmento entero en su renglón; el «·» viaja con el que sigue, no se queda colgando. */}
                 <span className="a-etiqueta mt-1.5 block tabular-nums">
-                  {m.mesas} mesas · {mxn0(m.venta / m.mesas)} por mesa · {mxn0(m.propina)} de propina
+                  <span className="whitespace-nowrap">{m.mesas === 1 ? '1 mesa' : `${m.mesas} mesas`}</span>{' '}
+                  {m.mesas > 0 && <span className="whitespace-nowrap">· {mxn0(m.venta / m.mesas)} por mesa</span>}{' '}
+                  <span className="whitespace-nowrap">· {mxn0(m.propina)} de propina</span>
                 </span>
               </span>
               <span className="self-start text-right text-[1.125rem] font-light tracking-[-0.02em] tabular-nums">{mxn0(m.venta)}</span>
@@ -191,7 +198,7 @@ export function Reportes() {
         </GrupoGrafica>
       </Tarjeta>
 
-      <Tarjeta i={3} hueco="lg:col-span-6" className="p-6 sm:p-7">
+      <Tarjeta i={3} hueco="lg:col-span-6 self-start" className="p-6 sm:p-7">
         <h2 className="a-etiqueta">Por platillo</h2>
         <BarrasH
           className="mt-4"

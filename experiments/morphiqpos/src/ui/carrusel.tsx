@@ -89,7 +89,7 @@ export function Carrusel({
         </div>
       )}
       <div className="s-carrusel-pie">
-        <button type="button" className="a-redondo s-pila-b" aria-label="Diapositiva anterior" disabled={cargando || deshabilitado || actual === 0} onClick={() => ir(actual - 1)}>
+        <button type="button" className="a-redondo s-pila-b" aria-label="Diapositiva anterior" disabled={cargando || deshabilitado} aria-disabled={actual === 0 || undefined} onClick={() => actual > 0 && ir(actual - 1)}>
           <Ico icon={ArrowLeft01Icon} size={18} />
         </button>
         <div className="s-puntos" role="group" aria-label={`Diapositiva ${actual + 1} de ${n}`}>
@@ -97,7 +97,7 @@ export function Carrusel({
             <button key={j} type="button" className="s-punto" aria-label={`Ir a la diapositiva ${j + 1} de ${n}`} aria-current={j === actual ? 'true' : undefined} disabled={cargando || deshabilitado} onClick={() => ir(j)} />
           ))}
         </div>
-        <button type="button" className="a-redondo s-pila-b" aria-label="Diapositiva siguiente" disabled={cargando || deshabilitado || actual >= n - 1} onClick={() => ir(actual + 1)}>
+        <button type="button" className="a-redondo s-pila-b" aria-label="Diapositiva siguiente" disabled={cargando || deshabilitado} aria-disabled={actual >= n - 1 || undefined} onClick={() => actual < n - 1 && ir(actual + 1)}>
           <Ico icon={ArrowRight01Icon} size={18} />
         </button>
       </div>

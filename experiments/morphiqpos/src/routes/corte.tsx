@@ -122,7 +122,7 @@ function PapelCorte({ cierre }: { cierre: Cierre }) {
       <EncabezadoTicket>
         Corte de caja · {TURNO.caja} · {cierre.quien}
         <br />
-        Turno de {cierre.abrio} a {cierre.hasta} · <span className="tabular-nums">{cierre.tickets}</span> tickets
+        Turno de {cierre.abrio} a {cierre.hasta} · <span className="tabular-nums">{cierre.tickets}</span> {cierre.tickets === 1 ? 'ticket' : 'tickets'}
       </EncabezadoTicket>
       <dl className="s-sumas mt-5">
         <div>
@@ -241,10 +241,17 @@ function Cerrado({ cierre, alReabrir }: { cierre: Cierre; alReabrir: () => void 
           Corte de caja terminado
         </h1>
         <Cifra valor={cierre.venta} decimales={2} prefijo="$" lectura={`Venta del turno ${mxn(cierre.venta)}`} className="mt-2 text-[clamp(3.5rem,11vw,7.5rem)]" />
+        {/* Lo que dice el resumen, en regiones siempre montadas: la de estado y, si no llegó, la de alerta. */}
+        <p className="sr-only" role="status">
+          {resumen.fase === 'fallo' ? '' : (diceResumen ?? '')}
+        </p>
+        <p className="sr-only" role="alert">
+          {resumen.fase === 'fallo' ? (diceResumen ?? '') : ''}
+        </p>
         {(diceResumen || diceCajon) && (
           <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-[0.9375rem] text-suave">
             {diceResumen && (
-              <span role="status" className={cx(resumen.fase === 'fallo' && 'text-alerta')}>
+              <span className={cx(resumen.fase === 'fallo' && 'text-alerta')}>
                 <span key={resumen.fase} className="a-cambia">
                   {diceResumen}
                 </span>
@@ -375,7 +382,8 @@ function ConteoCajon({
       </div>
       <button type="button" className="a-conteo-abre" aria-expanded={abierto} aria-controls={id} onClick={() => alAbrir(!abierto)}>
         <span>{abierto ? 'Ocultar billetes y monedas' : 'Contar billete por billete'}</span>
-        <span className="a-etiqueta ml-auto tabular-nums">{mxn(porPiezas)}</span>
+        {/* La cifra billete por billete sólo cuando ese conteo es el que cuenta: antes de tocar una pieza no dice nada. */}
+        {manda === 'piezas' && <span className="a-etiqueta ml-auto tabular-nums">{mxn(porPiezas)}</span>}
         <Ico icon={ArrowDown01Icon} size={18} className="a-conteo-flecha" />
       </button>
       <div id={id} className="a-conteo-piezas" data-abierto={abierto ? '' : undefined} inert={!abierto}>
@@ -476,6 +484,8 @@ function CorteDe({ turno }: { turno: Turno | null }) {
 
   const porMetodo = Object.fromEntries(ORDEN.map((m) => [m, centavos(VENTA_POR_METODO[m] * base + cobradoCon(s, m))])) as Record<Metodo, number>
   const venta = centavos(ORDEN.reduce((t, m) => t + porMetodo[m], 0))
+  /** La parte de la venta que se cobró con `m` (0 si todavía no hay venta). */
+  const parteDe = (m: Metodo) => (venta > 0 ? porMetodo[m] / venta : 0)
   const ventasEfectivo = centavos(VENTA_POR_METODO.efectivo * base + efectivoCobrado)
   const esperado = centavos((turno?.fondo ?? 0) + movimientos + ventasEfectivo)
   const losTickets = ticketsDe(s, turno?.desde ?? 0)
@@ -510,10 +520,10 @@ function CorteDe({ turno }: { turno: Turno | null }) {
   }
   // Los pasos del aro: los que de verdad se hacen al cerrar, en su orden.
   const pasos: PasoCierre[] = [
-    { id: 'cajon', texto: diferencia === 0 ? 'Cuadrando el cajón' : 'Anotando la diferencia', sub: `Contado ${mxn(contado)}` },
-    { id: 'corte', texto: 'Guardando el corte', sub: `Folio ${turno.folio}` },
-    ...(imprimir ? [{ id: 'imprime', texto: 'Mandando el corte a la impresora', sub: 'Impresora de la barra' }] : []),
-    ...(enviar ? [{ id: 'envia', texto: 'Preparando el resumen para el dueño', sub: 'Sale por WhatsApp al cerrar' }] : []),
+    { id: 'cajon', texto: diferencia === 0 ? 'Cuadrando el cajón…' : 'Anotando la diferencia…', sub: `Contado ${mxn(contado)}` },
+    { id: 'corte', texto: 'Guardando el corte…', sub: `Folio ${turno.folio}` },
+    ...(imprimir ? [{ id: 'imprime', texto: 'Mandando el corte a la impresora…', sub: 'Impresora de la barra' }] : []),
+    ...(enviar ? [{ id: 'envia', texto: 'Preparando el resumen para el dueño…', sub: 'Sale por WhatsApp al cerrar' }] : []),
   ]
   const cerrar = () => {
     // Sin la animación (o en «calma»): directo al resultado, como siempre.
@@ -583,12 +593,15 @@ function CorteDe({ turno }: { turno: Turno | null }) {
         <Suelta i={0} className="a-corte-bloque min-w-0 pt-3 lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:pt-6 lg:pb-3">
           <p className="a-etiqueta">Venta del turno</p>
           <Cifra valor={venta} decimales={2} prefijo="$" lectura={mxn(venta)} className="-my-[0.07em] text-[clamp(3.5rem,8.6vw,7.5rem)]" />
-          <Reparto className="mt-7 max-w-[34rem]" etiqueta="Cómo se cobró el turno" partes={ORDEN.map((m) => ({ nombre: METODOS[m].nombre, parte: porMetodo[m] / venta }))} />
+          {/* Sin leyenda: la fila de abajo ya dice cada forma de pago, con su parte junto a la cifra. */}
+          <Reparto className="mt-7 max-w-[34rem]" etiqueta="Cómo se cobró el turno" leyenda={false} partes={ORDEN.map((m) => ({ nombre: METODOS[m].nombre, parte: parteDe(m) }))} />
           <dl className="mt-5 flex max-w-[34rem] flex-wrap gap-x-10 gap-y-3">
             {ORDEN.map((m) => (
               <div key={m}>
                 <dt className="a-etiqueta">{METODOS[m].nombre}</dt>
-                <dd className="mt-0.5 text-[1.25rem] font-light tracking-[-0.02em] tabular-nums">{mxn(porMetodo[m])}</dd>
+                <dd className="mt-0.5 text-[1.25rem] font-light tracking-[-0.02em] tabular-nums">
+                  {mxn(porMetodo[m])} <span className="text-[0.9375rem] font-normal tracking-normal text-suave">{Math.round(parteDe(m) * 100)}{'\u00a0'}%</span>
+                </dd>
               </div>
             ))}
           </dl>
@@ -665,7 +678,7 @@ function CorteDe({ turno }: { turno: Turno | null }) {
               <OtraCifra
                 titulo="Otro fondo"
                 nota={sinContar ? undefined : `Contado ${mxn(contado)}`}
-                modos={[{ id: 'monto', nombre: 'Monto', unidad: 'pesos', tope: 20000, pasado: 'Hasta $20,000', equivale: (v) => `al banco ${mxn(Math.max(0, centavos(contado - v)))}`, teclado: 'Fondo de caja para mañana' }]}
+                modos={[{ id: 'monto', nombre: 'Monto', unidad: 'pesos', tope: 20000, pasado: `Hasta ${mxn0(20000)}`, equivale: (v) => `al banco ${mxn(Math.max(0, centavos(contado - v)))}`, teclado: 'Fondo de caja para mañana' }]}
                 actual={{ modo: 'monto', valor: fondo }}
                 propia={fondoRapido === 'otro'}
                 etiqueta={fondoRapido === 'otro' ? mxn0(fondo) : 'Otro'}

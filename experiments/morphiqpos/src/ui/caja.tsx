@@ -156,7 +156,7 @@ export function HojaMovimiento({ abierta, alCerrar, enCajon }: { abierta: boolea
       nota="Lo que no es venta: se suma o se resta de lo que debe haber en el cajón."
       pie={
         <>
-          <p className={cx('a-etiqueta mr-auto min-w-0 text-pretty', deMas && 'text-alerta')} role={deMas ? 'status' : undefined}>
+          <p className={cx('a-etiqueta mr-auto min-w-0 text-pretty', deMas && 'text-alerta')} role="status">
             {deMas ? `En el cajón debe haber ${mxn(enCajon)}` : !monto ? 'Escribe cuánto.' : !concepto ? 'Elige el concepto.' : `Queda en el cajón ${mxn(centavos(enCajon + (clase === 'salida' ? -monto : monto)))}`}
           </p>
           <Boton disabled={!lista} onClick={(e) => registrar(e.currentTarget)}>
@@ -175,10 +175,11 @@ export function HojaMovimiento({ abierta, alCerrar, enCajon }: { abierta: boolea
             setConcepto(null)
           }}
           talla="md"
+          className="w-fit"
         />
         <div>
           <p className="a-etiqueta">{clase === 'salida' ? 'Sale del cajón' : 'Entra al cajón'}</p>
-          <Tecleada texto={vistoDe(escrito || '0')} apagada={escrito === ''} prefijo={clase === 'salida' ? '−$' : '+$'} />
+          <Tecleada texto={vistoDe(escrito || '0')} apagada={escrito === ''} prefijo={clase === 'salida' ? '−$' : '+$'} anuncio={escrito === '' ? 'Sin monto' : `${clase === 'salida' ? 'Sale' : 'Entra'} ${mxn(monto)}`} />
         </div>
         <Motivos key={clase} titulo="Concepto" opciones={clase === 'salida' ? CONCEPTOS_SALIDA : CONCEPTOS_ENTRADA} valor={concepto} alElegir={setConcepto} />
         <Teclado className="a-teclado-chico" etiqueta={`Monto de la ${clase}`} alPulsar={(t) => setEscrito((e) => teclear(e, t))} />
@@ -210,9 +211,9 @@ function FilaTicket({ t, abierto, alAbrir }: { t: Ticket; abierto: boolean; alAb
     <li className="a-ticket-fila" data-abierto={abierto ? '' : undefined} data-cancelado={t.cancelado ? '' : undefined}>
       <div className="flex items-center gap-3 py-3.5">
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-baseline gap-x-2 text-[0.9375rem]">
+          <p className="flex items-baseline gap-x-3 text-[0.9375rem]">
             <span className="font-medium tabular-nums">Mesa {t.mesa}</span>
-            <span className={cx('tabular-nums', t.cancelado && 'text-suave line-through')}>{mxn(total)}</span>
+            <span className={cx('ml-auto text-right tabular-nums', t.cancelado && 'text-suave line-through')}>{mxn(total)}</span>
           </p>
           <p className="a-etiqueta mt-0.5 tabular-nums">
             {t.hora} · {t.folio} · {metodos}
@@ -226,8 +227,8 @@ function FilaTicket({ t, abierto, alAbrir }: { t: Ticket; abierto: boolean; alAb
           )}
         </div>
         {!t.cancelado && (
-          <Boton tono={abierto ? 'fantasma' : 'secundario'} talla="chico" aria-expanded={abierto} onClick={() => alAbrir(abierto ? null : t.folio)}>
-            {abierto ? 'No cancelar' : 'Cancelar'}
+          <Boton tono="fantasma" talla="chico" aria-expanded={abierto} onClick={() => alAbrir(abierto ? null : t.folio)}>
+            {abierto ? 'No cancelar' : 'Cancelar ticket'}
           </Boton>
         )}
       </div>

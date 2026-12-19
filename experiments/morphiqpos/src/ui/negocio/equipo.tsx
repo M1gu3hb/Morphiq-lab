@@ -1,10 +1,10 @@
-import { ArrowRight01Icon, Delete02Icon, UserAdd01Icon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
-import { useEffect, useId, useState } from 'react'
+import { ArrowRight01Icon, Delete02Icon, Undo02Icon, UserAdd01Icon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { LARGO_PIN, ROLES, type Persona, type Rol } from '~/data/personal'
 import { AHORA } from '~/data/restaurante'
 import { momento } from '~/momentos'
-import { altaPersona, bajaPersona, cambiarPin, duenoDelPin, equipoDeEjemplo, PUESTOS, reponerPersona, useEquipo } from '~/site/equipo'
+import { altaPersona, bajaPersona, cambiarPin, devolverEquipo, duenoDelPin, equipoDeEjemplo, PUESTOS, reponerPersona, useEquipo } from '~/site/equipo'
 import { usePersona } from '~/site/persona'
 import { RUTAS, rutasDe } from '~/site/routes'
 
@@ -96,10 +96,11 @@ function Ficha({ p, alCerrar, soyYo, lugar }: { p: Persona; alCerrar: () => void
             <div>
               <p className="a-etiqueta">PIN</p>
               <p className="mt-1 flex items-center gap-2">
-                <span key={ve ? 'si' : 'no'} className="a-cambia text-[1.625rem] font-light tracking-[0.18em] tabular-nums" translate="no" aria-label={ve ? `PIN ${p.pin.split('').join(' ')}` : 'PIN oculto'}>
-                  {ve ? p.pin : '••••'}
+                <span key={ve ? 'si' : 'no'} className="a-cambia text-[1.625rem] font-light tracking-[0.18em] tabular-nums" translate="no">
+                  <span aria-hidden>{ve ? p.pin : '••••'}</span>
+                  <span className="sr-only">{ve ? `PIN ${p.pin.split('').join(' ')}` : 'PIN oculto'}</span>
                 </span>
-                <button type="button" className="a-redondo" aria-pressed={ve} aria-label={ve ? 'Ocultar el PIN' : 'Ver el PIN'} onClick={() => setVe((v) => !v)}>
+                <button type="button" className="a-redondo" aria-pressed={ve} aria-label="Ver el PIN" onClick={() => setVe((v) => !v)}>
                   <Ico icon={ve ? ViewOffSlashIcon : ViewIcon} size={18} />
                 </button>
               </p>
@@ -160,8 +161,16 @@ function Alta({ alCerrar }: { alCerrar: () => void }) {
   const e = estadoDelPin(pin)
   const rol = ROLES_ORDEN.find((r) => PUESTOS[r] === puesto)
   const falta = nombre.trim().length < 2 ? 'Escribe su nombre' : !rol ? 'Elige su puesto' : !e.bien ? (e.mal ? 'Ese PIN ya se usa' : 'Ponle un PIN') : null
+  const campoNombre = useRef<HTMLInputElement>(null)
+  const puestos = useRef<HTMLDivElement>(null)
+  const teclas = useRef<HTMLDivElement>(null)
   const agregar = () => {
-    if (falta || !rol) return
+    // Con algo faltante no se agrega: el foco va a lo primero que falta (el nombre, el puesto elegido o la primera tecla).
+    if (falta || !rol) {
+      if (nombre.trim().length < 2) return campoNombre.current?.focus()
+      const destino = !rol ? puestos.current?.querySelector<HTMLElement>('[tabindex="0"]') : teclas.current?.querySelector<HTMLElement>('button')
+      return destino?.focus()
+    }
     const nuevo = altaPersona({ nombre, rol, pin })
     if (!nuevo) return
     momento('entraTurno')
@@ -180,9 +189,9 @@ function Alta({ alCerrar }: { alCerrar: () => void }) {
         <label htmlFor={`${id}-n`} className="text-[0.9375rem] font-medium">
           Nombre
         </label>
-        <input id={`${id}-n`} type="text" name="persona" autoComplete="off" value={nombre} maxLength={40} onChange={(ev) => setNombre(ev.target.value)} placeholder="Nombre y apellido…" className={cx(CAMPO, 'mt-2')} />
+        <input ref={campoNombre} id={`${id}-n`} type="text" name="persona" autoComplete="off" spellCheck={false} value={nombre} maxLength={40} onChange={(ev) => setNombre(ev.target.value)} placeholder="Nombre y apellido…" className={cx(CAMPO, 'mt-2')} />
       </div>
-      <div>
+      <div ref={puestos}>
         <Motivos titulo="Puesto" opciones={PUESTOS_ALTA} valor={puesto} alElegir={setPuesto} />
         <p className="a-etiqueta mt-2 text-pretty" role="status">
           {rol ? `Entra a ${pantallasDe(rol).join(' · ')}.` : 'El puesto decide qué pantallas ve al entrar.'}
@@ -197,9 +206,14 @@ function Alta({ alCerrar }: { alCerrar: () => void }) {
           {e.dice}
         </p>
       </div>
-      <Teclado entero className="a-teclado-chico" etiqueta="PIN de la persona nueva" alPulsar={(t) => setPin((x) => tecleaPin(x, t))} />
+      <div ref={teclas}>
+        <Teclado entero className="a-teclado-chico" etiqueta="PIN de la persona nueva" alPulsar={(t) => setPin((x) => tecleaPin(x, t))} />
+      </div>
       <div className="flex justify-end">
-        <Boton icono={UserAdd01Icon} disabled={falta !== null} onClick={agregar} data-sonido="ninguno">
+        <p className="sr-only" role="status">
+          {falta ?? ''}
+        </p>
+        <Boton icono={UserAdd01Icon} aria-disabled={falta !== null} onClick={agregar} data-sonido="ninguno">
           {falta ?? 'Agregar al equipo'}
         </Boton>
       </div>
@@ -296,8 +310,19 @@ export function Equipo() {
             tono="secundario"
             talla="chico"
             onClick={() => {
+              const antes = equipo
               equipoDeEjemplo()
-              avisar({ titulo: 'Volvió el equipo de ejemplo', detalle: 'Los PIN de prueba son los de siempre' })
+              avisar({
+                titulo: 'Volvió el equipo de ejemplo',
+                detalle: 'Los PIN de prueba son los de siempre',
+                accion: {
+                  texto: 'Deshacer',
+                  alHacer: () => {
+                    devolverEquipo(antes)
+                    avisar({ titulo: 'El equipo quedó como estaba', detalle: 'Con sus PIN, altas y bajas', icono: Undo02Icon })
+                  },
+                },
+              })
             }}
           >
             Equipo de ejemplo

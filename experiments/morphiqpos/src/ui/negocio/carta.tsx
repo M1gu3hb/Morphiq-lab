@@ -1,8 +1,8 @@
 import { Add01Icon, Alert02Icon, ArrowRight01Icon, Delete02Icon, Undo02Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { CATEGORIAS, type Categoria, type Platillo } from '~/data/menu'
-import { mxn0 } from '~/data/restaurante'
+import { mxn, mxn0 } from '~/data/restaurante'
 import { momento } from '~/momentos'
 import { agotar, darDeAlta, darDeBaja, enCarta, ponerPrecio, useCarta } from '~/site/carta'
 
@@ -48,7 +48,7 @@ function Editar({ p, alCerrar }: { p: Platillo; alCerrar: () => void }) {
       <div className="grid gap-4">
         <div>
           <p className="a-etiqueta">Precio, con IVA</p>
-          <Tecleada texto={vistoDe(escrito || String(p.precio))} apagada={escrito === ''} />
+          <Tecleada texto={vistoDe(escrito || String(p.precio))} apagada={escrito === ''} anuncio={escrito === '' ? `Precio ${mxn(p.precio)}` : `Precio nuevo ${mxn(nuevo)}`} />
           <p className="a-etiqueta mt-1 tabular-nums" role="status">
             {cambia ? `Antes ${mxn0(p.precio)} · ${nuevo > p.precio ? 'sube' : 'baja'} ${mxn0(Math.abs(nuevo - p.precio))}` : 'Teclea el precio nuevo para cambiarlo.'}
           </p>
@@ -78,17 +78,35 @@ function Editar({ p, alCerrar }: { p: Platillo; alCerrar: () => void }) {
   )
 }
 
-/** Un platillo nuevo: cómo se llama, en qué sección va, qué lleva y cuánto cuesta. */
-function Alta({ alCerrar }: { alCerrar: () => void }) {
+/**
+ * Un platillo nuevo: cómo se llama, en qué sección va, qué lleva y cuánto cuesta. Da el cuerpo y el pie de la hoja
+ * por separado: «Agregar a la carta» va fijo abajo, como en las demás hojas, y no se pierde bajo el teclado.
+ */
+function useAlta(alCerrar: () => void, abierta: boolean) {
   const id = useId()
   const [nombre, setNombre] = useState('')
   const [nota, setNota] = useState('')
   const [seccion, setSeccion] = useState<string | null>(null)
   const [escrito, setEscrito] = useState('')
+  useEffect(() => {
+    if (!abierta) return
+    setNombre('')
+    setNota('')
+    setSeccion(null)
+    setEscrito('')
+  }, [abierta])
+  const campoNombre = useRef<HTMLInputElement>(null)
+  const secciones = useRef<HTMLDivElement>(null)
+  const teclas = useRef<HTMLDivElement>(null)
   const precio = Math.round(Number(escrito || 0) * 100) / 100
   const falta = nombre.trim().length < 3 ? 'Escribe cómo se llama' : !seccion ? 'Elige su sección' : precio <= 0 ? 'Teclea su precio' : null
   const agregar = () => {
-    if (falta || !seccion) return
+    // Con algo faltante no se agrega: el foco va a lo primero que falta (el nombre, la sección o la primera tecla).
+    if (falta || !seccion) {
+      if (nombre.trim().length < 3) return campoNombre.current?.focus()
+      const destino = !seccion ? secciones.current?.querySelector<HTMLElement>('[tabindex="0"]') : teclas.current?.querySelector<HTMLElement>('button')
+      return destino?.focus()
+    }
     const categoria = CATEGORIAS.find((c) => c.nombre === seccion)!.id
     const limpio = nombre.trim()
     const nuevo = darDeAlta({ nombre: limpio, categoria, precio, nota: nota.trim() || 'Nuevo en la carta' })
@@ -96,7 +114,7 @@ function Alta({ alCerrar }: { alCerrar: () => void }) {
     alCerrar()
     avisar({ titulo: `Entró a la carta: ${limpio}`, detalle: `${seccion} · ${mxn0(precio)}. Ya se puede pedir`, icono: Add01Icon, accion: { texto: 'Deshacer', alHacer: () => darDeBaja(nuevo, true) } })
   }
-  return (
+  const cuerpo = (
     <form
       className="grid gap-5"
       onSubmit={(e) => {
@@ -108,9 +126,11 @@ function Alta({ alCerrar }: { alCerrar: () => void }) {
         <label htmlFor={`${id}-n`} className="text-[0.9375rem] font-medium">
           Nombre
         </label>
-        <input id={`${id}-n`} type="text" name="platillo" autoComplete="off" value={nombre} maxLength={48} onChange={(e) => setNombre(e.target.value)} placeholder="Tlayuda de tasajo…" className={cx(CAMPO, 'mt-2')} />
+        <input ref={campoNombre} id={`${id}-n`} type="text" name="platillo" autoComplete="off" value={nombre} maxLength={48} onChange={(e) => setNombre(e.target.value)} placeholder="Tlayuda de tasajo…" className={cx(CAMPO, 'mt-2')} />
       </div>
-      <Motivos titulo="Sección" opciones={SECCIONES} valor={seccion} alElegir={setSeccion} />
+      <div ref={secciones}>
+        <Motivos titulo="Sección" opciones={SECCIONES} valor={seccion} alElegir={setSeccion} />
+      </div>
       <div>
         <label htmlFor={`${id}-d`} className="flex items-baseline justify-between gap-3">
           <span className="text-[0.9375rem] font-medium">Qué lleva</span>
@@ -120,16 +140,24 @@ function Alta({ alCerrar }: { alCerrar: () => void }) {
       </div>
       <div>
         <p className="a-etiqueta">Precio, con IVA</p>
-        <Tecleada texto={vistoDe(escrito || '0')} apagada={escrito === ''} />
+        <Tecleada texto={vistoDe(escrito || '0')} apagada={escrito === ''} anuncio={escrito === '' ? 'Sin precio' : `Precio ${mxn(precio)}`} />
       </div>
-      <Teclado className="a-teclado-chico" etiqueta="Precio del platillo nuevo" alPulsar={(t) => setEscrito((e) => teclear(e, t))} />
-      <div className="flex justify-end">
-        <Boton icono={Add01Icon} disabled={falta !== null} onClick={agregar} data-sonido="ninguno">
-          {falta ?? 'Agregar a la carta'}
-        </Boton>
+      <div ref={teclas}>
+        <Teclado className="a-teclado-chico" etiqueta="Precio del platillo nuevo" alPulsar={(t) => setEscrito((e) => teclear(e, t))} />
       </div>
     </form>
   )
+  const pie = (
+    <>
+      <p className="sr-only" role="status">
+        {falta ?? ''}
+      </p>
+      <Boton icono={Add01Icon} aria-disabled={falta !== null} onClick={agregar} data-sonido="ninguno">
+        {falta ?? 'Agregar a la carta'}
+      </Boton>
+    </>
+  )
+  return { cuerpo, pie }
 }
 
 type Filtro = 'todo' | Categoria
@@ -150,6 +178,7 @@ export function Carta() {
   const editando = vista?.que === 'editar' ? toda.find((p) => p.id === vista.id) : undefined
   const cerrar = () => setAbierta(null)
   const secciones = CATEGORIAS.filter((c) => filtro === 'todo' || c.id === filtro)
+  const alta = useAlta(cerrar, abierta?.que === 'alta')
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-12">
@@ -166,7 +195,7 @@ export function Carta() {
             Nuevo platillo
           </Boton>
         </div>
-        <div role="radiogroup" aria-label="Sección de la carta" className="a-desliza -mx-1 mt-5 flex gap-2 overflow-x-auto px-1 py-1">
+        <div role="radiogroup" aria-label="Sección de la carta" className="a-desliza-x -mx-1 mt-5 flex gap-2 overflow-x-auto px-1 py-1">
           {FILTROS.map((f) => (
             <button key={f.id} type="button" role="radio" aria-checked={f.id === filtro} tabIndex={f.id === filtro ? 0 : -1} onKeyDown={teclasRadio} onClick={() => setFiltro(f.id)} className={cx('a-pestana shrink-0', f.id !== filtro && 'a-hundido')}>
               {f.nombre}
@@ -273,8 +302,10 @@ export function Carta() {
         </Tarjeta>
       </div>
 
-      <Hoja abierta={abierta !== null} alCerrar={cerrar} titulo={vista?.que === 'alta' ? 'Nuevo platillo' : (editando?.nombre ?? 'Platillo')} nota={vista?.que === 'alta' ? 'Entra al final de su sección y ya se puede pedir.' : editando ? `${nombreDe(editando.categoria)} · ${editando.nota}` : undefined}>
-        {vista?.que === 'alta' ? <Alta key={String(abierta !== null)} alCerrar={cerrar} /> : editando ? <Editar key={`${editando.id}-${abierta !== null}`} p={editando} alCerrar={cerrar} /> : null}
+      <Hoja abierta={abierta !== null} alCerrar={cerrar} titulo={vista?.que === 'alta' ? 'Nuevo platillo' : (editando?.nombre ?? 'Platillo')} nota={vista?.que === 'alta' ? 'Entra al final de su sección y ya se puede pedir.' : editando ? `${nombreDe(editando.categoria)} · ${editando.nota}` : undefined}
+        pie={vista?.que === 'alta' ? alta.pie : undefined}
+      >
+        {vista?.que === 'alta' ? alta.cuerpo : editando ? <Editar key={`${editando.id}-${abierta !== null}`} p={editando} alCerrar={cerrar} /> : null}
       </Hoja>
     </div>
   )

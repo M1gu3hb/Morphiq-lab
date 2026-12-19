@@ -169,8 +169,12 @@ export function Autorizacion() {
             Autorizó {quien?.corto}
           </p>
         </div>
-        <p key={estado === 'tiembla' ? 'no' : 'pide'} role="status" className={cx('a-cambia a-etiqueta mt-2 min-h-[1.25rem] text-center', estado === 'tiembla' && 'text-[var(--a-mal-texto)]')}>
-          {estado === 'tiembla' ? 'Ese PIN no es de gerencia' : estado === 'si' ? '\u00a0' : 'Escribe el PIN de gerencia'}
+        {/* La región es fija (así se lee lo que cambia); lo que se anima al cambiar es el texto de adentro. */}
+        <p role="status" className={cx('a-etiqueta mt-2 min-h-[1.25rem] text-center', estado === 'tiembla' && 'text-[var(--a-mal-texto)]')}>
+          <span key={estado === 'tiembla' ? 'no' : estado === 'si' ? 'si' : 'pide'} className="a-cambia block">
+            {estado === 'tiembla' ? 'Ese PIN no es de gerencia' : estado === 'si' ? <span className="sr-only">Autorizó {quien?.corto}</span> : 'Escribe el PIN de gerencia'}
+            {estado === 'si' && <span aria-hidden>{'\u00a0'}</span>}
+          </span>
         </p>
         <div className="a-autoriza-placa a-hundido mt-4 w-full max-w-[19rem] rounded-tarjeta p-3">
           <Teclado entero callado etiqueta="Teclado del PIN de gerencia" className="a-teclado-pin" deshabilitado={estado === 'si'} alPulsar={pulsar} />

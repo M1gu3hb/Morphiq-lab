@@ -297,7 +297,7 @@ html .s-toca[data-forzar='presionado'] {
   width: 44px;
   height: 44px;
 }
-.s-pila-b:disabled {
+.s-pila-b:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   opacity: 0.6;
   box-shadow:
@@ -305,7 +305,7 @@ html .s-toca[data-forzar='presionado'] {
     inset 0 1.5px 0 var(--a-brillo);
 }
 @media (hover: hover) and (pointer: fine) {
-  .s-pila-b:not(:disabled):hover {
+  .s-pila-b:not(:disabled, [aria-disabled='true']):hover {
     transform: translateY(-1px);
     box-shadow:
       inset 0 0 0 1px var(--a-filo),

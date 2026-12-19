@@ -10,6 +10,7 @@ import { avisar } from '../aviso'
 import { cx, Ico } from '../base'
 import { Boton } from '../controles'
 import { CAMPO } from '../entradas'
+import { Estado } from '../estado'
 import { Hoja } from '../hoja'
 
 // El cliente de la cuenta: se busca por nombre o por teléfono, o se da de alta ahí mismo. Con cliente, la cuenta
@@ -31,7 +32,14 @@ function Ficha({ c, elegido, alElegir }: { c: Cliente; elegido: boolean; alElegi
           {c.visitas > 0 && ` · vino ${c.ultima} · ${mxn0(c.gasto)} en total`}
         </span>
         {c.ultimoPedido && <span className="mt-1.5 block text-[0.8125rem] text-pretty text-suave">Pidió: {c.ultimoPedido}</span>}
-        {c.nota && <span className="mt-1 block text-[0.8125rem] font-medium text-pretty">{c.nota}</span>}
+        {c.nota &&
+          (/alergi/i.test(c.nota) ? (
+            <Estado tono="alerta" className="mt-1">
+              {c.nota}
+            </Estado>
+          ) : (
+            <span className="mt-1 block text-[0.8125rem] font-medium text-pretty">{c.nota}</span>
+          ))}
       </button>
     </li>
   )
@@ -107,13 +115,13 @@ export function HojaCliente({ abierta, alCerrar, mesa }: { abierta: boolean; alC
             <label htmlFor={`${id}-n`} className="text-[0.9375rem] font-medium">
               Nombre
             </label>
-            <input id={`${id}-n`} type="text" name="nombre" autoComplete="off" value={nombre} maxLength={40} onChange={(e) => setNombre(e.target.value)} placeholder="Como le dicen en el restaurante…" className={cx(CAMPO, 'mt-2')} />
+            <input id={`${id}-n`} type="text" name="nombre" autoComplete="off" spellCheck={false} value={nombre} maxLength={40} onChange={(e) => setNombre(e.target.value)} placeholder="Como le dicen en el restaurante…" className={cx(CAMPO, 'mt-2')} />
           </div>
           <div>
             <label htmlFor={`${id}-t`} className="text-[0.9375rem] font-medium">
               Teléfono
             </label>
-            <input id={`${id}-t`} type="tel" name="telefono" inputMode="tel" autoComplete="off" value={telefono} maxLength={14} onChange={(e) => setTelefono(e.target.value)} placeholder="10 dígitos…" aria-describedby={`${id}-ta`} className={cx(CAMPO, 'mt-2 tabular-nums')} />
+            <input id={`${id}-t`} type="tel" name="telefono" inputMode="tel" autoComplete="off" spellCheck={false} value={telefono} maxLength={14} onChange={(e) => setTelefono(e.target.value)} placeholder="10 dígitos…" aria-describedby={`${id}-ta`} className={cx(CAMPO, 'mt-2 tabular-nums')} />
             <p id={`${id}-ta`} className="a-etiqueta mt-1.5">
               {telefono && !telefonoBien ? 'Son 10 dígitos.' : 'Sólo se usa para mandarle su ticket.'}
             </p>
@@ -123,7 +131,7 @@ export function HojaCliente({ abierta, alCerrar, mesa }: { abierta: boolean; alC
         <div className="grid gap-4">
           <div className="relative">
             <Ico icon={Search01Icon} size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-suave" />
-            <input ref={buscar} type="search" name="cliente" aria-label="Buscar cliente por nombre o teléfono" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o teléfono…" className={cx(CAMPO, 'pl-10')} />
+            <input ref={buscar} type="search" name="cliente" aria-label="Buscar cliente por nombre o teléfono" autoComplete="off" spellCheck={false} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o teléfono…" className={cx(CAMPO, 'pl-10')} />
           </div>
           {lista.length > 0 ? (
             <ul className="grid gap-2">

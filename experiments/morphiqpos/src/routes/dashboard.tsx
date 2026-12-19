@@ -37,15 +37,13 @@ function barrasDe(dia: Dia): BarraHora[] {
 
 function Venta({ dia }: { dia: Dia }) {
   const hoy = dia.id === 'hoy'
-  const cambio = dia.venta / dia.referencia.venta - 1
   const mejor = dia.horas.filter((h) => !h.pronostico).reduce((a, b) => (b.venta > a.venta ? b : a))
   return (
     <Tarjeta i={1} hueco="g-venta lg:col-span-7 lg:row-span-2" className="flex flex-col p-6 sm:p-8" despega="venta" nombre="la venta del día">
       <h2 className="a-etiqueta">{hoy ? 'Venta de hoy' : 'Venta de ayer'}</h2>
       <Cifra valor={dia.venta} decimales={2} prefijo="$" lectura={mxn(dia.venta)} className="mt-2 text-[clamp(3.25rem,8.4vw,6.75rem)]" />
-      {/* Debajo de la cifra, sin fichas: la comparación como frase y la cifra de apoyo con su rótulo. */}
+      {/* Debajo de la cifra, sólo la cifra de apoyo con su rótulo: la comparación ya está en el titular y en «Hoy contra ayer». */}
       <div className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-2">
-        <Comparacion cambio={cambio} contra={dia.referencia.texto} talla="grande" />
         <p className="text-[0.9375rem] text-suave">
           {dia.cierreEstimado ? (
             <>
@@ -93,6 +91,13 @@ function Venta({ dia }: { dia: Dia }) {
 
 function Fichas({ dia }: { dia: Dia }) {
   const ticket = dia.venta / dia.tickets
+  const hoy = dia.id === 'hoy'
+  // Siete valores parecidos (de $296 a $333) dibujados desde cero se ven iguales: se dibujan desde una base por debajo
+  // del mínimo (el mínimo menos la mitad del rango, redondeado a decenas), así la diferencia se ve y ninguna queda en cero.
+  const tickets = [301, 312, 296, 322, 318, dia.ticketPromedioAntes, ticket]
+  const menor = Math.min(...tickets)
+  const mayor = Math.max(...tickets)
+  const base = Math.max(0, Math.floor((menor - (mayor - menor) / 2) / 10) * 10)
   return (
     <div className="grid grid-cols-2 gap-4 lg:col-span-5 lg:row-span-2">
       <FichaLiquida i={2} className="flex flex-col p-5">
@@ -104,8 +109,9 @@ function Fichas({ dia }: { dia: Dia }) {
         <Barras
           className="mt-auto pt-5"
           alto={64}
-          datos={[301, 312, 296, 322, 318, dia.ticketPromedioAntes, ticket]}
-          etiqueta={`Ticket promedio de los últimos siete días; el último, ${mxn(ticket)}`}
+          datos={tickets}
+          base={base}
+          etiqueta={`Ticket promedio de los últimos siete días, entre ${mxn0(menor)} y ${mxn0(mayor)}; el último, ${mxn(ticket)}`}
         />
       </FichaLiquida>
 
@@ -120,7 +126,8 @@ function Fichas({ dia }: { dia: Dia }) {
       </FichaLiquida>
 
       <FichaLiquida i={3} className="flex flex-col p-5">
-        <h2 className="a-etiqueta">Mesas ahora</h2>
+        {/* En la vista de ayer esta ficha sigue siendo de este momento: lo dice a la vista. */}
+        <h2 className="a-etiqueta">{hoy ? 'Mesas ahora' : 'Mesas ahora, hoy'}</h2>
         <AnilloMesas
           mesas={MESAS}
           className="mx-auto mt-3 w-[min(100%,9.5rem)]"
@@ -136,19 +143,22 @@ function Fichas({ dia }: { dia: Dia }) {
       </FichaLiquida>
 
       <FichaLiquida i={3} className="flex flex-col p-5">
-        <h2 className="a-etiqueta">Comanda a mesa</h2>
-        <div className="mt-4 flex min-w-0 items-end gap-1.5">
-          <Matriz texto={`${COCINA.minutos}:${String(COCINA.segundos).padStart(2, '0')}`} alto={52} lectura={`${COCINA.minutos} minutos ${COCINA.segundos} segundos`} />
-          <span className="a-etiqueta pb-0.5">min</span>
-        </div>
-        <p className="mt-auto pt-5 text-[0.8125rem] text-suave">
-          Estancia promedio
-          <br />
-          <span className="font-medium text-tinta tabular-nums">{SALON.estancia} min</span> por mesa
+        <h2 className="a-etiqueta">{hoy ? 'Comanda a mesa' : 'Comanda a mesa, ahora'}</h2>
+        {/* Minutos y segundos, cada uno con su unidad. */}
+        <p role="img" aria-label={`${COCINA.minutos} minutos ${COCINA.segundos} segundos`} className="mt-4 flex min-w-0 items-end gap-1.5">
+          <Matriz texto={String(COCINA.minutos)} alto={52} />
+          <span className="a-etiqueta mr-1 pb-0.5">min</span>
+          <Matriz texto={String(COCINA.segundos).padStart(2, '0')} alto={52} />
+          <span className="a-etiqueta pb-0.5">s</span>
         </p>
         <div className="mt-2.5">
-          <Estado tono="bien">Bajo la meta de {COCINA.meta} min</Estado>
+          <Estado tono="bien">Bajo la meta de {COCINA.meta}{'\u00a0'}min</Estado>
         </div>
+        {/* La estancia es otra medida: su propio renglón, con su rótulo. */}
+        <p className="mt-auto pt-5 text-[0.8125rem] text-suave">
+          <span className="block">Estancia promedio</span>
+          <span className="font-medium text-tinta tabular-nums">{SALON.estancia}{'\u00a0'}min</span> por mesa
+        </p>
       </FichaLiquida>
     </div>
   )
@@ -181,6 +191,8 @@ function Platillos({ dia }: { dia: Dia }) {
   )
 }
 
+const mesasTexto = (n: number) => (n === 1 ? '1 mesa' : `${n} mesas`)
+
 function Propinas({ dia }: { dia: Dia }) {
   // Las propinas por mesero son las de hoy; para ayer se escalan al total de ese día.
   const factor = dia.propinas / DIAS.hoy.propinas
@@ -202,7 +214,7 @@ function Propinas({ dia }: { dia: Dia }) {
             </span>
             <span className="text-right text-[0.875rem] tabular-nums">
               {mxn0(m.propina * factor)}
-              <span className="a-etiqueta block">{m.mesas} mesas</span>
+              <span className="a-etiqueta block">{mesasTexto(m.mesas)}</span>
             </span>
           </li>
         ))}
@@ -280,7 +292,7 @@ function Meta({ dia }: { dia: Dia }) {
       <div className="my-auto pt-5">
         <Medidor
           valor={avance}
-          inicio="$0"
+          inicio={mxn0(0)}
           fin={mxn0(META_DIA)}
           etiqueta={`${hoy ? 'Hoy' : 'Ayer'} ${hoy ? 'lleva' : 'cerró con'} ${mxn0(dia.venta)} de la meta de ${mxn0(META_DIA)}, ${pctTexto(avance)}${falta > 0 ? `; ${hoy ? 'faltan' : 'faltaron'} ${mxn0(falta)}` : '; meta cumplida'}`}
         >
@@ -301,14 +313,14 @@ function Meta({ dia }: { dia: Dia }) {
 }
 
 /** ¿Voy mejor que ayer? La venta acumulada de hoy contra la de ayer, que se queda de fondo como línea fantasma. */
-function ContraAyer() {
+function ContraAyer({ vista }: { vista: Dia['id'] }) {
   const hoy = DIAS.hoy
   const cambio = hoy.venta / hoy.referencia.venta - 1
   return (
     <Tarjeta i={3} hueco="lg:col-span-8" className="flex flex-col p-6 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 className="a-etiqueta">Hoy contra ayer, lo acumulado</h2>
+          <h2 className="a-etiqueta">{vista === 'hoy' ? 'Hoy contra ayer, lo acumulado' : 'Hoy contra ayer, lo acumulado hasta ahora'}</h2>
           <p className="mt-1 text-[0.8125rem] text-suave tabular-nums">
             A las {AHORA.texto} llevas <span className="font-medium text-tinta">{mxn0(hoy.venta)}</span>; ayer a esta hora, {mxn0(hoy.referencia.venta)}
           </p>
@@ -448,7 +460,7 @@ export default function Dashboard() {
         <Venta dia={dia} />
         <Fichas dia={dia} />
         <Meta dia={dia} />
-        <ContraAyer />
+        <ContraAyer vista={dia.id} />
         <Platillos dia={dia} />
         <Propinas dia={dia} />
         <Semana />

@@ -65,8 +65,9 @@ export function Avatares({
     <div className="s-avatares" role="group" aria-label={`${etiqueta}: ${lista.length}`} data-deshabilitado={deshabilitado ? '' : undefined}>
       <ul className="contents">
         {vistos.map((p) => (
-          <li key={p.nombre} className="s-avatar" data-categoria={p.cat} title={p.nombre} aria-label={p.nombre}>
+          <li key={p.nombre} className="s-avatar" data-categoria={p.cat} title={p.nombre}>
             <span aria-hidden>{p.iniciales}</span>
+            <span className="sr-only">{p.nombre}</span>
           </li>
         ))}
       </ul>

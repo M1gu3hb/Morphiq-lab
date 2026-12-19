@@ -79,10 +79,10 @@ export function Dial({
       </div>
       {botones && (
         <div className="a-dial-botones">
-          <button type="button" className="a-redondo" aria-label={`Bajar ${etiqueta}`} disabled={deshabilitado || valor <= min} onClick={() => poner(valor - paso)}>
+          <button type="button" className="a-redondo" aria-label={`Bajar ${etiqueta}`} disabled={deshabilitado} aria-disabled={valor <= min || undefined} onClick={() => valor > min && poner(valor - paso)}>
             <Ico icon={MinusSignIcon} size={18} />
           </button>
-          <button type="button" className="a-redondo" aria-label={`Subir ${etiqueta}`} disabled={deshabilitado || valor >= max} onClick={() => poner(valor + paso)}>
+          <button type="button" className="a-redondo" aria-label={`Subir ${etiqueta}`} disabled={deshabilitado} aria-disabled={valor >= max || undefined} onClick={() => valor < max && poner(valor + paso)}>
             <Ico icon={Add01Icon} size={18} />
           </button>
         </div>

@@ -135,16 +135,16 @@
 
 /* Encima: se levanta un pixel y el brillo sube. */
 @media (hover: hover) and (pointer: fine) {
-  .a-boton:not(:disabled):not([data-cargando]):hover {
+  .a-boton:not(:disabled, [aria-disabled='true']):not([data-cargando]):hover {
     --h: 1;
   }
-  .a-boton:is([data-tono='primario'], [data-tono='acento'], [data-tono='secundario']):not(:disabled):not([data-cargando]):hover:not(:active) {
+  .a-boton:is([data-tono='primario'], [data-tono='acento'], [data-tono='secundario']):not(:disabled, [aria-disabled='true']):not([data-cargando]):hover:not(:active) {
     transform: translateY(-1px);
   }
-  .a-boton[data-tono='fantasma']:not(:disabled):not([data-cargando]):hover {
+  .a-boton[data-tono='fantasma']:not(:disabled, [aria-disabled='true']):not([data-cargando]):hover {
     background: var(--a-cristal-hundido);
   }
-  .a-boton:not(:disabled):hover .a-boton-icono {
+  .a-boton:not(:disabled, [aria-disabled='true']):hover .a-boton-icono {
     transform: translate(2px, -1px);
   }
 }
@@ -162,19 +162,19 @@
 }
 
 /* Presionado: baja un pixel, se encoge y la sombra pasa adentro. */
-.a-boton:not(:disabled):not([data-cargando]):active,
+.a-boton:not(:disabled, [aria-disabled='true']):not([data-cargando]):active,
 .a-boton[data-forzar='presionado'] {
   --h: 0;
   transform: translateY(1px) scale(0.975);
 }
-.a-boton:not(:disabled):not([data-cargando]):active:is([data-tono='primario'], [data-tono='acento'], [data-tono='secundario']),
+.a-boton:not(:disabled, [aria-disabled='true']):not([data-cargando]):active:is([data-tono='primario'], [data-tono='acento'], [data-tono='secundario']),
 .a-boton[data-forzar='presionado']:is([data-tono='primario'], [data-tono='acento'], [data-tono='secundario']) {
   box-shadow:
     inset 0 2px 5px rgb(0 0 0 / 0.32),
     inset 0 0 0 1px rgb(0 0 0 / 0.08),
     0 0 0 1px rgb(var(--a-sombra) / 0.2);
 }
-.a-boton[data-tono='fantasma']:not(:disabled):active,
+.a-boton[data-tono='fantasma']:not(:disabled, [aria-disabled='true']):active,
 .a-boton[data-tono='fantasma'][data-forzar='presionado'] {
   background: color-mix(in srgb, var(--a-tinta) 11%, transparent);
 }
@@ -206,9 +206,11 @@
   background: var(--a-cristal-hundido);
 }
 
-/* Deshabilitado: plano y hundido, pero con el texto en la tinta suave (se lee); sin foco ni clics. */
-.a-boton[data-tono]:disabled,
-[data-theme='dark'] .a-boton[data-tono]:disabled {
+/* Deshabilitado: plano y hundido, pero con el texto en la tinta suave (se lee); sin foco ni clics.
+   Con `aria-disabled` se ve igual, pero conserva el foco y el toque: es el botón que dice lo que falta y, al
+   tocarlo, lleva a eso. */
+.a-boton[data-tono]:is(:disabled, [aria-disabled='true']),
+[data-theme='dark'] .a-boton[data-tono]:is(:disabled, [aria-disabled='true']) {
   --h: 0;
   cursor: not-allowed;
   color: var(--a-tinta-suave);
@@ -216,12 +218,15 @@
   box-shadow: inset 0 0 0 1px var(--a-raya);
   opacity: 1;
 }
-.a-boton:disabled::after {
+.a-boton:is(:disabled, [aria-disabled='true'])::after {
   display: none;
 }
-.a-boton:disabled .a-boton-icono {
+.a-boton:is(:disabled, [aria-disabled='true']) .a-boton-icono {
   background: transparent;
   box-shadow: none;
+}
+.a-boton[aria-disabled='true'] {
+  cursor: pointer;
 }
 
 /* Cargando: el mismo ancho, el texto se apaga y en su lugar gira el indicador. */
@@ -300,17 +305,17 @@
   right: 16px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .a-redondo:not(:disabled):hover {
+  .a-redondo:not(:disabled, [aria-disabled='true']):hover {
     --h: 1;
     transform: translateY(-1px);
   }
 }
-.a-redondo:not(:disabled):active {
+.a-redondo:not(:disabled, [aria-disabled='true']):active {
   --h: 0;
   transform: scale(0.94);
   box-shadow: inset 0 2px 4px rgb(var(--a-sombra) / 0.26);
 }
-.a-redondo:disabled {
+.a-redondo:is(:disabled, [aria-disabled='true']) {
   cursor: not-allowed;
   color: var(--a-tinta-suave);
   background: var(--a-cristal-hundido);
@@ -464,7 +469,7 @@
   border-radius: inherit;
 }
 @media (hover: hover) and (pointer: fine) {
-  .a-contador-tecla:not(:disabled):hover {
+  .a-contador-tecla:not(:disabled, [aria-disabled='true']):hover {
     --h: 1;
     transform: translateY(-1px);
   }
@@ -473,13 +478,13 @@
   --h: 1;
   transform: translateY(-1px);
 }
-.a-contador-tecla:not(:disabled):active,
+.a-contador-tecla:not(:disabled, [aria-disabled='true']):active,
 .a-contador-tecla[data-forzar='presionado'] {
   --h: 0;
   transform: translateY(1px) scale(0.93);
   box-shadow: inset 0 2px 4px rgb(var(--a-sombra) / 0.28);
 }
-.a-contador-tecla:disabled {
+.a-contador-tecla:is(:disabled, [aria-disabled='true']) {
   opacity: 1;
   cursor: not-allowed;
   color: var(--a-tinta-tenue);

@@ -51,6 +51,7 @@ export function Hoja({
       className={cx('a-dialogo', className)}
       data-lado={lado}
       aria-labelledby={`${id}-t`}
+      aria-describedby={nota ? `${id}-n` : undefined}
       onClose={alCerrar}
       // Tocar fuera: el fondo oscurecido es el propio <dialog>; la caja lo llena por dentro.
       onClick={(e) => e.target === e.currentTarget && alCerrar()}
@@ -61,7 +62,7 @@ export function Hoja({
             <h2 id={`${id}-t`} className="text-[1.5rem] leading-tight font-light tracking-[-0.03em] text-balance">
               {titulo}
             </h2>
-            {nota && <p className="a-etiqueta mt-1.5 text-pretty">{nota}</p>}
+            {nota && <p id={`${id}-n`} className="a-etiqueta mt-1.5 text-pretty">{nota}</p>}
           </div>
           <button type="button" className="a-redondo" aria-label="Cerrar" onClick={alCerrar}>
             <Ico icon={Cancel01Icon} size={18} />

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { LARGO_PIN, personaDelPin, ROLES, type Persona } from '~/data/personal'
 import { useEquipo } from '~/site/equipo'
-import { NEGOCIO } from '~/data/restaurante'
+import { horaDelTurno, NEGOCIO } from '~/data/restaurante'
 import { veloFondo } from '~/fondo/fondo'
 import { momento } from '~/momentos'
 import { CURVAS, PUERTA } from '~/tokens'
@@ -60,13 +60,14 @@ export function prepararPuerta() {
 const esperar = (ms: number) => new Promise<void>((listo) => window.setTimeout(listo, ms))
 const dosCuadros = () => new Promise<void>((listo) => requestAnimationFrame(() => requestAnimationFrame(() => listo())))
 
+/** La hora del POS (la del turno de ejemplo, en 24 h), no la del reloj: al entrar no salta. */
 function useHora() {
-  const [hora, setHora] = useState(() => new Date())
+  const [hora, setHora] = useState(horaDelTurno)
   useEffect(() => {
-    const id = window.setInterval(() => setHora(new Date()), 20_000)
+    const id = window.setInterval(() => setHora(horaDelTurno()), 20_000)
     return () => window.clearInterval(id)
   }, [])
-  return hora.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
+  return hora
 }
 
 // ─── Los vuelos ─────────────────────────────────────────────────────────────
@@ -276,6 +277,21 @@ export function Entrada() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Pegar un PIN: si llegan exactamente los cuatro dígitos, se teclean uno por uno (lo demás no se toca).
+  const tecleaPegado = useRef(teclear)
+  tecleaPegado.current = teclear
+  useEffect(() => {
+    if (fase !== 'cerrada') return
+    const pegar = (e: ClipboardEvent) => {
+      const texto = e.clipboardData?.getData('text').trim() ?? ''
+      if (!new RegExp(`^\\d{${LARGO_PIN}}$`).test(texto)) return
+      e.preventDefault()
+      tecleaPegado.current(texto)
+    }
+    window.addEventListener('paste', pegar)
+    return () => window.removeEventListener('paste', pegar)
+  }, [fase])
+
   // «Repetir la entrada» (panel): al llegar, el PIN de quien salió se teclea solo.
   useEffect(() => {
     if (fase !== 'cerrada' || !repite || estado !== 'pide') return
@@ -384,78 +400,83 @@ export function Entrada() {
       : fallos === 1
         ? 'Ese PIN no abre ningún turno. Prueba otra vez'
         : 'Ese tampoco. Abajo están los de prueba'
-  const anuncio = abre && quien ? `Entró ${quien.nombre}, ${quien.puesto.toLowerCase()}.` : estado === 'tiembla' ? 'Ese PIN no abre ningún turno.' : ''
+  // Lo que oye el lector: el avance del PIN sin leer los dígitos, el error con la misma frase de la pantalla (que dice qué
+  // hacer) y quién entró.
+  const anuncio = abre && quien ? `Entró ${quien.nombre}, ${quien.puesto.toLowerCase()}.` : estado === 'tiembla' ? `${linea}.` : estado === 'pide' && pin.length > 0 ? `${pin.length} de ${LARGO_PIN}` : ''
   // En la primera pintura las piezas entran escalonadas, como las tarjetas; al volver, llegan volando.
   const entra = (i: number, clase?: string) => ({ className: cx(clase, !regreso && 'a-entra'), style: vars({ '--i': i }) })
 
   return (
-    <main ref={raiz} tabIndex={-1} className="a-puerta" data-estado={estado} data-regreso={regreso ? '' : undefined} data-fuera={fuera ? '' : undefined} data-hoja={conHoja ? '' : undefined} inert={abre || vuelve || undefined} aria-label="Entrada al turno">
-      <div className="a-puerta-col">
-        <div {...entra(0)}>
-          <div ref={logo} className="a-puerta-logo">
-            <LogoMorphiq variante="word" alto={30} />
+    <>
+      <main ref={raiz} tabIndex={-1} className="a-puerta" data-estado={estado} data-regreso={regreso ? '' : undefined} data-fuera={fuera ? '' : undefined} data-hoja={conHoja ? '' : undefined} inert={abre || vuelve || undefined} aria-label="Entrada al turno">
+        <div className="a-puerta-col">
+          <div {...entra(0)}>
+            <div ref={logo} className="a-puerta-logo">
+              <LogoMorphiq variante="word" alto={30} />
+            </div>
+          </div>
+          <p {...entra(1, 'a-etiqueta a-puerta-lugar')} translate="no">
+            {NEGOCIO.sucursal} · {hora}
+          </p>
+          <div {...entra(2)}>
+            <div ref={saludo} className="a-puerta-saludo">
+              <h1 className="a-puerta-titulo">
+                <span data-cara="pregunta" aria-hidden={quien ? true : undefined}>
+                  ¿Quién entra?
+                </span>
+                <span data-cara="saludo" aria-hidden={quien ? undefined : true}>
+                  {quien ? (vuelve ? `Hasta luego, ${quien.corto}` : `Hola, ${quien.corto}`) : '\u00a0'}
+                </span>
+              </h1>
+              <p className="a-puerta-linea" key={linea}>
+                {linea}
+              </p>
+            </div>
+          </div>
+          <div {...entra(3)}>
+            <div ref={cuentas} className="a-cuentas" role="img" aria-label={`${pin.length} de ${LARGO_PIN} dígitos escritos`}>
+              {Array.from({ length: LARGO_PIN }, (_, i) => (
+                <span key={i} className="a-cuenta" data-llena={i < pin.length ? '' : undefined} data-vista={i === vista && i < pin.length ? '' : undefined} style={vars({ '--i': i })}>
+                  <span className="a-cuenta-aro" />
+                  <span className="a-cuenta-punto" />
+                  <span className="a-cuenta-cifra">{pin[i] ?? ''}</span>
+                </span>
+              ))}
+              <span ref={gota} className="a-cuentas-gota" />
+            </div>
+          </div>
+          <div {...entra(4, 'a-puerta-hueco')}>
+            <div ref={placa} className="a-puerta-placa a-cristal">
+              <Teclado entero callado etiqueta="Teclado del PIN" className="a-teclado-pin" alPulsar={pulsar} />
+            </div>
+          </div>
+          <div {...entra(5, 'a-puerta-pista')}>
+            <p className="a-puerta-pista-rotulo">PIN de prueba · toca a alguien para entrar</p>
+            <ul>
+              {deMuestra.map((p) => (
+                <li key={p.id}>
+                  <button type="button" className="a-pista" aria-label={`Entrar como ${p.nombre}, ${p.puesto.toLowerCase()}. PIN de prueba ${p.pin.split('').join(' ')}`} onClick={() => teclear(p.pin)}>
+                    <span className="a-pista-inicial" aria-hidden>
+                      {p.iniciales}
+                    </span>
+                    <span className="a-pista-nombre">{p.corto}</span>
+                    <span className="a-pista-puesto">{p.puesto}</span>
+                    <span className="a-pista-pin" translate="no">
+                      {p.pin}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
-        <p {...entra(1, 'a-etiqueta a-puerta-lugar')} translate="no">
-          {NEGOCIO.sucursal} · {hora}
-        </p>
-        <div {...entra(2)}>
-          <div ref={saludo} className="a-puerta-saludo">
-            <h1 className="a-puerta-titulo">
-              <span data-cara="pregunta" aria-hidden={quien ? true : undefined}>
-                ¿Quién entra?
-              </span>
-              <span data-cara="saludo" aria-hidden={quien ? undefined : true}>
-                {quien ? (vuelve ? `Hasta luego, ${quien.corto}` : `Hola, ${quien.corto}`) : '\u00a0'}
-              </span>
-            </h1>
-            <p className="a-puerta-linea" key={linea}>
-              {linea}
-            </p>
-          </div>
-        </div>
-        <div {...entra(3)}>
-          <div ref={cuentas} className="a-cuentas" role="img" aria-label={`${pin.length} de ${LARGO_PIN} dígitos escritos`}>
-            {Array.from({ length: LARGO_PIN }, (_, i) => (
-              <span key={i} className="a-cuenta" data-llena={i < pin.length ? '' : undefined} data-vista={i === vista && i < pin.length ? '' : undefined} style={vars({ '--i': i })}>
-                <span className="a-cuenta-aro" />
-                <span className="a-cuenta-punto" />
-                <span className="a-cuenta-cifra">{pin[i] ?? ''}</span>
-              </span>
-            ))}
-            <span ref={gota} className="a-cuentas-gota" />
-          </div>
-        </div>
-        <div {...entra(4, 'a-puerta-hueco')}>
-          <div ref={placa} className="a-puerta-placa a-cristal">
-            <Teclado entero callado etiqueta="Teclado del PIN" className="a-teclado-pin" alPulsar={pulsar} />
-          </div>
-        </div>
-        <div {...entra(5, 'a-puerta-pista')}>
-          <p className="a-puerta-pista-rotulo">PIN de prueba · toca a alguien para entrar</p>
-          <ul>
-            {deMuestra.map((p) => (
-              <li key={p.id}>
-                <button type="button" className="a-pista" aria-label={`Entrar como ${p.nombre}, ${p.puesto.toLowerCase()}. PIN de prueba ${p.pin.split('').join(' ')}`} onClick={() => teclear(p.pin)}>
-                  <span className="a-pista-inicial" aria-hidden>
-                    {p.iniciales}
-                  </span>
-                  <span className="a-pista-nombre">{p.corto}</span>
-                  <span className="a-pista-puesto">{p.puesto}</span>
-                  <span className="a-pista-pin" translate="no">
-                    {p.pin}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      {/* La hoja de vidrio que la placa suelta al abrir (y la que vuelve al salir): fija, la mueve la coreografía. */}
-      <div ref={hoja} className="a-puerta-hoja a-cristal" hidden aria-hidden />
+        {/* La hoja de vidrio que la placa suelta al abrir (y la que vuelve al salir): fija, la mueve la coreografía. */}
+        <div ref={hoja} className="a-puerta-hoja a-cristal" hidden aria-hidden />
+      </main>
+      {/* Fuera de <main>: al entrar, <main> se vuelve inerte y lo que dijera adentro se perdería. */}
       <p className="sr-only" role="status" aria-live="polite">
         {anuncio}
       </p>
-    </main>
+    </>
   )
 }

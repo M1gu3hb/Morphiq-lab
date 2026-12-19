@@ -6,9 +6,13 @@ export const vistoDe = (escrito: string) => {
   return `${Number(entero || 0).toLocaleString('es-MX')}${decimal !== undefined ? `.${decimal}` : ''}`
 }
 
-/** Una cifra tecleada como la del efectivo de Cobrar: miles con coma, sin contar desde cero. Apagada mientras no se escribe. */
-export function Tecleada({ texto, apagada, prefijo = '$', sufijo, className }: { texto: string; apagada?: boolean; prefijo?: string; sufijo?: string; className?: string }) {
-  return (
+/**
+ * Una cifra tecleada como la del efectivo de Cobrar: miles con coma, sin contar desde cero. Apagada mientras no se escribe.
+ * Lo que se ve es `aria-hidden`; `anuncio` es lo que oye el lector de pantalla (el monto con su formato), en una región
+ * viva siempre montada. Sin `anuncio`, quien la usa ya anuncia el monto por su lado.
+ */
+export function Tecleada({ texto, apagada, prefijo = '$', sufijo, className, anuncio }: { texto: string; apagada?: boolean; prefijo?: string; sufijo?: string; className?: string; anuncio?: string }) {
+  const cifra = (
     <span className={cx('a-cifra flex items-baseline', className ?? 'text-[clamp(2.75rem,5vw,3.75rem)]')}>
       {prefijo && (
         <span aria-hidden className="mr-[0.08em] self-start pt-[0.3em] text-[0.42em] font-normal text-suave">
@@ -24,5 +28,14 @@ export function Tecleada({ texto, apagada, prefijo = '$', sufijo, className }: {
         </span>
       )}
     </span>
+  )
+  if (anuncio === undefined) return cifra
+  return (
+    <>
+      <span className="sr-only" role="status">
+        {anuncio}
+      </span>
+      {cifra}
+    </>
   )
 }

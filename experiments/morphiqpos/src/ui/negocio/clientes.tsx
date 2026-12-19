@@ -1,5 +1,5 @@
 import { ArrowRight01Icon, Search01Icon, UserAdd01Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { buscarClientes, visitasDe, type Cliente } from '~/data/clientes'
 import { mxn0 } from '~/data/restaurante'
@@ -10,12 +10,16 @@ import { avisar } from '../aviso'
 import { cx, Ico } from '../base'
 import { Boton } from '../controles'
 import { CAMPO } from '../entradas'
+import { Estado } from '../estado'
 import { BarrasH } from '../graficas2'
 import { Hoja } from '../hoja'
 import { Tarjeta } from '../tarjeta'
 
 // Los clientes frecuentes, para la dueña: quién viene, cada cuánto, cuánto deja y qué conviene saber de él. Son los
 // mismos a los que se les pone nombre a la cuenta en Cobrar: dar de alta a alguien aquí lo deja listo allá.
+
+/** Una alergia no es una nota más: se ve en el tono de alerta, como en Cocina. */
+const esAlergia = (nota: string) => /alergi/i.test(nota)
 
 const iniciales = (nombre: string) => {
   const p = nombre.trim().split(/\s+/)
@@ -59,7 +63,13 @@ function Detalle({ c, mesa }: { c: Cliente; mesa?: number }) {
       {c.nota && (
         <p className="border-t border-raya pt-5 text-[0.9375rem] text-pretty">
           <span className="a-etiqueta block">Conviene saber</span>
-          <span className="mt-1 block font-medium">{c.nota}</span>
+          {esAlergia(c.nota) ? (
+            <Estado tono="alerta" talla="grande" className="mt-1">
+              {c.nota}
+            </Estado>
+          ) : (
+            <span className="mt-1 block font-medium">{c.nota}</span>
+          )}
         </p>
       )}
     </div>
@@ -73,8 +83,11 @@ function Alta({ alCerrar, sugerido }: { alCerrar: () => void; sugerido: string }
   const [telefono, setTelefono] = useState(soloNumeros ? sugerido.trim() : '')
   const telefonoBien = telefono.replace(/\D/g, '').length === 10
   const falta = nombre.trim().length < 2 ? 'Escribe su nombre' : !telefonoBien ? 'Faltan dígitos del teléfono' : null
+  const campoNombre = useRef<HTMLInputElement>(null)
+  const campoTelefono = useRef<HTMLInputElement>(null)
   const guardar = () => {
-    if (falta) return
+    // Con algo faltante no se guarda: el foco va al primer campo que falta.
+    if (falta) return (nombre.trim().length < 2 ? campoNombre : campoTelefono).current?.focus()
     altaCliente({ nombre: nombre.trim(), telefono: telefono.replace(/\D/g, '').replace(/(\d{2})(\d{4})(\d{4})/, '$1 $2 $3') })
     momento('agregar')
     alCerrar()
@@ -92,19 +105,22 @@ function Alta({ alCerrar, sugerido }: { alCerrar: () => void; sugerido: string }
         <label htmlFor={`${id}-n`} className="text-[0.9375rem] font-medium">
           Nombre
         </label>
-        <input id={`${id}-n`} type="text" name="nombre" autoComplete="off" value={nombre} maxLength={40} onChange={(e) => setNombre(e.target.value)} placeholder="Como le dicen en el restaurante…" className={cx(CAMPO, 'mt-2')} />
+        <input ref={campoNombre} id={`${id}-n`} type="text" name="nombre" autoComplete="off" spellCheck={false} value={nombre} maxLength={40} onChange={(e) => setNombre(e.target.value)} placeholder="Como le dicen en el restaurante…" className={cx(CAMPO, 'mt-2')} />
       </div>
       <div>
         <label htmlFor={`${id}-t`} className="text-[0.9375rem] font-medium">
           Teléfono
         </label>
-        <input id={`${id}-t`} type="tel" name="telefono" inputMode="tel" autoComplete="off" value={telefono} maxLength={14} onChange={(e) => setTelefono(e.target.value)} placeholder="10 dígitos…" aria-describedby={`${id}-ta`} className={cx(CAMPO, 'mt-2 tabular-nums')} />
+        <input ref={campoTelefono} id={`${id}-t`} type="tel" name="telefono" inputMode="tel" autoComplete="off" spellCheck={false} value={telefono} maxLength={14} onChange={(e) => setTelefono(e.target.value)} placeholder="10 dígitos…" aria-describedby={`${id}-ta`} className={cx(CAMPO, 'mt-2 tabular-nums')} />
         <p id={`${id}-ta`} className="a-etiqueta mt-1.5">
           {telefono && !telefonoBien ? 'Son 10 dígitos.' : 'Sólo se usa para mandarle su ticket por WhatsApp.'}
         </p>
       </div>
       <div className="flex justify-end">
-        <Boton icono={UserAdd01Icon} disabled={falta !== null} onClick={guardar} data-sonido="ninguno">
+        <p className="sr-only" role="status">
+          {falta ?? ''}
+        </p>
+        <Boton icono={UserAdd01Icon} aria-disabled={falta !== null} onClick={guardar} data-sonido="ninguno">
           {falta ?? 'Dar de alta'}
         </Boton>
       </div>
@@ -150,7 +166,7 @@ export function Clientes() {
         </div>
         <div className="relative mt-5">
           <Ico icon={Search01Icon} size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-suave" />
-          <input type="search" name="cliente" aria-label="Buscar cliente por nombre o teléfono" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o teléfono…" className={cx(CAMPO, 'pl-10')} />
+          <input type="search" name="cliente" aria-label="Buscar cliente por nombre o teléfono" autoComplete="off" spellCheck={false} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o teléfono…" className={cx(CAMPO, 'pl-10')} />
         </div>
         {lista.length === 0 ? (
           <div className="mt-5">
@@ -176,8 +192,13 @@ export function Clientes() {
                       <span className="a-etiqueta block truncate tabular-nums">
                         {mesa !== undefined ? `En la mesa ${mesa} ahora · ` : ''}
                         {c.visitas === 0 ? 'Primera vez' : `${visitasDe(c)} · vino ${c.ultima}`}
-                        {c.nota ? ` · ${c.nota}` : ''}
+                        {c.nota && !esAlergia(c.nota) ? ` · ${c.nota}` : ''}
                       </span>
+                      {c.nota && esAlergia(c.nota) && (
+                        <Estado tono="alerta" className="mt-0.5">
+                          {c.nota}
+                        </Estado>
+                      )}
                     </span>
                     <span className="shrink-0 text-right text-[0.9375rem] tabular-nums">
                       {mxn0(c.gasto)}

@@ -95,3 +95,8 @@ export function equipoDeEjemplo() {
   }
   oyentes.forEach((o) => o())
 }
+
+/** Deshace «Equipo de ejemplo»: vuelve el equipo tal como estaba (sus PIN, altas y bajas). */
+export function devolverEquipo(lista: readonly Persona[]) {
+  poner(lista)
+}

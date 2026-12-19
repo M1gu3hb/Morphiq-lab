@@ -135,7 +135,7 @@ function Efectivo({ aPagar, escrito, setEscrito }: { aPagar: number; escrito: st
             </span>
           </p>
         </div>
-        <p className="pb-1 text-right" aria-live="polite">
+        <p className="pb-1 text-right" aria-live="polite" aria-atomic="true">
           <span className="a-etiqueta block">{alcanza ? 'Cambio' : 'Faltan'}</span>
           <span className={cx('block text-[1.25rem] font-medium tracking-[-0.02em] tabular-nums', alcanza ? 'text-bien' : 'text-alerta')}>{mxn(Math.abs(recibido - aPagar))}</span>
         </p>
@@ -548,6 +548,8 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   // El cobro continuo: la fase de la escena, lo que se anuncia y de dónde sale la palomita que recibe el recibo.
   const { fase, correr, reiniciar } = useGuion()
   const [aviso, setAviso] = useState('')
+  // Lo que no pasó (la tarjeta rechazada, la terminal que no contesta) se dice como alerta, en su propia región.
+  const [alerta, setAlerta] = useState('')
   const [contar, setContar] = useState(false)
   const [foto, setFoto] = useState({ recibido: 0, cambio: 0 })
   const discoRef = useRef<HTMLDivElement>(null)
@@ -677,7 +679,9 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
   useEffect(() => {
     if (terminal.fase === 'quieta') return
     const d = diceTerminal(terminal)
-    setAviso([d.titulo.replace(/[.…]+$/, ''), d.detalle].filter(Boolean).join('. '))
+    const dicho = [d.titulo.replace(/[.…]+$/, ''), d.detalle].filter(Boolean).join('. ')
+    setAlerta(terminal.fase === 'fallo' ? dicho : '')
+    setAviso(terminal.fase === 'fallo' ? '' : dicho)
     if (terminal.fase === 'encurso') {
       if (enEscena.current) correr([[0, 'espera']])
     } else if (terminal.fase === 'listo') {
@@ -731,6 +735,9 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
       <div data-sale={fase === 'sale' ? '' : undefined} className="a-cobro-raiz grid grid-cols-1 items-start gap-x-4 gap-y-4 pt-4 lg:grid-cols-12">
         <p className="sr-only" role="status" aria-live="polite">
           {aviso}
+        </p>
+        <p className="sr-only" role="alert">
+          {alerta}
         </p>
         {/* Orden de llegada (ui/construir.ts): el total (0), la forma de pago (1) y lo que se ajusta (2). */}
         <Suelta i={0} className="a-cobro-cab min-w-0 lg:col-span-7 lg:col-start-1 lg:pt-4">
@@ -797,7 +804,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
                         {montos.map((m, i) => (
                           <span key={i}>
                             {i > 0 && <span className="text-suave"> · </span>}
-                            <span className="font-medium">{mxn0(Math.round(m))}</span>
+                            <span className="font-medium">{mxn(m)}</span>
                           </span>
                         ))}
                       </span>
@@ -902,7 +909,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
 
       <HojaDescuento abierta={hoja === 'descuento'} alCerrar={() => setHoja(null)} mesa={mesa.n} />
       <HojaCliente abierta={hoja === 'cliente'} alCerrar={() => setHoja(null)} mesa={mesa.n} />
-      <HojaRepartir abierta={hoja === 'repartir'} alCerrar={() => setHoja(null)} lineas={lineas} previo={previo} personas={partes} reparto={reparto} alRepartir={setReparto} />
+      <HojaRepartir abierta={hoja === 'repartir'} alCerrar={() => setHoja(null)} lineas={lineas} previo={previo} personas={partes} reparto={reparto} alRepartir={setReparto} paga={porPlatillo ? montos : undefined} />
     </>
   )
 }

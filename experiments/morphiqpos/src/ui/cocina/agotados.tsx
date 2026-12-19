@@ -5,6 +5,7 @@ import { momento } from '~/momentos'
 import { agotar, enCarta, useCarta } from '~/site/carta'
 
 import { avisar } from '../aviso'
+import { FilaInterruptor } from '../entradas'
 import { Hoja } from '../hoja'
 
 // LO QUE SE ACABÓ. Cocina marca un platillo como agotado a media noche y lo repone cuando vuelve a haber. La carta
@@ -34,23 +35,19 @@ export function HojaAgotados({ abierta, alCerrar }: { abierta: boolean; alCerrar
       alCerrar={alCerrar}
       lado="derecha"
       titulo="Lo que se agotó"
-      nota={agotados.length ? `${agotados.length === 1 ? '1 platillo agotado' : `${agotados.length} platillos agotados`}. Tócalo otra vez cuando vuelva a haber.` : 'Toca lo que se acabó: deja de poderse pedir al momento.'}
+      nota={agotados.length ? `${agotados.length === 1 ? '1 platillo agotado' : `${agotados.length} platillos agotados`}. Apágalo cuando vuelva a haber.` : 'Enciende lo que se acabó: deja de poderse pedir al momento.'}
     >
       <div className="grid gap-5">
         {CATEGORIAS.map((c) => (
           <section key={c.id} data-categoria={c.id}>
             <h3 className="a-grupo-cab a-etiqueta">{c.nombre}</h3>
-            <ul className="mt-1 grid grid-cols-1 gap-1.5">
+            {/* El mismo interruptor de «Agotado hoy» de Negocio → Carta, con el nombre completo (parte en dos renglones si hace falta). */}
+            <ul className="mt-1 divide-y divide-raya">
               {carta
                 .filter((p) => p.categoria === c.id)
                 .map((p) => (
                   <li key={p.id}>
-                    <button type="button" className="a-unidad w-full text-left" data-de={p.agotado ? 'mia' : 'todos'} aria-pressed={!!p.agotado} onClick={(e) => alternarAgotado(p, e.currentTarget)}>
-                      <span className="min-w-0 flex-1 truncate">{p.nombre}</span>
-                      <span key={p.agotado ? 'no' : 'si'} className="a-unidad-de a-cambia">
-                        {p.agotado ? 'Agotado' : 'Hay'}
-                      </span>
-                    </button>
+                    <FilaInterruptor activo={!!p.agotado} alCambiar={() => alternarAgotado(p)} titulo={p.nombre} nota={p.agotado ? 'Agotado hoy' : undefined} />
                   </li>
                 ))}
             </ul>

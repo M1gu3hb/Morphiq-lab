@@ -311,7 +311,11 @@ export function Impresion({
       </div>
       <div className="a-impresion-pie" data-abierto={pie ? '' : undefined}>
         <div className="a-impresion-pie-dentro">
-          <div role="status" aria-live="polite" aria-atomic="true">
+          {/* Que no imprimió es alerta, en su propia región (montada de antemano); la del estado se calla mientras tanto. */}
+          <p className="sr-only" role="alert">
+            {fase === 'fallo' && pie ? [pie.titulo, pie.detalle].filter(Boolean).join('. ') : ''}
+          </p>
+          <div role="status" aria-live={fase === 'fallo' ? 'off' : 'polite'} aria-atomic="true">
             {pie && (
               <EstadoVuelta
                 clave={`${pie.titulo}-${intento}`}

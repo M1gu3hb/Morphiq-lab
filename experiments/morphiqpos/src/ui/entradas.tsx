@@ -1,6 +1,6 @@
 import { Add01Icon, Delete02Icon, MinusSignIcon } from '@hugeicons/core-free-icons'
 import NumberFlow from '@number-flow/react'
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 
 import { usePrefs } from '~/site/prefs'
 
@@ -53,14 +53,14 @@ export function Contador({
   const ultima = quita && valor <= Math.max(1, min + 1)
   return (
     <div role="group" aria-label={etiqueta} aria-busy={cargando || undefined} data-sonido={sonido} className={cx('a-contador', className)} data-talla={talla} data-cargando={cargando ? '' : undefined} data-deshabilitado={deshabilitado ? '' : undefined}>
-      <button type="button" className="a-contador-tecla" aria-label={ultima ? `Quitar ${etiqueta}` : 'Uno menos'} disabled={deshabilitado || cargando || valor <= min} onClick={() => alCambiar(Math.max(min, valor - 1))}>
+      <button type="button" className="a-contador-tecla" aria-label={ultima ? `Quitar ${etiqueta}` : 'Uno menos'} disabled={deshabilitado || cargando} aria-disabled={valor <= min || undefined} onClick={() => valor > min && alCambiar(Math.max(min, valor - 1))}>
         <Ico icon={ultima ? Delete02Icon : MinusSignIcon} size={talla === 'grande' ? 18 : 16} stroke={1.8} />
       </button>
       <output className="a-contador-valor" aria-live="polite">
         <NumberFlow value={valor} animated={anima} spinTiming={GIRO} transformTiming={GIRO} opacityTiming={{ duration: 200, easing: 'ease-out' }} />
         {cargando && <span aria-hidden className="a-giro" />}
       </output>
-      <button type="button" className="a-contador-tecla" aria-label="Uno más" disabled={deshabilitado || cargando || valor >= max} data-forzar={forzar} onClick={() => alCambiar(Math.min(max, valor + 1))}>
+      <button type="button" className="a-contador-tecla" aria-label="Uno más" disabled={deshabilitado || cargando} aria-disabled={valor >= max || undefined} data-forzar={forzar} onClick={() => valor < max && alCambiar(Math.min(max, valor + 1))}>
         <Ico icon={Add01Icon} size={talla === 'grande' ? 18 : 16} stroke={1.8} />
       </button>
     </div>
@@ -266,15 +266,35 @@ export function Teclado({
   callado?: boolean
   className?: string
 }) {
-  const fisico = (e: KeyboardEvent) => {
+  const fisico = (e: KeyboardEvent | globalThis.KeyboardEvent) => {
     if (deshabilitado || e.metaKey || e.ctrlKey || e.altKey) return
     const t = e.key === 'Backspace' ? 'borrar' : e.key === ',' ? '.' : e.key
     if (t !== 'borrar' && (t !== '.' || entero) && !/^\d$/.test(t)) return
     e.preventDefault()
     alPulsar(t)
   }
+  // Dentro de un diálogo, el teclado físico escribe aunque el foco no haya entrado a las teclas: el diálogo pasa los
+  // dígitos y el Retroceso. Sólo si es el único teclado del diálogo, no está apagado (inert) y el foco no está en un
+  // campo de texto (ahí se escribe lo suyo).
+  const caja = useRef<HTMLDivElement>(null)
+  const oye = useRef(fisico)
+  oye.current = fisico
+  useEffect(() => {
+    const dialogo = caja.current?.closest('dialog')
+    if (!dialogo) return
+    const alTeclear = (e: globalThis.KeyboardEvent) => {
+      const el = caja.current
+      const desde = e.target instanceof Element ? e.target : null
+      if (!el || e.defaultPrevented || el.contains(desde) || el.closest('[inert]')) return
+      if (desde?.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (dialogo.querySelectorAll('.a-teclado').length !== 1) return
+      oye.current(e)
+    }
+    dialogo.addEventListener('keydown', alTeclear)
+    return () => dialogo.removeEventListener('keydown', alTeclear)
+  }, [])
   return (
-    <div role="group" aria-label={etiqueta} className={cx('a-teclado', className)} onKeyDown={fisico}>
+    <div ref={caja} role="group" aria-label={etiqueta} className={cx('a-teclado', className)} onKeyDown={fisico}>
       {TECLAS.map((t) =>
         t === '.' && entero ? (
           <span key={t} aria-hidden />
