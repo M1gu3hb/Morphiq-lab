@@ -33,7 +33,7 @@ function Cabecera() {
     <header className="a-marco-cab a-columna relative z-[45] mt-[calc(2.375rem+env(safe-area-inset-top,0px))] flex h-[4.5rem] items-center justify-between gap-4">
       <div className="flex min-w-0 items-center gap-4">
         {/* La marca lleva al inicio. Desde 640 px va la palabra; en el teléfono, el símbolo (más chico se pierden las letras). */}
-        <Enlace a={persona ? CASA[persona.rol] : ''} data-puerta-pieza="logo" aria-label="Morphiq POS, tu pantalla de inicio" className="flex items-center rounded-control outline-offset-4">
+        <Enlace a={persona ? CASA[persona.rol] : ''} data-puerta-pieza="logo" aria-label="Morphiq POS, tu pantalla de inicio" className="relative flex items-center rounded-control outline-offset-4 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']">
           <span className="hidden sm:block">
             <LogoMorphiq variante="word" alto={28} />
           </span>
@@ -78,12 +78,13 @@ export function Marco({ children }: { children: ReactNode }) {
       {/* La navegación va antes que la pantalla en el documento: con el teclado se recorre primero, como se ve de lado. */}
       <Navegacion />
       <main id="contenido" tabIndex={-1} className="a-principal a-columna">
+        {/* La guía de primera vez va en la página, antes del contenido: lo empuja, no lo tapa. */}
+        <Guia />
         {children}
       </main>
       {/* El panel y el medidor de costo van aquí, no junto al engrane: el engrane cambia de sitio con la navegación. */}
       <MedidorCosto />
       <PanelPersonalizacion id={ID_PANEL} />
-      <Guia />
       <Avisos />
       <Autorizacion />
       <SinRed />
