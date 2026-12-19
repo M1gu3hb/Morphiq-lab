@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { LARGO_PIN, PERSONAS, personaDelPin, ROLES, type Persona } from '~/data/personal'
+import { LARGO_PIN, personaDelPin, ROLES, type Persona } from '~/data/personal'
+import { useEquipo } from '~/site/equipo'
 import { NEGOCIO } from '~/data/restaurante'
 import { veloFondo } from '~/fondo/fondo'
 import { momento } from '~/momentos'
@@ -111,6 +112,8 @@ function estirar(el: HTMLElement | null, de: DOMRect | null, a: DOMRect | null, 
 type Estado = 'pide' | 'tiembla' | 'vacia' | 'abre' | 'vuelve'
 
 export function Entrada() {
+  // Los PIN de prueba: una persona por rol, como estén ahora (un PIN cambiado en «Negocio» sale aquí cambiado).
+  const deMuestra = useEquipo().filter((p) => p.muestra)
   const { fase, persona, sitios, repite } = usePuerta()
   // Cómo llegó esta entrada: con la página (la primera pintura) o encima del POS, al salir alguien.
   const [regreso] = useState(() => fase === 'saliendo')
@@ -431,7 +434,7 @@ export function Entrada() {
         <div {...entra(5, 'a-puerta-pista')}>
           <p className="a-puerta-pista-rotulo">PIN de prueba · toca a alguien para entrar</p>
           <ul>
-            {PERSONAS.map((p) => (
+            {deMuestra.map((p) => (
               <li key={p.id}>
                 <button type="button" className="a-pista" aria-label={`Entrar como ${p.nombre}, ${p.puesto.toLowerCase()}. PIN de prueba ${p.pin.split('').join(' ')}`} onClick={() => teclear(p.pin)}>
                   <span className="a-pista-inicial" aria-hidden>
