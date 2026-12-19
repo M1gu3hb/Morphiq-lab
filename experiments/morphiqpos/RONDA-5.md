@@ -17,7 +17,7 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 | 3 | Barra lateral (la misma navegación, dos formas) | **hecho** |
 | 4 | Enviar a cocina con ida y vuelta | **hecho** |
 | 5 | UX de todo el flujo y lo que falta (según la auditoría) + ayuda | **hecho** |
-| 6 | Sonido nuevo (bibliotecas con licencia, dos familias) | pendiente |
+| 6 | Sonido nuevo (bibliotecas con licencia, dos familias) | **hecho** |
 | 7 | APK Android (`morphiq-pos-apps`, cliente `morphiqpos`) | pendiente |
 | 8 | Pasada final (slop, guías web, accesibilidad, turno completo por rol) | pendiente |
 
@@ -86,8 +86,8 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - [x] Panel → «Cocina, terminal y red»; vitrina → «Ida y vuelta».
 - [x] Comprobado a 1440, 1024 y 390 px, claro y oscuro, normal y calma; build, typecheck y pruebas.
       Notas en `NOTAS.md` §11.4.
-- [ ] Para el bloque 6: los momentos `llego`, `listaServir` y `empezar` usan recetas de Sound Lab sin
-      escuchar; darles sonido de las familias nuevas.
+- [x] Para el bloque 6: los momentos `llego`, `listaServir` y `empezar` ya tienen sonido en las tres
+      familias.
 - [x] Para el bloque 5: autorizar con el PIN de gerencia descuentos, cortesías y cancelaciones
       (`src/ui/autorizar.tsx`).
 
@@ -114,10 +114,31 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 - [x] Panel → «Caja y gerencia» y «Ayuda»; vitrina → «Gerencia y cuenta».
 - [x] Comprobado a 1440, 1024 y 390 px, claro y oscuro, normal y calma; build, typecheck y pruebas.
       Notas en `NOTAS.md` §11.5; la auditoría quedó al día.
-- [ ] Para el bloque 6: los momentos `autorizado`, `cancelado`, `reserva`, `mudanza`, `agotado`,
-      `descuento`, `turnoAbierto` y `movimiento` usan recetas de Sound Lab sin escuchar.
+- [x] Para el bloque 6: los momentos `autorizado`, `cancelado`, `reserva`, `mudanza`, `agotado`,
+      `descuento`, `turnoAbierto` y `movimiento` ya tienen sonido en las tres familias.
 - [ ] Para el bloque 8: la dueña en teléfono ve nueve íconos sin nombre en la cápsula; el paso de
       Inicio a una pantalla no convierte la tarjeta tocada en la pantalla; los 404 del logo.
+
+## Bloque 6 · hecho
+
+- [x] Bibliotecas revisadas y anotadas (cuáles, cómo miden, licencia, por qué sí o no): `NOTAS.md`
+      §11.6. Usadas: SND02 «piano» (snd.dev) y los sonidos de sistema de Android (AOSP, Apache 2.0).
+- [x] Archivos en `assets/sonidos/seda/` (25) y `assets/sonidos/cine/` (28): WAV mono de 16 bits a
+      32 kHz. `LICENCIA-SND.md` y `LICENCIA-AOSP.md`.
+- [x] `src/sonido/muestras.ts`: un archivo de biblioteca entra al motor de Sound Lab como receta de
+      muestra (el motor no se editó). `biblioteca.ts` tiene 106 sonidos.
+- [x] Tres familias completas, los 53 momentos cada una: `src/sonido/familias/{seda,cine,sound-lab}.ts`
+      y `mapa.ts`. De fábrica, Seda (`FAMILIA_DE_FABRICA`).
+- [x] Los momentos nuevos de los bloques 4 y 5 tienen sonido propio en las tres.
+- [x] Panel → «Sonido» → Familia; las opciones de cada momento son de su familia y se guardan por
+      familia; lo guardado de antes queda bajo Sound Lab.
+- [x] Sin internet: el service worker guarda los 53 archivos (`morphiqpos-sonidos-1`).
+- [x] Medido con un banco aparte (159 sonidos por el motor de verdad) y afinado con lo que salió.
+- [x] Comprobado a 1440, 1024 y 390 px, claro y oscuro, normal y calma; build, typecheck y pruebas.
+- [ ] **Nada se oyó**: esta máquina no tiene bocinas. Falta el oído de una persona; si gusta más otra
+      familia de fábrica, es una línea en `src/sonido/mapa.ts`.
+- [ ] Para el bloque 7: dentro de la APK no hay service worker; ver cómo quedan los sonidos sin
+      internet ahí.
 
 ## Decisiones que valen para toda la ronda
 
@@ -137,7 +158,9 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
   otro lado: cocina, impresora, terminal de tarjeta, envíos y la red. Lo nuevo que dependa de otro lado
   (bloque 5: autorizaciones, reservas) usa `useIdaVuelta` y `EstadoVuelta`, no un aviso suelto.
 - **Sonido**: los archivos de biblioteca viven en `assets/sonidos/<familia>/` (mismo origen: los
-  cubre la CSP y el service worker). El gestor decide igual que antes; sólo cambia quién suena.
+  cubre la CSP y el service worker). El gestor decide igual que antes; sólo cambia quién suena. Un
+  momento nuevo lleva sonido en las tres familias (`src/sonido/familias/`), y ningún sonido se crea
+  aquí: sale de una biblioteca con su `LICENCIA-*.md`.
 
 ## Para retomar
 

@@ -1651,7 +1651,8 @@ enciende las dos secuencias.
 (`reactbits.dev/r/Sound<Nombre>-TS.json`) a `src/sonido/sound-lab/`, sin tocarlos. Versión, fecha, lista y el
 texto de la licencia (MIT + Commons Clause) en `LICENCIA-SOUND-LAB.md`. Ningún otro sonido existe en el POS: no hay
 `<audio>`, archivos de audio ni otro `AudioContext`. Se eligen y se afinan con las perillas del propio motor
-(`Tune`: volumen en dB, tono en semitonos, variación); nada se inventa.
+(`Tune`: volumen en dB, tono en semitonos, variación); nada se inventa. (Desde la ronda 5 hay dos familias más, de
+archivos de biblioteca, que tocan por este mismo motor: §11.6.)
 
 **La arquitectura es la de MorphiqPOS** (`apps/web/src/sonidos/`), en chico:
 
@@ -2633,3 +2634,134 @@ teléfono, y Mesas, Orden y Cocina también en escritorio, tableta, oscuro y cal
 **Lo que no se vio.** Sólo Chromium sin cabeza (ni Safari ni un teléfono de verdad). Los momentos
 nuevos no se han oído. Queda para la pasada final: la dueña en teléfono ve nueve íconos sin nombre en
 la cápsula, y el paso de Inicio a una pantalla todavía no convierte la tarjeta tocada en la pantalla.
+
+### 11.6 Bloque 6 · Sonido nuevo: tres familias de biblioteca
+
+**Qué hay.** Cada momento del turno suena ahora con una de tres **familias** completas, y se elige en el
+panel (**Sonido → Familia**):
+
+- **Seda** (de fábrica): el piano de SND. Suave, redonda y grave, con la cola corta.
+- **Cine**: los sonidos de sistema de Android. Toques mínimos y, en los momentos grandes, frases con
+  sala y cola.
+- **Sound Lab**: la de las rondas 3 y 4.
+
+Ninguno se creó ni se sintetizó aquí: los de Seda y Cine son archivos de biblioteca; lo único que se
+les hace es afinarlos (sonoridad, tono, un ataque más suave, una cola más corta, un filtro que redondea
+y una sala corta). Los sonidos de Apple no se usan.
+
+**Nada se oyó.** Esta máquina no tiene bocinas: las familias se eligieron **midiendo** (duración,
+nivel, ataque, cola, centro del espectro y energía por banda, de cada archivo y de cada momento ya
+pasado por el motor) y mirando espectrogramas. Seda queda de fábrica porque es la que mejor da, en
+papel, lo pedido: casi nada arriba de 4 kHz, cuerpo entre 300 Hz y 3 kHz y colas cortas. Si al oírla
+gusta más otra, es una línea: `FAMILIA_DE_FABRICA` en `src/sonido/mapa.ts`.
+
+**Bibliotecas revisadas**
+
+| Biblioteca | Licencia | Cómo mide | Qué se hizo |
+|---|---|---|---|
+| **SND · SND02 «piano»** (snd.dev, Dentsu) | Términos de SND: uso comercial sin avisar; no redistribuir «sin procesar» ni como logotipo sonoro | Piano de cola, todo en do mayor. Toques apagados de ~190 ms, casi nada sobre 4 kHz; frases de dos notas; un acorde que crece | **Usada: Seda** (25 archivos) |
+| SND · SND01 «sine» | Los mismos | Pitidos de seno de 10 ms, secos | Descartada: seca |
+| SND · SND03 «industrial» | Los mismos | Clics con ruido y brillo (hasta 85 % sobre 4 kHz) | Descartada: es lo «rasposo» que se quería quitar |
+| **Android (AOSP)** `frameworks/base/data/sounds` | Apache 2.0 | Teclas y tics de 40 a 170 ms, redondos; notificaciones de dos a seis notas con cola | **Usada: Cine** (28 archivos) |
+| Material Design · sound resources | CC-BY 4.0 | — | No se pudo bajar: la página ya no existe y su almacén no responde desde aquí |
+| Mixkit | Mixkit Sound Effects Free License | — | Descartada por licencia: prohíbe redistribuir el sonido «en una herramienta o plantilla, o con archivos fuente», y un POS que se entrega a clientes cae cerca |
+| Pixabay · Kenney · Freesound · Zapsplat · Sonniss | Varias | — | No se revisaron: sus sitios rechazan esta máquina (403). Quedan por oír |
+| Sound Lab · sección de video | MIT + Commons Clause | Subidas y golpes de tráiler, del mismo motor sintetizado | No se usó: es la textura que se quería dejar |
+| `react-sounds` (npm) | MIT el código; el origen de los sonidos no está claro | — | Descartada: licencia dudosa |
+
+Cada biblioteca usada lleva su archivo: `LICENCIA-SND.md` (términos literales y crédito a Ayako
+Taniguchi), `LICENCIA-AOSP.md` (commit, ruta de cada archivo, aviso y Apache 2.0 completa) y
+`LICENCIA-SOUND-LAB.md` (la de antes).
+
+**Los archivos** (`assets/sonidos/<familia>/`). WAV mono de 16 bits a 32 kHz, con el silencio de los
+lados recortado, el pico a −3 dBFS y 30 ms de salida. Seda: 25 archivos, 0.9 MB, 14 s en total. Cine:
+28 archivos, 1 MB, 16 s. Son del mismo origen que la app (los cubre la CSP) y no pasan por el candado.
+
+**Cómo está hecho**
+
+- `src/sonido/muestras.ts`: baja el archivo y se lo entrega al motor de Sound Lab como una receta de
+  **muestra** (el motor ya sabía tocarlas; no se editó). Así una muestra pasa por lo mismo que todo lo
+  demás: el afinado, la sonoridad pareja, la precarga y las reglas del gestor.
+- `src/sonido/biblioteca.ts`: 106 sonidos con el nombre de su biblioteca y una nota en español de
+  lo que se oye (15 de SND, 28 de Android, 63 de Sound Lab).
+- `src/sonido/familias/{seda,cine,sound-lab}.ts`: un mapa completo por familia (los 53 momentos), con
+  su afinado y las otras opciones de cada momento. `mapa.ts` las junta.
+- `gestor.ts`, `prefs.ts` y el panel leen la familia; el gestor precarga la que está puesta y vuelve a
+  precargar al cambiarla. Lo elegido momento por momento se guarda **por familia**; lo guardado de
+  antes (cuando sólo había Sound Lab) se conserva bajo Sound Lab.
+- **Sin internet**: el service worker guarda los archivos en su propio guardado
+  (`morphiqpos-sonidos-1`). Los de la familia puesta entran al precargar; los de las otras dos los
+  manda guardar la página en ratos libres (`site/pwa.ts`). Comprobado: 53 archivos guardados y las
+  dos familias suenan con la red apagada.
+
+**El vocabulario de cada familia**
+
+- **Seda.** Un toque apagado para lo que se toca cien veces, más agudo al abrir y más grave al cerrar o
+  quitar. Dos notas que suben para lo que empieza y las mismas bajando para lo que termina. La ida y
+  vuelta de la cocina es una frase: «si» al mandar (queda en el aire), «do» al llegar (resuelve) y la
+  nota aguda cuando está lista. El acorde es de lo que se celebra: sale una comanda, se cobra, se
+  cierra el turno; cada vez más largo.
+- **Cine.** Teclas y tics para tocar, elegir y contar; Lock y Unlock para encender y apagar. Mandar a
+  cocina y que llegue son las dos frases de «transferir» de Android. Cada hito tiene la suya: Elara al
+  entrar, Titan cuando entra una comanda, Io cuando sale, Carme cuando está lista, Tethys al cobrar,
+  Ariel al abrir la caja y Salacia al cerrarla.
+
+**Los momentos nuevos** de los bloques 4 y 5 (`llego`, `listaServir`, `empezar`, `autorizado`,
+`cancelado`, `reserva`, `mudanza`, `agotado`, `descuento`, `turnoAbierto`, `movimiento`) tienen sonido
+propio en las tres familias.
+
+**Lo que dijo la medición y qué se cambió.** Un banco aparte tocó los 159 sonidos (3 familias × 53
+momentos) por el motor de verdad y los midió. Ninguno recorta ni pasa de 3 % de energía sobre 4 kHz.
+Lo que salió mal y se arregló:
+
+- Sonidos que casi no saldrían por la bocina de un teléfono (más de 60 % de su energía bajo 250 Hz):
+  en Seda, «mesa fuera de servicio» y «en servicio» iban afinados abajo de do central y se subieron; en
+  Cine, la tecla de borrar (un do central casi puro) va subida en cerrar, borrar y quitar, y «entrar»
+  subió una cuarta.
+- Colas largas: la nota de «lista para servir» pasó de 2.5 a 1.3 s; el cobro de Seda, de 2.1 a 1.75 s;
+  las salas de Cine se acortaron (cobro de 2.4 a 1.7 s). Sólo pasan de 2 s el cierre del turno en Seda
+  y Cine y la apertura de caja en Cine: una vez por turno.
+- Momentos del mismo grupo que sonaban igual (abrir y paso, cerrar y borrar, servida y reserva): ya
+  no.
+- Niveles: el promedio sube con el peso del momento en las tres familias (toque −23 dB, hito −18 dB).
+
+Queda a propósito: el toque de Cine es el tic del sistema de Android, grave y casi sin tono; en un
+teléfono se siente más que se oye (la tecla está entre sus opciones). De Sound Lab sólo cambió lo
+de los momentos nuevos: «reserva» y «empezar» dejaron de compartir sonido con «servida» y «llegó a
+cocina» subió 2 dB.
+
+**Opciones nuevas en el panel**
+
+- **Sonido → Familia** (Seda · Cine · Sound Lab). Al cambiarla suena su cobro, que es donde más se
+  distinguen.
+- **Sonido → Momentos**: las otras opciones de cada momento son de la familia puesta, y lo elegido se
+  recuerda por familia.
+- **Teclado de cifras** sólo aparece en Sound Lab (en Seda y Cine la tecla es un momento más).
+
+**Decisiones**
+
+- Una muestra es una receta más: no hay un segundo reproductor ni otra cola. El gestor sigue
+  decidiendo qué suena, cuándo y con qué volumen.
+- Los tonos se repiten a propósito dentro de una familia: cada tono distinto de un sonido se prepara
+  aparte, y el motor guarda 96 preparados (Seda usa 69, Cine 48, Sound Lab 46). Por eso en Seda
+  «paso» suena como «cantidad» y «quitar» como «cerrar»: es el mismo gesto, y deja lugar libre.
+- En Seda las notas no se afinan por debajo de do central (los toques apagados sí bajan: no tienen
+  nota).
+- El ruido de «swipe» del piano quedó sólo como opción: es lo más cercano a lo «rasposo».
+- Los nombres de los sonidos son los de su biblioteca (en inglés); la nota de cada uno dice en español
+  lo que se oye.
+
+**Dónde más se aplicó el patrón.** «Un guardado aparte para lo que no cambia» (los sonidos) sigue la
+regla de los trozos de código y las fuentes en el service worker. «Lo elegido se guarda por variante»
+(por familia) es el mismo trato que ya tenían el teclado y las paletas. La familia entra en «Copiar
+configuración» como cualquier otra preferencia.
+
+**Comprobado.** La sección «Sonido» a 1440, 1024 y 390 px, claro y oscuro, normal y calma: las tres
+familias cargan sin un solo archivo fallido, cada una toca su cobro al elegirla, las opciones de un
+momento cambian con la familia, lo elegido se guarda por familia y vuelve al regresar, «Oír un turno»
+corre y se detiene, y lo guardado de antes aparece bajo Sound Lab. Con la red apagada suenan Seda y
+Cine. `npm run build`, `npm run typecheck` y `npm test` pasan.
+
+**Lo que no se vio.** Nada se oyó (ver arriba): falta el oído de una persona, en un teléfono y en una
+tableta, sobre todo para el toque, el cobro y la ida y vuelta de la cocina. Sólo Chromium sin cabeza.
+Dentro de la APK no hay service worker: cómo quedan los sonidos sin internet ahí se ve en el bloque 7.
