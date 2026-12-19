@@ -2,7 +2,7 @@ import { cx, teclasRadio } from './base'
 
 /**
  * El porqué de algo (un descuento, una cancelación, un movimiento del cajón), a un toque: los de siempre como radios
- * hechos con las pestañas del POS. No se escribe nada; el que se elige es el que queda en el reporte.
+ * hechos con las pestañas chicas del POS (40 px a la vista, 44 al tacto: así caben varios por renglón en el teléfono). No se escribe nada; el que se elige es el que queda en el reporte.
  */
 export function Motivos<T extends string>({ titulo = 'Motivo', nota, opciones, valor, alElegir, className }: { titulo?: string; nota?: string; opciones: readonly T[]; valor: T | null; alElegir: (m: T) => void; className?: string }) {
   return (
@@ -15,7 +15,7 @@ export function Motivos<T extends string>({ titulo = 'Motivo', nota, opciones, v
         {opciones.map((o, j) => {
           const puesto = o === valor
           return (
-            <button key={o} type="button" role="radio" aria-checked={puesto} tabIndex={puesto || ((valor === null || !opciones.includes(valor)) && j === 0) ? 0 : -1} onKeyDown={teclasRadio} onClick={() => alElegir(o)} className={cx('a-pestana', !puesto && 'a-hundido')}>
+            <button key={o} type="button" role="radio" aria-checked={puesto} tabIndex={puesto || ((valor === null || !opciones.includes(valor)) && j === 0) ? 0 : -1} onKeyDown={teclasRadio} onClick={() => alElegir(o)} data-talla="chica" className={cx('a-pestana', !puesto && 'a-hundido')}>
               {o}
             </button>
           )

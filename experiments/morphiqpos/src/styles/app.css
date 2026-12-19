@@ -669,6 +669,13 @@ html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
 .a-muestra-paleta:focus-visible {
   outline: 2px solid var(--a-anillo);
 }
+/* La muestra chica mide 36: su blanco llega a 44 sin tocar a la vecina (van a 10 px). */
+.a-muestra-paleta::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+}
 @media (hover: hover) and (pointer: fine) {
   .a-muestra-paleta:not([aria-pressed='true'], [aria-checked='true']):hover {
     outline: 1.5px solid color-mix(in srgb, var(--a-tinta) 28%, transparent);
@@ -1094,10 +1101,22 @@ html:has(.a-dialogo[open]) {
     transform 140ms var(--ease-out),
     background-color 160ms var(--ease-out);
 }
-.a-aviso-accion::after {
+.a-aviso-accion::after,
+.a-aviso-accion-kit::after {
   content: '';
   position: absolute;
   inset: -6px 0;
+}
+/* «Llegar»: la acción del kit (32 px a la vista) gana el mismo blanco de 44 px. */
+.a-aviso-accion-kit {
+  position: relative;
+}
+/* En calma el aviso del kit no crece ni se encoge al llegar o irse (arrancaba a 0.8): sólo se funde. */
+[data-movimiento='calma'] [data-glass-toast] {
+  transition: opacity 150ms ease-out !important;
+}
+[data-movimiento='calma'] [data-glass-toast]:is([data-starting-style], [data-ending-style]) {
+  scale: calc(1 - (1 - var(--glass-toast-open)) * var(--glass-toast-index, var(--toast-index)) * 0.05) !important;
 }
 .a-aviso-accion:active {
   transform: scale(0.96);

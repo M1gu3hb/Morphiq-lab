@@ -353,7 +353,7 @@ function Llegar({ suelo, calma }: { suelo: number; calma: boolean }) {
               <GlassToastTitle />
               <GlassToastDescription />
             </div>
-            <GlassToastAction />
+            <GlassToastAction className="a-aviso-accion-kit" />
           </GlassToast>
         )
       }}
@@ -363,13 +363,17 @@ function Llegar({ suelo, calma }: { suelo: number; calma: boolean }) {
 
 // ─── El contenedor ─────────────────────────────────────────────────────────
 
-/** Cuánto hay de la orilla de abajo de la pantalla al borde de arriba de la barra flotante, en px. Con la barra de lado, un margen. */
+/** Cuánto hay de la orilla de abajo de la pantalla al borde de arriba de lo flotante que los avisos no deben tapar, en px: la barra flotante o, en el teléfono con la comanda a la vista, la píldora «Ver comanda» que va sobre ella. Con la barra de lado, un margen. */
 function useSuelo() {
   const [suelo, setSuelo] = useState(0)
   const { forma } = useNav()
   useLayoutEffect(() => {
     const nav = document.querySelector<HTMLElement>('.a-barra-flotante')
     const mide = () => {
+      // La píldora (`.a-carrito`) se monta y se oculta según la ruta: se busca en cada medida. `offsetTop` ignora
+      // sus transformaciones (entra y sale con escala y desplazamiento), así que no depende del momento.
+      const carrito = document.querySelector<HTMLElement>('.a-carrito:not([data-oculto])')
+      if (carrito && carrito.offsetHeight > 0 && !carrito.matches('[data-heroe] .a-carrito')) return setSuelo(Math.max(0, Math.round(window.innerHeight - carrito.offsetTop)))
       // Desde el borde de abajo, que no se mueve cuando la barra se estira (se estira desde abajo).
       const r = nav?.getBoundingClientRect()
       setSuelo(nav && r?.height ? Math.round(window.innerHeight - r.bottom + nav.offsetHeight) : 16)
@@ -377,9 +381,13 @@ function useSuelo() {
     mide()
     const ro = nav ? new ResizeObserver(mide) : null
     if (nav) ro!.observe(nav)
+    // La píldora aparece al agregar el primer platillo y se va al vaciar o al cambiar de pantalla.
+    const mo = new MutationObserver(mide)
+    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-oculto', 'data-heroe'] })
     window.addEventListener('resize', mide)
     return () => {
       ro?.disconnect()
+      mo.disconnect()
       window.removeEventListener('resize', mide)
     }
   }, [forma])

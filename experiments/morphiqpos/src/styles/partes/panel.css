@@ -82,8 +82,8 @@
   /* La raya va aquí y no arriba de la lista: la lista desvanece su borde de arriba al desplazarse (.a-desliza). */
   border-bottom: 1px solid var(--a-raya);
 }
-.a-panel-nav button,
 .a-panel-nav button {
+  position: relative;
   flex: none;
   min-height: 32px;
   padding: 0 12px;
@@ -94,6 +94,12 @@
   font-weight: 500;
   color: var(--a-tinta);
   background: var(--a-cristal-hundido);
+}
+/* Al dedo le toca 44 px: lo que le falta a la pastilla lo pone el aire de la tira (2 px arriba, 10 abajo, medio hueco a los lados). */
+.a-panel-nav button::before {
+  content: '';
+  position: absolute;
+  inset: -2px -3px -10px;
 }
 .a-panel-nav button:active {
   transform: scale(0.96);
