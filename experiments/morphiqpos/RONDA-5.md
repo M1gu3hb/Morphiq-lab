@@ -16,7 +16,7 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
 | 2 | Entrada con PIN, roles y revelación del gradiente | **hecho** |
 | 3 | Barra lateral (la misma navegación, dos formas) | **hecho** |
 | 4 | Enviar a cocina con ida y vuelta | **hecho** |
-| 5 | UX de todo el flujo y lo que falta (según la auditoría) + ayuda | pendiente |
+| 5 | UX de todo el flujo y lo que falta (según la auditoría) + ayuda | **hecho** |
 | 6 | Sonido nuevo (bibliotecas con licencia, dos familias) | pendiente |
 | 7 | APK Android (`morphiq-pos-apps`, cliente `morphiqpos`) | pendiente |
 | 8 | Pasada final (slop, guías web, accesibilidad, turno completo por rol) | pendiente |
@@ -88,8 +88,36 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
       Notas en `NOTAS.md` §11.4.
 - [ ] Para el bloque 6: los momentos `llego`, `listaServir` y `empezar` usan recetas de Sound Lab sin
       escuchar; darles sonido de las familias nuevas.
-- [ ] Para el bloque 5: autorizar con el PIN de la dueña (`autoriza(pin)` en `src/data/personal.ts`)
-      descuentos, cortesías y cancelaciones.
+- [x] Para el bloque 5: autorizar con el PIN de gerencia descuentos, cortesías y cancelaciones
+      (`src/ui/autorizar.tsx`).
+
+## Bloque 5 · hecho
+
+- [x] El turno en memoria lleva caja, descuentos, cortesías, cancelaciones, clientes y reservas
+      (`src/site/sesion.ts`, `src/data/caja.ts`, `src/data/clientes.ts`); la carta es viva
+      (`src/site/carta.ts`) y el equipo también, con sus PIN en `localStorage` (`src/site/equipo.ts`).
+- [x] «Lo autoriza gerencia» con PIN (`src/ui/autorizar.tsx`), motivos a un toque (`src/ui/motivos.tsx`)
+      y cifra tecleada (`src/ui/tecleada.tsx`).
+- [x] Caja: abrir turno, entradas y salidas, tickets del turno con cancelación, corte que cuadra
+      (`src/ui/caja.tsx`, `src/routes/corte.tsx`).
+- [x] Cobrar: descuento con tope, cliente frecuente, «cada quien lo suyo» (`src/ui/cuenta/`).
+- [x] Tomar orden: la línea se abre (editar, «va después», cancelar, cortesía) y búsqueda en la carta
+      (`src/ui/comanda/hoja-linea.tsx`).
+- [x] Cocina: agotados, canceladas tachadas, alergia arriba de la ficha (`src/ui/cocina/agotados.tsx`).
+- [x] Mesas: mover la cuenta, pasar de mesero, reservas, cola «Qué sigue», deshacer en los avisos
+      (`src/routes/mesas.tsx`, `src/ui/mesas/reserva.tsx`).
+- [x] «Negocio» para la dueña: reportes, carta, equipo y clientes (`src/routes/negocio.tsx`,
+      `src/ui/negocio/`, `src/data/reportes.ts`).
+- [x] Guías de primera vez en siete pantallas (`src/ui/guia.tsx`, `src/data/guias.ts`,
+      `src/site/guias.ts`); se vuelven a ver desde el panel («Ayuda») y desde el engrane.
+- [x] El día: el titular es la frase de cómo va. Inicio: tarjeta de Negocio.
+- [x] Panel → «Caja y gerencia» y «Ayuda»; vitrina → «Gerencia y cuenta».
+- [x] Comprobado a 1440, 1024 y 390 px, claro y oscuro, normal y calma; build, typecheck y pruebas.
+      Notas en `NOTAS.md` §11.5; la auditoría quedó al día.
+- [ ] Para el bloque 6: los momentos `autorizado`, `cancelado`, `reserva`, `mudanza`, `agotado`,
+      `descuento`, `turnoAbierto` y `movimiento` usan recetas de Sound Lab sin escuchar.
+- [ ] Para el bloque 8: la dueña en teléfono ve nueve íconos sin nombre en la cápsula; el paso de
+      Inicio a una pantalla no convierte la tarjeta tocada en la pantalla; los 404 del logo.
 
 ## Decisiones que valen para toda la ronda
 
@@ -101,6 +129,10 @@ La auditoría que ordena el bloque 5 está en `AUDITORIA-UX.md`.
   `sessionStorage` (una pestaña = un turno abierto; al abrir la app de nuevo se pide el PIN).
 - **Permisos por rol** en `src/site/routes.ts` (`roles` de cada ruta): la navegación sólo muestra lo
   que el rol usa; entrar por URL a una pantalla ajena lleva a la pantalla de ese rol.
+- **Gerencia**: lo que baja la cuenta o abre el cajón pide el PIN de gerencia con
+  `pedirAutorizacion()` y lleva su motivo (`Motivos`). Nada se borra: se tacha y queda en el reporte.
+- **Ayuda**: una guía por pantalla en `src/data/guias.ts`, tres pasos como máximo. Una pantalla nueva
+  lleva su guía y sus vacíos que enseñan.
 - **Ida y vuelta**: una sola familia de estados (`src/site/idavuelta.ts`) para todo lo que depende de
   otro lado: cocina, impresora, terminal de tarjeta, envíos y la red. Lo nuevo que dependa de otro lado
   (bloque 5: autorizaciones, reservas) usa `useIdaVuelta` y `EstadoVuelta`, no un aviso suelto.

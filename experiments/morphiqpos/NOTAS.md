@@ -2507,3 +2507,129 @@ y vuelta, tarjeta rechazada, terminal que no contesta, recibo y resumen sin red 
 **Lo que no se vio.** Todo fue en Chromium sin cabeza: ahí no se oye, así que los sonidos de los
 momentos nuevos están elegidos por su receta y no escuchados; se revisan en el bloque 6. Tampoco se
 probó en un teléfono de verdad (vibración, aviso del sistema con la app cerrada).
+
+### 11.5 Bloque 5 · Todo el flujo, lo que faltaba y la ayuda
+
+**Qué hay.** El turno completo de un restaurante, de abrir la caja a cerrarla, con lo que la auditoría
+(`AUDITORIA-UX.md`) marcó como faltante: gerencia que autoriza, descuentos, cortesías y cancelaciones
+con su porqué, caja que se abre y se mueve, cuentas que se parten por platillo, clientes frecuentes,
+reservas, mesas que se mudan, cocina que agota platillos, y una parada nueva para la dueña
+(«Negocio»). Y la ayuda: una guía corta la primera vez en cada pantalla. Sigue sin haber servidor:
+todo vive en el turno en memoria (`site/sesion.ts`), la carta viva (`site/carta.ts`) y, para el equipo
+y sus PIN, `localStorage` (`site/equipo.ts`).
+
+**Lo autoriza gerencia** (`ui/autorizar.tsx`). Lo que baja la cuenta o abre el cajón no lo decide quien
+atiende: pide el PIN de gerencia con el mismo gesto de la entrada (cuatro cuentas y el teclado), dice
+qué se autoriza y por cuánto, y deja escrito quién lo pidió y quién lo autorizó. Se pide con
+`pedirAutorizacion({ que, detalle })` desde donde haga falta; la hoja se monta una sola vez en el
+marco. La dueña no se pide permiso a sí misma. Es interfaz, como el PIN de entrada: no es seguridad, y
+`middleware.js` no se tocó.
+
+- Dónde se pide: descuento arriba del tope · cortesía · cancelar una línea ya enviada · cancelar un
+  ticket ya cobrado · abrir la caja si quien abre no es caja ni gerencia.
+- **Motivos** (`ui/motivos.tsx`): el porqué a un toque, sin escribir. Se usa en el descuento, la
+  cortesía, la cancelación de línea y de ticket, el movimiento de caja, la baja de un platillo, la
+  baja de alguien del equipo y la reserva.
+- **Cifra tecleada** (`ui/tecleada.tsx`): lo que se teclea se lee como va (miles con coma), sin contar
+  desde cero. Se usa en el fondo de apertura, el movimiento de caja, el conteo del corte, el
+  descuento por monto y el precio de un platillo.
+
+**Caja** (`ui/caja.tsx`, `routes/corte.tsx`)
+
+- **Abrir el turno**: con la caja cerrada, Cobrar y Corte muestran «La caja está cerrada»: se cuenta el
+  fondo (con lo que dejó el último corte a un toque) y se abre. Queda quién abrió y a qué hora.
+- **Entradas y salidas** de efectivo que no son venta (proveedor, retiro, cambio), con concepto: el
+  «debe haber» del cajón se mueve al momento.
+- **Tickets del turno**: los últimos cobros; uno mal cobrado se cancela ahí mismo, en su fila, con su
+  motivo y el PIN de gerencia, y deja de contar en la venta.
+- El corte cuadra contra todo eso: fondo + ventas en efectivo + entradas − salidas; un ticket cancelado
+  deja de contar.
+
+**Cobrar** (`routes/cobrar.tsx`, `ui/cuenta/`)
+
+- **Descuento** a la cuenta, por porcentaje o por monto, con su motivo. Hasta el tope lo aplica quien
+  cobra; arriba, la hoja lo dice antes de tocar el botón y pide gerencia.
+- **Cliente frecuente**: se busca por nombre o teléfono, o se da de alta en diez segundos. La cuenta
+  lleva su nombre, el ticket por WhatsApp ya sabe a qué número va y la visita cuenta al cobrar.
+- **Cada quien lo suyo**: dividir por platillo. Se toca una persona y luego lo que pidió; lo que nadie
+  toma se reparte parejo. Convive con «Partes iguales».
+- En el teléfono se cobra con una mano: «Cobrar exacto» queda flotando sobre la barra.
+
+**Tomar orden** (`routes/orden.tsx`, `ui/comanda/hoja-linea.tsx`). Una línea de la comanda se abre:
+por enviar se edita (opciones y nota) o se deja para después («va después»: se queda cuando sale lo
+demás); ya enviada se cancela o se vuelve cortesía, con motivo y gerencia. En el teléfono, al cerrar
+la hoja de la línea la comanda vuelve a abrirse sola: no se pierde el lugar. La carta tiene búsqueda.
+
+**Cocina** (`routes/cocina.tsx`, `ui/cocina/agotados.tsx`). Cocina marca lo que se acabó y el mesero lo
+ve apagado al instante en la carta; lo cancelado llega tachado a su comanda; la alergia se dice arriba
+de la ficha, no sólo dentro de la pieza; en el teléfono la cabecera ya no se come media pantalla.
+
+**Mesas** (`routes/mesas.tsx`, `ui/mesas/reserva.tsx`)
+
+- **Mover la cuenta** a otra mesa: el plano entra en modo mudanza (las que no alcanzan se apagan) y
+  una banda dice qué pasa y trae las mesas que sí reciben como botones, para no buscarlas en el plano
+  del teléfono. **Pasar la mesa** a otro mesero, con lo que tiene en cocina.
+- **Reservas**: crear (a nombre de quién, hora, cuántos, mesa), cambiar de mesa, cancelar y sentar.
+- **«Qué sigue»**: sin mesa elegida, la columna derecha ya no repite el Día: es la cola de lo urgente,
+  en orden (la mesa que llama, la comida lista, la cuenta por cobrar o por llevar, la que espera de
+  más, la que falta limpiar).
+- **Deshacer** en los avisos de abrir mesa, pedir la cuenta, unir, fuera de servicio, mudar, pasar,
+  reservar y cancelar reserva.
+- «La mesa llama al mesero» queda bajo el rótulo «Simulación»: en el restaurante llega de fuera.
+
+**Negocio** (`routes/negocio.tsx`, `ui/negocio/`, sólo la dueña). Cuatro vistas en una parada:
+**Reportes** (semana y mes; por día, mesero, platillo y forma de pago; y lo que se dejó de cobrar:
+descuentos, cortesías y cancelaciones con quién y por qué, incluido lo del turno vivo), **Carta**
+(precio, agotado, alta y baja), **Equipo** (quién está en turno, su puesto, qué pantallas ve y su PIN;
+altas y bajas) y **Clientes**. Lo que se cambia vale en el POS al momento: un precio nuevo ya está en
+Tomar orden y un PIN nuevo ya abre la entrada.
+
+**El día** (`routes/dashboard.tsx`). El titular es la frase de cómo va («Vas 12.4 % arriba de ayer»;
+en Ayer, «Ayer cerró 7.3 % arriba del viernes pasado»); la fecha y la sucursal quedan arriba, chicas.
+Inicio tiene la tarjeta de Negocio.
+
+**Ayuda** (`ui/guia.tsx`, `data/guias.ts`, `site/guias.ts`, `styles/partes/guia.css`). La primera vez
+que alguien llega a una pantalla, una tarjeta de vidrio señala dos o tres cosas, una a la vez, y un
+aro viaja hasta cada una. No tapa ni bloquea: todo se puede tocar debajo. Se salta con «Saltar» o
+Esc, y queda vista al terminar, al saltarla o al irse de la pantalla. Espera si hay una hoja o el
+panel abiertos. En el teléfono acomoda la pantalla para que la pieza y la tarjeta quepan juntas; si
+la pieza es más alta que media pantalla, la tarjeta va arriba. En calma y con movimiento reducido no
+viaja: se funde. Hay guía en Mesas, Tomar orden, Cocina, Cobrar, Corte, El día y Negocio. Los textos
+están en `data/guias.ts`, en palabras de restaurante; agregar un paso es agregar un renglón con el
+selector de la pieza. Los estados vacíos dicen qué son y cómo se llenan («Nadie ha reservado. Con
+«Nueva» se guarda una mesa…»).
+
+**Momentos nuevos** (`momentos.ts`, `sonido/mapa.ts`, `fondo/reaccion.ts`): `autorizado`, `cancelado`,
+`reserva`, `mudanza`, `agotado`, `descuento`, `turnoAbierto` y `movimiento`. Usan recetas de Sound Lab
+sin escuchar; el bloque 6 les pone sonido de las familias nuevas.
+
+**Opciones nuevas en el panel**
+
+- **Caja y gerencia** → *La caja al empezar* (Abierta · Cerrada) · *Descuento sin pedir permiso*
+  (0–50 %, de fábrica 10 %) · *Dividir la cuenta* (Partes iguales · Cada quien lo suyo).
+- **Ayuda** → *Guías de primera vez* (interruptor) · *Guía de esta pantalla* · *Reponer todas*.
+- El engrane (ajustes rápidos) trae «Guía de esta pantalla» cuando la pantalla tiene guía.
+- La vitrina tiene «Gerencia y cuenta»: autorización, motivos, cifra tecleada y repartir.
+
+**Decisiones**
+
+- La guía es una pieza propia y no un aviso: los avisos viven en la capa superior del navegador, se
+  van solos y quedan inertes bajo una hoja; la guía se queda hasta que la persona decide.
+- Nada de recorridos largos: tres pasos como máximo, y lo que no cabe en tres pasos se resuelve en la
+  pantalla (un rótulo, un vacío que enseña), no en la guía.
+- La dueña autoriza con su presencia: si ella es quien cobra, no se le pide su propio PIN.
+- Cancelar un ticket o una línea nunca borra: tacha, resta y queda en el reporte con su porqué.
+- Dar de baja un platillo no lo borra de las cuentas abiertas que lo traen.
+- La última persona de gerencia no se puede dar de baja: alguien tiene que poder autorizar.
+- El reparto por platillo vive en Cobrar mientras dure el cobro; no cambia la comanda.
+
+**Comprobado.** 1440, 1024 y 390 px; claro y oscuro; normal y calma. Cada flujo de punta a punta con
+su rol desde el PIN: descuento con y sin gerencia, cliente, dividir y repartir, línea abierta en sus
+cuatro salidas, agotar en cocina y verlo en la carta, mudar y deshacer, pasar de mesero, reservar,
+abrir caja, movimiento, cancelar ticket, corte; Negocio en sus cuatro vistas; las siete guías en
+teléfono, y Mesas, Orden y Cocina también en escritorio, tableta, oscuro y calma. `npm run build`,
+`npm run typecheck` y `npm test` pasan.
+
+**Lo que no se vio.** Sólo Chromium sin cabeza (ni Safari ni un teléfono de verdad). Los momentos
+nuevos no se han oído. Queda para la pasada final: la dueña en teléfono ve nueve íconos sin nombre en
+la cápsula, y el paso de Inicio a una pantalla todavía no convierte la tarjeta tocada en la pantalla.
