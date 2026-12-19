@@ -17,6 +17,7 @@ export function textoDeTicket(t: DatosTicket): string {
     '',
     ...lineas,
     '',
+    ...(t.descuento ? [`Descuento ${t.descuento.nombre}: −${mxn(t.descuento.monto)}`] : []),
     `Subtotal: ${mxn(t.subtotal)}`,
     `IVA 16 %: ${mxn(t.iva)}`,
     `Propina: ${mxn(t.propina)}`,

@@ -27,6 +27,10 @@ export type DatosTicket = Readonly<{
   metodo: string
   /** Lo que se le regresó al cliente, si pagó en efectivo. */
   cambio?: number
+  /** El descuento a la cuenta, con su porqué («10 % · Cumpleaños»): el subtotal y el IVA ya lo traen restado. */
+  descuento?: { nombre: string; monto: number }
+  /** A nombre de quién va la cuenta, si se le puso cliente. */
+  cliente?: string
 }>
 
 /** El ticket de muestra de la galería. */
@@ -37,7 +41,7 @@ export function ticketDeMuestra(): DatosTicket {
 }
 
 /** Cuántos renglones ocupa: con esto se calcula lo que tarda en imprimirse. */
-export const renglonesDe = (t: DatosTicket) => t.lineas.length + (t.cambio ? 10 : 9)
+export const renglonesDe = (t: DatosTicket) => t.lineas.length + (t.cambio ? 10 : 9) + (t.descuento ? 1 : 0) + (t.cliente ? 1 : 0)
 
 /** La cabeza de todo papel que sale de la impresora: el logo de una tinta, la sucursal y lo de este papel. */
 export function EncabezadoTicket({ children }: { children: ReactNode }) {
@@ -61,6 +65,11 @@ export function PapelTicket({ t }: { t: DatosTicket }) {
     <>
       <EncabezadoTicket>
         Mesa {t.mesa} · {t.mesero} · {t.fecha}
+        {t.cliente && (
+          <>
+            <br />A nombre de {t.cliente}
+          </>
+        )}
       </EncabezadoTicket>
       <ul className="mt-5 space-y-2">
         {t.lineas.map((l, i) => (
@@ -74,6 +83,12 @@ export function PapelTicket({ t }: { t: DatosTicket }) {
       </ul>
       <div aria-hidden className="s-corte" />
       <dl className="s-sumas">
+        {t.descuento && (
+          <div>
+            <dt>Descuento {t.descuento.nombre}</dt>
+            <dd>−{mxn(t.descuento.monto)}</dd>
+          </div>
+        )}
         <div>
           <dt>Subtotal</dt>
           <dd>{mxn(t.subtotal)}</dd>
