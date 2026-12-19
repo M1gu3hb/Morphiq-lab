@@ -5,7 +5,7 @@ import { GRUPOS_MOMENTO, MOMENTO_IDS, MOMENTOS, type MomentoId } from '~/momento
 import { capacidades } from '~/site/capacidades'
 import { BIBLIOTECA, type Receta } from '~/sonido/biblioteca'
 import { oir, oirMomento } from '~/sonido/gestor'
-import { cambiable, SONIDOS, sonidoDe, TECLADOS, type Teclado } from '~/sonido/mapa'
+import { cambiable, conTeclado, FAMILIA_IDS, FAMILIAS, sonidoDe, sonidosDe, TECLADOS, type Familia, type Teclado } from '~/sonido/mapa'
 import { probarVibracion } from '~/sonido/tacto'
 import { cx, Ico } from '~/ui/base'
 import { Boton, Segmentado } from '~/ui/controles'
@@ -13,8 +13,10 @@ import { Boton, Segmentado } from '~/ui/controles'
 import { setPersonal, usePrefs, type PerfilSonido, type Vibracion } from '../prefs'
 import { Campo, CampoDeslizador, Seccion } from './piezas'
 
-// La sección «Sonido» del panel: cómo suena este aparato, el teclado de cifras y, momento por momento, qué
-// suena, con su botón para oírlo y las opciones que le quedan (todas de Sound Lab).
+// La sección «Sonido» del panel: la familia (Seda, Cine o Sound Lab), cómo suena este aparato y, momento por
+// momento, qué suena, con su botón para oírlo y las opciones que le quedan dentro de su familia.
+
+const FAMILIAS_PANEL = FAMILIA_IDS.map((f) => ({ value: f, label: FAMILIAS[f].nombre }))
 
 const PERFILES: { value: PerfilSonido; label: string }[] = [
   { value: 'apagado', label: 'Apagado' },
@@ -24,7 +26,7 @@ const PERFILES: { value: PerfilSonido; label: string }[] = [
 const NOTA_PERFIL: Record<PerfilSonido, string> = {
   apagado: 'Nada suena en este aparato. «Oír», aquí en el panel, sí suena: para elegir.',
   suave: 'El mismo sonido, 9 dB más bajo: para el salón y la caja.',
-  normal: 'Como viene de Sound Lab: para la cocina o un local con ruido.',
+  normal: 'A todo su volumen: para la cocina o un local con ruido.',
 }
 const TECLADOS_PANEL = TECLADOS.map((t) => ({ value: t, label: BIBLIOTECA[t].nombre }))
 const VIBRACIONES_PANEL: { value: Vibracion; label: string }[] = [
@@ -72,13 +74,27 @@ export function Sonido() {
   useEffect(() => () => reloj.current.forEach(clearTimeout), [])
 
   const elegir = (id: MomentoId, r: Receta) => {
-    const { [id]: _, ...resto } = p.sonidos
-    setPersonal('sonidos', r === SONIDOS[id].receta ? resto : { ...resto, [id]: r })
+    const { [id]: _, ...resto } = p.sonidos[p.familia] ?? {}
+    setPersonal('sonidos', { ...p.sonidos, [p.familia]: r === sonidosDe(p.familia)[id].receta ? resto : { ...resto, [id]: r } })
     oirMomento(id, r)
   }
 
   return (
-    <Seccion id="sonido" titulo="Sonido" nota="Cada momento del turno suena con un sonido de React Bits · Sound Lab. Nada suena antes del primer toque y nunca dos a la vez.">
+    <Seccion id="sonido" titulo="Sonido" nota="Cada momento del turno suena con un sonido de biblioteca; ninguno se hizo aquí. Nada suena antes del primer toque y nunca dos a la vez.">
+      <Campo nombre="Familia" nota={FAMILIAS[p.familia].nota}>
+        <Segmentado
+          etiqueta="Familia de sonidos"
+          opciones={FAMILIAS_PANEL}
+          valor={p.familia}
+          alCambiar={(v: Familia) => {
+            parar()
+            setPersonal('familia', v)
+            // Lo primero que se oye de una familia es su cobro: es donde más se distinguen.
+            oirMomento('cobro')
+          }}
+          talla="md"
+        />
+      </Campo>
       <Campo nombre="Este aparato" nota={NOTA_PERFIL[p.sonido]}>
         <Segmentado
           etiqueta="Cómo suena este aparato"
@@ -92,22 +108,24 @@ export function Sonido() {
         />
       </Campo>
       <CampoDeslizador nombre="Volumen" clave="volumen" valor={p.volumen} alCambiar={volumen} mostrar={(v) => `${v}`} decir={(v) => `${v} de 100`} />
-      <Campo nombre="Teclado de cifras" nota="Cada tecla del cobro, del conteo y de las cifras propias. Borrar suena con la misma tecla, más grave.">
-        <Segmentado
-          etiqueta="Sonido del teclado de cifras"
-          opciones={TECLADOS_PANEL}
-          valor={p.teclado}
-          alCambiar={(v: Teclado) => {
-            setPersonal('teclado', v)
-            oir(v, SONIDOS.tecla.afinado)
-          }}
-          talla="md"
-        />
-      </Campo>
+      {conTeclado(p.familia) && (
+        <Campo nombre="Teclado de cifras" nota="Cada tecla del cobro, del conteo y de las cifras propias. Borrar suena con la misma tecla, más grave.">
+          <Segmentado
+            etiqueta="Sonido del teclado de cifras"
+            opciones={TECLADOS_PANEL}
+            valor={p.teclado}
+            alCambiar={(v: Teclado) => {
+              setPersonal('teclado', v)
+              oir(v, sonidosDe(p.familia).tecla.afinado)
+            }}
+            talla="md"
+          />
+        </Campo>
+      )}
       <Vibracion_ />
       <Campo
         nombre="Momentos"
-        nota="El botón de cada uno lo hace sonar; su nombre abre los otros sonidos que le quedan."
+        nota={`El botón de cada uno lo hace sonar; su nombre abre los otros sonidos de ${FAMILIAS[p.familia].nombre} que le quedan.`}
         extra={
           <Boton tono="secundario" talla="chico" antes={turno ? StopIcon : PlayIcon} onClick={oirTurno} aria-pressed={turno}>
             {turno ? 'Parar' : 'Oír un turno'}
@@ -119,7 +137,7 @@ export function Sonido() {
             <p className="a-sonidos-grupo-nombre">{g.nombre}</p>
             <ul className="a-sonidos">
               {MOMENTO_IDS.filter((id) => MOMENTOS[id].grupo === g.id).map((id) => (
-                <Fila key={id} id={id} receta={sonidoDe(id, p.teclado, p.sonidos).receta} abierta={abierto === id} alAbrir={() => setAbierto(abierto === id ? null : id)} alElegir={(r) => elegir(id, r)} />
+                <Fila key={id} id={id} familia={p.familia} receta={sonidoDe(id, p.familia, p.teclado, p.sonidos).receta} abierta={abierto === id} alAbrir={() => setAbierto(abierto === id ? null : id)} alElegir={(r) => elegir(id, r)} />
               ))}
             </ul>
           </div>
@@ -151,10 +169,10 @@ function Vibracion_() {
   )
 }
 
-function Fila({ id, receta, abierta, alAbrir, alElegir }: { id: MomentoId; receta: Receta; abierta: boolean; alAbrir: () => void; alElegir: (r: Receta) => void }) {
+function Fila({ id, familia, receta, abierta, alAbrir, alElegir }: { id: MomentoId; familia: Familia; receta: Receta; abierta: boolean; alAbrir: () => void; alElegir: (r: Receta) => void }) {
   const { titulo } = MOMENTOS[id]
-  const s = SONIDOS[id]
-  const puede = cambiable(id)
+  const s = sonidosDe(familia)[id]
+  const puede = cambiable(id, familia)
   const nombre = (
     <>
       <span className="min-w-0 truncate">{titulo}</span>

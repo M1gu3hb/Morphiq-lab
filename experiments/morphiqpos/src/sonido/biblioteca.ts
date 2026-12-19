@@ -1,13 +1,75 @@
+import { direccion, muestra, type Muestra } from './muestras'
 import type { Recipe } from './sound-lab/react-bits-sound'
 
-// Los sonidos de React Bits · Sound Lab que trae Morphiq POS (copiados tal cual del registro en `sound-lab/`;
-// licencia y versión en LICENCIA-SOUND-LAB.md). Se cargan sólo cuando hacen falta: casi todos pesan menos de
-// 1 KB; Keycap, Thock y Chiclet traen sus muestras y pesan más. El nombre es el de la biblioteca; la nota, lo
-// que se oye, para elegir en el panel sin tener que oírlos todos.
+// LA BIBLIOTECA: todos los sonidos que Morphiq POS puede tocar, de tres bibliotecas ajenas. Ninguno se creó aquí.
+//   · SND · «SND02 piano» (snd.dev): archivos de piano, en assets/sonidos/seda/. Licencia en LICENCIA-SND.md.
+//   · Android · sonidos de sistema de AOSP: archivos, en assets/sonidos/cine/. Licencia en LICENCIA-AOSP.md.
+//   · React Bits · Sound Lab: recetas copiadas tal cual del registro en `sound-lab/`. Licencia en LICENCIA-SOUND-LAB.md.
+// Se cargan sólo cuando hacen falta. El nombre es el de su biblioteca; la nota, lo que se oye, para elegir en el
+// panel sin tener que oírlos todos. Las muestras dicen además cómo se afinan (muestras.ts): sonoridad, ataque,
+// cola, filtro y sala. Qué suena en cada momento lo deciden las familias (familias/*.ts).
 
 type Entrada = { nombre: string; nota: string; carga: () => Promise<{ default: Recipe }> }
 
+/** Las direcciones de todos los archivos de sonido: site/pwa.ts los manda guardar para que suenen sin internet. */
+export const ARCHIVOS_DE_SONIDO: string[] = []
+
+const archivo = (m: Muestra) => {
+  ARCHIVOS_DE_SONIDO.push(...m.archivos.map(direccion))
+  return () => muestra(m).then((r) => ({ default: r }))
+}
+const varios = (base: string, n: number) => Array.from({ length: n }, (_, i) => `${base}-${i + 1}`)
+
 export const BIBLIOTECA = {
+  // ── SND02 piano (SND, snd.dev). Todo el kit está en do mayor: por eso se puede subir y bajar sin desentonar. ──
+  sndTap: { nombre: 'Tap', nota: 'Un toque de piano apagado, grave y redondo. Cinco tomas.', carga: archivo({ archivos: varios('seda/tap', 5), sonoridad: -21, ataque: 3, sala: [0.05, 0.25] }) },
+  sndType: { nombre: 'Type', nota: 'Una tecla de piano apagada, un poco más clara. Cinco tomas.', carga: archivo({ archivos: varios('seda/type', 5), sonoridad: -21, ataque: 3, sala: [0.05, 0.22] }) },
+  sndSelect: { nombre: 'Select', nota: 'Dos notas de piano casi juntas, cortas.', carga: archivo({ archivos: ['seda/select'], sonoridad: -21, ataque: 2, sala: [0.06, 0.25] }) },
+  sndButton: { nombre: 'Button', nota: 'Una nota de piano clara (do), sola.', carga: archivo({ archivos: ['seda/button'], sonoridad: -19.5, corte: [0.32, 0.2], sala: [0.08, 0.35] }) },
+  sndOn: { nombre: 'Toggle on', nota: 'Dos notas de piano que suben (do, sol).', carga: archivo({ archivos: ['seda/toggle-on'], sonoridad: -20, sala: [0.07, 0.3] }) },
+  sndOff: { nombre: 'Toggle off', nota: 'Las mismas dos notas, bajando (sol, do).', carga: archivo({ archivos: ['seda/toggle-off'], sonoridad: -20, sala: [0.07, 0.3] }) },
+  sndUp: { nombre: 'Transition up', nota: 'Una quinta de piano que sube y se queda sonando.', carga: archivo({ archivos: ['seda/transition-up'], sonoridad: -19, corte: [0.6, 0.15], sala: [0.12, 0.6] }) },
+  sndDown: { nombre: 'Transition down', nota: 'La misma quinta, bajando y asentándose.', carga: archivo({ archivos: ['seda/transition-down'], sonoridad: -19, corte: [0.58, 0.14], sala: [0.12, 0.6] }) },
+  sndCaution: { nombre: 'Caution', nota: 'Una nota de piano tensa, que avisa.', carga: archivo({ archivos: ['seda/caution'], sonoridad: -19, sala: [0.08, 0.35] }) },
+  sndDisabled: { nombre: 'Disabled', nota: 'Dos notas pegadas y graves, cortas: así no.', carga: archivo({ archivos: ['seda/disabled'], sonoridad: -19.5, sala: [0.06, 0.3] }) },
+  sndNotification: { nombre: 'Notification', nota: 'Una nota aguda de piano que se repite, con cola.', carga: archivo({ archivos: ['seda/notification'], sonoridad: -17.5, corte: [0.85, 0.35], suaviza: 6500, sala: [0.12, 0.5] }) },
+  sndCelebration: { nombre: 'Celebration', nota: 'Un acorde de do mayor que crece y deja destellos arriba.', carga: archivo({ archivos: ['seda/celebration'], sonoridad: -17, corte: [2.2, 0.4], sala: [0.14, 0.6] }) },
+  sndProgress: { nombre: 'Progress', nota: 'Una nota de piano sostenida (si), que queda en el aire.', carga: archivo({ archivos: ['seda/progress'], sonoridad: -19.5, corte: [0.45, 0.5], sala: [0.1, 0.5] }) },
+  sndRingtone: { nombre: 'Ringtone', nota: 'Una frase de piano que sube: llaman.', carga: archivo({ archivos: ['seda/ringtone'], sonoridad: -17.5, corte: [1.5, 0.15], sala: [0.1, 0.5] }) },
+  sndSwipe: { nombre: 'Swipe', nota: 'Un roce de aire, filtrado para que no raspe. Tres tomas.', carga: archivo({ archivos: varios('seda/swipe', 3), sonoridad: -23, ataque: 8, suaviza: 3000, sala: [0.05, 0.2] }) },
+
+  // ── Android, sonidos de sistema de AOSP (frameworks/base/data/sounds). Con el nombre que traen. ──
+  aospTick: { nombre: 'Effect Tick', nota: 'Un tic grave, mínimo.', carga: archivo({ archivos: ['cine/tick'], sonoridad: -22 }) },
+  aospKey: { nombre: 'Keypress Standard', nota: 'Una tecla redonda y muy corta.', carga: archivo({ archivos: ['cine/keypress-standard'], sonoridad: -21.5 }) },
+  aospDelete: { nombre: 'Keypress Delete', nota: 'La misma tecla, más grave: borrar.', carga: archivo({ archivos: ['cine/keypress-delete'], sonoridad: -21 }) },
+  aospSpace: { nombre: 'Keypress Spacebar', nota: 'Un pop redondo que baja un poco.', carga: archivo({ archivos: ['cine/keypress-spacebar'], sonoridad: -20, sala: [0.05, 0.25] }) },
+  aospReturn: { nombre: 'Keypress Return', nota: 'Un punto agudo y suave, diminuto.', carga: archivo({ archivos: ['cine/keypress-return'], sonoridad: -22 }) },
+  aospInvalid: { nombre: 'Keypress Invalid', nota: 'Un golpe sordo y grave: no entra.', carga: archivo({ archivos: ['cine/keypress-invalid'], sonoridad: -19.5 }) },
+  aospTrusted: { nombre: 'Trusted', nota: 'Una gota corta y afinada.', carga: archivo({ archivos: ['cine/trusted'], sonoridad: -21, sala: [0.05, 0.25] }) },
+  aospLock: { nombre: 'Lock', nota: 'Dos toques suaves que suben.', carga: archivo({ archivos: ['cine/lock'], sonoridad: -20, sala: [0.06, 0.3] }) },
+  aospUnlock: { nombre: 'Unlock', nota: 'Los dos toques, bajando.', carga: archivo({ archivos: ['cine/unlock'], sonoridad: -20, sala: [0.06, 0.3] }) },
+  aospInCall: { nombre: 'In-Call Notification', nota: 'Un tono suave y redondo, solo.', carga: archivo({ archivos: ['cine/in-call'], sonoridad: -20, sala: [0.1, 0.45] }) },
+  aospUndock: { nombre: 'Undock', nota: 'Algo que se suelta: de agudo a medio.', carga: archivo({ archivos: ['cine/undock'], sonoridad: -21, suaviza: 5000, sala: [0.06, 0.3] }) },
+  aospDock: { nombre: 'Dock', nota: 'Un golpe muy grave: se asienta. En un teléfono casi no se oye.', carga: archivo({ archivos: ['cine/dock'], sonoridad: -19 }) },
+  aospWireless: { nombre: 'Wireless Charging', nota: 'Dos notas que suben y arrancan algo.', carga: archivo({ archivos: ['cine/wireless-charging'], sonoridad: -19, sala: [0.14, 0.7] }) },
+  aospNfcInitiated: { nombre: 'NFC Initiated', nota: 'Una frase corta de dos cosas que se encuentran.', carga: archivo({ archivos: ['cine/nfc-initiated'], sonoridad: -19, sala: [0.12, 0.6] }) },
+  aospNfcFailure: { nombre: 'NFC Failure', nota: 'Una frase que cae: no se pudo.', carga: archivo({ archivos: ['cine/nfc-failure'], sonoridad: -18.5, sala: [0.1, 0.5] }) },
+  aospTransferOut: { nombre: 'NFC Transfer Initiated', nota: 'Una frase que se va, con cuerpo grave.', carga: archivo({ archivos: ['cine/nfc-transfer-initiated'], sonoridad: -19, sala: [0.14, 0.7] }) },
+  aospTransferDone: { nombre: 'NFC Transfer Complete', nota: 'La frase que vuelve y se asienta: llegó.', carga: archivo({ archivos: ['cine/nfc-transfer-complete'], sonoridad: -20, sala: [0.14, 0.7] }) },
+  aospAriel: { nombre: 'Ariel', nota: 'Dos notas limpias que suben, con la cola más larga.', carga: archivo({ archivos: ['cine/ariel'], sonoridad: -17.5, sala: [0.18, 0.9] }) },
+  aospCarme: { nombre: 'Carme', nota: 'Dos notas agudas que suben, cortas: un timbre de pase.', carga: archivo({ archivos: ['cine/carme'], sonoridad: -18, suaviza: 7000, sala: [0.16, 0.9] }) },
+  aospCeres: { nombre: 'Ceres', nota: 'Un acorde grave y cálido que se queda.', carga: archivo({ archivos: ['cine/ceres'], sonoridad: -18, sala: [0.16, 0.8] }) },
+  aospElara: { nombre: 'Elara', nota: 'Una ola que crece despacio y se abre.', carga: archivo({ archivos: ['cine/elara'], sonoridad: -17.5, sala: [0.2, 0.9] }) },
+  aospEuropa: { nombre: 'Europa', nota: 'Una llamada en dos tiempos.', carga: archivo({ archivos: ['cine/europa'], sonoridad: -17.5, sala: [0.16, 0.9] }) },
+  aospIapetus: { nombre: 'Iapetus', nota: 'Dos notas que resuelven, breves.', carga: archivo({ archivos: ['cine/iapetus'], sonoridad: -18.5, sala: [0.14, 0.8] }) },
+  aospIo: { nombre: 'Io', nota: 'Un arpegio que sube paso a paso.', carga: archivo({ archivos: ['cine/io'], sonoridad: -17.5, sala: [0.16, 0.8] }) },
+  aospRhea: { nombre: 'Rhea', nota: 'Un brillo suave que sube despacio.', carga: archivo({ archivos: ['cine/rhea'], sonoridad: -19, suaviza: 7000, sala: [0.16, 0.9] }) },
+  aospSalacia: { nombre: 'Salacia', nota: 'Un arpegio que sube y se asienta en una nota larga.', carga: archivo({ archivos: ['cine/salacia'], sonoridad: -17, sala: [0.22, 1.1] }) },
+  aospTethys: { nombre: 'Tethys', nota: 'Un arpegio brillante que sube y queda sonando.', carga: archivo({ archivos: ['cine/tethys'], sonoridad: -17, sala: [0.2, 0.9] }) },
+  aospTitan: { nombre: 'Titan', nota: 'Un destello agudo y un acorde: algo entra.', carga: archivo({ archivos: ['cine/titan'], sonoridad: -17, suaviza: 7500, sala: [0.16, 0.9] }) },
+
+  // ── React Bits · Sound Lab (recetas del registro, sin tocar). Casi todas pesan menos de 1 KB; Keycap, Thock y ──
+  // ── Chiclet traen sus muestras y pesan más. ──
   felt: { nombre: 'Felt', nota: 'Un toque apagado y acolchado.', carga: () => import('./sound-lab/felt') },
   pebble: { nombre: 'Pebble', nota: 'Un toque suave y redondo, para lo principal.', carga: () => import('./sound-lab/pebble') },
   puff: { nombre: 'Puff', nota: 'Un soplo sin tono, mínimo.', carga: () => import('./sound-lab/puff') },

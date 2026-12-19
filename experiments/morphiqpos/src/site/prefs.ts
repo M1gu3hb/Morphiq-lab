@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { ESTILOS_FONDO, REVELACIONES, type EstiloFondo, type Revelacion } from '~/fondo/malla'
 import type { MomentoId } from '~/momentos'
 import { esReceta, type Receta } from '~/sonido/biblioteca'
-import { cambiable, SONIDOS, TECLADO_DE_FABRICA, TECLADOS, type Teclado } from '~/sonido/mapa'
+import { cambiable, FAMILIA_DE_FABRICA, FAMILIA_IDS, sonidosDe, TECLADO_DE_FABRICA, TECLADOS, type CambiosDeSonido, type Familia, type Teclado } from '~/sonido/mapa'
 import type { Movimiento, PaletaId, Tema } from '~/tokens'
 
 // Lo que el visitante elige en Morphiq POS y se recuerda: tema, intensidad de movimiento, paleta fija (o la de
@@ -162,12 +162,13 @@ export type Personal = {
   lateral: Lateral
   /** Cómo se abre el gradiente al entrar con el PIN: desde el teclado (iris), subiendo (domo) o en diagonal (cortina). */
   revelacion: Revelacion
-  /** El sonido (sonido/gestor.ts): perfil, volumen 0–100, el teclado de cifras y lo cambiado en cada momento. */
+  /** El sonido (sonido/gestor.ts): la familia, el perfil, el volumen 0–100, el teclado de cifras (Sound Lab) y lo cambiado. */
+  familia: Familia
   sonido: PerfilSonido
   volumen: number
   teclado: Teclado
-  /** Sólo lo que difiere de fábrica: momento → receta de sus opciones. */
-  sonidos: Partial<Record<MomentoId, Receta>>
+  /** Sólo lo que difiere de fábrica, por familia: momento → sonido de sus opciones. */
+  sonidos: CambiosDeSonido
   /** Este aparato (panel → «Este aparato»): vibrar, no dejar que la pantalla se apague y avisar con la app cerrada. */
   vibracion: Vibracion
   pantallaEncendida: PantallaEncendida
@@ -246,6 +247,7 @@ export const PERSONAL_DEF: Readonly<Personal> = Object.freeze({
   navegacion: 'auto',
   lateral: 'auto',
   revelacion: 'iris',
+  familia: FAMILIA_DE_FABRICA,
   sonido: 'suave',
   volumen: 70,
   teclado: TECLADO_DE_FABRICA,
@@ -378,18 +380,30 @@ function validar(k: keyof Personal, v: unknown): unknown {
       return uno(v, CABECERAS)
     case 'leyendaMesas':
       return uno(v, LEYENDAS_MESAS)
+    case 'familia':
+      return uno(v, FAMILIA_IDS)
     case 'sonido':
       return uno(v, PERFILES_SONIDO)
     case 'teclado':
       return uno(v, TECLADOS)
     case 'sonidos': {
       if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined
-      // Sólo momentos que existen, con una receta de sus opciones y distinta a la de fábrica.
-      const r: Partial<Record<MomentoId, Receta>> = {}
-      for (const [id, receta] of Object.entries(v as Record<string, unknown>)) {
-        if (!Object.hasOwn(SONIDOS, id) || !esReceta(receta)) continue
-        const m = id as MomentoId
-        if (cambiable(m) && SONIDOS[m].otros.includes(receta) && receta !== SONIDOS[m].receta) r[m] = receta
+      // Lo guardado antes de que hubiera familias (momento → receta) era de Sound Lab.
+      const o = v as Record<string, unknown>
+      const porFamilia = Object.keys(o).some((k) => (FAMILIA_IDS as string[]).includes(k)) ? o : { soundLab: o }
+      // Sólo momentos que existen, con un sonido de sus opciones y distinto al de fábrica.
+      const r: CambiosDeSonido = {}
+      for (const f of FAMILIA_IDS) {
+        const de = porFamilia[f]
+        if (typeof de !== 'object' || de === null || Array.isArray(de)) continue
+        const sonidos = sonidosDe(f)
+        const limpio: Partial<Record<MomentoId, Receta>> = {}
+        for (const [id, receta] of Object.entries(de as Record<string, unknown>)) {
+          if (!Object.hasOwn(sonidos, id) || !esReceta(receta)) continue
+          const m = id as MomentoId
+          if (cambiable(m, f) && sonidos[m].otros.includes(receta) && receta !== sonidos[m].receta) limpio[m] = receta
+        }
+        if (Object.keys(limpio).length) r[f] = limpio
       }
       return r
     }
