@@ -5,11 +5,15 @@
 // sin internet se sigue usando (las pantallas ya están guardadas) y al abrirla sin conexión sale «Sin internet» con la
 // cara del POS, que vuelve sola cuando regresa la red.
 //
-// Dos guardados:
+// Tres guardados:
 //  · inmutables: los trozos con hash (`js/chunk-*.js`) y las fuentes. Nunca cambian: primero el guardado. No se borran
 //    al cambiar de versión (una pestaña vieja puede pedir un trozo de antes), sólo se recortan a los más recientes.
 //  · vivos: app.js, app.css, head.js, el manifiesto y los íconos. Pueden cambiar con cada publicación: primero la red,
 //    el guardado si no hay.
+//  · sonidos: los archivos de audio de las familias (assets/sonidos/<familia>/*.wav). Tampoco cambian (si uno
+//    cambia, cambia `SONIDOS` y se bajan de nuevo): primero el guardado. Van aparte para que no compitan por
+//    lugar con los trozos de código. Los de la familia puesta los baja el gestor tras el primer toque; los demás los
+//    manda guardar la página en ratos libres (site/pwa.ts). Así, sin internet el POS sigue sonando.
 // Lo que la página ya bajó antes de que este service worker la cuidara (la primera visita) se lo pasa ella con un
 // mensaje y aquí se guarda. `__BUILD__` es la versión del build (scripts/build.mjs): cada publicación trae uno nuevo,
 // que entra solo y tira el guardado vivo de la anterior.
@@ -17,6 +21,7 @@
 const VERSION = `morphiqpos-${__BUILD__}`
 const INMUTABLES = 'morphiqpos-inmutables'
 const VIVOS = `${VERSION}-vivos`
+const SONIDOS = 'morphiqpos-sonidos-1'
 const TOPE_INMUTABLES = 160
 const ALCANCE = '/morphiqpos'
 
@@ -25,6 +30,7 @@ const ALCANCE = '/morphiqpos'
 const guardable = (res) => res.ok && res.type === 'basic' && !/text\/html/.test(res.headers.get('content-type') || '')
 
 const esInmutable = (p) => /^\/morphiqpos\/js\/chunk-[\w-]+\.js$/.test(p) || /^\/fonts\/[\w-]+\.woff2$/.test(p)
+const esSonido = (p) => /^\/morphiqpos\/assets\/sonidos\/[\w-]+\/[\w-]+\.wav$/.test(p)
 const esVivo = (p) =>
   /^\/morphiqpos\/(js\/app\.js|css\/[\w-]+\.css|assets\/(head\.js|manifest\.webmanifest|iconos\/[\w-]+\.png))$/.test(p) ||
   p === '/fonts.css' ||
@@ -39,7 +45,7 @@ self.addEventListener('install', () => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      for (const nombre of await caches.keys()) if (nombre.startsWith('morphiqpos-') && nombre !== INMUTABLES && nombre !== VIVOS) await caches.delete(nombre)
+      for (const nombre of await caches.keys()) if (nombre.startsWith('morphiqpos-') && nombre !== INMUTABLES && nombre !== VIVOS && nombre !== SONIDOS) await caches.delete(nombre)
       if (self.registration.navigationPreload) await self.registration.navigationPreload.enable().catch(() => {})
       await self.clients.claim()
     })(),
@@ -67,7 +73,8 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (url.search) return
-  if (esInmutable(p)) event.respondWith(primeroGuardado(req))
+  if (esInmutable(p)) event.respondWith(primeroGuardado(req, INMUTABLES))
+  else if (esSonido(p)) event.respondWith(primeroGuardado(req, SONIDOS))
   else if (esVivo(p)) event.respondWith(primeroRed(req))
 })
 
@@ -87,10 +94,10 @@ self.addEventListener('message', (event) => {
         }
         if (url.origin !== location.origin || url.search) return
         const p = url.pathname
-        const nombre = esInmutable(p) ? INMUTABLES : esVivo(p) ? VIVOS : null
+        const nombre = esInmutable(p) ? INMUTABLES : esSonido(p) ? SONIDOS : esVivo(p) ? VIVOS : null
         if (!nombre) return
         const cache = await caches.open(nombre)
-        if (nombre === INMUTABLES && (await cache.match(p))) return
+        if (nombre !== VIVOS && (await cache.match(p))) return
         try {
           const res = await fetch(p, { cache: 'no-cache' })
           if (guardable(res)) await cache.put(p, res)
@@ -121,14 +128,14 @@ self.addEventListener('notificationclick', (event) => {
   )
 })
 
-async function primeroGuardado(req) {
-  const guardado = await caches.match(req, { cacheName: INMUTABLES })
+async function primeroGuardado(req, nombre) {
+  const guardado = await caches.match(req, { cacheName: nombre })
   if (guardado) return guardado
   const res = await fetch(req)
   if (guardable(res)) {
-    const cache = await caches.open(INMUTABLES)
+    const cache = await caches.open(nombre)
     await cache.put(req, res.clone()).catch(() => {})
-    recortar(cache)
+    if (nombre === INMUTABLES) recortar(cache)
   }
   return res
 }

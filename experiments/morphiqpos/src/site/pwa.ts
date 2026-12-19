@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { ARCHIVOS_DE_SONIDO } from '~/sonido/biblioteca'
+
 import { esIos } from './capacidades'
 import { puente } from './puente'
 import { mesaDelCodigo, pedirMesa } from './qr'
@@ -11,9 +13,11 @@ import { RUTAS, type RutaId } from './routes'
 // · Sabe si corre instalada (pantalla de inicio, ventana propia) o dentro del .exe y del .apk (`window.MorphiqApp`).
 // · Guarda el aviso de instalación de Chrome para ofrecer «Instalar app» desde el POS (y no la barrita del navegador).
 // · Registra el service worker (src/standalone/sw.js → /morphiqpos/js/sw.js) después de cargar, y NUNCA dentro del
-//   .exe o del .apk: ahí el modo sin internet es de la app, y dos dueños se pelearían.
-// · Ya cuidada por el service worker, baja el código de todas las pantallas en los ratos libres (salvo con «ahorro de
-//   datos»): así, si se va el internet con el POS abierto, se puede ir a cualquier pantalla, no sólo a las ya vistas.
+//   .exe o del .apk: ahí el modo sin internet es de la app, y dos dueños se pelearían. Ahí sólo se bajan, en los
+//   ratos libres, las pantallas y los sonidos, que el servidor marca como inmutables y la app conserva.
+// · Ya cuidada por el service worker, baja el código de todas las pantallas y los sonidos de las tres familias en los
+//   ratos libres (salvo con «ahorro de datos»): así, si se va el internet con el POS abierto, se puede ir a cualquier
+//   pantalla, no sólo a las ya vistas, y todo sigue sonando.
 // · Lo que bajó antes de que el service worker la cuidara (la primera visita) se lo pasa para que lo guarde.
 // · Un aviso del sistema que se toca (site/avisos-fuera.ts) trae el POS al frente y aquí se va a su pantalla.
 
@@ -98,14 +102,29 @@ export async function instalar(): Promise<'aceptada' | 'rechazada' | null> {
   }
 }
 
-/** Baja el código de todas las pantallas, una por una y en los ratos libres (con red). */
-function calentar() {
+/**
+ * Baja el código de todas las pantallas, una por una y en los ratos libres (con red). Después guarda los sonidos
+ * de las tres familias, de seis en seis: la que está puesta ya la bajó el gestor, y así las otras dos también
+ * suenan sin internet.
+ */
+function calentar(sw: ServiceWorker | null) {
   const libre: (cb: () => void) => void = 'requestIdleCallback' in window ? (cb) => requestIdleCallback(cb, { timeout: 900 }) : (cb) => setTimeout(cb, 300)
   const faltan = Object.keys(RUTAS) as RutaId[]
+  const sonidos = [...ARCHIVOS_DE_SONIDO]
   const siguiente = () => {
+    // Sin red se espera a que vuelva, y sigue donde iba.
+    if (!navigator.onLine) return void window.addEventListener('online', siguiente, { once: true })
     const k = faltan.shift()
-    if (k === undefined || !navigator.onLine) return
-    libre(() => void precargar(k).then(siguiente))
+    if (k !== undefined) return libre(() => void precargar(k).then(siguiente))
+    const tanda = sonidos.splice(0, 6)
+    if (!tanda.length) return
+    libre(() => {
+      // Dentro del .exe o del .apk no hay service worker: se piden y quedan en el guardado de la propia app (el
+      // servidor los marca como inmutables, igual que los trozos de código).
+      if (sw) sw.postMessage({ tipo: 'guardar', urls: tanda })
+      else for (const u of tanda) void fetch(u).catch(() => undefined)
+      setTimeout(siguiente, 600)
+    })
   }
   siguiente()
 }
@@ -117,8 +136,12 @@ async function quitarRegistros() {
 }
 
 async function registrar() {
+  const ahorro = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true
+  if (puente()) {
+    if (!ahorro) calentar(null)
+    return quitarRegistros()
+  }
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return
-  if (puente()) return quitarRegistros()
   try {
     await navigator.serviceWorker.register(SW, { scope: ALCANCE, updateViaCache: 'none' })
   } catch {
@@ -130,8 +153,7 @@ async function registrar() {
   // Lo de esta primera carga pasó por la red sin el service worker: que lo guarde ahora (sólo toma lo suyo).
   const urls = performance.getEntriesByType('resource').map((e) => e.name)
   reg.active?.postMessage({ tipo: 'guardar', urls })
-  const ahorro = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true
-  if (!ahorro) calentar()
+  if (!ahorro) calentar(reg.active)
 }
 
 /** Lleva a la pantalla de una dirección del POS (la de un aviso tocado), y abre su mesa si trae `?mesa=`. */
