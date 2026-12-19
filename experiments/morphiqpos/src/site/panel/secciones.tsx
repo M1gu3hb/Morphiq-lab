@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 
+import { GUIAS } from '~/data/guias'
 import { CATEGORIAS } from '~/data/menu'
 import { useFondoMedida } from '~/fondo/fondo'
 import { mallaCss, type EstiloFondo } from '~/fondo/malla'
@@ -30,6 +31,7 @@ import {
   usePrefs,
   type Alcance,
   type Cabecera,
+  type CajaAlEmpezar,
   type CambioCifras,
   type LeyendaMesas,
   type DireccionRelleno,
@@ -39,6 +41,7 @@ import {
   type FiltroCocina,
   type FormaPago,
   type Lateral,
+  type ModoDividir,
   type ModoFondo,
   type Navegacion,
   type Revelacion,
@@ -50,11 +53,14 @@ import {
   type Transicion,
   type VidrioBarra,
 } from '../prefs'
+import { reponerGuias, verGuia } from '../guias'
 import { useNav } from '../nav'
 import { salir, usePersona } from '../persona'
-import { usePaletaPantalla } from '../router'
+import { usePaletaPantalla, useRuta } from '../router'
+import { ponerCajaDeEjemplo } from '../sesion'
 import { ANIMACIONES_PANEL } from './animaciones'
 import { medirCambio } from './costo'
+import { cerrarPanel } from './estado'
 import { Campo, CampoDeslizador, Costo, Opciones, Seccion, Tejas, type NivelCosto } from './piezas'
 import { Aparato } from './aparato'
 import { RespuestaDelFondo } from './fondo'
@@ -753,6 +759,87 @@ function IdaYVuelta() {
   )
 }
 
+// ─── Caja y gerencia (ronda 5) ──────────────────────────────────────────────
+
+const CAJAS: readonly { value: CajaAlEmpezar; label: string }[] = [
+  { value: 'abierta', label: 'Abierta' },
+  { value: 'cerrada', label: 'Cerrada' },
+]
+const DIVISIONES: readonly { value: ModoDividir; label: string }[] = [
+  { value: 'iguales', label: 'Partes iguales' },
+  { value: 'platillos', label: 'Cada quien lo suyo' },
+]
+
+function CajaYGerencia() {
+  const p = usePrefs()
+  return (
+    <Seccion id="caja" titulo="Caja y gerencia" nota="Con qué caja empieza el turno de ejemplo, hasta dónde descuenta quien cobra sin pedir permiso y cómo se parte una cuenta.">
+      <Campo nombre="La caja al empezar" nota={p.cajaAlEmpezar === 'cerrada' ? 'Cobrar y Corte piden abrir el turno: quién abre y con cuánto fondo.' : 'El turno ya está abierto, con su fondo y un par de movimientos.'}>
+        <Segmentado
+          etiqueta="La caja al empezar"
+          opciones={CAJAS}
+          valor={p.cajaAlEmpezar}
+          alCambiar={(v) => {
+            setPersonal('cajaAlEmpezar', v)
+            ponerCajaDeEjemplo(v === 'abierta')
+          }}
+          talla="md"
+        />
+      </Campo>
+      <CampoDeslizador
+        nombre="Descuento sin pedir permiso"
+        nota={p.topeDescuento === 0 ? 'Cualquier descuento pide el PIN de gerencia.' : 'Arriba de esto, el descuento pide el PIN de gerencia. Las cortesías y las cancelaciones lo piden siempre.'}
+        clave="topeDescuento"
+        valor={p.topeDescuento}
+        alCambiar={(v) => setPersonal('topeDescuento', v)}
+        mostrar={(v) => `${v} %`}
+        decir={(v) => `${v} por ciento`}
+      />
+      <Campo nombre="Dividir la cuenta" nota="Con qué empieza al pasar de una cuenta a varias. En Cobrar se cambia cuando haga falta.">
+        <Segmentado etiqueta="Cómo se divide la cuenta" opciones={DIVISIONES} valor={p.dividir} alCambiar={(v) => setPersonal('dividir', v)} talla="md" />
+      </Campo>
+    </Seccion>
+  )
+}
+
+// ─── Ayuda (ronda 5) ────────────────────────────────────────────────────────
+
+function Ayuda() {
+  const { guias } = usePrefs()
+  const ruta = useRuta()
+  const guia = GUIAS[ruta]
+  return (
+    <Seccion id="ayuda" titulo="Ayuda" nota="La primera vez que alguien llega a una pantalla, una guía corta señala lo que importa. Se puede saltar, y aquí se vuelve a ver.">
+      <FilaInterruptor titulo="Guías de primera vez" nota="Dos o tres pasos por pantalla, una sola vez en este aparato." activo={guias} alCambiar={(v) => setPersonal('guias', v)} />
+      <Campo nombre="Verlas otra vez" nota={guia ? `Estás en ${guia.nombre}: su guía sale al cerrar este panel.` : 'Esta pantalla no tiene guía. Entra a Mesas, Orden, Cocina, Cobrar o Corte.'}>
+        <div className="flex flex-wrap gap-2">
+          <Boton
+            tono="secundario"
+            talla="chico"
+            disabled={!guia}
+            onClick={() => {
+              cerrarPanel()
+              verGuia(ruta)
+            }}
+          >
+            Guía de esta pantalla
+          </Boton>
+          <Boton
+            tono="fantasma"
+            talla="chico"
+            onClick={() => {
+              reponerGuias()
+              avisar({ titulo: 'Las guías vuelven a salir', detalle: 'Una vez en cada pantalla, al entrar.' })
+            }}
+          >
+            Reponer todas
+          </Boton>
+        </div>
+      </Campo>
+    </Seccion>
+  )
+}
+
 // ─── 8 · Menús ──────────────────────────────────────────────────────────────
 
 function Menus() {
@@ -880,8 +967,10 @@ export const SECCIONES: { id: string; nombre: string; Vista: () => ReactNode }[]
   { id: 'estados', nombre: 'Estados y avisos', Vista: EstadosYAvisos },
   { id: 'impresora', nombre: 'Impresora', Vista: Impresora },
   { id: 'idavuelta', nombre: 'Cocina, terminal y red', Vista: IdaYVuelta },
+  { id: 'caja', nombre: 'Caja y gerencia', Vista: CajaYGerencia },
   { id: 'aparato', nombre: 'Este aparato', Vista: Aparato },
   { id: 'menus', nombre: 'Menús', Vista: Menus },
+  { id: 'ayuda', nombre: 'Ayuda', Vista: Ayuda },
   { id: 'rendimiento', nombre: 'Rendimiento', Vista: Rendimiento },
 ]
 

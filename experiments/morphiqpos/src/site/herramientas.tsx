@@ -1,5 +1,6 @@
-import { Cancel01Icon, Download04Icon, Logout03Icon, Moon02Icon, PreferenceHorizontalIcon, Settings01Icon, SmartPhone01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, Download04Icon, HelpCircleIcon, Logout03Icon, Moon02Icon, PreferenceHorizontalIcon, Settings01Icon, SmartPhone01Icon, Sun03Icon } from '@hugeicons/core-free-icons'
 
+import { GUIAS } from '~/data/guias'
 import { ganancia } from '~/sonido/gestor'
 import { probarVibracion } from '~/sonido/tacto'
 import { Ico } from '~/ui/base'
@@ -7,11 +8,13 @@ import { Menu, MenuBoton, MenuCasilla, MenuGrupo, MenuGrupoRadio, MenuLista, Men
 import { MOVIMIENTOS, type Movimiento } from '~/tokens'
 
 import { capacidades } from './capacidades'
+import { verGuia } from './guias'
 import { abrirPanel, alternarPanel, cerrarPanel, usePanelAbierto } from './panel/estado'
 import { usePantallaCompleta } from './pantalla-completa'
 import { salir, usePersona } from './persona'
 import { movimientoForzado, setMovimiento, setPersonal, usePrefs } from './prefs'
 import { instalar, useApp } from './pwa'
+import { useRuta } from './router'
 import { calentarTema, girarTema } from './tema'
 
 // LO QUE SE QUEDA A LA MANO: quién entró (y su salida), el tema y el engrane. Viven en la cabecera cuando la
@@ -34,6 +37,7 @@ function AjustesRapidos({ deLado }: { deLado?: boolean }) {
   const pantalla = usePantallaCompleta()
   const forzado = movimientoForzado()
   const app = useApp()
+  const ruta = useRuta()
   // Vibración: marcada si este aparato vibra ahora con lo elegido; al marcarla con el sonido apagado, vibra siempre.
   const c = capacidades()
   const vibra = vibracion === 'siempre' || (vibracion === 'conSonido' && sonido !== 'apagado' && ganancia() > 0)
@@ -86,6 +90,11 @@ function AjustesRapidos({ deLado }: { deLado?: boolean }) {
           </>
         )}
         <MenuRaya />
+        {GUIAS[ruta] && (
+          <MenuOpcion icono={HelpCircleIcon} onSelect={() => verGuia(ruta)}>
+            Guía de esta pantalla
+          </MenuOpcion>
+        )}
         <MenuOpcion icono={PreferenceHorizontalIcon} onSelect={() => (abierto ? cerrarPanel() : abrirPanel())}>
           {abierto ? 'Cerrar personalización' : 'Personalización…'}
         </MenuOpcion>
