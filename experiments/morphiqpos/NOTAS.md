@@ -2191,7 +2191,7 @@ guarda en `sessionStorage`: una pestaña es un turno abierto; al cerrar la app s
   saludo («Hola, Itzel · Mesera · Tu salón te espera»). El POS se monta debajo, sin verse, a los 190 ms
   (cuando el saludo ya se formó: si montar traba al aparato, traba sobre un cuadro terminado). Luego el
   gradiente se abre desde el centro del teclado y, con él, llega la paleta de la pantalla de destino.
-  Nada desaparece: el **logo** vuela a la cabecera (§12.3), el **saludo** se encoge hasta ser la ficha de la
+  Nada desaparece: el **logo** vuela a la cabecera, el **saludo** se encoge hasta ser la ficha de la
   persona, la **placa del teclado** suelta una hoja de vidrio que crece hasta ser la tarjeta mayor de la
   pantalla (el plano de mesas, la venta del día, la comanda) y la **gota** viaja a ser la marca de la
   parada activa en la navegación. Las tarjetas del destino entran escalonadas mientras tanto.
@@ -3062,3 +3062,19 @@ simplifican, y el nombre nunca se escribe con una tipografía parecida (sólo en
 - **El nombre es «MorphiqPOS»**, junto. Cambió en todo lo que se ve o lee un lector de pantalla. No cambiaron los
   identificadores: la ruta, las claves `morphiqpos-*`, el `id` del manifiesto ni el nombre del `.apk`.
 - **Sin red.** El service worker guarda también el `.ico`, las paletas y la animación de la carga.
+
+### 12.2 El logo en la interfaz
+
+- **Cabecera**: `full` en color a 54 px desde 640 px de ancho y a 40 px en el teléfono (cabe completo junto a los
+  botones a 390, 360 y 320 px), con la sucursal al lado. A 1194 px mide lo mismo que en la referencia: 15.5 % del
+  ancho.
+- **Barra lateral**: abierta, `full` a 48 px; plegada, `icon` a la medida exacta que tiene el símbolo dentro del
+  `full`. Al plegar, el símbolo no se mueve ni cambia de tamaño: sólo se va el nombre.
+- **`alto` es el del dibujo**, no el del archivo: los SVG traen aire para su sombra y `ui/logo.tsx` lo descuenta con
+  márgenes negativos. Así el logo empieza en la misma vertical que el título de la pantalla.
+- **`ALTO_MINIMO_LETRAS`** va por composición (26 px en `full`, 56 en `stack`, 15 en `word`): por debajo sale el
+  `icon`.
+- **Pintura `sobre-color`** (todo blanco), para degradados saturados.
+- **Contraste.** Se revisó en las seis paletas, claro y oscuro. En claro, el «POS» violeta queda en 2.9:1 sobre Uva y
+  Eléctrico y 3.4:1 sobre Brasa: es el más bajo, pero en blanco bajaría a 1.9:1 y en lila a 1.1:1. Se queda la
+  pintura normal, sin recuadro detrás.

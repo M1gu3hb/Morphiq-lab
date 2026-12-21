@@ -7,7 +7,7 @@ import { esNueva, faseDeComanda } from '~/data/cocina'
 import { NEGOCIO } from '~/data/restaurante'
 import { useFondoMedida } from '~/fondo/fondo'
 import { cx, Ico, useMedia, vars } from '~/ui/base'
-import { LogoMorphiq } from '~/ui/logo'
+import { LogoMorphiq, SIMBOLO_EN_FULL } from '~/ui/logo'
 import { Menu, MenuDisparo, MenuGrupo, MenuGrupoRadio, MenuLista, MenuRadio, MenuRotulo } from '~/ui/menus'
 
 import { esMia } from './cocina-avisa'
@@ -35,6 +35,9 @@ import { useSesion } from './sesion'
 // entienden). Si está en una de ésas, «Más» es su parada: lleva su ícono y su nombre. Lo pendiente (mesas que llaman, comida lista en el pase, comandas
 // nuevas en cocina) se dice con una cifra dentro de la parada, en un pozo del mismo material: nunca con un punto
 // de luz.
+
+/** El alto del logo en la barra abierta (px): lo que cabe a lo ancho junto al botón que la pliega. */
+const ALTO_LOGO = 48
 
 const PARADAS = ORDEN_RUTAS.map((id) => ({ id, nombre: RUTAS[id].corto, icono: RUTAS[id].icono, grupo: RUTAS[id].grupo }))
 
@@ -146,7 +149,7 @@ export function Navegacion() {
   return (
     // Fuera de la foto de página del kit (`data-glass-skip`): la foto pinta lo fijo al final, encima de todo, así que
     // el vidrio de un menú dentro de una hoja abierta mostraba los íconos de esta barra, que en pantalla quedan debajo.
-    <nav aria-label="Pantallas de Morphiq POS" className={cx('a-nav', lateral ? 'a-barra-lateral' : 'a-barra-flotante')} data-nav="" data-forma={forma} data-muchas={cuantas > 5 && !resume ? '' : undefined} data-glass-skip="">
+    <nav aria-label="Pantallas de MorphiqPOS" className={cx('a-nav', lateral ? 'a-barra-lateral' : 'a-barra-flotante')} data-nav="" data-forma={forma} data-muchas={cuantas > 5 && !resume ? '' : undefined} data-glass-skip="">
       {/* El vidrio: una placa detrás de todo. Antes de que el kit dibuje, y sin WebGL2, es el cristal lechoso del POS. */}
       <div aria-hidden className="a-nav-vidrio a-flotante" data-glass-host="" data-vidrio={vidrio ? '' : undefined}>
         {vidrio && <GlassLayer material="clear" live={barra === 'vivo'} blur={7} tint={0.22} swell={false} pull={false} />}
@@ -154,8 +157,9 @@ export function Navegacion() {
 
       {lateral && (
         <div className="a-nav-cabeza">
-          <Enlace a={persona ? CASA[persona.rol] : ''} data-puerta-pieza="logo" aria-label="Morphiq POS, tu pantalla de inicio" className="a-nav-logo">
-            <LogoMorphiq variante={plegada ? 'icon' : 'word'} alto={plegada ? 32 : 28} sigla={plegada} />
+          <Enlace a={persona ? CASA[persona.rol] : ''} data-puerta-pieza="logo" aria-label="MorphiqPOS, tu pantalla de inicio" className="a-nav-logo">
+            {/* Plegada va el símbolo solo, del tamaño que tiene dentro del logo entero: al plegar se queda y el nombre se funde. */}
+            <LogoMorphiq variante={plegada ? 'icon' : 'full'} alto={plegada ? ALTO_LOGO * SIMBOLO_EN_FULL.alto : ALTO_LOGO} />
           </Enlace>
           {!plegada && (
             <span className="a-etiqueta a-nav-lugar" data-viaja="lugar" translate="no">

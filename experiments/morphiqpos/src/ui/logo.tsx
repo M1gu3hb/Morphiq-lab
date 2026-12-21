@@ -2,25 +2,31 @@ import { useState, type CSSProperties } from 'react'
 
 import { cx } from './base'
 
-// La marca de Morphiq POS. Son los vectores «metálico liso» de `site/brand/logo/` (servidos en /brand/logo/),
-// usados tal cual: no se redibujan ni se recolorean.
-// - La interfaz usa siempre la versión sin fondo; las que traen fondo son para pósters y videos.
-// - La pintura sigue al tema: la normal sobre superficies claras, `-oscuro` sobre oscuras. Se montan las dos y el
-//   CSS enseña la del tema (`[data-theme]` lo pone head.js antes de pintar): no hay un cuadro con la equivocada y
-//   el giro de tema no espera a que cargue la otra.
-// - Van en <img>: cada archivo es su propio documento, así sus ids internos (mqdk, mqblI, mqsm…) no chocan
-//   aunque haya varios logos en la página.
-// - Debajo de ~28 px de alto, sólo el símbolo (`icon`): las letras de las otras composiciones ya no se leen.
+// La marca de MorphiqPOS: un ticket blanco inclinado con una «m» de cristal delante (azul, morado y rosa) y el nombre
+// en sus propias letras redondeadas. Son los vectores de `site/brand/logo/` (servidos en /brand/logo/), usados tal
+// cual: no se redibujan, no se recolorean, no se simplifican, y el nombre no se escribe con una letra parecida.
+// - Cuatro composiciones. `full` es el logo: el símbolo es la «m» con que empieza el nombre (cabecera, barra lateral y
+//   entrada). `stack`, el símbolo arriba y el nombre abajo. `icon`, el símbolo solo. `word`, el nombre solo.
+// - Tres pinturas. La normal (tinta y violeta) va sobre superficies claras; `-oscuro` (blanco y lila), sobre oscuras; y
+//   `-sobre-color` (el nombre todo blanco), sobre un degradado saturado, donde el violeta de «POS» se perdería. Sin
+//   una fija, la pintura sigue al tema: se montan las dos y el CSS enseña la del tema (`[data-theme]` lo pone head.js
+//   antes de pintar): no hay un cuadro con la equivocada y el giro de tema no espera a que cargue la otra.
+// - Van en <img>: cada archivo es su propio documento, así sus ids internos no chocan aunque haya varios en la página.
+// - El archivo trae aire alrededor para su sombra. Aquí se descuenta (DIBUJO): `alto` es el del dibujo y la caja mide
+//   lo que se ve, así el logo se alinea con lo demás a ojo, sin sumar un hueco que nadie dibujó.
 // - Mientras un archivo no exista, en su lugar va el nombre en texto, y ni siquiera se pide: el build anota en
-//   `__LOGOS__` qué vectores trae la carpeta (scripts/build.mjs). Al subirla, aparecen solos; sin ella, cero 404.
+//   `__LOGOS__` qué vectores trae la carpeta (scripts/build.mjs). Sin ellos, cero 404.
 
 export type Composicion = 'full' | 'stack' | 'icon' | 'word'
-export type Pintura = 'clara' | 'oscura'
+/** `sobre-color` existe para `full`, `stack` e `icon`. */
+export type Pintura = 'clara' | 'oscura' | 'sobre-color'
+
+const SUFIJO: Record<Pintura, string> = { clara: '', oscura: '-oscuro', 'sobre-color': '-sobre-color' }
 
 /** El único lugar con los nombres de archivo: si la carpeta los trae con otro nombre, se cambia aquí y nada más. */
 export const ARCHIVOS_LOGO = {
   carpeta: '/brand/logo/',
-  ui: (c: Composicion, p: Pintura) => `morphiq-${c}${p === 'oscura' ? '-oscuro' : ''}-sin-fondo.svg`,
+  ui: (c: Composicion, p: Pintura) => `morphiq-${c}${SUFIJO[p]}-sin-fondo.svg`,
   /** El de una tinta para papel térmico: limpio a 58 y 80 mm. */
   ticket: (c: 'full' | 'stack' | 'icon') => `morphiq-ticket-una-tinta-${c}.svg`,
 } as const
@@ -28,37 +34,60 @@ export const ARCHIVOS_LOGO = {
 declare const __LOGOS__: readonly string[] | undefined
 /** Los vectores que sí vinieron en la carpeta. Lo que no está aquí no se pide. */
 const HAY: ReadonlySet<string> = new Set(typeof __LOGOS__ === 'undefined' ? [] : __LOGOS__)
+export const hayLogo = (archivo: string) => HAY.has(archivo)
 
 /** Lo que ya se sabe de cada archivo: así un logo que se vuelve a montar no parpadea ni pide lo que falta. */
 const sabido = new Map<string, 'ok' | 'falta'>()
 
-/** Abajo de esta altura (px) sólo se usa el símbolo. */
-export const ALTO_MINIMO_LETRAS = 28
+/**
+ * Cada archivo por dentro, medido en los SVG: `ancho` y `alto` de su lienzo, y el aire que deja alrededor del dibujo
+ * (`x` a cada lado, `y0` arriba y `y1` abajo), en las mismas unidades.
+ */
+const DIBUJO: Record<Composicion, { ancho: number; alto: number; x: number; y0: number; y1: number }> = {
+  full: { ancho: 1220, alto: 395.2, x: 26, y0: 25.4, y1: 26.4 },
+  stack: { ancho: 1180.4, alto: 787.4, x: 26.5, y0: 24.6, y1: 26.5 },
+  icon: { ancho: 252.2, alto: 357.2, x: 25, y0: 25, y1: 25.9 },
+  word: { ancho: 1134.4, alto: 205.5, x: 3.4, y0: 3.8, y1: 3.8 },
+}
 
-/** El nombre, cuando falta el archivo: la misma caja, en la tipografía del POS. */
-function Nombre({ alto, corto, sigla, pintura, className }: { alto: number; corto?: boolean; sigla?: boolean; pintura?: Pintura; className?: string }) {
+/** Qué parte del alto y del ancho del dibujo `full` ocupa el símbolo, que es su «m» inicial (para que viaje solo). */
+export const SIMBOLO_EN_FULL = { alto: 0.89, ancho: 0.182 } as const
+
+/** El alto (px) desde el que cada composición lleva letras: con él, sus minúsculas miden 9 px. Abajo va sólo el símbolo. */
+export const ALTO_MINIMO_LETRAS: Record<Composicion, number> = { full: 26, stack: 56, word: 15, icon: 0 }
+
+/** El nombre, cuando falta el archivo: la misma caja, en la tipografía del POS (del símbolo solo queda su «m»). */
+function Nombre({ alto, corto, pintura }: { alto: number; corto?: boolean; pintura?: Pintura }) {
   return (
-    <span className={cx('a-logo-texto', pintura && 'a-logo-pintura', className)} data-pintura={pintura} style={{ '--a-logo-alto': `${alto}px` } as CSSProperties} translate="no">
-      {sigla ? 'M' : corto ? 'Morphiq' : <>Morphiq&nbsp;POS</>}
+    <span className={cx('a-logo-texto', pintura && 'a-logo-pintura')} data-pintura={pintura} style={{ '--a-logo-alto': `${alto}px` } as CSSProperties} translate="no">
+      {corto ? 'm' : 'MorphiqPOS'}
     </span>
   )
 }
 
 /** Una imagen del logo que sabe si cargó (o el nombre en texto si el archivo falta). */
-function Pieza({ src, alto, pintura, corto, sigla, className }: { src: string; alto: number; pintura?: Pintura; corto?: boolean; sigla?: boolean; className?: string }) {
+function Pieza({ composicion, pintura, alto, fija }: { composicion: Composicion; pintura: Pintura; alto: number; fija?: boolean }) {
+  const archivo = ARCHIVOS_LOGO.ui(composicion, pintura)
+  const src = ARCHIVOS_LOGO.carpeta + archivo
   const [estado, setEstado] = useState(() => sabido.get(src))
-  if (estado === 'falta' || !HAY.has(src.slice(ARCHIVOS_LOGO.carpeta.length))) return <Nombre alto={alto} corto={corto} sigla={sigla} pintura={pintura} className={className} />
+  // Con una pintura fija no hay par que turnar con el tema.
+  const turno = fija ? undefined : pintura
+  if (estado === 'falta' || !hayLogo(archivo)) return <Nombre alto={alto} corto={composicion === 'icon'} pintura={turno} />
+  const d = DIBUJO[composicion]
+  const u = alto / (d.alto - d.y0 - d.y1)
   return (
     <img
       src={src}
-      alt="Morphiq POS"
+      alt="MorphiqPOS"
       translate="no"
       draggable={false}
       decoding="async"
-      className={cx('a-logo', className, pintura && 'a-logo-pintura')}
-      data-pintura={pintura}
+      className={cx('a-logo', turno && 'a-logo-pintura')}
+      data-composicion={composicion}
+      data-pintura={turno}
       data-cargando={estado === 'ok' ? undefined : ''}
-      style={{ height: alto }}
+      // El ancho va puesto: el logo guarda su lugar desde antes de cargar. El margen descuenta el aire del archivo.
+      style={{ width: d.ancho * u, height: d.alto * u, margin: `${-d.y0 * u}px ${-d.x * u}px ${-d.y1 * u}px` }}
       // Si ya estaba en la memoria del navegador, `complete` llega antes del primer cuadro: sin fundido.
       ref={(img) => {
         if (img?.complete && img.naturalWidth > 0 && estado !== 'ok') {
@@ -71,7 +100,7 @@ function Pieza({ src, alto, pintura, corto, sigla, className }: { src: string; a
         setEstado('ok')
       }}
       onError={() => {
-        if (!sabido.has(src)) console.info(`Morphiq POS: falta ${src}; mientras, va el nombre en texto.`)
+        if (!sabido.has(src)) console.info(`MorphiqPOS: falta ${src}; mientras, va el nombre en texto.`)
         sabido.set(src, 'falta')
         setEstado('falta')
       }}
@@ -80,19 +109,22 @@ function Pieza({ src, alto, pintura, corto, sigla, className }: { src: string; a
 }
 
 /**
- * El logo en la interfaz. `variante`: la composición (debajo de 28 px de alto pasa sola a `icon`). `pintura`: fija
- * una (p. ej. sobre una superficie siempre oscura); sin ella, sigue al tema. `sigla`: si falta el archivo, en su lugar
- * va sólo la «M» (la barra lateral plegada no tiene ancho para el nombre).
+ * El logo en la interfaz. `variante`: la composición (donde sus letras ya no se leerían, pasa sola a `icon`). `alto`: el
+ * del dibujo, sin el aire del archivo (px). `pintura`: fija una (sobre una superficie que no cambia con el tema, o sobre
+ * un degradado saturado); sin ella, sigue al tema.
  */
-export function LogoMorphiq({ variante = 'full', alto = 32, pintura, sigla, className }: { variante?: Composicion; alto?: number; pintura?: Pintura; sigla?: boolean; className?: string }) {
-  const c: Composicion = alto < ALTO_MINIMO_LETRAS ? 'icon' : variante
-  const ruta = (p: Pintura) => ARCHIVOS_LOGO.carpeta + ARCHIVOS_LOGO.ui(c, p)
-  const corto = c === 'icon'
-  if (pintura) return <Pieza src={ruta(pintura)} alto={alto} corto={corto} sigla={sigla} className={className} />
+export function LogoMorphiq({ variante = 'full', alto = 40, pintura, className }: { variante?: Composicion; alto?: number; pintura?: Pintura; className?: string }) {
+  const c: Composicion = alto < ALTO_MINIMO_LETRAS[variante] ? 'icon' : variante
   return (
-    <span className={cx('a-logo-par', className)}>
-      <Pieza src={ruta('clara')} alto={alto} pintura="clara" corto={corto} sigla={sigla} />
-      <Pieza src={ruta('oscura')} alto={alto} pintura="oscura" corto={corto} sigla={sigla} />
+    <span className={cx('a-logo-par', className)} style={{ height: alto }}>
+      {pintura ? (
+        <Pieza key={c + pintura} composicion={c} pintura={pintura} alto={alto} fija />
+      ) : (
+        <>
+          <Pieza key={c + 'clara'} composicion={c} pintura="clara" alto={alto} />
+          <Pieza key={c + 'oscura'} composicion={c} pintura="oscura" alto={alto} />
+        </>
+      )}
     </span>
   )
 }
@@ -100,5 +132,14 @@ export function LogoMorphiq({ variante = 'full', alto = 32, pintura, sigla, clas
 /** El logo de una tinta del ticket: `full` en 80 mm; en 58 mm, `stack`, que cabe sin achicar las letras. */
 export function LogoTicket({ papel, className }: { papel: '58' | '80'; className?: string }) {
   const c = papel === '58' ? 'stack' : 'full'
-  return <Pieza src={ARCHIVOS_LOGO.carpeta + ARCHIVOS_LOGO.ticket(c)} alto={papel === '58' ? 46 : 40} className={cx('a-logo-ticket', className)} />
+  return (
+    <img
+      src={ARCHIVOS_LOGO.carpeta + ARCHIVOS_LOGO.ticket(c)}
+      alt="MorphiqPOS"
+      translate="no"
+      draggable={false}
+      className={cx('a-logo', 'a-logo-ticket', className)}
+      style={{ height: papel === '58' ? 46 : 40 }}
+    />
+  )
 }

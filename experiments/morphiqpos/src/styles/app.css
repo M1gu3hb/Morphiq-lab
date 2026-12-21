@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Morphiq POS. Tailwind CSS v4 (lo compila scripts/build.mjs → /morphiqpos/css/app.css).
+/* MorphiqPOS. Tailwind CSS v4 (lo compila scripts/build.mjs → /morphiqpos/css/app.css).
    Los valores de diseño NO están aquí: salen de src/tokens.ts como variables `--a-*` que app.tsx inyecta
    antes de montar React. Esta hoja sólo dice qué hace cada material con esos valores.
    El kit Liquid Glass (experimento 002) se importa: sus clases se leen de su carpeta. */
@@ -534,9 +534,13 @@ html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
 }
 
 /* ── La marca (ui/logo.tsx): los vectores tal cual; la pintura del tema; el nombre en texto si falta un archivo ── */
+.a-logo-par {
+  display: inline-flex;
+  align-items: flex-start;
+}
 .a-logo {
   display: block;
-  width: auto;
+  flex-shrink: 0;
   max-width: none;
   user-select: none;
   transition: opacity 220ms var(--ease-out);
@@ -544,12 +548,19 @@ html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
 .a-logo[data-cargando] {
   opacity: 0;
 }
-.a-logo-par {
-  display: inline-flex;
-}
 [data-theme='light'] .a-logo-pintura[data-pintura='oscura'],
 [data-theme='dark'] .a-logo-pintura[data-pintura='clara'] {
   display: none;
+}
+/* El nombre se puede fundir y dejar sólo el símbolo, que es su «m»: así viaja el logo entre la entrada y la barra
+   plegada. El corte cae en el hueco que hay entre los dos. */
+@property --a-logo-nombre {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+[data-sin-nombre] .a-logo[data-composicion='full'] {
+  mask-image: linear-gradient(90deg, #000 19.1%, rgb(0 0 0 / var(--a-logo-nombre)) 19.1%);
 }
 .a-logo-texto {
   display: inline-flex;

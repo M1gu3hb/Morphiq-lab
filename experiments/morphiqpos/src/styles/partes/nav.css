@@ -1,4 +1,4 @@
-/* Morphiq POS · La navegación en sus dos formas (site/navegacion.tsx; quién decide la forma: site/nav.ts).
+/* MorphiqPOS · La navegación en sus dos formas (site/navegacion.tsx; quién decide la forma: site/nav.ts).
    Abajo es la cápsula que flota; de lado, la misma cápsula girada: mismo vidrio, misma marca, mismas paradas. */
 
 :root {
@@ -264,10 +264,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 8px;
-  padding: 2px 0 18px 12px;
+  column-gap: 6px;
+  padding: 2px 0 18px 14px;
 }
-/* En el riel plegado el logo mide 17 × 32: al tacto, 44 (el blanco crece por fuera, nada se mueve). */
+/* En el riel plegado el símbolo mide 28 × 43: al tacto, 44 (el blanco crece por fuera, nada se mueve). */
 .a-nav-logo::after {
   content: '';
   position: absolute;
@@ -287,6 +287,7 @@
 }
 .a-nav-lugar {
   grid-column: 1;
+  margin-top: 8px;
   overflow: hidden;
   font-size: 0.75rem;
   text-overflow: ellipsis;
@@ -523,6 +524,13 @@ html[data-nav-cambia]::view-transition-new(*) {
 html[data-nav-cambia]::view-transition-old(root),
 html[data-nav-cambia]::view-transition-new(root) {
   height: auto;
+  object-fit: fill;
+}
+/* El logo mide distinto abajo y de lado, pero es el mismo dibujo: crece o se encoge en el viaje, sin doble imagen. Al
+   plegar no hace falta: su símbolo ya mide lo mismo en las dos. */
+html[data-nav-cambia='forma']::view-transition-old(nav-logo),
+html[data-nav-cambia='forma']::view-transition-new(nav-logo) {
+  width: auto;
   object-fit: fill;
 }
 /* El vidrio sí cambia de forma: su caja lleva el radio y adentro se ve vidrio liso, sin esquinas deformadas. */

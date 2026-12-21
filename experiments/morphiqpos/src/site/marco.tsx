@@ -32,13 +32,13 @@ function Cabecera() {
     // El aire de arriba es el de siempre: antes lo daba, sin querer, el enlace para saltar al contenido.
     <header className="a-marco-cab a-columna relative z-[45] mt-[calc(2.375rem+env(safe-area-inset-top,0px))] flex h-[4.5rem] items-center justify-between gap-4">
       <div className="flex min-w-0 items-center gap-4">
-        {/* La marca lleva al inicio. Desde 640 px va la palabra; en el teléfono, el símbolo (más chico se pierden las letras). */}
-        <Enlace a={persona ? CASA[persona.rol] : ''} data-puerta-pieza="logo" aria-label="Morphiq POS, tu pantalla de inicio" className="relative flex items-center rounded-control outline-offset-4 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']">
-          <span className="hidden sm:block">
-            <LogoMorphiq variante="word" alto={28} />
+        {/* La marca lleva al inicio, con el logo entero: en el teléfono cabe junto a los botones hasta 320 px. */}
+        <Enlace a={persona ? CASA[persona.rol] : ''} data-puerta-pieza="logo" aria-label="MorphiqPOS, tu pantalla de inicio" className="relative flex items-center rounded-control outline-offset-4 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']">
+          <span className="hidden sm:flex">
+            <LogoMorphiq variante="full" alto={54} />
           </span>
-          <span className="sm:hidden">
-            <LogoMorphiq variante="icon" alto={32} />
+          <span className="flex sm:hidden">
+            <LogoMorphiq variante="full" alto={40} />
           </span>
         </Enlace>
         <span className="a-etiqueta hidden truncate sm:block" data-viaja="lugar" translate="no">
