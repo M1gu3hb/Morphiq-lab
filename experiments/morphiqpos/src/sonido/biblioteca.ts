@@ -1,7 +1,7 @@
 import { direccion, muestra, type Muestra } from './muestras'
 import type { Recipe } from './sound-lab/react-bits-sound'
 
-// LA BIBLIOTECA: todos los sonidos que Morphiq POS puede tocar, de tres bibliotecas ajenas. Ninguno se creó aquí.
+// LA BIBLIOTECA: todos los sonidos que MorphiqPOS puede tocar, de tres bibliotecas ajenas. Ninguno se creó aquí.
 //   · SND · «SND02 piano» (snd.dev): archivos de piano, en assets/sonidos/seda/. Licencia en LICENCIA-SND.md.
 //   · Android · sonidos de sistema de AOSP: archivos, en assets/sonidos/cine/. Licencia en LICENCIA-AOSP.md.
 //   · React Bits · Sound Lab: recetas copiadas tal cual del registro en `sound-lab/`. Licencia en LICENCIA-SOUND-LAB.md.

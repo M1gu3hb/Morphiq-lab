@@ -17,7 +17,7 @@ import { instalarCanto } from '~/ui/canto'
 import { instalarDesliza } from '~/ui/desliza'
 import { sostenerVidrios } from '~/ui/vidrio-listo'
 
-// Morphiq POS. Una sola página para /morphiqpos y /morphiqpos/<sección>.
+// MorphiqPOS. Una sola página para /morphiqpos y /morphiqpos/<sección>.
 
 // Los tokens (src/tokens.ts) como variables CSS, antes de pintar nada.
 const estilo = document.createElement('style')
@@ -126,7 +126,7 @@ if (quien && !puede(quien.rol, claveDe(location.pathname))) ponerRuta(CASA[quien
 prepararPuerta()
 
 const k = claveDe(location.pathname)
-if (esRuta(k)) document.title = quien ? tituloDe(k) : 'Entrar · Morphiq POS'
+if (esRuta(k)) document.title = quien ? tituloDe(k) : 'Entrar · MorphiqPOS'
 
 // Sin StrictMode, como Liquid: el motor del vidrio vive fuera de React y no se monta dos veces.
 instalarCanto()

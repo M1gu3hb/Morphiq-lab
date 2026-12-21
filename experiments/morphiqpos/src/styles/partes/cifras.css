@@ -1,4 +1,4 @@
-/* Morphiq POS · Estilos de número (panel → Tipografía): delgada, cursiva, contorno, apilada, tambor, segmentos, matriz y matriz fina.
+/* MorphiqPOS · Estilos de número (panel → Tipografía): delgada, cursiva, contorno, apilada, tambor, segmentos, matriz y matriz fina.
    El peso, el tamaño de los centavos y el del signo o la unidad salen de --a-cifra-peso, --a-cifra-dec y --a-cifra-mon.
    Se importa al final de app.css: lo de aquí gana a la base por orden. */
 

@@ -1,6 +1,6 @@
 # Licencia de AOSP · sonidos de Android
 
-Los sonidos de la familia «Cine» de Morphiq POS son sonidos de sistema de **Android**, del **Android Open Source Project
+Los sonidos de la familia «Cine» de MorphiqPOS son sonidos de sistema de **Android**, del **Android Open Source Project
 (AOSP)**. Se usan como parte de esta aplicación, modificados, bajo la **Apache License 2.0**, que es lo que esa licencia
 permite. Su texto completo y el aviso de derechos están más abajo.
 

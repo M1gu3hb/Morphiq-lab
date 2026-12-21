@@ -1,4 +1,4 @@
-// Morphiq POS · TODOS los tokens de diseño viven aquí: paletas, radios, desenfoques, sombras, resortes y
+// MorphiqPOS · TODOS los tokens de diseño viven aquí: paletas, radios, desenfoques, sombras, resortes y
 // niveles de movimiento. De este archivo salen las variables CSS (`tokensCss`, que app.tsx inyecta
 // antes de pintar) y los números que usa el código (la malla del fondo, los resortes de los gestos).
 // Para iterar el estilo se toca este archivo y nada más.

@@ -1,4 +1,4 @@
-/* Morphiq POS · Gráficas: entradas animadas y morph de datos. Panel → Movimiento → «Gráficas animadas».
+/* MorphiqPOS · Gráficas: entradas animadas y morph de datos. Panel → Movimiento → «Gráficas animadas».
    Cada gráfica lleva data-g="pre|in|listo" (ver useEntrada en ui/graficas.tsx):
      pre    las marcas en cero (--g-k: 0), todavía sin transición
      in     las marcas viajan a su valor, escalonadas por --j (--g-esc: 1)

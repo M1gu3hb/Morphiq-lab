@@ -271,7 +271,7 @@ export function hojaDeCorte(c: DatosCorte, o: OpcionesEscpos): Hoja {
 /** Una regla para elegir las columnas: 0123456789 hasta el ancho (y la página de prueba con acentos). */
 export function hojaDePrueba(o: OpcionesEscpos): Hoja {
   const h = new Hoja(o)
-  h.centrado('Prueba de Morphiq POS', { negrita: true })
+  h.centrado('Prueba de MorphiqPOS', { negrita: true })
   h.texto('0123456789'.repeat(Math.ceil(o.columnas / 10)).slice(0, o.columnas))
   h.texto(`${o.columnas} columnas. Si la regla de arriba se parte en dos renglones, son menos.`)
   h.texto('Acentos: áéíóú ÁÉÍÓÚ ñÑ üÜ ¿¡ $1,234.50')

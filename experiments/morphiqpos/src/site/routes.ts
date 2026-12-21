@@ -4,7 +4,7 @@ import type { ComponentType } from 'react'
 import type { Rol } from '~/data/personal'
 import type { PaletaId } from '~/tokens'
 
-// Las pantallas de Morphiq POS. Cada una trae su paleta: al navegar, el gradiente se funde hacia la siguiente.
+// Las pantallas de MorphiqPOS. Cada una trae su paleta: al navegar, el gradiente se funde hacia la siguiente.
 // `carga` es perezosa: cada pantalla es su propio trozo de JavaScript.
 
 export type Icono = typeof Home01Icon
@@ -141,5 +141,5 @@ export const puede = (rol: Rol, k: RutaId) => (RUTAS[k].roles as readonly Rol[])
 /** Las pantallas de un rol, en el orden del turno. */
 export const rutasDe = (rol: Rol) => ORDEN_RUTAS.filter((k) => puede(rol, k))
 
-/** El título de la pestaña: la pantalla y la marca («Cobrar · Morphiq POS»); el inicio lleva sólo la marca. */
-export const tituloDe = (k: RutaId) => (k ? `${RUTAS[k].titulo} · Morphiq POS` : 'Morphiq POS')
+/** El título de la pestaña: la pantalla y la marca («Cobrar · MorphiqPOS»); el inicio lleva sólo la marca. */
+export const tituloDe = (k: RutaId) => (k ? `${RUTAS[k].titulo} · MorphiqPOS` : 'MorphiqPOS')

@@ -2,7 +2,7 @@
 
 Para retomar con el contexto limpio: lee esto, `NOTAS.md` (sección «Ronda 4») y `git log`.
 
-Encargo: el experimento que se llamaba Aura es la interfaz final de Morphiq POS. Siete bloques, en orden.
+Encargo: el experimento que se llamaba Aura es la interfaz final de MorphiqPOS. Siete bloques, en orden.
 Cada bloque cierra con `npm run build`, `npm run typecheck`, `npm test`, revisión en el navegador a 1440,
 1024 y 390 px (claro, oscuro, normal y calma), notas y commits pequeños en `main`.
 
@@ -30,8 +30,8 @@ Cada bloque cierra con `npm run build`, `npm run typecheck`, `npm test`, revisi�
 ni en `morphiq-pos-apps`, ni en Drive, ni en producción (`/brand/logo/LEEME.txt` da 404). Sólo están los PNG y
 WEBP viejos, que el encargo prohíbe. Lo que se hace mientras: todo el sistema del logo apunta a los nombres
 de archivo de un solo mapa (`src/ui/logo.tsx`), con respaldo tipográfico mientras no estén. Al subir la
-carpeta, el logo aparece solo; si los nombres son otros, se cambia ese mapa y nada más. Después, correr
-`node scripts/iconos-marca.mjs` para los PNG del favicon.
+carpeta, el logo aparece solo; si los nombres son otros, se cambia ese mapa y nada más. (Llegó después: ver
+«Marca MorphiqPOS» en `NOTAS.md`.)
 
 Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
 
@@ -46,7 +46,7 @@ Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
   las pantallas a 1440, 1024/768 y 390, claro y oscuro, normal y calma: limpias.
 - [x] 20 platillos + 30 toques al mismo: sin barra y sin cambio de color de «Enviar a cocina» a 1440, 1024 y 390,
   claro y oscuro.
-- [x] `assets/cover.webp` otra vez (dice Morphiq POS).
+- [x] `assets/cover.webp` otra vez (dice MorphiqPOS).
 
 ## Bloque 3
 
@@ -102,7 +102,7 @@ Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
 
 Los pasos 1 y 2 de `PLAN-APP.md`. Detalle en `NOTAS.md` (sección 10, al final).
 
-- [x] Manifiesto, íconos provisionales e insignia de avisos (`scripts/iconos-marca.mjs`).
+- [x] Manifiesto, íconos provisionales e insignia de avisos (hoy son los oficiales).
 - [x] Service worker con la versión del build: sin guardar el documento (el candado decide), sin red sigue andando
   y «Sin internet» vuelve sola. No se registra dentro del `.exe` ni del `.apk`.
 - [x] Instalar: «Instalar app» en Ajustes rápidos y en el panel; los pasos del iPhone en el panel.
@@ -126,7 +126,6 @@ Los pasos 1 y 2 de `PLAN-APP.md`. Detalle en `NOTAS.md` (sección 10, al final).
 
 ## Para retomar
 
-- Falta de fuera: `site/brand/logo/`. Al llegar: los SVG aparecen solos (mapa en `src/ui/logo.tsx`), se corre
-  `node scripts/iconos-marca.mjs`, se regenera `cover.webp` y se le pone `width` al `<img>` del logo.
+- El logo, los íconos y la portada ya son los de la marca: ver «Marca MorphiqPOS» en `NOTAS.md`.
 - Siguiente: las pruebas en teléfonos reales con «Este aparato» (paso 2 de `PLAN-APP.md`) y, con sus resultados,
   el paso 3.

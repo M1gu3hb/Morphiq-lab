@@ -1,4 +1,4 @@
-/* Morphiq POS · La pantalla se arma: de las siluetas a las secciones, en un orden pensado (lo que más importa primero).
+/* MorphiqPOS · La pantalla se arma: de las siluetas a las secciones, en un orden pensado (lo que más importa primero).
    Panel → Movimiento → «Pantalla por secciones». */
 
 /* Dos tiempos por pieza (la marca `data-construye` la pone `useConstruye`, ver ui/construir.ts, sólo si el interruptor

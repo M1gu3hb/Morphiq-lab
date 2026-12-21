@@ -133,7 +133,7 @@ const visit = (path, c) => mw.default(new Request('https://lab.test' + path, { h
 assert.match(visit('/').headers.get('x-middleware-rewrite'), /\/gate$/); assert.match(visit('/3d-may-effect/lab').headers.get('x-middleware-rewrite'), /\/gate$/); ok('sin acceso, las páginas privadas muestran la pantalla de acceso');
 assert.equal(visit('/', gc).headers.get('x-middleware-next'), '1'); assert.equal(visit('/3d-may-effect/lab', gc).headers.get('x-middleware-rewrite'), null); ok('con acceso, pasan');
 const M = mw.config.matcher;
-// Rutas exactas, salvo el segmento de las secciones de Liquid Animations (/liquid/:page) y de Morphiq POS (/morphiqpos/:page,
+// Rutas exactas, salvo el segmento de las secciones de Liquid Animations (/liquid/:page) y de MorphiqPOS (/morphiqpos/:page,
 // y /aura/:page, su nombre de antes, que sólo redirige):
 // dos SPA cuyas secciones son todas privadas. Ningún patrón fuera de ellas (los enlaces compartidos deben seguir públicos).
 const toRe = (src) => new RegExp('^' + src.replace(/:[a-z]+/gi, '[^/]+') + '$');

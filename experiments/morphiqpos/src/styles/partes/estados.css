@@ -1,4 +1,4 @@
-/* Morphiq POS · Estados y comparaciones sin ficha ni punto (ronda 3; ui/estado.tsx).
+/* MorphiqPOS · Estados y comparaciones sin ficha ni punto (ronda 3; ui/estado.tsx).
    El estilo lo pone prefs.ts en <html>: data-estados = tipo | grabado | luz | canto | instrumento (tipo si falta).
    Una pieza puede fijar el suyo con data-estilo (las muestras de Piezas y del panel).
    Las reglas base son «tipo»; cada estilo pisa lo suyo con un selector más específico.

@@ -1,4 +1,4 @@
-/* Morphiq POS · La gota de vidrio y la comanda de vidrio líquido (panel → Tarjetas y vidrio, y Movimiento → gota).
+/* MorphiqPOS · La gota de vidrio y la comanda de vidrio líquido (panel → Tarjetas y vidrio, y Movimiento → gota).
    Se importa al final de app.css: lo de aquí gana a la base por orden. Lo que se mueve lo mueve ui/gota.tsx. */
 
 /* ── La capa de una gota: fija, encima de todo, sin eventos y fuera de cualquier foto del vidrio (data-glass-skip). ── */

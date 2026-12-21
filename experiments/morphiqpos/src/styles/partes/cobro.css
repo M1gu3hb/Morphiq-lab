@@ -1,4 +1,4 @@
-/* Morphiq POS · Cobro continuo por método de pago: tarjeta, efectivo y transferencia (panel → Movimiento → cobro).
+/* MorphiqPOS · Cobro continuo por método de pago: tarjeta, efectivo y transferencia (panel → Movimiento → cobro).
    Se importa al final de app.css: lo de aquí gana a la base por orden. */
 
 /* La secuencia vive en una «escena» encima del contenido del método. Cada fase del guion es un `data-fase` y

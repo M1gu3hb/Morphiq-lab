@@ -1,4 +1,4 @@
-# Morphiq POS en el teléfono · Plan
+# MorphiqPOS en el teléfono · Plan
 
 17 de diciembre de 2026. Es un plan: para escribirlo no se instaló nada, no se agregó manifiesto ni service worker y
 el POS no cambió. Las fuentes se consultaron ese día y van al final, numeradas: [n].
@@ -132,7 +132,7 @@ Se hizo lo de abajo, con estas diferencias (el detalle, en `NOTAS.md`, sección 
 
 - El alcance es `/morphiqpos`, sin diagonal final, para que la portada quede dentro. El manifiesto vive en
   `/morphiqpos/assets/`, fuera del candado como los archivos de `/pet`.
-- Los íconos son provisionales hasta que llegue `site/brand/logo/`.
+- Los íconos son los oficiales de la marca (ver «Marca MorphiqPOS» en `NOTAS.md`).
 - La háptica tiene tres modos: «No», «Con el sonido» (lo de fábrica) y «Siempre». En el iPhone usa el truco del
   `switch`.
 - La pantalla encendida se elige: «No», «En Cocina» o «Todo el turno».
@@ -147,11 +147,10 @@ Se hizo lo de abajo, con estas diferencias (el detalle, en `NOTAS.md`, sección 
 Lo planeado:
 
 1. **Manifiesto** (`/morphiqpos/manifest.webmanifest`):
-   - `name` «Morphiq POS», `start_url` `/morphiqpos/mesas`, `scope` `/morphiqpos/` y `display` `standalone`.
+   - `name` «MorphiqPOS», `start_url` `/morphiqpos/mesas`, `scope` `/morphiqpos/` y `display` `standalone`.
    - `orientation` `any`: la tableta de cocina se fija aparte.
    - `theme_color` y `background_color` salidos de `tokens.ts`.
-   - Íconos de `site/brand/logo/` cuando exista: 192, 512 y uno *maskable*. El PNG de 180 ya lo saca
-     `scripts/iconos-marca.mjs`.
+   - Íconos de la marca: 192, 512 y uno *maskable*, y el de 180 para el iPhone.
 2. **Service worker mínimo**:
    - Guarda la carcasa de la app y una pantalla «Sin internet» con la cara del POS.
    - Los datos van a la red primero y nada del candado se guarda.

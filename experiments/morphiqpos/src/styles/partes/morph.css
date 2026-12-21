@@ -1,4 +1,4 @@
-/* Morphiq POS · Controles que se transforman en barras de acción (una píldora que se abre en una barra con sus acciones
+/* MorphiqPOS · Controles que se transforman en barras de acción (una píldora que se abre en una barra con sus acciones
    y vuelve). Panel → Movimiento → «Morph». Pieza: ui/barra-accion.tsx.
 
    Una sola superficie: la barra vive a su tamaño final, anclada a la píldora, y un `clip-path: inset() round` la

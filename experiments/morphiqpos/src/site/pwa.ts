@@ -9,7 +9,7 @@ import { mesaDelCodigo, pedirMesa } from './qr'
 import { claveDe, navegar, precargar } from './router'
 import { RUTAS, type RutaId } from './routes'
 
-// Morphiq POS como app instalable (PWA). Ver PLAN-APP.md, paso 1.
+// MorphiqPOS como app instalable (PWA). Ver PLAN-APP.md, paso 1.
 //
 // · Sabe si corre instalada (pantalla de inicio, ventana propia) o dentro del .exe y del .apk (`window.MorphiqApp`).
 // · Guarda el aviso de instalación de Chrome para ofrecer «Instalar app» desde el POS (y no la barrita del navegador).

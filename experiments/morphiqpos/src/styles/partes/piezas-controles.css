@@ -1,4 +1,4 @@
-/* Morphiq POS · Piezas de control (ronda 2): botones, píldoras, contador, interruptor, deslizadores, perillas, dial,
+/* MorphiqPOS · Piezas de control (ronda 2): botones, píldoras, contador, interruptor, deslizadores, perillas, dial,
    línea de tiempo, calendario, chips y progreso, cada uno con sus estados:
    normal · encima (sólo con puntero fino) · presionado (se hunde) · deshabilitado (legible) · cargando.
    Se importa casi al final de app.css. Es la única fuente de cada control (base, estados y variantes).

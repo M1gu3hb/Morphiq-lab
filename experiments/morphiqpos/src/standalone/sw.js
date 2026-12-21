@@ -1,4 +1,4 @@
-// El service worker de Morphiq POS instalado (alcance /morphiqpos). Lo registra src/site/pwa.ts.
+// El service worker de MorphiqPOS instalado (alcance /morphiqpos). Lo registra src/site/pwa.ts.
 //
 // La regla del laboratorio, la misma de /pet: el documento SIEMPRE pasa por el servidor, para que el candado siga
 // decidiendo quién entra. Aquí sólo se guardan los archivos de la app (JS, CSS, íconos, fuentes): con la app abierta,
@@ -8,8 +8,8 @@
 // Tres guardados:
 //  · inmutables: los trozos con hash (`js/chunk-*.js`) y las fuentes. Nunca cambian: primero el guardado. No se borran
 //    al cambiar de versión (una pestaña vieja puede pedir un trozo de antes), sólo se recortan a los más recientes.
-//  · vivos: app.js, app.css, head.js, el manifiesto y los íconos. Pueden cambiar con cada publicación: primero la red,
-//    el guardado si no hay.
+//  · vivos: app.js, app.css, head.js, el manifiesto, los íconos (con sus paletas y el .ico), la animación de la carga y
+//    los logos. Pueden cambiar con cada publicación: primero la red, el guardado si no hay.
 //  · sonidos: los archivos de audio de las familias (assets/sonidos/<familia>/*.wav). Tampoco cambian (si uno
 //    cambia, cambia `SONIDOS` y se bajan de nuevo): primero el guardado. Van aparte para que no compitan por
 //    lugar con los trozos de código. Los de la familia puesta los baja el gestor tras el primer toque; los demás los
@@ -32,7 +32,7 @@ const guardable = (res) => res.ok && res.type === 'basic' && !/text\/html/.test(
 const esInmutable = (p) => /^\/morphiqpos\/js\/chunk-[\w-]+\.js$/.test(p) || /^\/fonts\/[\w-]+\.woff2$/.test(p)
 const esSonido = (p) => /^\/morphiqpos\/assets\/sonidos\/[\w-]+\/[\w-]+\.wav$/.test(p)
 const esVivo = (p) =>
-  /^\/morphiqpos\/(js\/app\.js|css\/[\w-]+\.css|assets\/(head\.js|manifest\.webmanifest|iconos\/[\w-]+\.png))$/.test(p) ||
+  /^\/morphiqpos\/(js\/app\.js|css\/[\w-]+\.css|assets\/(head\.js|manifest\.webmanifest|iconos\/(paletas\/)?[\w-]+\.(png|ico|webp)|animacion\/[\w-]+\.webp))$/.test(p) ||
   p === '/fonts.css' ||
   /^\/brand\/logo\/[\w-]+\.(svg|png)$/.test(p)
 
@@ -169,7 +169,7 @@ function sinInternet() {
 <meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#17120f" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<title>Sin internet · Morphiq POS</title>
+<title>Sin internet · MorphiqPOS</title>
 <link rel="icon" type="image/png" href="/morphiqpos/assets/iconos/icono-32.png">
 <style>
 @font-face{font-family:Geist;src:url(/fonts/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -198,7 +198,7 @@ a:focus-visible{outline:2px solid var(--tinta);outline-offset:3px}
 </head>
 <body>
 <main>
-<p class="marca" translate="no">Morphiq&nbsp;POS</p>
+<p class="marca" translate="no">MorphiqPOS</p>
 <h1>Sin internet</h1>
 <p>Para abrir el POS hace falta conexión. En cuanto regrese, esta pantalla se va sola.</p>
 <a href="">Reintentar</a>

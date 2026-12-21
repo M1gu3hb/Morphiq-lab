@@ -1,6 +1,6 @@
 # Licencia de React Bits · Sound Lab
 
-Los sonidos de Morphiq POS son de **React Bits · Sound Lab**, de David Haz. Se usan como parte de esta aplicación,
+Los sonidos de MorphiqPOS son de **React Bits · Sound Lab**, de David Haz. Se usan como parte de esta aplicación,
 que es lo que su licencia permite; no se venden ni se reparten por separado.
 
 ## Qué se copió y de dónde

@@ -1,4 +1,4 @@
-# Morphiq POS · Investigación de la ronda 3
+# MorphiqPOS · Investigación de la ronda 3
 
 Lo que vi antes de escribir una línea de UI de la ronda 3: qué hace cada referencia, qué tomamos y qué
 **no** vamos a hacer, qué trae el kit nuevo, y la primera auditoría anti-slop de toda la interfaz. Las

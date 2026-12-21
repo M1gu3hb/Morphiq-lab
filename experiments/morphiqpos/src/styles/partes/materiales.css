@@ -1,4 +1,4 @@
-/* Morphiq POS · Tarjetas y vidrio: transparencia, desenfoque real, bordes de gradiente, relleno difuminado, brillo y
+/* MorphiqPOS · Tarjetas y vidrio: transparencia, desenfoque real, bordes de gradiente, relleno difuminado, brillo y
    efecto vidrioso (panel → Tarjetas y vidrio). Se importa al final de app.css: lo de aquí gana a la base por orden.
 
    Contrato (lo pone prefs.ts en <html>; si falta, valen estos por defecto):

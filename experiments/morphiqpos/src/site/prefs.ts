@@ -6,7 +6,7 @@ import { esReceta, type Receta } from '~/sonido/biblioteca'
 import { cambiable, FAMILIA_DE_FABRICA, FAMILIA_IDS, sonidosDe, TECLADO_DE_FABRICA, TECLADOS, type CambiosDeSonido, type Familia, type Teclado } from '~/sonido/mapa'
 import type { Movimiento, PaletaId, Tema } from '~/tokens'
 
-// Lo que el visitante elige en Morphiq POS y se recuerda: tema, intensidad de movimiento, paleta fija (o la de
+// Lo que el visitante elige en MorphiqPOS y se recuerda: tema, intensidad de movimiento, paleta fija (o la de
 // cada pantalla), cómo se pinta el fondo y con qué transición se cambia de pantalla.
 // El tema y el movimiento ya están puestos en <html> antes de pintar (assets/head.js).
 
@@ -770,9 +770,9 @@ export function importarPrefs(texto: string): { ok: true; ignorados: string[] } 
   try {
     o = JSON.parse(texto)
   } catch {
-    return { ok: false, error: 'Este texto no es una configuración de Morphiq\u00a0POS. Cópiala otra vez con «Copiar configuración» y pégala completa, de la primera llave a la última.' }
+    return { ok: false, error: 'Este texto no es una configuración de MorphiqPOS. Cópiala otra vez con «Copiar configuración» y pégala completa, de la primera llave a la última.' }
   }
-  if (typeof o !== 'object' || o === null || Array.isArray(o)) return { ok: false, error: 'Este texto no es una configuración de Morphiq\u00a0POS. Cópiala otra vez con «Copiar configuración» y pégala completa.' }
+  if (typeof o !== 'object' || o === null || Array.isArray(o)) return { ok: false, error: 'Este texto no es una configuración de MorphiqPOS. Cópiala otra vez con «Copiar configuración» y pégala completa.' }
   const r = o as Record<string, unknown>
   const ignorados: string[] = []
   enLote(() => {

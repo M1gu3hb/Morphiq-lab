@@ -663,7 +663,7 @@ export default function Componentes() {
     <>
       <Suelta i={0} className="pt-6 pb-10 sm:pt-10">
         <h1 className="text-[clamp(2.25rem,5.4vw,3.75rem)] leading-[1.02] font-light tracking-[-0.035em]">Vitrina</h1>
-        <p className="mt-3 max-w-[58ch] text-[1.0625rem] text-pretty text-suave">Cada pieza de Morphiq POS por separado, con sus estados. Cambia el tema, la paleta o el movimiento desde el engrane y todo responde.</p>
+        <p className="mt-3 max-w-[58ch] text-[1.0625rem] text-pretty text-suave">Cada pieza de MorphiqPOS por separado, con sus estados. Cambia el tema, la paleta o el movimiento desde el engrane y todo responde.</p>
       </Suelta>
 
       <Seccion i={1} titulo="Tarjeta de métrica" nota="Cristal lechoso: relleno translúcido, filo interior claro, brillo arriba y sombras largas teñidas. Estados: con dato, a la baja en material sólido, cargando y vacía.">

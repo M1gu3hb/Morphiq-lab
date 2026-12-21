@@ -1,6 +1,6 @@
 # Licencia de SND · SND02 «piano»
 
-Los sonidos de la familia «Seda» de Morphiq POS son del kit **SND02 «piano»** de **SND** (https://snd.dev, de Dentsu Inc.),
+Los sonidos de la familia «Seda» de MorphiqPOS son del kit **SND02 «piano»** de **SND** (https://snd.dev, de Dentsu Inc.),
 que en el sitio se acredita a la música **Ayako Taniguchi** (https://ayakotaniguchi.jp/). Se usan como parte de esta
 aplicación, procesados, que es lo que sus términos de uso permiten; no se venden ni se reparten por separado.
 Este archivo es el crédito que los términos piden, si se puede, junto con el enlace al sitio: https://snd.dev.

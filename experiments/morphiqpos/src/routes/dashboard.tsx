@@ -11,7 +11,7 @@ import { Anillos, Area, BarraFila, BarrasH, GrupoGrafica, LineaAyer, MapaCalor, 
 import { FichaLiquida } from '~/ui/ficha-liquida'
 import { Heroes, Suelta, Tarjeta } from '~/ui/tarjeta'
 
-// Dashboard del día: lo que el dueño de Morphiq POS quiere saber de un vistazo a las 19:40.
+// Dashboard del día: lo que el dueño de MorphiqPOS quiere saber de un vistazo a las 19:40.
 // Cada gráfica responde una pregunta: ¿a qué hora vendo? (barras por hora) · ¿voy a llegar a la meta? (medidor) ·
 // ¿voy mejor que ayer? (acumulado con ayer fantasma) · ¿qué se pide? (barras horizontales) · ¿cómo va la semana? (área) ·
 // ¿cómo va el turno? (anillos) · ¿cuándo se llena el salón? (mapa de calor).

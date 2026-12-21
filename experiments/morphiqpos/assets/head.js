@@ -1,7 +1,7 @@
 // Antes de pintar: el tema, la intensidad de movimiento y la personalización guardados (claro y normal por defecto).
 // Archivo aparte y no en línea: la CSP no admite scripts en línea.
 (function () {
-  // Las claves de antes (`morphiq-aura-*`) pasan a las de Morphiq POS (`morphiqpos-*`) una sola vez, antes de leer
+  // Las claves de antes (`morphiq-aura-*`) pasan a las de MorphiqPOS (`morphiqpos-*`) una sola vez, antes de leer
   // nada: lo elegido se conserva. Si ya existe la nueva, gana la nueva y la vieja sólo se borra.
   try {
     var viejas = [];

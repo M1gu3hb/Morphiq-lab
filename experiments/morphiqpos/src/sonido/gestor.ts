@@ -6,7 +6,7 @@ import { sonidoDe, sonidosDe, type Familia } from './mapa'
 import felt from './sound-lab/felt'
 import { playSound, preloadSound, setSoundVolume, type Tune } from './sound-lab/react-bits-sound'
 
-// EL GESTOR DE SONIDO: el único lugar por donde suena Morphiq POS. Quien hace algo llama a `momento(id)`
+// EL GESTOR DE SONIDO: el único lugar por donde suena MorphiqPOS. Quien hace algo llama a `momento(id)`
 // (momentos.ts) y aquí se decide si suena, con qué y cuándo. La arquitectura es la de MorphiqPOS
 // (apps/web/src/sonidos: mapa, `sonar(evento)`, reglas contra encimarse, perfil del aparato). Los sonidos son de
 // biblioteca (biblioteca.ts), repartidos en tres familias (mapa.ts); el motor que los toca y los afina es el de

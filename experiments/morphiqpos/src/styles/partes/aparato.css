@@ -152,7 +152,23 @@
   color: var(--a-tinta);
 }
 
-/* Instalar en el iPhone: los pasos, numerados, con el símbolo de compartir como en Safari. */
+/* La app: su ícono, como sale en la pantalla de inicio, y al lado cómo instalarla. */
+.a-app-instala {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.a-app-instala > div {
+  min-width: 0;
+  align-self: center;
+}
+.a-app-icono {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  user-select: none;
+  filter: drop-shadow(0 5px 12px rgb(var(--a-sombra) / 0.2));
+}
 /* La app de Android: el botón, su dato (versión, tamaño) y, debajo y con voz más baja, la otra manera de instalar. */
 .a-apk {
   display: grid;
@@ -192,10 +208,10 @@
 [data-movimiento='calma'] .a-apk-otra:active {
   transform: none;
 }
+/* Instalar en el iPhone: los pasos, numerados. */
 .a-pasos {
   display: grid;
   gap: 6px;
-  margin-top: 8px;
   padding-left: 1.25rem;
   font-size: 0.875rem;
   list-style: decimal;

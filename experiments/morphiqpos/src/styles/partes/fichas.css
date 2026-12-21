@@ -1,4 +1,4 @@
-/* Morphiq POS · Fichas de vidrio líquido que refractan el fondo con el WebGL del kit (panel → Tarjetas y vidrio).
+/* MorphiqPOS · Fichas de vidrio líquido que refractan el fondo con el WebGL del kit (panel → Tarjetas y vidrio).
    Se importa al final de app.css: lo de aquí gana a la base por orden. */
 
 /* La ficha sólida: opaca, del color de la paleta. La tinta es la que pide el acento (`--a-acento-tinta`) y las

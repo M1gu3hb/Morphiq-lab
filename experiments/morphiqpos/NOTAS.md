@@ -1,6 +1,6 @@
-# Morphiq POS · notas de diseño
+# MorphiqPOS · notas de diseño
 
-La interfaz final de Morphiq POS (restaurante): aquí se graban los videos de lanzamiento, los de cómo funciona
+La interfaz final de MorphiqPOS (restaurante): aquí se graban los videos de lanzamiento, los de cómo funciona
 y los pósters. Todo vive en `experiments/morphiqpos/`; el repo del POS no se toca. Este archivo se escribió **antes** de construir y se
 actualiza al cerrar cada bloque.
 
@@ -43,7 +43,7 @@ Se toma **estructura y sensación**; ninguna pantalla se copia.
 
 ## 2. Traducción al POS
 
-- **Negocio de ejemplo:** Morphiq POS (en la ronda 1 se llamó «Lumbre · cocina de brasa»), restaurante
+- **Negocio de ejemplo:** MorphiqPOS (en la ronda 1 se llamó «Lumbre · cocina de brasa»), restaurante
   mexicano con 22 mesas. Datos falsos
   pero creíbles (pesos mexicanos con IVA, meseros, propinas, tickets), en `src/data/`.
 - **Tipografía:** Geist variable (ya está en `/fonts.css`), pesos 200 a 500. Cifras en peso 200/300.
@@ -250,7 +250,7 @@ Lo que se corrigió:
   tocó (él mismo se salta el giro cuando su hoja de menú tapa la página).
 - **La fila con interruptor es una etiqueta de verdad** (`<label>`), no un `div` con `onClick`.
 - **Tomar orden tiene su nivel de encabezado** entre «Mesa 5» y cada platillo («Carta», sólo para
-  lectores de pantalla); el campo de nota lleva `name` y su ejemplo termina en «…»; «Morphiq POS» y
+  lectores de pantalla); el campo de nota lleva `name` y su ejemplo termina en «…»; «MorphiqPOS» y
   «Morphiq Lab» van con `translate="no"`.
 
 Lo que se revisó y ya cumplía: foco visible en todo (los dos `outline: none` son el contenido y el
@@ -310,7 +310,7 @@ secciones y la píldora que se vuelve barra).
 
 ### Bloque 1: cambios rápidos
 
-- **Marca.** Todo dice Morphiq POS: títulos, metadatos, el beneficiario de Cobrar y el folio (`MP-`).
+- **Marca.** Todo dice MorphiqPOS: títulos, metadatos, el beneficiario de Cobrar y el folio (`MP-`).
   Con espacio duro, para que el nombre no se parta entre líneas. Los platillos y datos se quedan.
 - **Giro de tema como en Liquid.** `site/tema.ts` llama a `sweepPage` del kit con los mismos números y
   las mismas dos paletas que `experiments/liquid/src/site/theme.ts` (la demo «Toggle the theme» de
@@ -850,7 +850,7 @@ fluidez. Al integrar, cada parte se probó sola sobre la última versión public
 
 ## 9. Ronda 3
 
-Pedido: quitar el «slop» y subir la calidad para vender esta interfaz como la final de Morphiq POS. Todo lo
+Pedido: quitar el «slop» y subir la calidad para vender esta interfaz como la final de MorphiqPOS. Todo lo
 hace la sesión principal; los agentes, si los hay, sólo leen código. La investigación completa, la primera
 auditoría anti-slop y las decisiones por punto están en `INVESTIGACION-R3.md`.
 
@@ -1432,7 +1432,7 @@ recortada. Encontró dos:
 
 ## 10. Ronda 4
 
-El experimento deja de llamarse Aura: es Morphiq POS, con su marca y sin nada de laboratorio a la vista. El
+El experimento deja de llamarse Aura: es MorphiqPOS, con su marca y sin nada de laboratorio a la vista. El
 avance, bloque por bloque, está en `RONDA-4.md`.
 
 ### Bloque 1 · Nombre y marca
@@ -1441,7 +1441,7 @@ avance, bloque por bloque, está en `RONDA-4.md`.
 `/morphiqpos/<sección>`). `/aura` y `/aura/<sección>` redirigen con 308 a la misma pantalla nueva, con su
 consulta, en `vercel.json` (`redirects`) y en `middleware.js` (`rutaNueva`). Las preferencias guardadas con
 `morphiq-aura-*` pasan solas a `morphiqpos-*` en `assets/head.js`, antes de pintar: si ya hay una clave nueva, gana
-la nueva, y la vieja se borra. Los títulos de pestaña son «Pantalla · Morphiq POS» (`tituloDe` en `routes.ts`).
+la nueva, y la vieja se borra. Los títulos de pestaña son «Pantalla · MorphiqPOS» (`tituloDe` en `routes.ts`).
 
 **Lecturas elegidas.**
 
@@ -1449,15 +1449,16 @@ la nueva, y la vieja se borra. Los títulos de pestaña son «Pantalla · Morphi
   `Location`: nadie sin acceso se entera de la ruta nueva. Con código, 308. En Vercel, corra antes la redirección de
   `vercel.json` o el middleware, el candado se sostiene: `/morphiqpos` está detrás del mismo candado. `dev.mjs`
   aplica las redirecciones de `vercel.json` igual que Vercel y `test-api.mjs` prueba los dos casos.
-- *La carpeta `site/brand/logo/` no existe* (ni en `main`, otras ramas, MorphiqPOS, morphiq-pos-apps, Drive ni
-  producción). No se redibuja ni se usan los PNG/WEBP viejos: todo el sistema apunta a un solo mapa de nombres
-  (`ARCHIVOS_LOGO` en `src/ui/logo.tsx`): `morphiq-<composición>[-oscuro]-sin-fondo.svg` para la interfaz y
-  `morphiq-ticket-una-tinta-<composición>.svg` para el ticket. Mientras falten, va el nombre en texto, con el
-  mismo alto, y un solo `console.info`. Se probó con SVG de prueba en esa carpeta (luego borrados): el logo
-  aparece solo, con su pintura según el tema, en el encabezado, el inicio, la entrada y el ticket.
+- *El logo, por un solo mapa de nombres* (`ARCHIVOS_LOGO` en `src/ui/logo.tsx`):
+  `morphiq-<composición>[-oscuro|-sobre-color]-sin-fondo.svg` para la interfaz y
+  `morphiq-ticket-una-tinta-<composición>.svg` para el ticket. En esta ronda la carpeta `site/brand/logo/` no
+  existía; los 16 vectores llegaron después (ver «Marca MorphiqPOS», al final). Si faltara uno, va el nombre en
+  texto, con el mismo alto, y un solo `console.info`. Los PNG y WEBP de `site/brand/` son la marca del laboratorio
+  y aquí no se usan.
 - *`<img src>` y no SVG en línea.* Cada SVG es su propio documento: sus `id` de degradados no chocan entre
   composiciones ni pinturas, y no hay que reprefijarlos. Se pintan las dos pinturas y el CSS deja ver la del
-  tema (`[data-theme]`): cambiar de tema no recarga ni parpadea. Abajo de 28 px se usa `icon`.
+  tema (`[data-theme]`): cambiar de tema no recarga ni parpadea. Donde las letras ya no se leerían se usa `icon`
+  (`ALTO_MINIMO_LETRAS`, por composición).
 - *La pantalla de entrada.* El `stack` (las dos pinturas) y el nombre, centrados sobre el color del tema, que
   aparecen a los 160 ms (en una carga rápida no se llega a ver) y se van creciendo un poco y desenfocándose
   mientras entran las primeras tarjetas. En calma, sólo opacidad. Sus colores van fijos en el CSS porque los
@@ -1469,10 +1470,10 @@ la nueva, y la vieja se borra. Los títulos de pestaña son «Pantalla · Morphi
 - *El prefijo `a-` de las clases se queda.* No se ve, y cambiarlo en miles de usos arriesga regresiones sin
   ganancia visible. Al importar preferencias se sigue aceptando el marcador `aura` de los archivos exportados
   antes.
-- *Favicon.* SVG del `icon` sin fondo, la pintura según `prefers-color-scheme`; PNG de 32 (sin fondo) y 180 (con
-  fondo, porque iOS rellena de negro lo transparente) que saca `node scripts/iconos-marca.mjs` de los mismos SVG.
-  El script se corre a mano para no sumar Playwright al build.
-- *El título del día.* Era «El día en {nombre}», que ahora leería «El día en Morphiq POS»: es «El día en Roma
+- *Favicon.* `favicon.ico` y PNG de 16, 32 y 48, con un dibujo simplificado para esos tamaños (el SVG a 16 px es una
+  mancha), y el de 180 sin transparencia para el iPhone, porque iOS rellena de negro lo transparente. Vienen hechos
+  en el paquete de la marca: no hay script que los saque.
+- *El título del día.* Era «El día en {nombre}», que ahora leería «El día en MorphiqPOS»: es «El día en Roma
   Norte», con la fecha sola arriba.
 
 **Dónde más se aplicó el patrón.**
@@ -1487,8 +1488,7 @@ la nueva, y la vieja se borra. Los títulos de pestaña son «Pantalla · Morphi
 
 **Opciones nuevas del panel.** Impresora → «Ancho del papel»: 80 mm o 58 mm.
 
-**Falta de fuera.** Subir `site/brand/logo/` con los nombres del mapa (o cambiar el mapa) y correr
-`node scripts/iconos-marca.mjs`.
+**Faltaba de fuera.** Los vectores de `site/brand/logo/`: ya están.
 
 ### Bloque 2 · Barras nativas, vidrio teñido y vidrio tardío
 
@@ -1557,7 +1557,7 @@ comanda transparente, «Enviar a cocina» y la barra cambiando a la vista. *Arre
 
 **Opciones nuevas del panel.** Ninguna: son arreglos.
 
-**Portada.** `assets/cover.webp` se volvió a sacar (1200×900, Día, claro): ya dice Morphiq POS. Con el logo de
+**Portada.** `assets/cover.webp` se volvió a sacar (1200×900, Día, claro): ya dice MorphiqPOS. Con el logo de
 texto mientras falte `site/brand/logo/`; al subirlo, sacarla otra vez.
 
 ### Bloque 3 · Tomar orden, Cobrar y Corte
@@ -1935,7 +1935,7 @@ Capacitor. Las versiones de los paquetes nativos se leyeron de npm sin instalarl
 
 ### Después de la ronda · La PWA y «Este aparato» (pasos 1 y 2 de `PLAN-APP.md`)
 
-Morphiq POS ya se instala: en Android con «Instalar app» (en Ajustes rápidos y en el panel) y en el iPhone con los
+MorphiqPOS ya se instala: en Android con «Instalar app» (en Ajustes rápidos y en el panel) y en el iPhone con los
 tres pasos de Compartir → «Agregar a inicio» que enseña el panel. Abre en `/morphiqpos/mesas`, a pantalla completa,
 con atajos a Mesas, Cocina, Cobrar y Corte. Sin internet, lo que ya está abierto sigue funcionando y abrirla sin red
 muestra «Sin internet» con la cara del POS, que vuelve sola al regresar la red. Dentro del `.exe` o del `.apk` no
@@ -1944,7 +1944,7 @@ se registra nada: ahí el modo sin red es de la app.
 **Piezas.**
 
 - `assets/manifest.webmanifest` y `assets/iconos/` (32, 180, 192, 512, uno *maskable* y la insignia de 96 de los
-  avisos de Android), que saca `scripts/iconos-marca.mjs`.
+  avisos de Android), del paquete de la marca.
 - `src/standalone/sw.js`: el service worker, que el build arma como un archivo suelto con la versión del build
   (`__BUILD__`: el commit en Vercel, la hora en local). `src/site/pwa.ts` lo registra, lo quita si aparece el
   puente y lleva la instalación (`useApp()`).
@@ -1974,8 +1974,7 @@ se registra nada: ahí el modo sin red es de la app.
 - *Sin `black-translucent`.* La barra de estado del iPhone instalado va del color del tema. El *bug* 316008 de
   WebKit (sin `black-translucent` al instalar, `100vh` sale mal) queda como riesgo de la prueba en el teléfono: el
   POS usa `dvh` y el área segura, no `100vh`.
-- *El ícono es provisional* (el nombre sobre el color del tema), igual que el favicon: al llegar
-  `site/brand/logo/`, `node scripts/iconos-marca.mjs` los rehace todos, la insignia incluida.
+- *El ícono es el oficial* (Uva), igual que el favicon y la insignia de los avisos (ver «Marca MorphiqPOS»).
 - *La cámara sólo se abre en `/morphiqpos`.* `vercel.json` parte la `Permissions-Policy`: `camera=(self)` en el
   POS y `camera=()` en todo lo demás, con una sola regla por ruta (lo prueba `test-api.mjs`).
 - *La háptica, por peso y con tres modos* (Sonido → Vibración): «No», «Con el sonido» (vibra sólo si suena; es lo de
@@ -2192,7 +2191,7 @@ guarda en `sessionStorage`: una pestaña es un turno abierto; al cerrar la app s
   saludo («Hola, Itzel · Mesera · Tu salón te espera»). El POS se monta debajo, sin verse, a los 190 ms
   (cuando el saludo ya se formó: si montar traba al aparato, traba sobre un cuadro terminado). Luego el
   gradiente se abre desde el centro del teclado y, con él, llega la paleta de la pantalla de destino.
-  Nada desaparece: el **logo** vuela a la cabecera, el **saludo** se encoge hasta ser la ficha de la
+  Nada desaparece: el **logo** vuela a la cabecera (§12.3), el **saludo** se encoge hasta ser la ficha de la
   persona, la **placa del teclado** suelta una hoja de vidrio que crece hasta ser la tarjeta mayor de la
   pantalla (el plano de mesas, la venta del día, la comanda) y la **gota** viaja a ser la marca de la
   parada activa en la navegación. Las tarjetas del destino entran escalonadas mientras tanto.
@@ -2796,13 +2795,12 @@ descarga solo.
   El dominio está confirmado: es el proyecto `morphiqlab` de Vercel y la ruta responde.
 - Colores: papel Lima `#f6f7f1` de fondo y tinta `#15161c` de texto y de acento. El lima no puede ser
   el acento: las pantallas propias de la app (Diagnóstico, Sin internet) ponen texto blanco encima.
-- **El ícono es provisional.** `site/brand/logo/` no existe en el Lab, así que la app lleva el mismo
-  ícono que el manifiesto web (la «M» sobre vidrio). Cuando exista el logo metálico: generar los
-  íconos, copiarlos a `clientes/morphiqpos/`, subir la versión y publicar (es un caso de la regla de
-  abajo).
+- **El ícono de la APK es el viejo.** La 1.0.2 lleva la «M» sobre vidrio que hacía de ícono provisional. El
+  oficial ya está en `assets/iconos/`: falta copiarlo a `clientes/morphiqpos/`, subir la versión y publicar
+  (es un caso de la regla de abajo).
 - `scripts/publicar-android.mjs <cliente>`: el comando de arriba. Sirve para cualquier cliente; se
   niega a publicar una versión que ya está publicada y nunca sube la APK de depuración.
-- `version.json` no se tocó: la primera APK de Morphiq POS sale como 1.0.2.
+- `version.json` no se tocó: la primera APK de MorphiqPOS sale como 1.0.2.
 
 **El puente sólo vive en `/morphiqpos`.** El dominio del Lab tiene otros experimentos y el contrato
 no sabía de rutas: el puente se daba a todo el dominio. Ahora la ficha puede traer `ruta` (aquí
@@ -2842,7 +2840,7 @@ nada. Para poder preguntar, la CSP deja hablar con `api.github.com` **sólo desd
   nueva sin tocar el Lab.
 - `version.json` es de todos los clientes: subirlo no publica nada de Don Poncho (cada cliente se
   publica con su comando), pero su siguiente APK saldrá con ese número.
-- En esta ronda se tocó la app una vez (la `ruta` del puente). No hubo que subir versión: Morphiq POS
+- En esta ronda se tocó la app una vez (la `ruta` del puente). No hubo que subir versión: MorphiqPOS
   todavía no tiene ninguna publicada y para Don Poncho nada cambia.
 
 **Dentro de la APK**
@@ -2855,7 +2853,7 @@ nada. Para poder preguntar, la CSP deja hablar con `api.github.com` **sólo desd
 - La app no pide cámara ni vibración: dentro de ella no se puede leer un QR ni vibrar.
 
 **Página de descargas.** `descargas/` es un proyecto de Vercel por cliente y no construye si el
-cliente no tiene ninguna versión publicada, así que la de Morphiq POS no se creó. Después de la
+cliente no tiene ninguna versión publicada, así que la de MorphiqPOS no se creó. Después de la
 primera publicación: proyecto nuevo en Vercel con el repo `morphiq-pos-apps`, *Root Directory*
 `descargas` y la variable `CLIENTE=morphiqpos`. La de Don Poncho no se tocó.
 
@@ -2989,9 +2987,9 @@ coincide con la parada (0 px) en los tres estilos de marca, plegada y desplegada
   (`routes/piezas/marco.tsx`). La hora de la puerta es la del turno, la misma que adentro.
 - Logo sin 404: `scripts/build.mjs` (compartido por todos los experimentos) lee `site/brand/logo/` al
   construir, define `__LOGOS__` y quita del HTML las etiquetas de un vector que no existe;
-  `ui/logo.tsx` pinta el nombre en letra si falta el archivo. Al dejar los vectores en
-  `site/brand/logo/` (nombres de `ARCHIVOS_LOGO`) aparecen solos. Los PNG y WebP de `site/brand/` son
-  el logo cromado en 3D y no se usaron: la «M» negra desaparece en oscuro y choca con el cristal.
+  `ui/logo.tsx` pinta el nombre en letra si falta el archivo. Los vectores ya están en
+  `site/brand/logo/` (ver «Marca MorphiqPOS»). Los PNG y WebP de `site/brand/` son la marca del
+  laboratorio (el logo cromado en 3D) y aquí no se usan.
 
 **Dónde más se aplicó cada patrón**
 - **«El botón que dice lo que falta»** (`aria-disabled` en vez de `disabled`): además de los botones
@@ -3044,3 +3042,23 @@ SHA-256: `c1d8d71dc3c5c079860ff35abc9bf03c9c861be808dc7fcadabecf7bf59e8093`. Con
   falla o no trae ninguna, se queda la del Lab. El archivo baja con el nombre `Morphiq-POS-1.0.2.apk`.
 - **Pendiente, desde la computadora de Miguel.** Crear el release y el canal `canal-morphiqpos` con
   `MORPHIQ_FIRMA` apuntando al archivo de firma de la demo (`firma-morphiqpos.properties`), como en §11.7.
+
+## 12. Marca MorphiqPOS
+
+La marca propia del punto de venta: un ticket blanco inclinado con una «m» de cristal delante y el nombre
+«morphiqPOS» en letras dibujadas. Los archivos vienen hechos y se usan tal cual: no se redibujan, recolorean ni
+simplifican, y el nombre nunca se escribe con una tipografía parecida (sólo en texto corrido, como «MorphiqPOS»).
+
+### 12.1 Archivos y nombre
+
+- **Logo.** Los 16 SVG en `site/brand/logo/`: `full`, `stack`, `icon` y `word` en claro y oscuro, los tres sobre
+  degradado y los tres de una tinta para el ticket. `scripts/build.mjs` los encuentra solo.
+- **Ícono.** El oficial es Uva en todos lados (`assets/iconos/`): 16, 32 y 48 con dibujo simplificado y
+  `favicon.ico`, 180 sin transparencia para el iPhone, 192, 512, uno *maskable* y la insignia de los avisos de
+  Android. Ya no hay script que los genere: si la marca cambia, se cambian los archivos.
+- **Las otras paletas** están en `assets/iconos/paletas/` (256 px, WebP, unos 8 KB). Sólo se ven en «Este
+  aparato», junto a «Instalar app»: ahí el ícono sigue a la paleta de la pantalla y en oscuro es el de noche. El
+  que se instala es siempre Uva.
+- **El nombre es «MorphiqPOS»**, junto. Cambió en todo lo que se ve o lee un lector de pantalla. No cambiaron los
+  identificadores: la ruta, las claves `morphiqpos-*`, el `id` del manifiesto ni el nombre del `.apk`.
+- **Sin red.** El service worker guarda también el `.ico`, las paletas y la animación de la carga.

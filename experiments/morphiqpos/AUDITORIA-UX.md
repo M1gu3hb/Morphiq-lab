@@ -1,4 +1,4 @@
-# Morphiq POS · Auditoría UX (ronda 5)
+# MorphiqPOS · Auditoría UX (ronda 5)
 
 Recorrido del POS entero como **mesero**, **cocina**, **caja** y **dueña/gerente**, en teléfono
 (390 px), tableta (1024 px) y escritorio (1440 px), tema claro y oscuro. En cada pantalla y cada
@@ -32,7 +32,7 @@ POS completo, no rehacer lo que ya se siente bien.
 | T4 | No hay descuentos, edición de carta ni reportes más allá del día | Cero apariciones de descuento, cortesía o cancelación en `routes/`, `site/` y `data/`. La carta es una constante (`data/menu.ts`, `CARTA`); «Agotado» es un campo fijo. Día sólo compara hoy y ayer | **P1** (descuentos, cancelar) · **P2** (carta, reportes) |
 | T5 | Casi no hay ayuda | Ninguna guía. Los estados vacíos existen (comanda vacía, cocina al corriente, mesa sin gente) y están bien escritos, pero no enseñan el siguiente paso con un control | **P2** |
 | T6 | Apertura de caja y cambio de mesa apenas existen | No hay apertura: el «Fondo inicial» es una línea fija de `MOVIMIENTOS_CAJA`. «Cambiar mesa» en Orden y Cobrar cambia *cuál mesa miro*, no mueve la cuenta. No hay entradas ni salidas de efectivo durante el turno | **P1** (apertura) · **P2** (mover cuenta, movimientos) |
-| T7 | El logo vectorial no está en el repo | `site/brand/` sólo trae `mh-mark.png` y dos `.webp`; `site/brand/logo/` no existe. `ui/logo.tsx` cae a su respaldo tipográfico y deja cuatro 404 por pantalla en la consola | **P3** (visual) · **P2** para el ícono de la APK |
+| T7 | El logo vectorial no estaba en el repo (ya está: «Marca MorphiqPOS» en `NOTAS.md`) | `site/brand/` sólo traía `mh-mark.png` y dos `.webp`; `ui/logo.tsx` caía a su respaldo tipográfico y dejaba cuatro 404 por pantalla en la consola | **P3** (visual) · **P2** para el ícono de la APK |
 | T8 | Los sonidos de Sound Lab no gustaron | Las 63 recetas son síntesis (`sonido/sound-lab/`): ataques secos y colas cortas con ruido. El gestor y sus reglas sí funcionan; cambia la fuente | **P2** |
 
 ---
@@ -134,7 +134,7 @@ POS completo, no rehacer lo que ya se siente bien.
 | G3 | **Deshacer** es desigual: Cocina y la comanda lo tienen; abrir mesa, pedir la cuenta, unir y poner fuera de servicio no lo ofrecen en su aviso | P2 | mío | ✔ B5 (abrir, pedir la cuenta, unir, fuera de servicio, mudar, pasar y reservar) |
 | G4 | **Ayuda**: ninguna guía de primera vez; los vacíos no traen la acción que los llena | P2 | tuyo (T5) | ✔ B5 (guías de primera vez en siete pantallas; vacíos con su acción) |
 | G5 | **Cortes secos** encontrados: el paso Inicio → cualquier pantalla (la portada no se convierte en nada); las cifras grandes ruedan desde cero cada vez que se entra a Orden, Cobrar y Cocina (en un equipo lento se lee una cifra a medias uno o dos segundos junto a un subtotal ya lleno); la cabecera de Cocina en teléfono | P2 | mío | ✔ B5 (las cifras de Orden, Cobrar y Cocina ya no cuentan desde cero; cabecera de Cocina). ✔ B8 (la tarjeta tocada «se abre» hacia la pantalla: `data-se-abre`, `site/router.tsx`) |
-| G6 | Logo: cuatro 404 por pantalla buscando `/brand/logo/*.svg` (ver T7). No rompe nada, ensucia la consola y el caché | P3 | tuyo | ✔ B8 (cero 404: `scripts/build.mjs` y `ui/logo.tsx`; faltan los vectores, §5) |
+| G6 | Logo: cuatro 404 por pantalla buscando `/brand/logo/*.svg` (ver T7). No rompe nada, ensucia la consola y el caché | P3 | tuyo | ✔ B8 (cero 404: `scripts/build.mjs` y `ui/logo.tsx`). Los vectores ya están |
 | G7 | Palabras: «Dashboard del día» en Inicio (anglicismo; la barra dice «Día»); «Piezas» como parada del POS confunde con «18 piezas» de la comanda | P3 | mío | ✔ B3 («El día», «Vitrina») |
 
 ---
@@ -231,7 +231,6 @@ respuestas ≥ 400. Todo lo que salió se arregló, salvo lo de §5.
 Severidad: **confunde** (la persona duda o se equivoca) · **pulido** (se nota, no estorba).
 
 **En el código**
-- pulido · El logo es el nombre en letra hasta que se suban los vectores a `site/brand/logo/` · `ui/logo.tsx` (`ARCHIVOS_LOGO`)
 - pulido · Teclas del teclado numérico dentro de una hoja a 1024 px: 40 px de alto; «Restablecer» del panel: 36 px · `.a-tecla`
 - pulido · El blanco de las pestañas del panel mide 44 px pero asimétrico (18 arriba, 26 abajo); simetrizarlo pide 4 px más de aire arriba · `.a-panel-nav`
 - pulido · La pastilla de la barra queda a 3.4 px del marco del plano a 1440 px, y a 1280 px el rótulo «Barra» a 4.5 px · `routes/mesas.tsx`

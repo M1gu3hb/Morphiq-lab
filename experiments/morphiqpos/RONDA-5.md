@@ -1,4 +1,4 @@
-# Morphiq POS · Ronda 5 · avance
+# MorphiqPOS · Ronda 5 · avance
 
 De «demo pulido» a «el POS completo»: entrada con PIN y roles, barra lateral, cocina con ida y vuelta,
 los flujos que faltaban, ayuda dentro del producto, sonido nuevo y la APK. **Sin backend**: todo sigue
@@ -243,4 +243,4 @@ sobre todo el POS; abajo van sus arreglos y el turno completo por papel.
 ## Para retomar
 
 La ronda quedó cerrada. Lo único pendiente fuera del código es el comando de la APK firmada (ver
-«Bloque 7») y subir los vectores del logo a `site/brand/logo/` con los nombres de `ARCHIVOS_LOGO`.
+«Bloque 7»). Los vectores del logo ya están (ver «Marca MorphiqPOS» en `NOTAS.md`).

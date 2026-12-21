@@ -6,7 +6,7 @@ import { avisar } from '~/ui/aviso'
 import { esAndroid } from './capacidades'
 import { puente, type Plataforma } from './puente'
 
-// LA APP DE ANDROID (.apk) DE MORPHIQ POS: cuál es la más nueva y de dónde se baja.
+// LA APP DE ANDROID (.apk) DE MORPHIQPOS: cuál es la más nueva y de dónde se baja.
 //
 // Hay dos orígenes y gana la versión más alta:
 // · El canal de actualización del repositorio de las apps (morphiq-pos-apps → GitHub Releases, etiqueta
@@ -153,7 +153,7 @@ export const nombreDeApp = (p: Plataforma) => (p === 'windows' ? 'Windows' : 'An
 
 /** Lo que pasa después de tocar «Descargar»: Android baja el archivo y luego pide permiso para instalarlo. */
 export function avisarDescarga(a: Apk) {
-  avisar({ titulo: `Bajando Morphiq POS ${a.version}`, detalle: 'Al terminar, ábrela desde el aviso de descargas. Android te pedirá permiso para instalarla.', icono: Download04Icon })
+  avisar({ titulo: `Bajando MorphiqPOS ${a.version}`, detalle: 'Al terminar, ábrela desde el aviso de descargas. Android te pedirá permiso para instalarla.', icono: Download04Icon })
 }
 
 /** `Morphiq-POS-1.0.2.apk`: el nombre con el que se guarda el archivo. */

@@ -4,7 +4,7 @@ import { COMANDA_EJEMPLO, MESA_EJEMPLO, opcionesDe, platillo, resumenDe, type Ca
 import { COCINA } from './restaurante'
 import { meseroDe } from './salon'
 
-// La cocina de ejemplo de Morphiq POS: tres estaciones y las comandas que están en curso a las 19:40.
+// La cocina de ejemplo de MorphiqPOS: tres estaciones y las comandas que están en curso a las 19:40.
 
 export type Estacion = 'brasa' | 'linea' | 'barra'
 

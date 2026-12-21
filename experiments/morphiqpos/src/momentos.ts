@@ -2,7 +2,7 @@ import { reaccionar } from './fondo/reaccion'
 import { sonar } from './sonido/gestor'
 import { vibrar } from './sonido/tacto'
 
-// Los momentos de un turno: lo que pasa en Morphiq POS y merece una respuesta más allá del dibujo. Es una sola
+// Los momentos de un turno: lo que pasa en MorphiqPOS y merece una respuesta más allá del dibujo. Es una sola
 // lista para el sonido, el fondo y el tacto: quien hace algo llama a `momento(id)` y cada uno responde a su manera,
 // en el mismo cuadro. Qué suena en cada uno está en `sonido/mapa.ts`; qué hace el fondo, en `fondo/reaccion.ts`;
 // cómo vibra, en `sonido/tacto.ts`.

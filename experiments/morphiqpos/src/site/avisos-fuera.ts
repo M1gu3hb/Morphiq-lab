@@ -95,7 +95,7 @@ export const avisaFuera = () => prefs().avisosFuera && permisoAvisos() === 'conc
 export function probarAvisoFuera(ms = 5000): Promise<boolean> {
   return new Promise((listo) =>
     window.setTimeout(() => {
-      void mostrar({ titulo: 'Entra comanda · Mesa 7', detalle: 'Aviso de prueba de Morphiq POS', url: `${ALCANCE}/cocina`, etiqueta: 'prueba' }).then(listo)
+      void mostrar({ titulo: 'Entra comanda · Mesa 7', detalle: 'Aviso de prueba de MorphiqPOS', url: `${ALCANCE}/cocina`, etiqueta: 'prueba' }).then(listo)
     }, ms),
   )
 }

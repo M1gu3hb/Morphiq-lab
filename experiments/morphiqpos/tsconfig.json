@@ -1,6 +1,6 @@
 {
   // Sólo para comprobar tipos (npm run typecheck) y para que esbuild resuelva los alias y el JSX de React.
-  // `~/` es Morphiq POS. `@/` es Liquid Animations (experimento 002): su kit de vidrio se importa, no se edita,
+  // `~/` es MorphiqPOS. `@/` es Liquid Animations (experimento 002): su kit de vidrio se importa, no se edita,
   // y sus archivos se importan entre sí con `@/`, así que aquí significa lo mismo que allá.
   "include": ["src/**/*.ts", "src/**/*.tsx", "../liquid/src/raw.d.ts"],
   "compilerOptions": {

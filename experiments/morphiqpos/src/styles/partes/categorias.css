@@ -1,4 +1,4 @@
-/* Morphiq POS · Color por categoría de la carta: tarjetas de Tomar orden, pestañas y líneas de la comanda (panel → Color).
+/* MorphiqPOS · Color por categoría de la carta: tarjetas de Tomar orden, pestañas y líneas de la comanda (panel → Color).
    Se importa al final de app.css: lo de aquí gana a la base por orden.
    Los colores salen de `data-categoria="<id>"` (tokens.ts): --a-cat-de, --a-cat-a, --a-cat-punto, --a-cat-tinta.
    Todo cuelga de html[data-color-categoria='si']: con «no» la pantalla queda como era. */

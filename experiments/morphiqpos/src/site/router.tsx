@@ -8,7 +8,7 @@ import { PALETAS, TIEMPOS, type PaletaId } from '~/tokens'
 import { prefs, seMueve } from './prefs'
 import { esRuta, RUTAS, tituloDe, type RutaId } from './routes'
 
-// El enrutador de Morphiq POS: una sola página que sirve /morphiqpos y /morphiqpos/<sección> (reescritura en vercel.json).
+// El enrutador de MorphiqPOS: una sola página que sirve /morphiqpos y /morphiqpos/<sección> (reescritura en vercel.json).
 //
 // Cambiar de pantalla es una coreografía, no un corte: las tarjetas de la pantalla que se va salen
 // rápido, el gradiente empieza a fundirse hacia la paleta de la que llega en ese mismo instante, y

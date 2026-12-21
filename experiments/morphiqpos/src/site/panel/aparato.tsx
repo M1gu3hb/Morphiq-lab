@@ -17,13 +17,15 @@ import { usePantallaSostenida } from '../despierta'
 import { setPersonal, usePrefs, type PantallaEncendida } from '../prefs'
 import { mensajeDe, puente, type Ajustes, type Plataforma } from '../puente'
 import { instalar, useApp } from '../pwa'
+import { usePaletaPantalla } from '../router'
 import { ANDROID_MINIMO, avisarDescarga, nombreDelArchivo, pesoDe, useApk } from '../apk'
 import { Campo, Seccion } from './piezas'
 
 // «Este aparato»: lo que este teléfono, tableta o computadora sabe hacer, con un «Probar» por función para las pruebas
-// en aparatos reales (PLAN-APP.md, paso 2), y lo que se elige para él: instalar la app (en Android, la APK del canal
-// con su versión y su tamaño y, debajo, la web app; dentro de la app, la versión instalada), la pantalla encendida y
-// los avisos en segundo plano. «Copiar el informe» junta todo en un texto para pegarlo donde se anotan las pruebas.
+// en aparatos reales (PLAN-APP.md, paso 2), y lo que se elige para él: instalar la app, con su ícono (en Android, la APK
+// del canal con su versión y su tamaño y, debajo, la web app; dentro de la app, la versión instalada), la pantalla
+// encendida y los avisos en segundo plano. «Copiar el informe» junta todo en un texto para pegarlo donde se anotan las
+// pruebas.
 
 type Dicho = { texto: string; tono?: 'alerta' }
 
@@ -85,7 +87,7 @@ export function Aparato() {
       decir('vibrar', si ? (c.vibrar ? 'Vibró: dos golpes, como un hito.' : 'Dos toques del motor háptico.') : 'No vibró.', si ? undefined : 'alerta')
     },
     compartir: async () => {
-      const r = await compartir(paraCompartir.current ?? { title: 'Morphiq POS', text: 'Prueba de compartir desde Morphiq POS.' })
+      const r = await compartir(paraCompartir.current ?? { title: 'MorphiqPOS', text: 'Prueba de compartir desde MorphiqPOS.' })
       decir('compartir', r === 'compartido' ? 'Se abrió la hoja de compartir y se mandó.' : r === 'cancelado' ? 'Se abrió la hoja de compartir (se canceló).' : 'No se pudo abrir la hoja de compartir.', r === 'no' ? 'alerta' : undefined)
     },
     bluetooth: async () => {
@@ -185,7 +187,7 @@ export function Aparato() {
   const copiarInforme = async () => {
     const si = (v: boolean) => (v ? 'sí' : 'no')
     const lineas = [
-      'Morphiq POS · informe de «Este aparato»',
+      'MorphiqPOS · informe de «Este aparato»',
       new Date().toLocaleString('es-MX'),
       navigator.userAgent,
       `Pantalla ${screen.width}×${screen.height} @${devicePixelRatio} · ventana ${innerWidth}×${innerHeight}`,
@@ -209,38 +211,43 @@ export function Aparato() {
   return (
     <Seccion id="aparato" titulo="Este aparato" nota="Lo que este teléfono, tableta o computadora sabe hacer, con su prueba. Lo que eliges aquí se queda sólo en él.">
       <Campo nombre="La app" nota={notaApp}>
-        {conApk ? (
-          // Android: la app de verdad, con su versión y su tamaño; debajo, y con voz más baja, la web app.
-          <div className="a-apk">
-            <BotonFuera href={apk.url} descargar={nombreDelArchivo(apk)} tono="primario" antes={Download04Icon} onClick={() => avisarDescarga(apk)}>
-              Descargar app (APK)
-            </BotonFuera>
-            <p className="a-etiqueta tabular-nums">
-              Versión {apk.version} · {pesoDe(apk.bytes)} · {ANDROID_MINIMO}
-            </p>
-            {app.puedeInstalar ? (
-              <button type="button" className="a-apk-otra" onClick={() => void instalar()}>
-                o instalar como web app
-              </button>
+        <div className="a-app-instala">
+          <IconoDeLaApp />
+          <div>
+            {conApk ? (
+              // Android: la app de verdad, con su versión y su tamaño; debajo, y con voz más baja, la web app.
+              <div className="a-apk">
+                <BotonFuera href={apk.url} descargar={nombreDelArchivo(apk)} tono="primario" antes={Download04Icon} onClick={() => avisarDescarga(apk)}>
+                  Descargar app (APK)
+                </BotonFuera>
+                <p className="a-etiqueta tabular-nums">
+                  Versión {apk.version} · {pesoDe(apk.bytes)} · {ANDROID_MINIMO}
+                </p>
+                {app.puedeInstalar ? (
+                  <button type="button" className="a-apk-otra" onClick={() => void instalar()}>
+                    o instalar como web app
+                  </button>
+                ) : (
+                  !app.instalada && <p className="a-etiqueta text-pretty">O instálala como web app: «Instalar app» o «Agregar a la pantalla de inicio», en el menú del navegador.</p>
+                )}
+              </div>
             ) : (
-              !app.instalada && <p className="a-etiqueta text-pretty">O instálala como web app: «Instalar app» o «Agregar a la pantalla de inicio», en el menú del navegador.</p>
+              app.puedeInstalar && (
+                <Boton tono="primario" antes={Download04Icon} onClick={() => void instalar()}>
+                  Instalar app
+                </Boton>
+              )
             )}
+            {app.instalarAMano && (
+              <ol className="a-pasos">
+                <li>En Safari, toca Compartir (el cuadro con la flecha hacia arriba).</li>
+                <li>Elige «Agregar a inicio».</li>
+                <li>Deja prendido «Abrir como app web» y toca «Agregar».</li>
+              </ol>
+            )}
+            {!conApk && !app.instalada && !app.enPuente && !app.puedeInstalar && !app.instalarAMano && <p className="a-etiqueta text-pretty">Para instalarla, usa «Instalar» o «Agregar a la pantalla de inicio» en el menú del navegador.</p>}
           </div>
-        ) : (
-          app.puedeInstalar && (
-            <Boton tono="primario" antes={Download04Icon} onClick={() => void instalar()}>
-              Instalar app
-            </Boton>
-          )
-        )}
-        {app.instalarAMano && (
-          <ol className="a-pasos">
-            <li>En Safari, toca Compartir (el cuadro con la flecha hacia arriba).</li>
-            <li>Elige «Agregar a inicio».</li>
-            <li>Deja prendido «Abrir como app web» y toca «Agregar».</li>
-          </ol>
-        )}
-        {!conApk && !app.instalada && !app.enPuente && !app.puedeInstalar && !app.instalarAMano && <p className="a-etiqueta text-pretty">Para instalarla, usa «Instalar» o «Agregar a la pantalla de inicio» en el menú del navegador.</p>}
+        </div>
       </Campo>
 
       <Campo nombre="Pantalla encendida" nota={c.pantalla ? NOTA_PANTALLA[p.pantallaEncendida] : 'Este navegador no deja mantenerla encendida.'} extra={sostenida ? <output className="a-panel-valor">Encendida ahora</output> : undefined}>
@@ -304,6 +311,17 @@ export function Aparato() {
       />
     </Seccion>
   )
+}
+
+/**
+ * El ícono de la app, como se ve en la pantalla de inicio. El que se instala es siempre el oficial (Uva); éste, que es
+ * parte de la pantalla, sigue a su paleta y en oscuro es el de noche.
+ */
+function IconoDeLaApp() {
+  const { paleta, tema } = usePrefs()
+  const pantalla = usePaletaPantalla()
+  const cual = tema === 'dark' ? 'noche' : (paleta ?? pantalla)
+  return <img src={`/morphiqpos/assets/iconos/${cual === 'uva' ? 'icono-192.png' : `paletas/icono-${cual}.webp`}`} alt="Ícono de MorphiqPOS" width={64} height={64} draggable={false} decoding="async" className="a-app-icono" />
 }
 
 function Fila({ nombre, hay, si, dicho, alProbar }: { nombre: string; hay: string; si: boolean; dicho: Dicho; alProbar: () => void }) {

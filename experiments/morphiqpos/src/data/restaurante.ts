@@ -1,8 +1,8 @@
-// Datos de ejemplo, pero creíbles, para Morphiq POS (punto de venta de un restaurante mexicano).
+// Datos de ejemplo, pero creíbles, para MorphiqPOS (punto de venta de un restaurante mexicano).
 // Todo cuadra: la venta por hora suma la venta del día, las propinas por mesero suman el total,
 // el ticket promedio es venta entre tickets. El «ahora» es fijo: las 19:40 del día en que se abre.
 
-export const NEGOCIO = { nombre: 'Morphiq\u00a0POS', sucursal: 'Roma Norte', mesas: 22 } as const
+export const NEGOCIO = { nombre: 'MorphiqPOS', sucursal: 'Roma Norte', mesas: 22 } as const
 
 /** La hora del corte: lo de antes ya pasó, lo de después es pronóstico. */
 export const AHORA = { hora: 19, minuto: 40, texto: '19:40' } as const
