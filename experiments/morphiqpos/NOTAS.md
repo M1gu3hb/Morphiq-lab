@@ -2191,7 +2191,7 @@ guarda en `sessionStorage`: una pestaña es un turno abierto; al cerrar la app s
   saludo («Hola, Itzel · Mesera · Tu salón te espera»). El POS se monta debajo, sin verse, a los 190 ms
   (cuando el saludo ya se formó: si montar traba al aparato, traba sobre un cuadro terminado). Luego el
   gradiente se abre desde el centro del teclado y, con él, llega la paleta de la pantalla de destino.
-  Nada desaparece: el **logo** vuela a la cabecera, el **saludo** se encoge hasta ser la ficha de la
+  Nada desaparece: el **logo** vuela a la cabecera (§12.3), el **saludo** se encoge hasta ser la ficha de la
   persona, la **placa del teclado** suelta una hoja de vidrio que crece hasta ser la tarjeta mayor de la
   pantalla (el plano de mesas, la venta del día, la comanda) y la **gota** viaja a ser la marca de la
   parada activa en la navegación. Las tarjetas del destino entran escalonadas mientras tanto.
@@ -3078,3 +3078,14 @@ simplifican, y el nombre nunca se escribe con una tipografía parecida (sólo en
 - **Contraste.** Se revisó en las seis paletas, claro y oscuro. En claro, el «POS» violeta queda en 2.9:1 sobre Uva y
   Eléctrico y 3.4:1 sobre Brasa: es el más bajo, pero en blanco bajaría a 1.9:1 y en lila a 1.1:1. Se queda la
   pintura normal, sin recuadro detrás.
+
+### 12.3 La entrada (PIN) no cambió
+
+La pantalla del PIN es la de §11.2, idéntica: mismo fondo, colores, teclas, animaciones y textos
+(`partes/entrada.css` no se tocó). **Sólo cambió el logo**, en el mismo lugar y del mismo tamaño (30 px de alto). El
+encargo de la marca pedía rehacerla sobre el degradado y Miguel lo corrigió: se queda como estaba.
+
+- Comprobado contra la versión anterior a 390, 1194 y 1440 px, en claro y oscuro: 0 píxeles distintos fuera del logo.
+- **El vuelo del logo** (`volarLogo` en `site/entrada.tsx`) se adaptó al nuevo: se dibuja del tamaño que tendrá al
+  llegar y se achica en la entrada, así aterriza nítido y al relevo nada salta. Hacia la barra plegada viaja con su
+  símbolo justo a la medida del `icon` y el nombre se funde en el camino. Al salir, lo mismo al revés.

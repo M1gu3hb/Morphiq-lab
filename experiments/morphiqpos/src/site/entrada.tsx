@@ -8,7 +8,7 @@ import { momento } from '~/momentos'
 import { CURVAS, PUERTA } from '~/tokens'
 import { cx, vars } from '~/ui/base'
 import { Teclado } from '~/ui/entradas'
-import { LogoMorphiq } from '~/ui/logo'
+import { LogoMorphiq, SIMBOLO_EN_FULL } from '~/ui/logo'
 
 import { asentar, cerrar, entrar, medirSitios, puerta, repetido, usePuerta, type Sitios } from './persona'
 import { prefs, seMueve } from './prefs'
@@ -92,6 +92,36 @@ function volar(el: HTMLElement | null, a: DOMRect | null, { ms, reves, ancla = '
   // Lo que se funde lo hace en el último tercio: casi todo el viaje se ve entero.
   const medio = seVa ? [{ opacity: 1, offset: reves ? 0.38 : 0.62 }] : []
   el.animate(reves ? [lejos, ...medio, cerca] : [cerca, ...medio, lejos], { duration: ms, easing: CURVAS.vaiven, fill: 'both' })
+}
+
+/**
+ * El logo. Se dibuja del tamaño que tiene allá y se achica aquí, así llega nítido y al relevo nada salta. A la barra
+ * plegada, donde sólo está el símbolo, viaja con el suyo justo a la medida de aquél y el nombre se funde en el camino.
+ */
+function volarLogo(el: HTMLElement | null, a: DOMRect | null, { ms, reves }: Vuelo) {
+  const dibujo = el?.firstElementChild as HTMLElement | null
+  if (!el || !dibujo || !a || !a.width || !a.height) return volar(el, a, { ms, reves })
+  const r = el.getBoundingClientRect()
+  const solo = a.width < a.height
+  const s = a.height / (solo ? SIMBOLO_EN_FULL.alto : 1) / r.height
+  Object.assign(el.style, { width: `${r.width}px`, height: `${r.height}px`, transformOrigin: '0 0' })
+  dibujo.style.zoom = String(s)
+  const aqui = { transform: `translate(0, 0) scale(${1 / s})` }
+  const alla = { transform: `translate(${a.left - r.left}px, ${a.top - r.top}px) scale(1)` }
+  const va = [el.animate(reves ? [alla, aqui] : [aqui, alla], { duration: ms, easing: CURVAS.vaiven, fill: 'both' })]
+  if (solo) {
+    el.dataset.sinNombre = ''
+    const nombre = [{ '--a-logo-nombre': 1 }, { '--a-logo-nombre': 0 }]
+    va.push(el.animate(reves ? nombre.reverse() : nombre, { duration: ms * 0.5, delay: reves ? ms * 0.4 : 0, easing: CURVAS.salida, fill: 'both' }))
+  }
+  if (!reves) return
+  // De vuelta en la entrada, el logo queda como siempre estuvo ahí.
+  va[0].onfinish = () => {
+    va.forEach((x) => x.cancel())
+    delete el.dataset.sinNombre
+    el.removeAttribute('style')
+    dibujo.style.zoom = ''
+  }
 }
 
 /** Una pieza que cambia de forma en el viaje (la gota, la hoja de vidrio): va de su caja a `a` con su radio intacto. */
@@ -178,7 +208,7 @@ export function Entrada() {
     }
     const s = sitios as Sitios
     const ms = PUERTA.regreso
-    volar(logo.current, s.logo, { ms, reves: true, ancla: 'inicio' })
+    volarLogo(logo.current, s.logo, { ms, reves: true })
     volar(saludo.current, s.persona, { ms, reves: true, seVa: true })
     estirar(hoja.current, placa.current?.getBoundingClientRect() ?? null, s.lienzo, { ms, reves: true, opacidad: [1, 0.85, 0] })
     const sitioGota = gota.current?.getBoundingClientRect() ?? null
@@ -193,7 +223,7 @@ export function Entrada() {
     cerrar()
     // Quien entre después llega a su pantalla, no a la que dejó el anterior (salvo al repetir la entrada).
     if (!repite) ponerRuta('')
-    document.title = 'Entrar · Morphiq POS'
+    document.title = 'Entrar · MorphiqPOS'
     if (hoja.current) hoja.current.hidden = true
     setConHoja(false)
     gota.current?.getAnimations().forEach((a) => a.cancel())
@@ -363,7 +393,7 @@ export function Entrada() {
     if (!raiz.current) return
     const s = medirSitios()
     const ms = PUERTA.vuelo
-    volar(logo.current, s.logo, { ms, ancla: 'inicio' })
+    volarLogo(logo.current, s.logo, { ms })
     volar(saludo.current, s.persona, { ms, seVa: true })
     // La placa suelta una hoja de vidrio que crece hasta ser la tarjeta mayor de la pantalla, y ahí se disuelve.
     const dePlaca = placa.current?.getBoundingClientRect() ?? null
@@ -411,8 +441,8 @@ export function Entrada() {
       <main ref={raiz} tabIndex={-1} className="a-puerta" data-estado={estado} data-regreso={regreso ? '' : undefined} data-fuera={fuera ? '' : undefined} data-hoja={conHoja ? '' : undefined} inert={abre || vuelve || undefined} aria-label="Entrada al turno">
         <div className="a-puerta-col">
           <div {...entra(0)}>
-            <div ref={logo} className="a-puerta-logo">
-              <LogoMorphiq variante="word" alto={30} />
+            <div ref={logo} className="a-puerta-logo align-top">
+              <LogoMorphiq variante="full" alto={30} />
             </div>
           </div>
           <p {...entra(1, 'a-etiqueta a-puerta-lugar')} translate="no">
