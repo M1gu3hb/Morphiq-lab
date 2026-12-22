@@ -527,12 +527,16 @@ export function alCambiarPrefs(cb: () => void) {
 }
 
 const BARRA = { light: '#f6f7f4', dark: '#17120f' }
+/** El color de la barra del sistema, el del tema (la carga trae el de la marca). */
+export function ponerBarra(tema: Tema) {
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', BARRA[tema])
+}
 
 export function setTema(tema: Tema) {
   const d = raiz()
   d.setAttribute('data-theme', tema)
   d.style.colorScheme = tema
-  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', BARRA[tema])
+  ponerBarra(tema)
   guardar(CLAVE.tema, tema)
   actual = { ...prefs(), tema }
   avisar()

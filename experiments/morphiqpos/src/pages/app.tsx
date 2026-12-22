@@ -1,8 +1,9 @@
-import { Component, Suspense, use, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { Component, Suspense, use, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { GlassStyles } from '@/components/liquid-glass'
 import { Fondo } from '~/fondo/fondo'
+import { cargaViva, cuandoToque, entregarTeclas, soltarCarga } from '~/site/carga'
 import { Entrada, prepararPuerta } from '~/site/entrada'
 import { Marco } from '~/site/marco'
 import { personaActual, usePuerta } from '~/site/persona'
@@ -15,6 +16,7 @@ import { escucharGestos } from '~/sonido/gestor'
 import { TIEMPOS, tokensCss } from '~/tokens'
 import { instalarCanto } from '~/ui/canto'
 import { instalarDesliza } from '~/ui/desliza'
+import { traerLogo } from '~/ui/logo'
 import { sostenerVidrios } from '~/ui/vidrio-listo'
 
 // MorphiqPOS. Una sola página para /morphiqpos y /morphiqpos/<sección>.
@@ -25,18 +27,10 @@ estilo.id = 'pos-tokens'
 estilo.textContent = tokensCss()
 document.head.append(estilo)
 
-// La pantalla de entrada (index.html): el logo cubrió la espera del JS; se queda mientras sube el gradiente y se
-// disuelve justo antes de que lleguen las tarjetas. En calma, un fundido corto al montar.
-const arranque = document.getElementById('arranque')
-if (arranque) {
-  const calma = prefs().movimiento === 'calma'
-  window.setTimeout(() => arranque.setAttribute('data-sale', ''), calma ? 0 : Math.max(0, TIEMPOS.revelarTarjetas - 180))
-  window.setTimeout(() => arranque.remove(), calma ? 260 : TIEMPOS.revelarTarjetas + 520)
-}
-
 // La primera carga se arma sola: papel, gradiente que sube, tarjetas escalonadas y cifras que cuentan.
 // Mientras dura, las entradas esperan a que el gradiente vaya en camino (--a-entra-base en app.css).
-if (prefs().movimiento !== 'calma') {
+function armarse() {
+  if (prefs().movimiento === 'calma') return
   const raiz = document.documentElement
   raiz.setAttribute('data-primera', '')
   window.setTimeout(() => raiz.removeAttribute('data-primera'), TIEMPOS.revelar + 1900)
@@ -80,6 +74,19 @@ function App() {
   const { fase, persona } = usePuerta()
   // El POS se monta cuando alguien entró (site/persona.ts); con la puerta cerrada sólo está la entrada, sobre el fondo.
   const abierto = fase !== 'cerrada' && !!persona
+  // La carga (site/carga.ts): si va animada, la entrada se monta cuando a aquélla le toca irse, con su letra y su logo
+  // ya aquí, para que se le vea llegar completa. Si no, la carga se va en cuanto hay algo que ver.
+  const [carga, setCarga] = useState(conCarga)
+  useEffect(() => {
+    if (!carga) return entregarTeclas()
+    void cuandoToque(Promise.all([document.fonts.load('300 1em Geist'), traerLogo('full')])).then(() => {
+      armarse()
+      setCarga(false)
+    })
+  }, [carga])
+  useLayoutEffect(() => {
+    if (!carga) soltarCarga(null, null)
+  }, [carga])
   // El marco (encabezado, barra) se pinta antes que la pantalla, que espera su código: sus vidrios, desde el primero.
   useLayoutEffect(() => {
     if (abierto) sostenerVidrios(document.body)
@@ -114,7 +121,7 @@ function App() {
           </Limite>
         </Marco>
       )}
-      {fase !== 'dentro' && <Entrada />}
+      {fase !== 'dentro' && !carga && <Entrada />}
     </>
   )
 }
@@ -124,6 +131,8 @@ function App() {
 const quien = personaActual()
 if (quien && !puede(quien.rol, claveDe(location.pathname))) ponerRuta(CASA[quien.rol])
 prepararPuerta()
+const conCarga = cargaViva()
+if (!conCarga) armarse()
 
 const k = claveDe(location.pathname)
 if (esRuta(k)) document.title = quien ? tituloDe(k) : 'Entrar · MorphiqPOS'

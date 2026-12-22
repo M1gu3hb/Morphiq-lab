@@ -1459,10 +1459,8 @@ la nueva, y la vieja se borra. Los títulos de pestaña son «Pantalla · Morphi
   composiciones ni pinturas, y no hay que reprefijarlos. Se pintan las dos pinturas y el CSS deja ver la del
   tema (`[data-theme]`): cambiar de tema no recarga ni parpadea. Donde las letras ya no se leerían se usa `icon`
   (`ALTO_MINIMO_LETRAS`, por composición).
-- *La pantalla de entrada.* El `stack` (las dos pinturas) y el nombre, centrados sobre el color del tema, que
-  aparecen a los 160 ms (en una carga rápida no se llega a ver) y se van creciendo un poco y desenfocándose
-  mientras entran las primeras tarjetas. En calma, sólo opacidad. Sus colores van fijos en el CSS porque los
-  tokens llegan con el JS.
+- *La pantalla de carga.* En esta ronda fue el logo sobre el color del tema. Hoy es el degradado de la marca con el
+  ícono que se arma: ver §12.4. Sus colores van fijos en el CSS porque los tokens llegan con el JS.
 - *El ticket.* El papel térmico es blanco en los dos temas, con una sola tinta (`termico`, `termico-tinta` en
   `tokens.ts`): es un objeto, no interfaz. Se eligió el ancho del papel en el panel (80 o 58 mm): a 80 va el
   `full`; a 58, el `stack`, con letra mono más chica y el folio sin partirse.
@@ -1938,7 +1936,7 @@ Capacitor. Las versiones de los paquetes nativos se leyeron de npm sin instalarl
 MorphiqPOS ya se instala: en Android con «Instalar app» (en Ajustes rápidos y en el panel) y en el iPhone con los
 tres pasos de Compartir → «Agregar a inicio» que enseña el panel. Abre en `/morphiqpos/mesas`, a pantalla completa,
 con atajos a Mesas, Cocina, Cobrar y Corte. Sin internet, lo que ya está abierto sigue funcionando y abrirla sin red
-muestra «Sin internet» con la cara del POS, que vuelve sola al regresar la red. Dentro del `.exe` o del `.apk` no
+muestra «Sin internet» con la marca (§12.4), que vuelve sola al regresar la red. Dentro del `.exe` o del `.apk` no
 se registra nada: ahí el modo sin red es de la app.
 
 **Piezas.**
@@ -3089,3 +3087,29 @@ encargo de la marca pedía rehacerla sobre el degradado y Miguel lo corrigió: s
 - **El vuelo del logo** (`volarLogo` en `site/entrada.tsx`) se adaptó al nuevo: se dibuja del tamaño que tendrá al
   llegar y se achica en la entrada, así aterriza nítido y al relevo nada salta. Hacia la barra plegada viaja con su
   símbolo justo a la medida del `icon` y el nombre se funde en el camino. Al salir, lo mismo al revés.
+
+### 12.4 La pantalla de carga y «Sin internet»
+
+`#arranque` en `index.html`, sus estilos en `styles/app.css` (`.a-arranque`), lo que se decide antes de pintar en
+`assets/head.js` y la salida en `site/carga.ts`. Los tiempos, en `CARGA` (`tokens.ts`).
+
+- **El fondo** es el degradado de la marca en CSS: los cinco focos del ícono oficial, con sus mismas medidas, estirados
+  a la ventana. Es igual en claro y oscuro y se ve desde el primer cuadro.
+- **Animada, sólo la primera vez** que la pestaña abre, con la puerta cerrada y sin «calma»: al centro,
+  `icono-entrada-transparente.webp` (el WebM no, porque Safari no respeta su transparencia). Se va cuando la «m» ya
+  quedó formada (1.8 s desde que el ícono empieza a moverse) y la entrada tiene su letra y su logo; lo más, 3 s.
+- **Se convierte en la entrada.** El símbolo del ícono y el del logo `full` son el mismo dibujo: con sus medidas
+  (`ICONO_EN_FULL` en `ui/logo.tsx`) se enciman trazo sobre trazo, el recuadro se disuelve, el símbolo viaja y el
+  nombre sale de él al llegar. El degradado se recoge hacia el teclado y se apaga donde está la luz de siempre. La
+  entrada llega con sus propios tiempos y en reposo es idéntica: 0 píxeles distintos fuera del logo.
+- **Quieta** al recargar, con el turno abierto, en «calma» o con movimiento reducido: el logo `stack` blanco y un
+  fundido de 320 ms en cuanto hay algo que ver, sin espera.
+- **No estorba.** Un toque o cualquier tecla la salta. Los dígitos cuentan para el PIN, también si se teclean antes de
+  que llegue el JS: `head.js` los guarda (y detiene la tecla, para que no cuente dos veces) y `entregarTeclas` se los
+  pasa a la entrada. Si el ícono no llegó a los 1.2 s, o falta, queda el logo quieto y no se le espera.
+- **Android**: `background_color` y `theme_color` del manifiesto son el lila del centro del degradado (`#b879f2`), así la
+  pantalla que pone el sistema al abrir la app pasa a la carga sin cambiar de color. La barra del sistema va con el
+  degradado durante la carga y vuelve a la del tema al irse (`ponerBarra` en `prefs.ts`).
+- **«Sin internet»** (`standalone/sw.js`): el mismo degradado, el logo `stack` blanco y el mensaje en una tarjeta de
+  cristal clara, porque el texto chico en blanco sobre el lila no llega a 4.5:1. El logo se guarda desde la primera
+  visita (`site/pwa.ts`); si no está, sale el nombre en texto.

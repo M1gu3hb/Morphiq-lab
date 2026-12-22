@@ -436,6 +436,20 @@ export const PUERTA = {
   tiembla: 440,
 } as const
 
+/** La carga animada (site/carga.ts; index.html → #arranque), en ms. */
+export const CARGA = {
+  /** Desde que el ícono empieza a moverse hasta que su «m» queda formada: antes no se va (salvo que la salten). */
+  formada: 1800,
+  /** Lo más que dura desde que abre, si la entrada ya está lista. */
+  tope: 3000,
+  /** El ícono se convierte en el logo de la entrada… */
+  vuelo: 760,
+  /** …mientras el degradado se recoge hacia el teclado. */
+  cierra: 900,
+  /** El logo quieto: un fundido corto. */
+  fundido: 320,
+} as const
+
 /** Las curvas de app.css (`--ease-out`, `--ease-in-out`) para lo que se anima desde JS. */
 export const CURVAS = {
   /** Lo que entra o se va: arranca rápido y llega suave. */

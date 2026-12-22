@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { ARCHIVOS_DE_SONIDO } from '~/sonido/biblioteca'
+import { ARCHIVOS_LOGO, hayLogo } from '~/ui/logo'
 
 import { buscarApk, mirarNativa } from './apk'
 import { esIos } from './capacidades'
@@ -153,7 +154,10 @@ async function registrar() {
   cuidada = Boolean(navigator.serviceWorker.controller) || cuidada
   actualizar()
   // Lo de esta primera carga pasó por la red sin el service worker: que lo guarde ahora (sólo toma lo suyo).
+  // Y el logo blanco, que esta visita quizá no pidió: es el de la carga y el de «Sin internet» (standalone/sw.js).
   const urls = performance.getEntriesByType('resource').map((e) => e.name)
+  const blanco = ARCHIVOS_LOGO.ui('stack', 'sobre-color')
+  if (hayLogo(blanco)) urls.push(ARCHIVOS_LOGO.carpeta + blanco)
   reg.active?.postMessage({ tipo: 'guardar', urls })
   if (!ahorro) calentar(reg.active)
 }

@@ -36,6 +36,19 @@ declare const __LOGOS__: readonly string[] | undefined
 const HAY: ReadonlySet<string> = new Set(typeof __LOGOS__ === 'undefined' ? [] : __LOGOS__)
 export const hayLogo = (archivo: string) => HAY.has(archivo)
 
+/** Trae de antemano un logo en sus dos pinturas, para que al montarse ya esté. */
+export const traerLogo = (c: Composicion) =>
+  Promise.all(
+    (['clara', 'oscura'] as const)
+      .map((p) => ARCHIVOS_LOGO.ui(c, p))
+      .filter(hayLogo)
+      .map((archivo) => {
+        const img = new Image()
+        img.src = ARCHIVOS_LOGO.carpeta + archivo
+        return img.decode()
+      }),
+  )
+
 /** Lo que ya se sabe de cada archivo: así un logo que se vuelve a montar no parpadea ni pide lo que falta. */
 const sabido = new Map<string, 'ok' | 'falta'>()
 
@@ -52,6 +65,26 @@ const DIBUJO: Record<Composicion, { ancho: number; alto: number; x: number; y0: 
 
 /** Qué parte del alto y del ancho del dibujo `full` ocupa el símbolo, que es su «m» inicial (para que viaje solo). */
 export const SIMBOLO_EN_FULL = { alto: 0.89, ancho: 0.182 } as const
+
+/**
+ * El símbolo está dibujado igual en el ícono de la app (lienzo de 1024) y dentro de `full`: ahí va a esta escala y
+ * corrido esto. Con esas medidas el ícono de la carga y el logo de la entrada se pueden encimar trazo sobre trazo.
+ */
+const ICONO_EN_FULL = { lienzo: 1024, escala: 0.41982, x: -86.338, y: -36.901 } as const
+
+/** Dónde cae el dibujo `full` para que su símbolo quede justo sobre el de un ícono que ocupa `icono`. */
+export function fullSobreIcono(icono: DOMRect): DOMRect {
+  const d = DIBUJO.full
+  const u = icono.width / ICONO_EN_FULL.lienzo / ICONO_EN_FULL.escala
+  return new DOMRect(icono.left + (d.x - ICONO_EN_FULL.x) * u, icono.top + (d.y0 - ICONO_EN_FULL.y) * u, (d.ancho - d.x * 2) * u, (d.alto - d.y0 - d.y1) * u)
+}
+/** Lo contrario: dónde cae el ícono para que su símbolo quede justo sobre el de un dibujo `full` que ocupa `full`. */
+export function iconoSobreFull(full: DOMRect): DOMRect {
+  const d = DIBUJO.full
+  const u = full.height / (d.alto - d.y0 - d.y1)
+  const lado = ICONO_EN_FULL.lienzo * ICONO_EN_FULL.escala * u
+  return new DOMRect(full.left + (ICONO_EN_FULL.x - d.x) * u, full.top + (ICONO_EN_FULL.y - d.y0) * u, lado, lado)
+}
 
 /** El alto (px) desde el que cada composición lleva letras: con él, sus minúsculas miden 9 px. Abajo va sólo el símbolo. */
 export const ALTO_MINIMO_LETRAS: Record<Composicion, number> = { full: 26, stack: 56, word: 15, icon: 0 }

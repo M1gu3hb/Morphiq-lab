@@ -5,11 +5,12 @@ import { useEquipo } from '~/site/equipo'
 import { horaDelTurno, NEGOCIO } from '~/data/restaurante'
 import { veloFondo } from '~/fondo/fondo'
 import { momento } from '~/momentos'
-import { CURVAS, PUERTA } from '~/tokens'
+import { CARGA, CURVAS, PUERTA } from '~/tokens'
 import { cx, vars } from '~/ui/base'
 import { Teclado } from '~/ui/entradas'
 import { LogoMorphiq, SIMBOLO_EN_FULL } from '~/ui/logo'
 
+import { iconoListo, soltarCarga } from './carga'
 import { asentar, cerrar, entrar, medirSitios, puerta, repetido, usePuerta, type Sitios } from './persona'
 import { prefs, seMueve } from './prefs'
 import { claveDe, ponerRuta, precargar } from './router'
@@ -72,7 +73,7 @@ function useHora() {
 
 // ─── Los vuelos ─────────────────────────────────────────────────────────────
 
-type Vuelo = { ms: number; reves?: boolean; ancla?: 'centro' | 'inicio'; seVa?: boolean }
+type Vuelo = { ms: number; reves?: boolean; ancla?: 'centro' | 'inicio'; seVa?: boolean; nace?: boolean }
 
 /** Lleva una pieza a ocupar `a` (misma altura, mismo sitio), o la trae desde ahí (`reves`). Con `seVa`, se funde al llegar. */
 function volar(el: HTMLElement | null, a: DOMRect | null, { ms, reves, ancla = 'centro', seVa }: Vuelo) {
@@ -97,8 +98,9 @@ function volar(el: HTMLElement | null, a: DOMRect | null, { ms, reves, ancla = '
 /**
  * El logo. Se dibuja del tamaño que tiene allá y se achica aquí, así llega nítido y al relevo nada salta. A la barra
  * plegada, donde sólo está el símbolo, viaja con el suyo justo a la medida de aquél y el nombre se funde en el camino.
+ * Con `nace`, viene del ícono de la carga (site/carga.ts): aparece sobre su símbolo y el nombre sale de él al llegar.
  */
-function volarLogo(el: HTMLElement | null, a: DOMRect | null, { ms, reves }: Vuelo) {
+function volarLogo(el: HTMLElement | null, a: DOMRect | null, { ms, reves, nace }: Vuelo) {
   const dibujo = el?.firstElementChild as HTMLElement | null
   if (!el || !dibujo || !a || !a.width || !a.height) return volar(el, a, { ms, reves })
   const r = el.getBoundingClientRect()
@@ -109,11 +111,12 @@ function volarLogo(el: HTMLElement | null, a: DOMRect | null, { ms, reves }: Vue
   const aqui = { transform: `translate(0, 0) scale(${1 / s})` }
   const alla = { transform: `translate(${a.left - r.left}px, ${a.top - r.top}px) scale(1)` }
   const va = [el.animate(reves ? [alla, aqui] : [aqui, alla], { duration: ms, easing: CURVAS.vaiven, fill: 'both' })]
-  if (solo) {
+  if (solo || nace) {
     el.dataset.sinNombre = ''
     const nombre = [{ '--a-logo-nombre': 1 }, { '--a-logo-nombre': 0 }]
-    va.push(el.animate(reves ? nombre.reverse() : nombre, { duration: ms * 0.5, delay: reves ? ms * 0.4 : 0, easing: CURVAS.salida, fill: 'both' }))
+    va.push(el.animate(reves ? nombre.reverse() : nombre, { duration: ms * (nace ? 0.44 : 0.5), delay: nace ? ms * 0.56 : reves ? ms * 0.4 : 0, easing: CURVAS.salida, fill: 'both' }))
   }
+  if (nace) va.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms * 0.16, fill: 'both' }))
   if (!reves) return
   // De vuelta en la entrada, el logo queda como siempre estuvo ahí.
   va[0].onfinish = () => {
@@ -156,6 +159,8 @@ export function Entrada() {
   const [fuera, setFuera] = useState(false)
   // La placa del teclado suelta una hoja de vidrio al abrir, y la recibe al volver: mientras vuela, la placa no se ve.
   const [conHoja, setConHoja] = useState(regreso)
+  // El logo lo trae la carga (su ícono se convierte en él); si no, llega con las demás piezas.
+  const [traido] = useState(() => !regreso && iconoListo())
   const hora = useHora()
 
   const raiz = useRef<HTMLElement>(null)
@@ -193,6 +198,8 @@ export function Entrada() {
   // La primera vez, la luz llega con la entrada. Al volver de un turno, las piezas del POS regresan a su lugar aquí.
   useLayoutEffect(() => {
     if (!regreso) {
+      const icono = soltarCarga(logo.current, placa.current)
+      if (icono) volarLogo(logo.current, icono, { ms: CARGA.vuelo, reves: true, nace: true })
       asomar(0, seMueve() ? 1300 : 0, placa.current)
       // Las pantallas a las que se puede llegar: su código baja mientras se teclea.
       for (const k of new Set(Object.values(CASA))) void precargar(k)
@@ -440,7 +447,7 @@ export function Entrada() {
     <>
       <main ref={raiz} tabIndex={-1} className="a-puerta" data-estado={estado} data-regreso={regreso ? '' : undefined} data-fuera={fuera ? '' : undefined} data-hoja={conHoja ? '' : undefined} inert={abre || vuelve || undefined} aria-label="Entrada al turno">
         <div className="a-puerta-col">
-          <div {...entra(0)}>
+          <div {...(traido ? {} : entra(0))}>
             <div ref={logo} className="a-puerta-logo align-top">
               <LogoMorphiq variante="full" alto={30} />
             </div>
