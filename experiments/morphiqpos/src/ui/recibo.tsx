@@ -4,10 +4,11 @@ import { Boton } from './controles'
 import { cx } from './base'
 import { Impresion } from './impresion'
 import { impresoraSimulada, msDeImpresion, trabajoNuevo, useImpresora, usePapel } from './impresora'
-import { PapelTicket, renglonesDe, ticketDeMuestra } from './ticket'
+import { partesDeTicket, renglonesDe, ticketDeMuestra } from './papeles'
+import { PapelTicket } from './ticket'
 
-// El recibo: el último ticket que salió, sobre la ranura de la impresora. Borde perforado arriba y abajo y una
-// raya de puntos donde se corta; líneas con su cantidad, subtotal, IVA, propina, total, forma de pago y folio.
+// El recibo: el último ticket que salió, sobre la ranura de la impresora, con el borde perforado arriba y abajo. Es el
+// papel de la marca (ui/ticket.tsx): logo, sucursal, mesa y orden, platillos en tres columnas, sumas, total y QR.
 // «Imprimir» lo vuelve a imprimir de verdad (ui/impresion.tsx): se llevan el anterior y sale uno nuevo. «Enviar por
 // correo» es un envío con ida y vuelta (ui/boton-envio.tsx): el botón dice cuándo llegó, o que no salió.
 // El papel es opaco a propósito (un ticket no deja ver lo de atrás), así que se lee igual con cualquier transparencia.
@@ -31,12 +32,15 @@ export function Recibo({ cargando, deshabilitado, className }: { cargando?: bool
           cargando ? (
             <div role="status" data-cargando aria-busy>
               <span className="sr-only">Cargando el recibo…</span>
-              <span aria-hidden className="a-hueso mx-auto h-4 w-28 rounded-full" />
-              <span aria-hidden className="a-hueso mx-auto mt-2 h-3 w-40 rounded-full" />
-              {[88, 70, 80, 62].map((w, j) => (
-                <span key={j} aria-hidden className="a-hueso mt-4 block h-3 rounded-full" style={{ width: `${w}%` }} />
+              <span aria-hidden className="a-hueso mx-auto block aspect-[3/2] w-3/4 rounded-2xl" />
+              {[36, 62, 52].map((w, j) => (
+                <span key={j} aria-hidden className="a-hueso mx-auto mt-2 block h-3 rounded-full" style={{ width: `${w}%` }} />
               ))}
-              <span aria-hidden className="a-hueso mt-8 h-9 w-36 rounded-full" />
+              {[88, 70, 80, 62, 74].map((w, j) => (
+                <span key={j} aria-hidden className={cx('a-hueso block h-3 rounded-full', j === 0 ? 'mt-9' : 'mt-3')} style={{ width: `${w}%` }} />
+              ))}
+              <span aria-hidden className="a-hueso mt-9 block h-7 w-full rounded-full" />
+              <span aria-hidden className="a-hueso mx-auto mt-9 block aspect-square w-[37%] rounded-lg" />
             </div>
           ) : (
             <PapelTicket t={t} />
@@ -50,7 +54,7 @@ export function Recibo({ cargando, deshabilitado, className }: { cargando?: bool
           antes={PrinterIcon}
           disabled={cargando || deshabilitado || ocupada}
           aria-busy={ocupada || undefined}
-          onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(t))))}
+          onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(partesDeTicket(t)))))}
         >
           {impresora.fase === 'impreso' && impresora.vistaLista ? 'Reimprimir' : 'Imprimir'}
         </Boton>

@@ -106,20 +106,20 @@ export async function instalar(): Promise<'aceptada' | 'rechazada' | null> {
 }
 
 /**
- * Baja el código de todas las pantallas, una por una y en los ratos libres (con red). Después guarda los sonidos
- * de las tres familias, de seis en seis: la que está puesta ya la bajó el gestor, y así las otras dos también
- * suenan sin internet.
+ * Baja el código de todas las pantallas, una por una y en los ratos libres (con red). Después, de seis en seis, lo
+ * del ticket (el logo y su letra: sin red el papel tiene que salir completo) y los sonidos de las tres familias: la
+ * que está puesta ya la bajó el gestor, y así las otras dos también suenan sin internet.
  */
 function calentar(sw: ServiceWorker | null) {
   const libre: (cb: () => void) => void = 'requestIdleCallback' in window ? (cb) => requestIdleCallback(cb, { timeout: 900 }) : (cb) => setTimeout(cb, 300)
   const faltan = Object.keys(RUTAS) as RutaId[]
-  const sonidos = [...ARCHIVOS_DE_SONIDO]
+  const archivos = [ARCHIVOS_LOGO.carpeta + ARCHIVOS_LOGO.ticket('stack'), '/fonts/geist-mono.woff2', ...ARCHIVOS_DE_SONIDO]
   const siguiente = () => {
     // Sin red se espera a que vuelva, y sigue donde iba.
     if (!navigator.onLine) return void window.addEventListener('online', siguiente, { once: true })
     const k = faltan.shift()
     if (k !== undefined) return libre(() => void precargar(k).then(siguiente))
-    const tanda = sonidos.splice(0, 6)
+    const tanda = archivos.splice(0, 6)
     if (!tanda.length) return
     libre(() => {
       // Dentro del .exe o del .apk no hay service worker: se piden y quedan en el guardado de la propia app (el

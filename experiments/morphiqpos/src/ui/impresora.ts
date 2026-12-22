@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { puente, type Ajustes, type CodigoDeError, type DocumentoCrudo, type DocumentoHtml, type Trabajo } from '~/site/puente'
 
 import { aBase64, BYTES_DE_CORTE, ESC_T, hojaDePrueba, type Corte, type Hoja, type OpcionesEscpos, type PaginaDeCodigos } from './escpos'
+import { traerImagenes } from './imagenes-papel'
 
 // La impresora de tickets, como un estado con ida y vuelta. La vista (ui/impresion.tsx) sólo dibuja lo que
 // la impresora confirma; nunca da un ticket por impreso porque la animación terminó.
@@ -70,8 +71,8 @@ export type Impresora = {
   imprimir(trabajo: TrabajoImpresion, avisos: AvisosImpresora, intento: number): () => void
 }
 
-/** Lo que tarda en salir un ticket de `renglones` líneas: una térmica real va más rápido, pero así se alcanza a leer. */
-export const msDeImpresion = (renglones: number) => Math.round(420 + 105 * renglones)
+/** Lo que tarda en salir un papel de `renglones` de alto: una térmica real va más rápido, pero así se alcanza a leer. */
+export const msDeImpresion = (renglones: number) => Math.round(420 + 76 * renglones)
 
 // ─── La impresora simulada ──────────────────────────────────────────────────
 
@@ -108,8 +109,8 @@ export const useSimulacion = () =>
   )
 
 // ─── El ancho del rollo ─────────────────────────────────────────────────────
-// 80 mm (el de siempre en una barra) o 58 mm (las portátiles y las de mostrador chicas). Cambia el ancho del papel
-// en pantalla y la composición del logo del ticket. Se guarda con la impresora: es del aparato, no del gusto.
+// 80 mm (el de siempre en una barra) o 58 mm (las portátiles y las de mostrador chicas). Cambia el ancho del papel, y
+// con él lo que cabe en un renglón. Se guarda con la impresora: es del aparato, no del gusto.
 
 export type Papel = '80' | '58'
 export const PAPELES: readonly Papel[] = ['80', '58']
@@ -177,20 +178,30 @@ const numero = (v: unknown, min: number, max: number) => (typeof v === 'number' 
 export function opcionesDe(perfil: Perfil | null | undefined): OpcionesEscpos {
   const p = perfil ?? {}
   const papelMm = numero((p as Record<string, unknown>).papelMm, 40, 120)
-  const puntos = numero((p as Record<string, unknown>).puntos, 200, 1000)
-  const columnas =
-    numero((p as Record<string, unknown>).columnas, 16, 64) ??
-    (puntos ? Math.floor(puntos / 12) : undefined) ??
-    (papelMm ? (papelMm < 70 ? 32 : 48) : papelActual() === '58' ? 32 : 48)
+  const angosto = papelMm ? papelMm < 70 : papelActual() === '58'
+  const cabezal = numero((p as Record<string, unknown>).puntos, 200, 1000)
+  const columnas = numero((p as Record<string, unknown>).columnas, 16, 64) ?? (cabezal ? Math.floor(cabezal / 12) : angosto ? 32 : 48)
+  // Sin los puntos del cabezal, los de sus columnas (12 por letra), sin pasar de lo que imprime ese rollo.
+  const puntos = cabezal ?? Math.min(columnas * 12, angosto ? 384 : 576)
   const corte = (p as Record<string, unknown>).corte
   const pagina = (p as Record<string, unknown>).paginaDeCodigos
   return {
     columnas,
+    puntos,
     avance: numero((p as Record<string, unknown>).lineasAntesDelCorte, 0, 20) ?? 2,
     corte: corte === 'ninguno' || corte === false ? 'ninguno' : typeof corte === 'string' && corte in BYTES_DE_CORTE ? (corte as Corte) : undefined,
     pagina: typeof pagina === 'string' && pagina in ESC_T ? (pagina as PaginaDeCodigos) : undefined,
   }
 }
+
+/** Una impresora de Windows con controlador: el puente sólo le manda HTML. */
+const conControlador = (perfil: Perfil | null | undefined) => perfil?.destino.conexion === 'driver'
+
+/** Lo que se espera a las imágenes del papel (ms). Si no alcanzan a llegar, sale con el nombre en letras. */
+const ESPERA_IMAGENES = 1200
+/** Trae las imágenes que va a pedir el papel de esta impresora, antes de armarlo. Un ticket nunca se detiene por el logo. */
+export const alistarPapel = (perfil: Perfil | null | undefined) =>
+  Promise.race([traerImagenes({ paraHtml: conControlador(perfil) }), new Promise<void>((listo) => window.setTimeout(listo, ESPERA_IMAGENES))])
 
 /**
  * Cómo va un papel a la impresora del perfil: HTML a las de driver de Windows (sólo aceptan eso), bytes ESC/POS a las
@@ -198,7 +209,7 @@ export function opcionesDe(perfil: Perfil | null | undefined): OpcionesEscpos {
  */
 export function documentoPara(hoja: Hoja, perfil: Perfil | null | undefined): DocumentoCrudo | DocumentoHtml {
   const p = (perfil ?? {}) as Record<string, unknown>
-  if (perfil?.destino.conexion === 'driver') {
+  if (conControlador(perfil)) {
     const papelMm = numero(p.papelMm, 40, 120) ?? (papelActual() === '58' ? 58 : 80)
     return { tipo: 'html', html: hoja.html(papelMm), anchoMm: papelMm }
   }
@@ -237,6 +248,7 @@ export const impresoraDeLaApp: Impresora = {
     void (async () => {
       const perfil = (await p.ajustes().catch(() => null))?.perfil ?? null
       const o = opcionesDe(perfil)
+      await alistarPapel(perfil)
       const documento = documentoPara((t.papel ?? hojaDePrueba)(o), perfil)
       // La copia que la app guarda para reimprimir sin internet sólo puede ser bytes (el contrato no guarda HTML).
       const copia = t.copia && documento.tipo === 'crudo' ? documentoPara(t.copia.papel(o), perfil) : null
@@ -281,6 +293,10 @@ export function useImpresora(impresora?: Impresora): ControlImpresora {
     cancelar.current = null
   }
   useEffect(() => parar, [])
+  // Con una impresora de verdad, el logo del papel se trae desde que se puede imprimir: el primer ticket no lo espera.
+  useEffect(() => {
+    if (!impresora && puente()) void traerImagenes()
+  }, [impresora])
 
   const mandar = useCallback(
     (trabajo: TrabajoImpresion, intento: number) => {

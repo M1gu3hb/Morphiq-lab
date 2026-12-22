@@ -318,7 +318,7 @@ export function PiezasSuperficies({ i }: { i: number }) {
       <Seccion i={i + 8} titulo="Tarjeta de servicio" nota="Plan, próximo cargo, estado y una acción. Toda la tarjeta se toca y se hunde un poco; el botón es el mismo gesto, para teclado y lector de pantalla.">
         <Servicios i={i + 9} />
       </Seccion>
-      <Seccion i={i + 10} titulo="Recibo" nota="El último ticket, sobre la ranura de la impresora: líneas, subtotal, IVA, propina, total, forma de pago y folio. «Imprimir» lo imprime de verdad: se llevan el anterior y sale uno nuevo, del que sólo se ve la última parte hasta que se corta. Qué contesta la impresora se elige en el panel (Impresora). El papel es opaco: se lee igual con cualquier transparencia.">
+      <Seccion i={i + 10} titulo="Recibo" nota="El último ticket, sobre la ranura de la impresora: el logo, la mesa y la orden, los platillos, las sumas, el total y el QR. «Imprimir» lo imprime de verdad: se llevan el anterior y sale uno nuevo, del que sólo se ve la última parte hasta que se corta. Qué contesta la impresora se elige en el panel (Impresora). El papel es opaco: se lee igual con cualquier transparencia.">
         <Recibos i={i + 11} />
       </Seccion>
       <Seccion i={i + 12} titulo="Burbujas de sugerencias" nota="Un mensaje y fichas redondas por categoría. Con «Color por categoría» cada ficha toma el degradado de su sección. Tocar una la agrega y lo avisa, con deshacer.">

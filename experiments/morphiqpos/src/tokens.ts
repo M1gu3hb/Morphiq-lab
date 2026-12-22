@@ -116,8 +116,7 @@ export const TEMAS: Record<Tema, Record<string, string>> = {
     raya: 'rgb(255 232 214 / 0.11)',
     solido: '#2b221d',
     'solido-tinta': '#f8f0e8',
-    // En oscuro el papel baja un poco de brillo para no deslumbrar; la tinta es la misma.
-    termico: '#efebe5',
+    termico: '#ffffff',
     'termico-tinta': '#141418',
     anillo: '#ffb27a',
     // En oscuro el verde y el ámbar ya leen bien como texto; el rojo sube un paso de claridad.

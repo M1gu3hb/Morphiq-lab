@@ -140,16 +140,16 @@ Se hizo lo de abajo, con estas diferencias (el detalle, en `NOTAS.md`, sección 
   se cambia por `zxing-wasm`.
 - Los avisos *push* siguen esperando un *backend*, pero ya hay avisos locales: avisan mientras el POS siga abierto
   en segundo plano (comandas en Cocina, «Llamar al mesero»).
-- Imprimir por el puente manda texto ESC/POS (o HTML a una impresora de Windows con controlador). Del perfil toma
-  las columnas, la página de códigos y el tipo de corte. Abre el cajón al cerrar el turno. Va sin logo hasta que
-  llegue `site/brand/logo/`.
+- Imprimir por el puente manda ESC/POS, con el logo y el QR como imagen (o HTML a una impresora de Windows con
+  controlador). Del perfil toma las columnas, los puntos del cabezal, la página de códigos y el tipo de corte. Abre el
+  cajón al cerrar el turno.
 
 Lo planeado:
 
 1. **Manifiesto** (`/morphiqpos/manifest.webmanifest`):
    - `name` «MorphiqPOS», `start_url` `/morphiqpos/mesas`, `scope` `/morphiqpos/` y `display` `standalone`.
    - `orientation` `any`: la tableta de cocina se fija aparte.
-   - `theme_color` y `background_color` salidos de `tokens.ts`.
+   - `theme_color` y `background_color`: el lila del degradado de la marca, el de la pantalla de carga.
    - Íconos de la marca: 192, 512 y uno *maskable*, y el de 180 para el iPhone.
 2. **Service worker mínimo**:
    - Guarda la carcasa de la app y una pantalla «Sin internet» con la cara del POS.

@@ -44,27 +44,24 @@ export const SERVICIOS = [
 ] as const
 
 // ─── Recibo ─────────────────────────────────────────────────────────────────
+/** El ticket de muestra: el de los mockups de la marca (sin mesero, propina ni forma de pago). */
 export const TICKET = {
-  folio: 'MP-4176',
+  folio: '0142',
   mesa: 5,
-  mesero: 'Itzel',
-  fecha: 'jue 13 dic · 20:14',
+  fecha: '21/12/2026 14:08',
   lineas: [
-    { cant: 2, nombre: 'Tacos de rib eye', total: 450 },
-    { cant: 1, nombre: 'Aguachile negro', total: 268 },
-    { cant: 1, nombre: 'Esquites con chicatana', total: 118 },
-    { cant: 2, nombre: 'Paloma de mezcal', total: 290 },
+    { cant: 2, nombre: 'Tacos al pastor', total: 156 },
+    { cant: 1, nombre: 'Pozole rojo', total: 145 },
+    { cant: 1, nombre: 'Guacamole', total: 95 },
+    { cant: 2, nombre: 'Agua de jamaica', total: 84 },
+    { cant: 1, nombre: 'Flan de la casa', total: 68 },
   ],
-  propina: 0.15,
-  metodo: 'Tarjeta terminada en 4821',
 } as const
 
 export function totalesTicket(t: typeof TICKET = TICKET) {
   const total = t.lineas.reduce((s, l) => s + l.total, 0)
   const subtotal = Math.round((total / (1 + IVA)) * 100) / 100
-  const iva = Math.round((total - subtotal) * 100) / 100
-  const propina = Math.round(total * t.propina * 100) / 100
-  return { subtotal, iva, propina, total: total + propina, consumo: total }
+  return { subtotal, iva: Math.round((total - subtotal) * 100) / 100, total }
 }
 
 // ─── Sugerencias para una mesa ──────────────────────────────────────────────

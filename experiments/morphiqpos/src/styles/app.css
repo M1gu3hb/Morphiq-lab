@@ -9,7 +9,7 @@
 
 @theme {
   --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -575,6 +575,11 @@ html:is([data-ahorro='2'], [data-ahorro='3'], [data-ahorro='4']) {
 }
 [data-movimiento='calma'] .a-logo {
   transition: none;
+}
+
+/* Geist Mono es la letra del ticket. La entrada conserva la suya: con ella van los PIN de prueba. */
+.a-puerta {
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
 /* ── La carga (index.html → #arranque; sale con site/carga.ts) ───────────────────────────────────────────────

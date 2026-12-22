@@ -13,7 +13,8 @@ import { Estado } from '~/ui/estado'
 import { FilaInterruptor } from '~/ui/entradas'
 import { Impresion } from '~/ui/impresion'
 import { impresoraSimulada, msDeImpresion, setPapel, setSimulacion, trabajoNuevo, useImpresora, usePapel, useSimulacion, type Papel, type Simulacion } from '~/ui/impresora'
-import { PapelTicket, renglonesDe, ticketDeMuestra } from '~/ui/ticket'
+import { partesDeTicket, renglonesDe, ticketDeMuestra } from '~/ui/papeles'
+import { PapelTicket } from '~/ui/ticket'
 
 import { Muestra } from '../ajustes'
 import { girarTema } from '../tema'
@@ -694,13 +695,13 @@ function Impresora() {
       <Campo nombre="Qué contesta la impresora" nota="Al reintentar imprime bien, como si ya hubieras puesto el rollo o cerrado la tapa.">
         <Opciones etiqueta="Qué contesta la impresora" opciones={SIMULADAS} valor={sim} alCambiar={setSimulacion} />
       </Campo>
-      <Campo nombre="Ancho del papel" nota={papel === '58' ? 'Rollo angosto: el logo va apilado para que sus letras no se achiquen.' : 'El rollo de una impresora de barra: el logo va completo.'}>
+      <Campo nombre="Ancho del papel" nota={papel === '58' ? 'Rollo angosto, el de las portátiles: caben menos letras por renglón.' : 'El rollo de una impresora de barra.'}>
         <div className="mt-3">
           <Segmentado etiqueta="Ancho del papel" opciones={PAPELES_PANEL} valor={papel} alCambiar={setPapel} talla="md" />
         </div>
       </Campo>
       <Campo nombre="Probar aquí" nota="El mismo ticket del recibo, con lo que hayas elegido arriba.">
-        <Boton tono="secundario" talla="chico" disabled={ocupada} aria-busy={ocupada || undefined} onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(PRUEBA))))} className="mt-3">
+        <Boton tono="secundario" talla="chico" disabled={ocupada} aria-busy={ocupada || undefined} onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(partesDeTicket(PRUEBA)))))} className="mt-3">
           {impresora.fase === 'impreso' && impresora.vistaLista ? 'Imprimir otra' : 'Imprimir una prueba'}
         </Boton>
         {impresora.fase !== 'lista' && <Impresion control={impresora} etiqueta={`Prueba ${PRUEBA.folio}`} impreso="Prueba impresa" papel={<PapelTicket t={PRUEBA} />} className="a-impresion-ajustada mt-4" />}

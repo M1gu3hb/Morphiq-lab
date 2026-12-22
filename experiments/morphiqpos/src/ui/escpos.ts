@@ -1,10 +1,15 @@
-import { mxn, NEGOCIO } from '~/data/restaurante'
+import { fechaDePapel, NEGOCIO } from '~/data/restaurante'
 
-import type { DatosTicket } from './ticket'
+import { ANCHO_LOGO, cuadroDeQr, letraIncrustada, logoEnPuntos, logoEnTrazo, papelEnPuntos, qrEnPuntos, qrEnTrazo, type Mapa } from './imagenes-papel'
+import { partesDeCorte, partesDePrueba, partesDeTicket, type DatosCorte, type DatosTicket, type Parte } from './papeles'
 
-// El ticket y el corte en bytes ESC/POS, para mandarlos por el puente de la app (.exe / .apk) a la térmica.
-// Es texto, no una imagen: sale nítido, rápido y en cualquier rollo. El logo no va (es una imagen); el nombre del
-// negocio sí.
+// Un papel (ui/papeles.ts) puesto en renglones para la impresora: en bytes ESC/POS, que van por el puente de la app
+// (.exe / .apk) a la térmica, y en HTML, para las de Windows con controlador. La imagen que se comparte
+// (site/compartir.ts) se dibuja con los mismos renglones.
+//
+// Las letras van como texto: salen nítidas, rápido y en cualquier rollo. El logo y el QR van como imagen (GS v 0): puntos
+// en blanco y negro, del ancho del cabezal, en franjas para no llenarle la memoria a la impresora. Si el logo todavía no
+// llega (ui/imagenes-papel.ts), sale el nombre en letras.
 //
 // Arranque: ESC @ (borra modos), FS . (sale del modo chino de Sunmi y de las genéricas: sin esto los acentos salen como
 // letras chinas), ESC R 0 (juego de EUA: que $ sea $) y ESC t n con la página de códigos del perfil de la app (CP850 si
@@ -22,6 +27,8 @@ export type PaginaDeCodigos = 'cp437' | 'cp850' | 'cp858' | 'windows1252' | 'iso
 
 export type OpcionesEscpos = {
   columnas: number
+  /** Los puntos del cabezal a lo ancho, para las imágenes: 384 en 58 mm, 576 en 80. Sin ellos, los de las columnas. */
+  puntos?: number
   /** Líneas en blanco antes de cortar. */
   avance?: number
   /** Cómo corta (GS V). `ninguno`: la impresora no tiene cuchilla (se avanza para cortar a mano). */
@@ -85,11 +92,11 @@ export const cp850 = (texto: string) => codificar(texto, 'cp850')
 /** El ancho en columnas de un texto ya convertido (sin los caracteres que se borran). */
 const ancho = (t: string) => cp850(t).length
 
-/** Parte un texto en renglones de hasta `max` columnas, por palabras (las que no caben, a la fuerza). */
+/** Parte un texto en renglones de hasta `max` columnas, por palabras (las que no caben, a la fuerza; el espacio duro no parte). */
 export function partir(texto: string, max: number): string[] {
   const renglones: string[] = []
   let actual = ''
-  for (const palabra of texto.split(/\s+/).filter(Boolean)) {
+  for (const palabra of texto.split(/[ \t\n]+/).filter(Boolean)) {
     let p = palabra
     while (ancho(p) > max) {
       if (actual) {
@@ -110,90 +117,130 @@ export function partir(texto: string, max: number): string[] {
   return renglones.length ? renglones : ['']
 }
 
-export type Renglon = { texto: string; centrado: boolean; negrita: boolean; alto: boolean }
+/** Un renglón ya acomodado. `der` va pegado a la orilla derecha. */
+export type Renglon =
+  | { tipo: 'logo' }
+  | { tipo: 'qr'; dato: string }
+  | { tipo: 'guiones' }
+  | { tipo: 'letras'; izq: string; der: string; centrado: boolean; fuerte: boolean; grande: boolean }
 
-/** Un papel en ESC/POS, renglón por renglón. También lo guarda en texto, para las impresoras con driver de Windows. */
+/** Pone las partes de un papel en renglones de `columnas` letras. */
+function acomodar(partes: readonly Parte[], columnas: number): Renglon[] {
+  const r: Renglon[] = []
+  const letras = (izq: string, der = '', { centrado = false, fuerte = false, grande = false } = {}) => r.push({ tipo: 'letras', izq, der, centrado, fuerte, grande })
+  // El nombre baja de renglón en su propia columna, sin pasar por debajo de la cantidad ni del importe.
+  const fila = (margen: string, nombre: string, der: string) =>
+    partir(nombre, Math.max(4, columnas - margen.length - ancho(der) - 1)).forEach((p, i) => (i === 0 ? letras(margen + p, der) : letras(' '.repeat(margen.length) + p)))
+  // La columna de cantidades mide lo que la más larga, y deja dos espacios.
+  const cifras = Math.max(1, ...partes.map((p) => (p.tipo === 'platillo' ? String(p.cant).length : 0)))
+  for (const p of partes) {
+    if (p.tipo === 'logo' || p.tipo === 'guiones') r.push({ tipo: p.tipo })
+    else if (p.tipo === 'qr') r.push({ tipo: 'qr', dato: p.dato })
+    else if (p.tipo === 'centro') for (const l of partir(p.texto, columnas)) letras(l, '', { centrado: true, fuerte: p.fuerte })
+    else if (p.tipo === 'texto') for (const l of partir(p.texto, columnas)) letras(l)
+    else if (p.tipo === 'platillo') fila(`${String(p.cant).padEnd(cifras)}  `, p.nombre, p.importe)
+    else if (p.tipo === 'suma') fila('', p.nombre, p.valor)
+    else letras(p.nombre, p.valor, { fuerte: true, grande: true })
+  }
+  return r
+}
+
+/** Cuántas filas de puntos van en cada franja de una imagen: con 80 mm son 2.3 KB, que cualquier impresora aguanta. */
+const FRANJA = 32
+/** Cuánto crece lo grande en el HTML y en la imagen (en la térmica sólo hay doble). */
+export const GRANDE = 1.7
+
+/** Un papel ya puesto en renglones: de aquí salen sus bytes y su HTML, y con sus renglones se dibuja su imagen. */
 export class Hoja {
-  private b: number[] = []
-  private renglones: Renglon[] = []
-  private modo = { centrado: false, negrita: false, alto: false }
-  constructor(readonly o: OpcionesEscpos) {
-    this.b.push(ESC, 0x40, FS, 0x2e, ESC, 0x52, 0x00, ESC, 0x74, ESC_T[o.pagina ?? 'cp850'])
-  }
-  private crudo(...x: number[]) {
-    this.b.push(...x)
-    // Lo que cambia el modo, para la versión en HTML.
-    for (let i = 0; i + 2 < x.length; i++) {
-      if (x[i] === ESC && x[i + 1] === 0x61) this.modo.centrado = x[i + 2] === 0x01
-      if (x[i] === ESC && x[i + 1] === 0x45) this.modo.negrita = x[i + 2] === 0x01
-      if (x[i] === GS && x[i + 1] === 0x21) this.modo.alto = x[i + 2] !== 0x00
-    }
-    return this
-  }
-  private escribir(t: string) {
-    this.b.push(...codificar(t, this.o.pagina), 0x0a)
-    this.renglones.push({ texto: t, ...this.modo })
-    return this
-  }
-  centrado(t: string, { negrita = false, alto = false } = {}) {
-    this.crudo(ESC, 0x61, 0x01)
-    if (negrita) this.crudo(ESC, 0x45, 0x01)
-    if (alto) this.crudo(GS, 0x21, 0x01)
-    for (const r of partir(t, this.o.columnas)) this.escribir(r)
-    if (alto) this.crudo(GS, 0x21, 0x00)
-    if (negrita) this.crudo(ESC, 0x45, 0x00)
-    return this.crudo(ESC, 0x61, 0x00)
-  }
-  texto(t: string) {
-    for (const r of partir(t, this.o.columnas)) this.escribir(r)
-    return this
-  }
-  /** Nombre a la izquierda y monto a la derecha; si el nombre no cabe, sigue abajo con sangría. */
-  fila(izq: string, der: string, { negrita = false, alto = false } = {}) {
-    const cols = this.o.columnas
-    const d = ancho(der)
-    const partes = partir(izq, Math.max(4, cols - d - 1))
-    if (negrita) this.crudo(ESC, 0x45, 0x01)
-    if (alto) this.crudo(GS, 0x21, 0x01)
-    partes.forEach((p, i) => {
-      if (i === 0) this.escribir(p + ' '.repeat(Math.max(1, cols - ancho(p) - d)) + der)
-      else for (const r of partir(p, cols - 2)) this.escribir(`  ${r}`)
-    })
-    if (alto) this.crudo(GS, 0x21, 0x00)
-    if (negrita) this.crudo(ESC, 0x45, 0x00)
-    return this
-  }
-  raya() {
-    return this.escribir('-'.repeat(this.o.columnas))
-  }
-  blanco(n = 1) {
-    return this.crudo(ESC, 0x64, n)
+  private readonly renglones: readonly Renglon[]
+  constructor(
+    partes: readonly Parte[],
+    readonly o: OpcionesEscpos,
+  ) {
+    this.renglones = acomodar(partes, o.columnas)
   }
   /** Los renglones tal como salen (para dibujar el papel en una imagen: site/compartir.ts). */
   lineas(): readonly Renglon[] {
     return this.renglones
   }
-  /** El mismo papel en HTML de ancho `anchoMm` (impresoras con driver de Windows: el puente sólo les manda HTML). */
+  /** Los puntos del cabezal: los del perfil o los de las columnas (12 puntos por letra). */
+  private get cabezal() {
+    return this.o.puntos ?? this.o.columnas * 12
+  }
+
+  /** Todo el papel en ESC/POS. Termina avanzando y cortando como dice el perfil (o sólo avanza, si no hay cuchilla). */
+  bytes(): Uint8Array {
+    const { columnas, pagina } = this.o
+    const b: number[] = [ESC, 0x40, FS, 0x2e, ESC, 0x52, 0x00, ESC, 0x74, ESC_T[pagina ?? 'cp850']]
+    const imagen = (m: Mapa) => {
+      for (let y = 0; y < m.alto; y += FRANJA) {
+        const filas = Math.min(FRANJA, m.alto - y)
+        b.push(GS, 0x76, 0x30, 0x00, m.bytesPorFila & 0xff, m.bytesPorFila >> 8, filas & 0xff, filas >> 8)
+        b.push(...m.puntos.subarray(y * m.bytesPorFila, (y + filas) * m.bytesPorFila))
+      }
+    }
+    const letras = (r: Extract<Renglon, { tipo: 'letras' }>) => {
+      // Lo grande va al doble de ancho y de alto; si así no cabe, sólo al doble de alto.
+      const doble = r.grande && ancho(r.izq) + (r.der ? 1 + ancho(r.der) : 0) <= Math.floor(columnas / 2)
+      const cols = doble ? Math.floor(columnas / 2) : columnas
+      if (r.centrado) b.push(ESC, 0x61, 0x01)
+      if (r.fuerte) b.push(ESC, 0x45, 0x01)
+      if (r.grande) b.push(GS, 0x21, doble ? 0x11 : 0x01)
+      b.push(...codificar(r.der ? r.izq + ' '.repeat(Math.max(1, cols - ancho(r.izq) - ancho(r.der))) + r.der : r.izq, pagina), 0x0a)
+      if (r.grande) b.push(GS, 0x21, 0x00)
+      if (r.fuerte) b.push(ESC, 0x45, 0x00)
+      if (r.centrado) b.push(ESC, 0x61, 0x00)
+    }
+    for (const r of this.renglones) {
+      if (r.tipo === 'letras') letras(r)
+      else if (r.tipo === 'guiones') b.push(...codificar('-'.repeat(columnas), pagina), 0x0a)
+      else if (r.tipo === 'qr') imagen(qrEnPuntos(r.dato, this.cabezal))
+      else {
+        const logo = logoEnPuntos(this.cabezal)
+        if (logo) imagen(logo)
+        else letras({ tipo: 'letras', izq: NEGOCIO.nombre, der: '', centrado: true, fuerte: true, grande: true })
+      }
+    }
+    const corte = this.o.corte ?? 'parcial-con-avance'
+    if (corte === 'ninguno') b.push(ESC, 0x64, Math.max(4, this.o.avance ?? 4))
+    else {
+      if (this.o.avance) b.push(ESC, 0x64, this.o.avance)
+      b.push(...BYTES_DE_CORTE[corte])
+    }
+    return new Uint8Array(b)
+  }
+
+  /**
+   * El mismo papel en HTML de `anchoMm` de ancho (impresoras con controlador de Windows: el puente sólo les manda HTML).
+   * Todo viaja dentro: el logo y el QR en trazo y la letra incrustada. En negro puro, que es lo que una térmica tiene.
+   */
   html(anchoMm: number): string {
     const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    const mm = (n: number) => `${n.toFixed(2)}mm`
+    // Lo que imprime el cabezal, centrado en el rollo: 48 de 58 mm, 72 de 80. Ahí caben justo las `columnas` (una letra
+    // mide 0.6 de su tamaño).
+    const area = anchoMm < 70 ? (anchoMm * 48) / 58 : anchoMm * 0.9
+    const letra = area / (this.o.columnas * 0.6)
+    const enPuntos = papelEnPuntos(this.cabezal)
     const filas = this.renglones
-      // El alto doble (GS ! 1) sólo estira hacia abajo: la letra conserva su ancho y el renglón ocupa dos.
-      .map((r) => `<p style="margin:0;white-space:pre;${r.centrado ? 'text-align:center;' : ''}${r.negrita ? 'font-weight:700;' : ''}${r.alto ? 'transform:scaleY(2);transform-origin:0 0;margin-bottom:1.25em;' : ''}">${esc(r.texto) || '&nbsp;'}</p>`)
+      .map((r) => {
+        if (r.tipo === 'guiones') return '<hr>'
+        if (r.tipo === 'logo') {
+          const svg = logoEnTrazo()
+          return svg ? `<div class="l">${svg}</div>` : `<p class="c f g">${esc(NEGOCIO.nombre)}</p>`
+        }
+        if (r.tipo === 'qr') {
+          const { lado, d } = qrEnTrazo(r.dato)
+          return `<svg class="q" viewBox="0 0 ${lado} ${lado}" shape-rendering="crispEdges" style="width:${mm((lado * cuadroDeQr(r.dato, this.cabezal) * anchoMm) / enPuntos)}"><path d="${d}"/></svg>`
+        }
+        const clases = [r.centrado && 'c', r.fuerte && 'f', r.grande && 'g'].filter(Boolean).join(' ')
+        return `<p${clases ? ` class="${clases}"` : ''}><span>${esc(r.izq)}</span>${r.der ? `<span>${esc(r.der)}</span>` : ''}</p>`
+      })
       .join('')
-    // El tamaño de letra hace que caban justo `columnas` caracteres de monoespaciada (0.6 em de ancho) en el rollo.
-    const letra = (anchoMm * 0.92) / (this.o.columnas * 0.6)
-    return `<!doctype html><html><head><meta charset="utf-8"><style>@page{margin:0;size:${anchoMm}mm auto}body{margin:0;padding:2mm 0;width:${anchoMm}mm;font:${letra.toFixed(2)}mm/1.25 ui-monospace,Consolas,monospace;color:#000}</style></head><body>${filas}</body></html>`
-  }
-  /** Termina: avanza y corta como dice el perfil (o sólo avanza, si no hay cuchilla). */
-  bytes(): Uint8Array {
-    const fin = [...this.b]
-    const corte = this.o.corte ?? 'parcial-con-avance'
-    if (corte === 'ninguno') fin.push(ESC, 0x64, Math.max(4, this.o.avance ?? 4))
-    else {
-      if (this.o.avance) fin.push(ESC, 0x64, this.o.avance)
-      fin.push(...BYTES_DE_CORTE[corte])
-    }
-    return new Uint8Array(fin)
+    const fuente = letraIncrustada()
+    return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><style>${
+      fuente ? `@font-face{font-family:"Geist Mono";src:url(${fuente}) format("woff2");font-weight:100 900}` : ''
+    }@page{margin:0;size:${anchoMm}mm auto}body{margin:0;padding:2mm 0;width:${anchoMm}mm;font:${letra.toFixed(2)}mm/1.6 "Geist Mono",ui-monospace,Consolas,monospace;color:#000}p{display:flex;justify-content:space-between;margin:0 auto;width:${mm(area)};white-space:pre}hr{width:${mm(area)};margin:.8em auto;border:0;border-top:.3mm dashed #000}.c{justify-content:center}.f{font-weight:700}.g{font-size:${GRANDE}em;line-height:1.35}.l{width:${mm(anchoMm * ANCHO_LOGO)};margin:0 auto 1em}svg{display:block;width:100%;height:auto}.q{margin:1em auto .8em}</style></head><body>${filas}</body></html>`
   }
 }
 
@@ -204,30 +251,8 @@ export function aBase64(bytes: Uint8Array): string {
   return btoa(s)
 }
 
-const pesos = (n: number) => mxn(n).replace(/\s/g, '')
-
-/** El ticket de un cobro: lo mismo que el papel de la pantalla (ui/ticket.tsx), en texto. */
-export function hojaDeTicket(t: DatosTicket, o: OpcionesEscpos, { copia = false } = {}): Hoja {
-  const h = new Hoja(o)
-  h.centrado(NEGOCIO.nombre, { negrita: true, alto: true })
-  h.centrado(`Sucursal ${NEGOCIO.sucursal}`)
-  h.centrado(`Mesa ${t.mesa} · ${t.mesero} · ${t.fecha}`)
-  if (t.cliente) h.centrado(`A nombre de ${t.cliente}`)
-  if (copia) h.centrado('COPIA', { negrita: true })
-  h.raya()
-  for (const l of t.lineas) h.fila(`${l.cant} ${l.nombre}`, pesos(l.total))
-  h.raya()
-  if (t.descuento) h.fila(`Descuento ${t.descuento.nombre}`, `-${pesos(t.descuento.monto)}`)
-  h.fila('Subtotal', pesos(t.subtotal))
-  h.fila('IVA 16 %', pesos(t.iva))
-  h.fila(`Propina ${Math.round(t.propinaPct * 100)} %`, pesos(t.propina))
-  h.fila('TOTAL', pesos(t.total), { negrita: true, alto: true })
-  if (t.cambio) h.fila('Cambio', pesos(t.cambio))
-  h.blanco()
-  h.centrado(`${t.metodo} · Folio ${t.folio}`)
-  h.centrado('Gracias por su visita')
-  return h
-}
+/** El ticket de un cobro. */
+export const hojaDeTicket = (t: DatosTicket, o: OpcionesEscpos, { copia = false } = {}) => new Hoja(partesDeTicket(t, { copia }), o)
 
 /** El papel de un ticket para `trabajoNuevo`: el original y la copia que la app guarda para reimprimir sin internet. */
 export const papelesDeTicket = (t: DatosTicket) => ({
@@ -235,45 +260,8 @@ export const papelesDeTicket = (t: DatosTicket) => ({
   copia: { titulo: `Ticket ${t.folio}`, papel: (o: OpcionesEscpos) => hojaDeTicket(t, o, { copia: true }) },
 })
 
-export type DatosCorte = {
-  caja: string
-  cajera: string
-  desde: string
-  hasta: string
-  tickets: number
-  contado: number
-  diferencia: number
-  deposito: number
-  fondo: number
-  venta: number
-  folio: string
-}
+/** El corte de caja. */
+export const hojaDeCorte = (c: DatosCorte, o: OpcionesEscpos) => new Hoja(partesDeCorte(c), o)
 
-/** El corte de caja: lo mismo que su papel en pantalla (routes/corte.tsx). */
-export function hojaDeCorte(c: DatosCorte, o: OpcionesEscpos): Hoja {
-  const h = new Hoja(o)
-  h.centrado(NEGOCIO.nombre, { negrita: true, alto: true })
-  h.centrado(`Sucursal ${NEGOCIO.sucursal}`)
-  h.centrado(`Corte de caja · ${c.caja} · ${c.cajera}`)
-  h.centrado(`Turno de ${c.desde} a ${c.hasta} · ${c.tickets} tickets`)
-  h.raya()
-  h.fila('Efectivo contado', pesos(c.contado))
-  h.fila('Diferencia', c.diferencia === 0 ? 'Cuadra' : `${c.diferencia > 0 ? '+' : '-'}${pesos(Math.abs(c.diferencia))}`)
-  h.fila('Al banco', pesos(c.deposito))
-  h.fila('Fondo de mañana', pesos(c.fondo))
-  h.fila('VENTA', pesos(c.venta), { negrita: true, alto: true })
-  h.raya()
-  h.centrado(`Entrega ${c.cajera} · recibe quien abre mañana`)
-  h.centrado(`Folio ${c.folio}`)
-  return h
-}
-
-/** Una regla para elegir las columnas: 0123456789 hasta el ancho (y la página de prueba con acentos). */
-export function hojaDePrueba(o: OpcionesEscpos): Hoja {
-  const h = new Hoja(o)
-  h.centrado('Prueba de MorphiqPOS', { negrita: true })
-  h.texto('0123456789'.repeat(Math.ceil(o.columnas / 10)).slice(0, o.columnas))
-  h.texto(`${o.columnas} columnas. Si la regla de arriba se parte en dos renglones, son menos.`)
-  h.texto('Acentos: áéíóú ÁÉÍÓÚ ñÑ üÜ ¿¡ $1,234.50')
-  return h
-}
+/** La hoja de prueba: una regla para elegir las columnas y una línea con acentos. */
+export const hojaDePrueba = (o: OpcionesEscpos) => new Hoja(partesDePrueba(o.columnas, fechaDePapel()), o)

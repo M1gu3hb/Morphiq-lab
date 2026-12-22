@@ -1,6 +1,7 @@
 import { mxn, NEGOCIO } from '~/data/restaurante'
-import { hojaDeTicket, type Hoja } from '~/ui/escpos'
-import type { DatosTicket } from '~/ui/ticket'
+import { GRANDE, hojaDeTicket, type Hoja } from '~/ui/escpos'
+import { ANCHO_LOGO, ANCHO_QR, logoEnDibujo, qrEnTrazo, traerImagenes } from '~/ui/imagenes-papel'
+import { partesDeTicket, type DatosTicket } from '~/ui/papeles'
 
 // Compartir el ticket con la hoja de compartir del sistema (`navigator.share`): WhatsApp, mensajes, correo… Donde se
 // pueden compartir archivos va el ticket como imagen (el mismo papel que sale de la térmica, dibujado en un PNG) con un
@@ -8,73 +9,116 @@ import type { DatosTicket } from '~/ui/ticket'
 
 export type Compartido = 'compartido' | 'cancelado' | 'no'
 
-/** El ticket en un mensaje: corto, sin columnas (en un chat no hay letra de ancho fijo). */
+/** El ticket en un mensaje: lo mismo que el papel, sin columnas (en un chat no hay letra de ancho fijo) ni imágenes. */
 export function textoDeTicket(t: DatosTicket): string {
-  const lineas = t.lineas.map((l) => `${l.cant} × ${l.nombre}: ${mxn(l.total)}`)
-  return [
-    `${NEGOCIO.nombre.replace(/\u00a0/g, ' ')} · ${NEGOCIO.sucursal}`,
-    `Ticket ${t.folio} · Mesa ${t.mesa}`,
-    '',
-    ...lineas,
-    '',
-    ...(t.descuento ? [`Descuento ${t.descuento.nombre}: −${mxn(t.descuento.monto)}`] : []),
-    `Subtotal: ${mxn(t.subtotal)}`,
-    `IVA 16 %: ${mxn(t.iva)}`,
-    `Propina: ${mxn(t.propina)}`,
-    `Total: ${mxn(t.total)}`,
-    '',
-    'Gracias por su visita',
-  ].join('\n')
+  return partesDeTicket(t)
+    .flatMap((p) => {
+      if (p.tipo === 'logo') return [NEGOCIO.nombre]
+      if (p.tipo === 'guiones') return ['']
+      if (p.tipo === 'platillo') return [`${p.cant} ${p.nombre}: $${p.importe}`]
+      if (p.tipo === 'suma' || p.tipo === 'total') return [`${p.nombre}: ${p.valor}`]
+      return p.tipo === 'qr' ? [] : [p.texto]
+    })
+    .join('\n')
 }
 
+/** El ancho del papel en la imagen y lo que deja a los lados, en px (el PNG sale al doble). */
 const ANCHO = 600
-const MARGEN = 36
+const MARGEN = 42
 const ESCALA = 2
+const PAPEL = '#ffffff'
+const TINTA = '#141418'
+/** La orilla de abajo, cortada en dientes como la deja la cuchilla de una térmica. */
+const DIENTE = { ancho: 12, alto: 8 }
 
-/** El papel dibujado: fondo de papel, tinta negra y letra de ancho fijo, con el borde de abajo cortado en dientes. */
+/** El papel dibujado, con las medidas del de la pantalla: una sola tinta sobre papel blanco, en Geist Mono. */
 export async function imagenDeHoja(hoja: Hoja): Promise<Blob | null> {
-  const cols = hoja.o.columnas
-  const letra = (ANCHO - MARGEN * 2) / (cols * 0.6)
-  const alto = letra * 1.38
-  // El alto doble de la térmica (GS ! 1) estira la letra hacia arriba sin hacerla más ancha: el renglón cabe igual.
-  const ESTIRA = 1.8
-  const lineas = hoja.lineas()
-  const altoTotal = Math.ceil(MARGEN * 2 + lineas.reduce((h, r) => h + (r.alto ? alto * ESTIRA : alto), 0) + 14)
+  const letra = (ANCHO - MARGEN * 2) / (hoja.o.columnas * 0.6)
+  const fuente = (peso: number, px: number) => `${peso} ${px}px "Geist Mono", ui-monospace, monospace`
+  await Promise.all([traerImagenes(), ...[400, 700].map((peso) => document.fonts.load(fuente(peso, letra)).catch(() => []))])
   const lienzo = document.createElement('canvas')
-  lienzo.width = ANCHO * ESCALA
-  lienzo.height = altoTotal * ESCALA
   const ctx = lienzo.getContext('2d')
   if (!ctx) return null
-  try {
-    await Promise.all([document.fonts.load(`400 ${letra}px "JetBrains Mono"`), document.fonts.load(`700 ${letra}px "JetBrains Mono"`)])
-  } catch {}
+  const logo = logoEnDibujo()
+  const lineas = hoja.lineas()
+
+  /** Recorre el papel de arriba abajo y dice cuánto mide. La primera vez sólo mide; la segunda dibuja. */
+  const recorrer = (dibuja: boolean) => {
+    let y = letra * 2.1
+    lineas.forEach((r, i) => {
+      if (r.tipo === 'guiones') {
+        y += letra
+        if (dibuja) {
+          ctx.lineWidth = letra * 0.11
+          ctx.setLineDash([letra * 0.215, letra * 0.142])
+          ctx.beginPath()
+          ctx.moveTo(MARGEN, y)
+          ctx.lineTo(ANCHO - MARGEN, y)
+          ctx.stroke()
+        }
+        y += letra
+        return
+      }
+      if (r.tipo === 'logo' && logo) {
+        const w = ANCHO * ANCHO_LOGO
+        const h = (w * logo.naturalHeight) / logo.naturalWidth
+        if (dibuja) ctx.drawImage(logo, (ANCHO - w) / 2, y, w, h)
+        y += h + letra
+        return
+      }
+      if (r.tipo === 'qr') {
+        const { lado, d } = qrEnTrazo(r.dato)
+        // Cada cuadro mide puntos enteros del PNG: así salen parejos.
+        const cuadro = Math.round((ANCHO * ANCHO_QR * ESCALA) / lado) / ESCALA
+        y += letra * 0.15
+        if (dibuja) {
+          ctx.save()
+          ctx.translate(Math.round((ANCHO - cuadro * lado) / 2), Math.round(y))
+          ctx.scale(cuadro, cuadro)
+          ctx.fill(new Path2D(d))
+          ctx.restore()
+        }
+        y += cuadro * lado + letra * 0.8
+        return
+      }
+      // Lo que queda son letras (y el nombre, si el logo no llegó).
+      const t = r.tipo === 'letras' ? r : { izq: NEGOCIO.nombre, der: '', centrado: true, fuerte: true, grande: true }
+      const px = letra * (t.grande ? GRANDE : t.centrado ? 0.93 : 1)
+      const alto = letra * (t.grande ? GRANDE * 1.3 : t.centrado ? 1.45 : 1.65)
+      // El total se separa un poco de las sumas.
+      if (t.grande && i > 0) y += letra * 0.5
+      if (dibuja) {
+        ctx.font = fuente(t.fuerte ? 700 : 400, px)
+        const base = y + alto / 2 + px * 0.34
+        ctx.textAlign = t.centrado ? 'center' : 'left'
+        ctx.fillText(t.izq, t.centrado ? ANCHO / 2 : MARGEN, base)
+        if (t.der) {
+          ctx.textAlign = 'right'
+          ctx.fillText(t.der, ANCHO - MARGEN, base)
+        }
+      }
+      y += alto
+    })
+    return y + letra * 2.1 + DIENTE.alto
+  }
+
+  const alto = Math.ceil(recorrer(false))
+  lienzo.width = ANCHO * ESCALA
+  lienzo.height = alto * ESCALA
   ctx.scale(ESCALA, ESCALA)
-  // El papel, con dientes abajo (como sale de la cuchilla dentada de una térmica).
-  ctx.fillStyle = '#fbfaf6'
+  ctx.fillStyle = PAPEL
   ctx.beginPath()
   ctx.moveTo(0, 0)
   ctx.lineTo(ANCHO, 0)
-  const diente = 12
-  for (let x = ANCHO; x > 0; x -= diente) {
-    ctx.lineTo(x - diente / 2, altoTotal)
-    ctx.lineTo(x - diente, altoTotal - 8)
+  for (let x = ANCHO; x > 0; x -= DIENTE.ancho) {
+    ctx.lineTo(x - DIENTE.ancho / 2, alto)
+    ctx.lineTo(x - DIENTE.ancho, alto - DIENTE.alto)
   }
   ctx.closePath()
   ctx.fill()
-  ctx.fillStyle = '#16140f'
-  ctx.textBaseline = 'alphabetic'
-  let y = MARGEN
-  for (const r of lineas) {
-    const h = r.alto ? alto * ESTIRA : alto
-    ctx.font = `${r.negrita ? 700 : 400} ${letra}px "JetBrains Mono", ui-monospace, monospace`
-    y += h
-    const ancho = ctx.measureText(r.texto).width
-    ctx.save()
-    ctx.translate(r.centrado ? (ANCHO - ancho) / 2 : MARGEN, y - alto * 0.26)
-    if (r.alto) ctx.scale(1, ESTIRA)
-    ctx.fillText(r.texto, 0, 0)
-    ctx.restore()
-  }
+  ctx.fillStyle = TINTA
+  ctx.strokeStyle = TINTA
+  recorrer(true)
   return new Promise((listo) => lienzo.toBlob(listo, 'image/png'))
 }
 

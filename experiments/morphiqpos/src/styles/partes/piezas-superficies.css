@@ -557,21 +557,18 @@ li.s-avatar {
 .s-recibo-caja[data-papel='58'] {
   width: 240px;
 }
-/* El papel es térmico en los dos temas: blanco y una sola tinta (las reglas de abajo leen `--a-solido*`). */
+/* El papel de la impresora (ui/ticket.tsx): blanco, una sola tinta y Geist Mono, igual en los dos temas. Las medidas son
+   las del ticket de la marca y van en `em`: el rollo angosto sólo baja la letra. */
 .s-recibo {
   --a-solido: var(--a-termico);
   --a-solido-tinta: var(--a-termico-tinta);
   --a-tinta: var(--a-solido-tinta);
-  /* Una sola tinta: lo secundario es la misma tinta más clara (la térmica imprime en gris con menos calor), nunca
-     la tinta suave del tema, que en oscuro es clara. */
-  --a-tinta-suave: color-mix(in srgb, var(--a-termico-tinta) 70%, var(--a-termico));
-  --a-tinta-tenue: color-mix(in srgb, var(--a-termico-tinta) 66%, var(--a-termico));
-  /* Los colores de Tailwind se resuelven en :root: aquí se vuelven a atar a las tintas del papel. */
-  --color-tinta: var(--a-tinta);
-  --color-suave: var(--a-tinta-suave);
-  --color-tenue: var(--a-tinta-tenue);
   --p: 8px;
-  padding: 30px 24px 32px;
+  padding: 30px 23px 34px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  text-align: left;
   color: var(--a-solido-tinta);
   background: var(--a-solido);
   /* Borde perforado arriba y abajo: dos mitades con medias lunas recortadas. */
@@ -583,71 +580,78 @@ li.s-avatar {
     radial-gradient(circle var(--p) at 50% 100%, #0000 97%, #000) 0 100% / 20px 51% repeat-x;
 }
 [data-papel='58'] .s-recibo {
-  padding: 26px 16px 28px;
-}
-[data-papel='58'] .s-corte {
-  margin-inline: -16px;
-}
-/* En 58 mm caben ~30 caracteres por renglón: la letra baja un punto y el relleno de puntos se encoge antes. */
-[data-papel='58'] :is(.s-linea, .s-sumas > div) {
+  padding: 26px 16px 32px;
   font-size: 0.75rem;
-}
-[data-papel='58'] .s-linea {
-  gap: 6px;
-}
-[data-papel='58'] .s-puntos-fila {
-  min-width: 6px;
 }
 .s-recibo-encabezado {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
   text-align: center;
 }
-.s-recibo-tenue {
-  font-size: 0.75rem;
-  color: color-mix(in srgb, var(--a-solido-tinta) 72%, var(--a-solido));
+/* El 68 % del ancho del papel, en 80 y en 58 mm (79 % de lo que queda entre los márgenes): ANCHO_LOGO. */
+.s-recibo-logo {
+  display: block;
+  width: 79%;
+  height: auto;
+  margin: 0 auto 1em;
+  user-select: none;
 }
-.s-linea {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
+.s-recibo-nombre {
+  margin-bottom: 0.4em;
+  font-size: 1.7em;
+  font-weight: 700;
 }
-.s-linea-nombre {
+.s-recibo-centro {
+  font-size: 0.93em;
+  line-height: 1.55;
+  text-align: center;
+  text-wrap: balance;
+}
+[data-papel='58'] .s-recibo-centro {
+  font-size: 1em;
+}
+.s-recibo-centro[data-fuerte] {
+  font-weight: 700;
+}
+/* La línea de guiones: tres de tinta y dos de aire. Va como borde: el navegador le da el mismo grueso a todas. */
+.s-recibo-guiones {
+  margin-block: 1em;
+  border-top: 1.5px solid;
+  border-image: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px) 1 0 0;
+}
+/* Tres columnas: cantidad, nombre e importe. El nombre largo baja en su columna. */
+.s-recibo-platillos > li {
+  display: grid;
+  grid-template-columns: var(--s-cantidad, 1ch) minmax(0, 1fr) auto;
+  column-gap: 2ch;
+}
+.s-recibo-platillos > li > :nth-child(2),
+.s-recibo-sumas dt {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.s-puntos-fila {
-  flex: 1;
-  min-width: 12px;
-  border-bottom: 1.5px dotted color-mix(in srgb, var(--a-solido-tinta) 38%, transparent);
-  transform: translateY(-3px);
-}
-.s-corte {
-  margin: 18px -24px;
-  border-top: 2px dashed color-mix(in srgb, var(--a-solido-tinta) 26%, transparent);
-}
-.s-sumas > div {
+.s-recibo-sumas > div {
   display: flex;
   justify-content: space-between;
-  padding: 3px 0;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
+  gap: 2ch;
 }
-.s-sumas dt {
-  color: color-mix(in srgb, var(--a-solido-tinta) 72%, var(--a-solido));
+.s-recibo-sumas dd {
+  flex-shrink: 0;
 }
-.s-total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 14px;
-  border-top: 1.5px solid color-mix(in srgb, var(--a-solido-tinta) 70%, transparent);
+.s-recibo-sumas > [data-total] {
+  gap: 1ch;
+  margin-block: 0.3em 0.1em;
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+/* Una tercera parte del papel, en cuadros enteros (25 por lado): así todos salen iguales. */
+.s-recibo-qr {
+  display: block;
+  width: 100px;
+  margin: 1.2em auto 0.9em;
+  fill: currentColor;
+}
+[data-papel='58'] .s-recibo-qr {
+  width: 75px;
 }
 .s-recibo-acciones {
   display: flex;

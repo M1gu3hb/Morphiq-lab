@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent,
 
 import { billetesPara, METODOS, type Metodo } from '~/data/caja'
 import { CATEGORIAS, importeDe, IVA, piezasDe, platillo as platilloDe, resumenDe, sinIva, type Linea } from '~/data/menu'
-import { enServicio, esperaCobro, horaDelTurno, MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
+import { enServicio, esperaCobro, fechaDePapel, MESEROS, mxn, mxn0, NEGOCIO } from '~/data/restaurante'
 import { estadoVisual } from '~/data/salon'
 import { mallaCss } from '~/fondo/malla'
 import { momento } from '~/momentos'
@@ -35,7 +35,8 @@ import { compartir, sePuedeCompartir, textoDeTicket, ticketParaCompartir } from 
 import { papelesDeTicket } from '~/ui/escpos'
 import { msDeImpresion, trabajoNuevo, useImpresora } from '~/ui/impresora'
 import { Desplegable, DesplegableBoton, DesplegableCaja, DesplegableNota, DesplegableTitulo, Selector, type OpcionSelector } from '~/ui/menus'
-import { PapelTicket, renglonesDe, type DatosTicket } from '~/ui/ticket'
+import { partesDeTicket, renglonesDe, type DatosTicket } from '~/ui/papeles'
+import { PapelTicket } from '~/ui/ticket'
 import { ElegirMesa } from '~/ui/elegir-mesa'
 import { Suelta, Tarjeta } from '~/ui/tarjeta'
 
@@ -457,7 +458,7 @@ function Exito({ recibo }: { recibo: Recibo }) {
             antes={PrinterIcon}
             disabled={imprimiendo}
             aria-busy={imprimiendo || undefined}
-            onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(recibo.ticket)), papelesDeTicket(recibo.ticket)))}
+            onClick={() => impresora.imprimir(trabajoNuevo(msDeImpresion(renglonesDe(partesDeTicket(recibo.ticket))), papelesDeTicket(recibo.ticket)))}
           >
             {impresora.fase === 'impreso' && impresora.vistaLista ? 'Reimprimir ticket' : 'Imprimir ticket'}
           </Boton>
@@ -636,7 +637,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
       folio,
       mesa: mesa.n,
       mesero: MESEROS[mesa.mesero].corto,
-      fecha: `hoy · ${horaDelTurno()}`,
+      fecha: fechaDePapel(),
       lineas: [
         ...(previo > 0 ? [{ cant: 1, nombre: 'Rondas anteriores', total: previo }] : []),
         ...lineas.map((l) => ({ cant: l.cantidad, nombre: l.cortesia ? `${platilloDe(l.platillo).nombre} (cortesía)` : platilloDe(l.platillo).nombre, total: importeDe(l) })),
@@ -648,7 +649,7 @@ function Cuenta({ alTerminar }: { alTerminar: (r: Recibo) => void }) {
       propina: montoPropina,
       propinaPct: pctDe(propina, consumo) / 100,
       total,
-      metodo: partes > 1 ? `${partes} ${porPlatillo ? 'personas' : 'partes'} · ${METODOS[metodo].nombre} la última` : METODOS[metodo].nombre,
+      pago: { metodo: METODOS[metodo].nombre, partes: partes > 1 ? `${partes} ${porPlatillo ? 'personas' : 'partes'}` : undefined },
       cambio: cambio > 0.004 ? cambio : undefined,
     }
     alTerminar({ mesa: mesa.n, total, propina: montoPropina, metodo, cambio, partes, folio, cliente: cliente ? { nombre: cliente.nombre, telefono: cliente.telefono } : undefined, ticket, desde })

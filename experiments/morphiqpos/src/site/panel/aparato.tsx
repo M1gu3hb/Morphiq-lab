@@ -6,9 +6,9 @@ import { avisar } from '~/ui/aviso'
 import { Boton, BotonFuera, Segmentado } from '~/ui/controles'
 import { FilaInterruptor } from '~/ui/entradas'
 import { hojaDePrueba } from '~/ui/escpos'
-import { documentoPara, opcionesDe } from '~/ui/impresora'
+import { alistarPapel, documentoPara, opcionesDe } from '~/ui/impresora'
 import { LectorQr } from '~/ui/lector-qr'
-import { ticketDeMuestra } from '~/ui/ticket'
+import { ticketDeMuestra } from '~/ui/papeles'
 
 import { pedirPermisoAvisos, probarAvisoFuera, usePermisoAvisos } from '../avisos-fuera'
 import { capacidades, hayCamara, leeQrElSistema, type Capacidades } from '../capacidades'
@@ -157,6 +157,7 @@ export function Aparato() {
         // El mismo camino que los tickets: HTML a una de driver de Windows, bytes con los bloques del perfil a las demás.
         const perfil = (await b.ajustes().catch(() => null))?.perfil
         const o = opcionesDe(perfil)
+        await alistarPapel(perfil)
         const r = await b.imprimir({ id: `prueba-${Date.now().toString(36)}`, documento: documentoPara(hojaDePrueba(o), perfil) })
         decir('impresora', r.ok ? `${r.estado === 'impreso' ? 'Impresa' : 'Mandada'}: ${o.columnas} columnas. Si la regla se parte, son menos.` : (r.mensaje ?? `No se imprimió (${r.codigo ?? 'error'}).`), r.ok ? undefined : 'alerta')
       } catch (e) {

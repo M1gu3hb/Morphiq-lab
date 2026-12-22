@@ -2,7 +2,8 @@
 // Todo cuadra: la venta por hora suma la venta del día, las propinas por mesero suman el total,
 // el ticket promedio es venta entre tickets. El «ahora» es fijo: las 19:40 del día en que se abre.
 
-export const NEGOCIO = { nombre: 'MorphiqPOS', sucursal: 'Roma Norte', mesas: 22 } as const
+/** `qr` es a dónde lleva el código del ticket: se cambia por cliente (su carta, su Instagram, su encuesta). */
+export const NEGOCIO = { nombre: 'MorphiqPOS', sucursal: 'Roma Norte', mesas: 22, qr: 'https://morphiq.com.mx' } as const
 
 /** La hora del corte: lo de antes ya pasó, lo de después es pronóstico. */
 export const AHORA = { hora: 19, minuto: 40, texto: '19:40' } as const
@@ -12,6 +13,14 @@ const ARRANQUE = Date.now()
 export function horaDelTurno() {
   const min = AHORA.hora * 60 + AHORA.minuto + Math.floor((Date.now() - ARRANQUE) / 60_000)
   return `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+}
+/** La fecha y la hora del turno como van en un papel impreso: «21/12/2026 14:08». */
+export function fechaDePapel() {
+  const d = new Date(ARRANQUE)
+  // Con los minutos de más, `setHours` pasa solo de día si el turno llega a medianoche.
+  d.setHours(AHORA.hora, AHORA.minuto + Math.floor((Date.now() - ARRANQUE) / 60_000))
+  const dos = (n: number) => String(n).padStart(2, '0')
+  return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()} ${dos(d.getHours())}:${dos(d.getMinutes())}`
 }
 
 export type Hora = { hora: number; venta: number; pronostico?: boolean; parcial?: boolean }

@@ -277,9 +277,11 @@ fondo en WebGL y CSS; en «Auto» el propio fondo baja de nivel si no sostiene 5
 
 ## 6. Dependencias y licencias
 
-Ninguna nueva hasta ahora. Se usa lo que el repo ya trae: React 19, Tailwind 4, `@number-flow/react`
-(MIT), `@hugeicons/react` + `core-free-icons` (MIT), `@ui-sdk/*` y el kit Liquid Glass UI (MIT, se
-importa de `experiments/liquid/src/components/liquid-glass/` sin editarlo).
+Se usa lo que el repo ya trae: React 19, Tailwind 4, `@number-flow/react` (MIT), `@hugeicons/react` +
+`core-free-icons` (MIT), `@ui-sdk/*` y el kit Liquid Glass UI (MIT, se importa de
+`experiments/liquid/src/components/liquid-glass/` sin editarlo). Después se sumaron dos: `jsqr` (Apache-2.0, lee el QR
+de las mesas) y `uqr` (MIT, sin dependencias, hace el QR del ticket). La letra del ticket es Geist Mono (OFL, sólo el
+archivo y su licencia en `site/fonts/`).
 
 ## 7. Skills consultadas
 
@@ -1277,7 +1279,7 @@ const impresora = useImpresora(miImpresora) // { fase, fallo, trabajo, intento, 
   impresión, de su respuesta.
 - **Los avisos se cuidan solos**: uno de otro trabajo o de otro intento, o fuera de orden, se ignora. Si la impresora
   sólo avisa al final (`termino` sin `empezo`), también vale.
-- **La vista nunca se adelanta.** El papel sale a paso estimado (`msDeImpresion`, unos 105 ms por renglón). Si llega
+- **La vista nunca se adelanta.** El papel sale a paso estimado (`msDeImpresion`, unos 76 ms por renglón de alto). Si llega
   al final antes de la confirmación, espera con la cola adentro. Si la confirmación llega antes (lo normal con una
   térmica), termina de salir y entonces corta.
 - **`ocupada`** dice si se puede mandar otro: sigue ocupada mientras la vista enseña el desenlace. `vistaTermino()`
@@ -1462,9 +1464,9 @@ la nueva, y la vieja se borra. Los títulos de pestaña son «Pantalla · Morphi
 - *La pantalla de carga.* En esta ronda fue el logo sobre el color del tema. Hoy es el degradado de la marca con el
   ícono que se arma: ver §12.4. Sus colores van fijos en el CSS porque los tokens llegan con el JS.
 - *El ticket.* El papel térmico es blanco en los dos temas, con una sola tinta (`termico`, `termico-tinta` en
-  `tokens.ts`): es un objeto, no interfaz. Se eligió el ancho del papel en el panel (80 o 58 mm): a 80 va el
-  `full`; a 58, el `stack`, con letra mono más chica y el folio sin partirse.
-- *Folios.* Tickets `MP-` (la muestra es `MP-4176`; los cobros siguen en `MP-4181`), corte `MP-C-0213`.
+  `tokens.ts`): es un objeto, no interfaz. El ancho del papel se elige en el panel (80 o 58 mm). Hoy es el de la
+  marca: ver §12.5.
+- *Folios.* Tickets `MP-` (los cobros siguen en `MP-4181`; la muestra es `0142`), corte `MP-C-0213`.
 - *El prefijo `a-` de las clases se queda.* No se ve, y cambiarlo en miles de usos arriesga regresiones sin
   ganancia visible. Al importar preferencias se sigue aceptando el marcador `aura` de los archivos exportados
   antes.
@@ -1996,17 +1998,15 @@ se registra nada: ahí el modo sin red es de la app.
   hecho antes del toque porque la hoja necesita el gesto en curso), o como texto donde no se comparten archivos. Sin
   hoja (escritorio sin `share`), queda el aviso de ejemplo de antes.
 - *Imprimir por el puente* (contrato 1 de `morphiq-pos-apps`). Con `window.MorphiqApp`, el ticket de Cobrar y el
-  corte salen por la app, y con el ticket va su copia, que la app guarda para reimprimir sin internet. Se mandan
-  como texto ESC/POS. El logo no va: en mapa de bits, espera a `site/brand/logo/`. Del perfil de la impresora se
-  toman:
-  - las columnas;
+  corte salen por la app, y con el ticket va su copia, que la app guarda para reimprimir sin internet. Van en
+  ESC/POS: las letras como texto; el logo y el QR como imagen (§12.5). Del perfil de la impresora se toman:
+  - las columnas y los puntos del cabezal;
   - la página de códigos (CP850 si no trae);
   - el tipo de corte (parcial con avance si no trae; sólo avance si no tiene cuchilla);
   - las líneas antes del corte;
   - los bloques y las pausas.
 
-  A una impresora de Windows con controlador va HTML, con el renglón alto estirado sólo hacia abajo, como lo hace
-  `GS ! 1`. Cada trabajo lleva un id único (`mp-<sesión>-<n>`): reintentar manda el mismo id (la app no imprime dos
+  A una impresora de Windows con controlador va HTML (§12.5). Cada trabajo lleva un id único (`mp-<sesión>-<n>`): reintentar manda el mismo id (la app no imprime dos
   veces lo mismo) y uno nuevo nunca choca con uno de antes de recargar. Si la app no tiene impresora elegida, el
   aviso lo dice («La app no tiene impresora»). Sin puente, la escena de siempre.
 - *Las muestras no imprimen de verdad.* El panel → Impresora y el recibo de Componentes usan siempre la impresora
@@ -2066,8 +2066,8 @@ arreglaron:
 
 Dónde más se aplicó cada patrón:
 
-- *El renglón alto se estira sólo hacia abajo*: también en la imagen que se comparte (el monto del TOTAL se salía del
-  papel).
+- *El renglón alto se estiraba sólo hacia abajo*, también en la imagen que se comparte (el monto del TOTAL se salía del
+  papel). Hoy el total crece parejo, con la letra de la marca: §12.5.
 - *Lo que el perfil dice se respeta*: además del corte, la página de códigos (CP437, CP850, CP858, Windows-1252),
   las líneas antes del corte hasta 20 (antes se cortaba en 12) y los bloques y pausas en la prueba de «Este
   aparato».
@@ -3113,3 +3113,33 @@ encargo de la marca pedía rehacerla sobre el degradado y Miguel lo corrigió: s
 - **«Sin internet»** (`standalone/sw.js`): el mismo degradado, el logo `stack` blanco y el mensaje en una tarjeta de
   cristal clara, porque el texto chico en blanco sobre el lila no llega a 4.5:1. El logo se guarda desde la primera
   visita (`site/pwa.ts`); si no está, sale el nombre en texto.
+
+### 12.5 El ticket
+
+Es el de la marca: logo, sucursal, mesa y orden, fecha, platillos en tres columnas, sumas, total grande, QR y «¡Gracias
+por tu visita!», entre líneas de guiones. Todo en Geist Mono y una sola tinta (`#141418`) sobre papel blanco, igual en
+claro y oscuro.
+
+- **Una sola lista** (`src/ui/papeles.ts`) dice qué lleva cada papel (ticket, corte y hoja de prueba), y de ella salen
+  las cuatro versiones: la pantalla (`ui/ticket.tsx`), los bytes de la térmica y el HTML de Windows (`ui/escpos.ts`) y
+  la imagen que se comparte (`site/compartir.ts`). No pueden decir cosas distintas. Antes el corte decía una persona en
+  la pantalla (quien abrió la caja) y otra en la impresora (quien la cierra): ahora salen las dos en ambos.
+- **Lo que no está en la muestra** sale cuando existe, con el mismo estilo: quién atendió, a nombre de quién, descuento,
+  propina, pago (y en cuántas partes), cambio y COPIA. Lo que vale cero no se imprime. «Orden» es el folio del cobro.
+- **Medidas**: el logo `stack` al 68 % del ancho del papel y el QR a un tercio, igual en 58 y 80 mm (`ANCHO_LOGO` y
+  `ANCHO_QR` en `ui/imagenes-papel.ts`). El total, 1.7 veces la letra; en la térmica, el doble, que es lo que sabe hacer.
+- **El QR** lleva a `NEGOCIO.qr` (`data/restaurante.ts`): es lo que se cambia por cliente. Lo calcula `uqr` aquí mismo,
+  sin servicios de fuera.
+- **En la térmica** las letras van como texto y el logo y el QR como imagen (`GS v 0`): blanco y negro puro, del ancho
+  del cabezal (384 puntos en 58 mm, 576 en 80, o los del perfil, siempre en múltiplos de 8) y en franjas de 32 filas.
+- **Un ticket nunca espera al logo.** Se trae al abrir la pantalla que imprime; si al imprimir no ha llegado, se le
+  espera 1.2 s y, si no, sale «MorphiqPOS» en letras. El QR siempre está, porque se calcula. El logo y la letra se
+  guardan desde la primera visita (`site/pwa.ts`): sin internet, el papel también sale completo.
+- **El HTML de Windows** lleva dentro el logo, el QR y la letra (unos 130 KB) y va centrado en lo que imprime el cabezal
+  (48 de 58 mm, 72 de 80). Antes iba pegado a la izquierda y en 58 mm se salía.
+- **La letra.** `--font-mono` es Geist Mono en todo el POS, menos en la entrada, que conserva JetBrains Mono en los PIN
+  de prueba para no cambiar.
+- **Al cambiar de papel hay que probar** las cuatro salidas. Así se comprobó: un cobro corto, uno con todo (cliente,
+  descuento, propina, cambio y copia) y uno en tres partes, a 58 y 80 mm; los bytes se decodificaron y dicen lo mismo que
+  la pantalla, el HTML también, y `jsqr` lee el QR en las capturas de las cuatro. También con 24 y 42 columnas, con un
+  cabezal de 570 puntos y sin el logo.

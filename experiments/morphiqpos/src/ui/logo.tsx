@@ -162,17 +162,19 @@ export function LogoMorphiq({ variante = 'full', alto = 40, pintura, className }
   )
 }
 
-/** El logo de una tinta del ticket: `full` en 80 mm; en 58 mm, `stack`, que cabe sin achicar las letras. */
-export function LogoTicket({ papel, className }: { papel: '58' | '80'; className?: string }) {
-  const c = papel === '58' ? 'stack' : 'full'
-  return (
-    <img
-      src={ARCHIVOS_LOGO.carpeta + ARCHIVOS_LOGO.ticket(c)}
-      alt="MorphiqPOS"
-      translate="no"
-      draggable={false}
-      className={cx('a-logo', 'a-logo-ticket', className)}
-      style={{ height: papel === '58' ? 46 : 40 }}
-    />
-  )
+/**
+ * El logo de una tinta de los papeles: siempre el `stack`, a lo ancho que diga el papel (`.s-recibo-logo`), igual en 58
+ * que en 80 mm. Sin el archivo, el nombre en letras.
+ */
+export function LogoTicket() {
+  const archivo = ARCHIVOS_LOGO.ticket('stack')
+  const [falta, setFalta] = useState(() => !hayLogo(archivo))
+  if (falta) {
+    return (
+      <p translate="no" className="s-recibo-nombre">
+        MorphiqPOS
+      </p>
+    )
+  }
+  return <img src={ARCHIVOS_LOGO.carpeta + archivo} alt="MorphiqPOS" translate="no" draggable={false} width={1134} height={741} onError={() => setFalta(true)} className="s-recibo-logo" />
 }

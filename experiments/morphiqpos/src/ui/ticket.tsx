@@ -1,122 +1,94 @@
-import type { ReactNode } from 'react'
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
 
-import { mxn, NEGOCIO } from '~/data/restaurante'
-import { totalesTicket, TICKET } from '~/data/muestras'
-
-import { Cifra } from './cifra'
-import { usePapel } from './impresora'
+import { qrEnTrazo } from './imagenes-papel'
 import { LogoTicket } from './logo'
+import { partesDeTicket, type DatosTicket, type Parte } from './papeles'
 
-// El ticket tal como sale de la impresora: lo usan el recibo de la galería y la impresión de Cobrar, así lo
-// que se ve en pantalla es el mismo papel que se imprime (encabezado, líneas, sumas, total, pago y folio).
+// El papel en pantalla, tal como sale de la impresora: lo usan el recibo de la galería, la impresión de Cobrar y la del
+// corte. Dibuja las mismas partes (ui/papeles.ts) que los bytes, el HTML y la imagen que se comparte. Todo va en Geist
+// Mono y en una sola tinta sobre papel blanco; las medidas están en piezas-superficies.css (`.s-recibo`).
 
-export type LineaTicket = Readonly<{ cant: number; nombre: string; total: number }>
-
-export type DatosTicket = Readonly<{
-  folio: string
-  mesa: number
-  mesero: string
-  fecha: string
-  lineas: readonly LineaTicket[]
-  subtotal: number
-  iva: number
-  propina: number
-  /** 0–1. */
-  propinaPct: number
-  total: number
-  metodo: string
-  /** Lo que se le regresó al cliente, si pagó en efectivo. */
-  cambio?: number
-  /** El descuento a la cuenta, con su porqué («10 % · Cumpleaños»): el subtotal y el IVA ya lo traen restado. */
-  descuento?: { nombre: string; monto: number }
-  /** A nombre de quién va la cuenta, si se le puso cliente. */
-  cliente?: string
-}>
-
-/** El ticket de muestra de la galería. */
-export function ticketDeMuestra(): DatosTicket {
-  const t = TICKET
-  const x = totalesTicket(t)
-  return { folio: t.folio, mesa: t.mesa, mesero: t.mesero, fecha: t.fecha, lineas: t.lineas, subtotal: x.subtotal, iva: x.iva, propina: x.propina, propinaPct: t.propina, total: x.total, metodo: t.metodo }
-}
-
-/** Cuántos renglones ocupa: con esto se calcula lo que tarda en imprimirse. */
-export const renglonesDe = (t: DatosTicket) => t.lineas.length + (t.cambio ? 10 : 9) + (t.descuento ? 1 : 0) + (t.cliente ? 1 : 0)
-
-/** La cabeza de todo papel que sale de la impresora: el logo de una tinta, la sucursal y lo de este papel. */
+/** La cabeza de todo papel: el logo y, centrado debajo, de dónde es, qué es y cuándo. */
 export function EncabezadoTicket({ children }: { children: ReactNode }) {
-  const papel = usePapel()
   return (
     <header className="s-recibo-encabezado">
-      <LogoTicket papel={papel} />
-      <div>
-        <p className="s-recibo-tenue">
-          Sucursal <span translate="no">{NEGOCIO.sucursal}</span>
-        </p>
-        <p className="s-recibo-tenue">{children}</p>
-      </div>
+      <LogoTicket />
+      {children}
     </header>
   )
 }
 
-/** El contenido del papel (sin el papel): va dentro de un `.s-recibo`. */
-export function PapelTicket({ t }: { t: DatosTicket }) {
+const Centro = ({ p }: { p: Extract<Parte, { tipo: 'centro' }> }) => (
+  <p className="s-recibo-centro" data-fuerte={p.fuerte ? '' : undefined}>
+    {p.texto}
+  </p>
+)
+
+/** El código QR en trazo, con la tinta del papel. */
+function CodigoQr({ dato }: { dato: string }) {
+  const { lado, d } = qrEnTrazo(dato)
   return (
-    <>
-      <EncabezadoTicket>
-        Mesa {t.mesa} · {t.mesero} · {t.fecha}
-        {t.cliente && (
-          <>
-            <br />A nombre de {t.cliente}
-          </>
-        )}
-      </EncabezadoTicket>
-      <ul className="mt-5 space-y-2">
-        {t.lineas.map((l, i) => (
-          <li key={i} className="s-linea">
-            <span className="tabular-nums">{l.cant}×</span>
-            <span className="s-linea-nombre">{l.nombre}</span>
-            <span aria-hidden className="s-puntos-fila" />
-            <span className="tabular-nums">{mxn(l.total)}</span>
-          </li>
-        ))}
-      </ul>
-      <div aria-hidden className="s-corte" />
-      <dl className="s-sumas">
-        {t.descuento && (
-          <div>
-            <dt>Descuento {t.descuento.nombre}</dt>
-            <dd>−{mxn(t.descuento.monto)}</dd>
-          </div>
-        )}
-        <div>
-          <dt>Subtotal</dt>
-          <dd>{mxn(t.subtotal)}</dd>
-        </div>
-        <div>
-          <dt>IVA 16 %</dt>
-          <dd>{mxn(t.iva)}</dd>
-        </div>
-        <div>
-          <dt>Propina {Math.round(t.propinaPct * 100)}&nbsp;%</dt>
-          <dd>{mxn(t.propina)}</dd>
-        </div>
-      </dl>
-      <div className="s-total">
-        <span className="text-[0.8125rem] font-medium tracking-[0.04em] uppercase">Total</span>
-        <Cifra valor={t.total} decimales={2} prefijo="$" cambio="sin" lectura={mxn(t.total)} className="text-[2.25rem]" />
-      </div>
-      {t.cambio ? (
-        <dl className="s-sumas mt-2">
-          <div>
-            <dt>Cambio</dt>
-            <dd>{mxn(t.cambio)}</dd>
-          </div>
-        </dl>
-      ) : null}
-      <p className="s-recibo-tenue mt-3 text-center">
-        {t.metodo} · <span className="whitespace-nowrap">Folio <span className="tabular-nums">{t.folio}</span></span>
-      </p>
-    </>
+    <svg className="s-recibo-qr" viewBox={`0 0 ${lado} ${lado}`} shapeRendering="crispEdges" role="img" aria-label={`Código QR: ${dato.replace(/^https?:\/\//, '')}`}>
+      <path d={d} />
+    </svg>
   )
 }
+
+/** Junta las partes seguidas que van en una misma lista (los platillos por un lado, las sumas por otro, la cabeza). */
+function porGrupos(partes: readonly Parte[]) {
+  const grupo = (p: Parte) => (p.tipo === 'total' ? 'suma' : p.tipo)
+  const g: Parte[][] = []
+  for (const p of partes) {
+    const ultimo = g.at(-1)
+    if (ultimo && (grupo(ultimo[0]!) === grupo(p) || (ultimo[0]!.tipo === 'logo' && p.tipo === 'centro')) && p.tipo !== 'qr') ultimo.push(p)
+    else g.push([p])
+  }
+  return g
+}
+
+/** Lo que lleva el papel (sin el papel): va dentro de un `.s-recibo`. */
+export function PapelImpreso({ partes }: { partes: readonly Parte[] }) {
+  // La columna de cantidades mide lo que la más larga (una letra mide 1ch).
+  const cifras = Math.max(1, ...partes.map((p) => (p.tipo === 'platillo' ? String(p.cant).length : 0)))
+  return porGrupos(partes).map((g, i) => {
+    const primera = g[0]!
+    if (primera.tipo === 'logo') return <EncabezadoTicket key={i}>{g.map((p, j) => (p.tipo === 'centro' ? <Centro key={j} p={p} /> : null))}</EncabezadoTicket>
+    if (primera.tipo === 'guiones') return <div key={i} aria-hidden className="s-recibo-guiones" />
+    if (primera.tipo === 'qr') return <CodigoQr key={i} dato={primera.dato} />
+    if (primera.tipo === 'platillo')
+      return (
+        <ul key={i} className="s-recibo-platillos" style={{ '--s-cantidad': `${cifras}ch` } as CSSProperties}>
+          {g.map((p, j) =>
+            p.tipo === 'platillo' ? (
+              <li key={j}>
+                <span>{p.cant}</span>
+                <span>{p.nombre}</span>
+                <span>{p.importe}</span>
+              </li>
+            ) : null,
+          )}
+        </ul>
+      )
+    if (primera.tipo === 'suma' || primera.tipo === 'total')
+      return (
+        <dl key={i} className="s-recibo-sumas">
+          {g.map((p, j) =>
+            p.tipo === 'suma' || p.tipo === 'total' ? (
+              <div key={j} data-total={p.tipo === 'total' ? '' : undefined}>
+                <dt>{p.nombre}</dt>
+                <dd>{p.valor}</dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
+      )
+    return (
+      <Fragment key={i}>
+        {g.map((p, j) => (p.tipo === 'centro' ? <Centro key={j} p={p} /> : p.tipo === 'texto' ? <p key={j}>{p.texto}</p> : null))}
+      </Fragment>
+    )
+  })
+}
+
+/** El ticket de un cobro. */
+export const PapelTicket = ({ t }: { t: DatosTicket }) => <PapelImpreso partes={partesDeTicket(t)} />
