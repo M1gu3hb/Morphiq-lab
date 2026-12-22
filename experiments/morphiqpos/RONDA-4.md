@@ -89,7 +89,7 @@ Los resúmenes de Cobrar y Corte en `routes.ts` se actualizaron en el bloque 3.
 - [x] Fondo dos minutos en reposo (mapa y Cocina): siempre en movimiento, sin saltos.
 - [x] Auditoría anti-slop y pautas web: el signo y la unidad no se separan de la cifra (Corte y una veintena de lugares más).
 - [x] Nombres accesibles revisados en el navegador (ocho pantallas y el panel).
-- [ ] Ancho del `<img>` del logo: cuando llegue `site/brand/logo/`.
+- [x] Ancho del `<img>` del logo: lo da `ui/logo.tsx` con las medidas de cada archivo.
 
 ## Bloque 7
 

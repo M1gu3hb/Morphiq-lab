@@ -1557,8 +1557,7 @@ comanda transparente, «Enviar a cocina» y la barra cambiando a la vista. *Arre
 
 **Opciones nuevas del panel.** Ninguna: son arreglos.
 
-**Portada.** `assets/cover.webp` se volvió a sacar (1200×900, Día, claro): ya dice MorphiqPOS. Con el logo de
-texto mientras falte `site/brand/logo/`; al subirlo, sacarla otra vez.
+**Portada.** `assets/cover.webp`, 1200×900. Hoy lleva el logo y los colores de la marca: ver §12.6.
 
 ### Bloque 3 · Tomar orden, Cobrar y Corte
 
@@ -3143,3 +3142,21 @@ claro y oscuro.
   descuento, propina, cambio y copia) y uno en tres partes, a 58 y 80 mm; los bytes se decodificaron y dicen lo mismo que
   la pantalla, el HTML también, y `jsqr` lee el QR en las capturas de las cuatro. También con 24 y 42 columnas, con un
   cabezal de 570 puntos y sin el logo.
+
+### 12.6 La portada y lo que falta
+
+- **Portada** (`assets/cover.webp`, 1200×900: la tarjeta de la librería y la imagen del enlace compartido). Es una captura
+  real de Día con la navegación «Abajo», en claro y con la paleta Uva puesta en Ajustes: los colores del ícono, no los de
+  Día. Si cambia la cabecera o Día, hay que volver a sacarla (con el fondo de verdad, al doble y reducida).
+- **Marca vieja**: ya no queda en nada que se vea. «Morphiq POS» con espacio sigue sólo en notas sobre la app de Android,
+  que con ese nombre está en `morphiq-pos-apps`, y en un comentario de `entrada.css`, que se dejó sin tocar.
+
+**Pendiente**
+
+- [ ] La APK 1.0.2 lleva el ícono y el nombre viejos hasta que se compile otra (§11.7).
+- [ ] Imprimir en una térmica de verdad, de 58 y de 80 mm: que el logo y el QR salgan completos, que el QR se lea en el
+      papel y que nada se salga por los lados. Aquí sólo se decodificaron los bytes.
+- [ ] El mismo papel por las apps de Windows y Android: con las imágenes pesa unos 40 KB a 80 mm y 20 KB a 58 (antes, 1 KB).
+- [ ] La pantalla de carga en un iPhone y un iPad, y el ícono nuevo: la app ya instalada conserva el viejo hasta que se
+      quita y se vuelve a agregar.
+- [ ] Todo con tarjeta gráfica: aquí el fondo y el vidrio se dibujan sin ella y las animaciones se vieron lentas.
